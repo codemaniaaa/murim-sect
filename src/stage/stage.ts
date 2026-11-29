@@ -22,17 +22,20 @@ const COSTUME_UNIT = sprites.heroes.map((hero) => 165 / hero.stance.sourceHeight
  * 앉은 자세를 그리는 배율. 첫 복장은 좌선 그림만 크게 그려져 있어서 줄인다.
  * 그 뒤의 복장은 네 자세를 한 장에 받아서 크기가 맞는다.
  */
-const MEDITATE_SCALE = [0.68, 0.96, 0.96];
+const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96];
 
-/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정부터는 장포다 */
+/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포다 */
 function costumeFor(stage: number): number {
   const realm = Math.floor(stage / B.SUBSTAGE_NAMES.length);
-  return realm === 0 ? 0 : realm <= 2 ? 1 : 2;
+  return realm === 0 ? 0 : realm <= 2 ? 1 : realm <= 4 ? 2 : 3;
 }
 
-/** 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라진다 */
+/**
+ * 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라지고,
+ * 화경에 오르면 구름 위의 대문파가 된다.
+ */
 function backgroundFor(peak: number): number {
-  return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : 2;
+  return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : peak < B.STAGE_CAVE ? 2 : 3;
 }
 
 /** 배경이 바뀔 때 겹쳐 넘어가는 시간(밀리초) */
@@ -79,6 +82,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
   { key: 'hall-library', x: 0.775, lift: 25, height: 92, open: (s) => G.libraryUnlocked(s) },
   { key: 'hall-escort', x: 0.678, lift: 23, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
   { key: 'hall-seclusion', x: 0.862, lift: 23, height: 54, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
+  // 비고는 전각들과 떨어져 왼쪽 끝, 축대 아래의 바위틈에 놓는다. 오른쪽에는 설 자리가 없다
+  { key: 'hall-vault', x: 0.052, lift: 12, height: 38, open: (s) => G.caveUnlocked(s) },
   // 대장간은 가장 앞쪽에 크게 선다
   { key: 'hall-forge', x: 0.948, lift: 5, height: 86, open: (s) => G.weaponUnlocked(s) },
 ];
@@ -307,7 +312,9 @@ export class Stage {
                   ? ['hall-library']
                   : e.what === 'seclusion'
                     ? ['hall-seclusion']
-                    : [];
+                    : e.what === 'cave'
+                      ? ['hall-vault']
+                      : [];
         for (const key of risen) this.hallBorn.set(key, now);
       } else if (e.type === 'fortune' && e.phase === 'taken') {
         this.fortuneTaken = now;

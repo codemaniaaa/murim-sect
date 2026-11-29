@@ -9,6 +9,7 @@ import { BREAK_GATHER_MS, prefersCalm } from '../timing';
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
+import sprites from '../stage/sprites.json';
 
 const LOG_LIMIT = 9;
 const BANNER_SECONDS = 2.6;
@@ -90,6 +91,23 @@ function skillCard(id: SkillId): string {
 /** 책갈피 안의 항목 앞에 찍는 한자. 재화 옆의 것과 같은 먹 도장이다 */
 function mark(hanja: string): string {
   return `<span class="glyph" aria-hidden="true">${hanja}</span>`;
+}
+
+type ItemKey = keyof typeof sprites.item;
+
+function itemUrl(name: ItemKey): string {
+  return `${import.meta.env.BASE_URL}assets/${sprites.item[name].file}`;
+}
+
+/** 물건의 그림. 병기, 비급, 영약, 유물처럼 손에 잡히는 것은 도장 대신 그림을 놓는다 */
+function item(name: ItemKey, id?: string): string {
+  return `<img class="item"${id ? ` data-id="${id}"` : ''} src="${itemUrl(name)}" alt="" />`;
+}
+
+function setItem(node: HTMLImageElement, name: ItemKey): void {
+  if (node.dataset.item === name) return;
+  node.dataset.item = name;
+  node.src = itemUrl(name);
 }
 
 const HALL_MARK: Record<B.HallId, string> = { trainingGround: '武', escortAgency: '鏢', seclusionRoom: '關' };
@@ -255,20 +273,20 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel" data-panel="halls" hidden>
           <div class="entry" data-id="weapon-card" hidden>
-            <div class="card-head">${mark('鍛')}<span class="card-name">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
+            <div class="card-head">${item('item-weapon-0', 'weapon-item')}<span class="card-name">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
             <div class="card-effect" data-id="weapon-effect"></div>
             <div class="card-milestone"><span data-id="weapon-next"></span></div>
             <button class="buy" data-id="forge"></button>
           </div>
           <div class="entry" data-id="elixir-card" hidden>
-            <div class="card-head">${mark('藥')}<span class="card-name">약방</span><span class="card-level" data-id="elixir-state"></span></div>
+            <div class="card-head">${item('item-elixir')}<span class="card-name">약방</span><span class="card-level" data-id="elixir-state"></span></div>
             <div class="card-effect" data-id="elixir-effect"></div>
             <div class="card-milestone"><span data-id="elixir-note"></span></div>
             <button class="buy" data-id="elixir"></button>
           </div>
           ${B.HALL_ORDER.map(hallCard).join('')}
           <div class="entry" data-id="library-card" hidden>
-            <div class="card-head">${mark('經')}<span class="card-name">장경각</span><span class="card-level" data-id="library-count"></span></div>
+            <div class="card-head">${item('item-manual')}<span class="card-name">장경각</span><span class="card-level" data-id="library-count"></span></div>
             <div class="card-effect" data-id="library-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="library-meter"><div class="meter-fill" data-id="library-bar"></div></div>
@@ -283,7 +301,7 @@ const TEMPLATE = `
             <label class="toggle"><input type="checkbox" data-id="auto-explore" /> 자동 탐험</label>
           </div>
           <div class="entry" data-id="cave-entry">
-            <div class="card-head">${mark('洞')}<span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
+            <div class="card-head">${item('item-relic-0', 'cave-item')}<span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
             <div class="card-effect" data-id="cave-relic"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="cave-meter"><div class="meter-fill" data-id="cave-bar"></div></div>
@@ -294,8 +312,8 @@ const TEMPLATE = `
           <div class="vault">
             <div class="vault-title">비고</div>
             <div class="hint" data-id="vault-empty">아직 가져온 유물이 없다</div>
-            ${B.RELICS.map((relic, i) => `<div class="relic" data-relic="${i}" hidden><span class="relic-name">${relic.name}</span><span class="relic-effect">${relicEffect(relic)}</span></div>`).join('')}
-            <div class="relic" data-id="spring-row" hidden><span class="relic-name" data-id="spring-count"></span><span class="relic-effect" data-id="spring-effect"></span></div>
+            ${B.RELICS.map((relic, i) => `<div class="relic" data-relic="${i}" hidden>${item(`item-relic-${i}` as ItemKey)}<span class="relic-name">${relic.name}</span><span class="relic-effect">${relicEffect(relic)}</span></div>`).join('')}
+            <div class="relic" data-id="spring-row" hidden>${item('item-spring')}<span class="relic-name" data-id="spring-count"></span><span class="relic-effect" data-id="spring-effect"></span></div>
           </div>
         </div>
         <div class="tab-panel" data-panel="war" hidden>
@@ -1107,6 +1125,7 @@ export function createUi(
       const current = B.WEAPONS[s.weapon];
       const next = G.nextWeapon(s);
       setText($('weapon-name'), current.name);
+      setItem($<HTMLImageElement>('weapon-item'), `item-weapon-${s.weapon}` as ItemKey);
       setText($('weapon-effect'), `병기의 공격 ${current.mult}배`);
       const forge = $<HTMLButtonElement>('forge');
       if (next) {
@@ -1209,9 +1228,11 @@ export function createUi(
     const button = $<HTMLButtonElement>('explore');
     if (relic) {
       setText($('cave-depth'), `비동 ${s.relics + 1}층`);
+      setItem($<HTMLImageElement>('cave-item'), `item-relic-${s.relics}` as ItemKey);
       setText($('cave-relic'), `${relic.name} · ${relicEffect(relic)}`);
     } else {
       setText($('cave-depth'), '비동 심층');
+      setItem($<HTMLImageElement>('cave-item'), 'item-spring');
       setText($('cave-relic'), `영천수 한 병 · 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
     }
     setHidden($('cave-meter'), !s.exploring);
