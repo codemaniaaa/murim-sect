@@ -14,7 +14,7 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160'];
 
 interface Floater {
   text: string;
@@ -98,15 +98,25 @@ export class Stage {
     // 주인공의 기운
     const realm = Math.min(AURA.length - 1, Math.floor(s.stage / B.SUBSTAGE_NAMES.length));
     const pulse = G.breathActive(s) ? 0.5 + 0.5 * Math.sin(t * 6) : 0.5 + 0.5 * Math.sin(t * 1.6);
-    const radius = 34 + s.stage * 4 + pulse * (G.breathActive(s) ? 7 : 3);
-    const alpha = 0.1 + s.stage * 0.025 + (G.breathActive(s) ? 0.08 : 0);
+    // 기운은 일류까지 커지고, 그 뒤로는 색과 경맥의 점으로 달라진다
+    const radius = 34 + Math.min(s.stage, 7) * 4 + pulse * (G.breathActive(s) ? 7 : 3);
+    const alpha = 0.1 + Math.min(s.stage, 8) * 0.025 + (G.breathActive(s) ? 0.08 : 0);
     ctx.beginPath();
     ctx.arc(heroX, ground - 34, radius, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(${AURA[realm]}, ${alpha})`;
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = `rgba(${AURA[realm]}, ${0.35 + s.stage * 0.05})`;
+    ctx.strokeStyle = `rgba(${AURA[realm]}, ${Math.min(1, 0.35 + s.stage * 0.05)})`;
     ctx.stroke();
+
+    // 뚫은 경맥은 기운의 둘레를 도는 점으로 보인다
+    for (let i = 0; i < s.meridians; i++) {
+      const angle = t * 0.8 + (i / B.MERIDIANS.length) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(heroX + Math.cos(angle) * radius, ground - 34 + Math.sin(angle) * radius, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgb(${AURA[realm]})`;
+      ctx.fill();
+    }
 
     this.drawMotes(heroX, ground - 34, radius, t, s);
 
@@ -211,6 +221,22 @@ export class Stage {
       ctx.stroke();
       // 굴뚝
       ctx.strokeRect(fx + 10, ground - 58, 10, 16);
+    }
+
+    // 먼 뒤쪽의 전각들. 약방과 연무장, 표국이 서면 하나씩 늘어난다
+    const far: number[] = [];
+    if (G.elixirUnlocked(s)) far.push(0.47, 0.54);
+    if (G.hallUnlocked(s, 'escortAgency')) far.push(0.4);
+    for (const fx of far) {
+      const x = w * fx;
+      const base = ground - 46;
+      ctx.strokeRect(x - 12, base - 14, 24, 14);
+      ctx.beginPath();
+      ctx.moveTo(x - 18, base - 14);
+      ctx.lineTo(x, base - 25);
+      ctx.lineTo(x + 18, base - 14);
+      ctx.closePath();
+      ctx.stroke();
     }
 
     // 뒤뜰에서 수련하는 제자들. 수가 늘면 줄이 길어진다

@@ -19,6 +19,9 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   fortune: '기연이 열렸다',
   sect: '첫 제자가 찾아왔다',
   weapon: '대장간이 섰다',
+  halls: '약방과 연무장이 섰다',
+  meridian: '경맥 타통이 열렸다',
+  escort: '표국이 섰다',
   contentEnd: '지금까지 만든 범위의 끝에 닿았다',
 };
 
@@ -56,6 +59,17 @@ function skillCard(id: SkillId): string {
         <span data-id="ms-${id}"></span>
       </div>
       <button class="buy" data-id="buy-${id}"></button>
+    </div>`;
+}
+
+function hallCard(id: B.HallId): string {
+  const def = B.HALLS[id];
+  return `
+    <div class="card" data-id="hall-${id}" hidden>
+      <div class="card-head"><span class="card-name">${def.name}</span><span class="card-role">${def.role}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
+      <div class="card-effect" data-id="hall-effect-${id}"></div>
+      <div class="card-milestone"><span data-id="hall-note-${id}"></span></div>
+      <button class="buy" data-id="hall-buy-${id}"></button>
     </div>`;
 }
 
@@ -114,6 +128,12 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
+      <div class="row realm" data-id="meridian-row" hidden>
+        <div class="realm-goal">경맥</div>
+        <div class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<span class="node" data-node="${i}">${name}</span>`).join('')}</div>
+        <span class="hint" data-id="meridian-effect"></span>
+        <button data-id="meridian-open"></button>
+      </div>
       <div data-id="sect" hidden>
         <div class="row skills-head">
           <span>문파 <span class="hint" data-id="sect-mult"></span></span>
@@ -127,6 +147,13 @@ const TEMPLATE = `
             <div class="card-milestone"><span data-id="weapon-next"></span></div>
             <button class="buy" data-id="forge"></button>
           </div>
+          <div class="card" data-id="elixir-card" hidden>
+            <div class="card-head"><span class="card-name">영약</span><span class="card-role">약방</span><span class="card-level" data-id="elixir-state"></span></div>
+            <div class="card-effect" data-id="elixir-effect"></div>
+            <div class="card-milestone"><span data-id="elixir-note"></span></div>
+            <button class="buy" data-id="elixir"></button>
+          </div>
+          ${B.HALL_ORDER.map(hallCard).join('')}
         </div>
       </div>
     </section>
@@ -212,6 +239,11 @@ export function createUi(
     });
   });
   $('forge').addEventListener('click', () => act(G.forgeWeapon(getState())));
+  $('elixir').addEventListener('click', () => act(G.takeElixir(getState())));
+  $('meridian-open').addEventListener('click', () => act(G.openMeridian(getState())));
+  for (const id of B.HALL_ORDER) {
+    $(`hall-buy-${id}`).addEventListener('click', () => act(G.upgradeHall(getState(), id)));
+  }
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).dataset.amount;
     if (value === '1') amount = 1;
@@ -272,6 +304,12 @@ export function createUi(
         else log('기연이 사라졌다');
       } else if (e.type === 'tierUnlock') {
         log(`${josa(B.DISCIPLE_TIERS[e.tier].name, '을', '를')} 들일 수 있게 됐다`);
+      } else if (e.type === 'hall') {
+        log(`${josa(B.HALLS[e.hall].name, '을', '를')} ${e.level}레벨로 올렸다`);
+      } else if (e.type === 'elixir') {
+        log(`영약을 먹었다. ${formatDuration(B.ELIXIR_DURATION)} 동안 내공 생산이 ${B.ELIXIR_MULT}배다`);
+      } else if (e.type === 'meridian') {
+        log(`${josa(B.MERIDIANS[e.index], '을', '를')} 뚫었다. 내공 생산이 ${B.MERIDIAN_MULT}배가 됐다`);
       } else if (e.type === 'forge') {
         const w = B.WEAPONS[e.weapon];
         log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
@@ -303,10 +341,15 @@ export function createUi(
       return { name: '첫 제자와 은자', cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다` };
     }
     if (s.stage < B.STAGE_WEAPON) return { name: '병기', cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다` };
+    if (s.stage < B.STAGE_HALLS) {
+      return { name: '약방과 연무장', cond: `${G.stageName(B.STAGE_HALLS)}에 오르면 전각 둘이 선다` };
+    }
+    if (s.stage < B.STAGE_MERIDIAN) return { name: '경맥 타통', cond: `${G.stageName(B.STAGE_MERIDIAN)}에 오르면 열린다` };
+    if (s.stage < B.STAGE_ESCORT) return { name: '표국', cond: `${G.stageName(B.STAGE_ESCORT)}에 오르면 선다` };
     if (s.stage < B.STAGE_LAST) {
       return { name: G.stageName(B.STAGE_LAST), cond: '지금까지 만든 마지막 경지다' };
     }
-    return { name: '여기까지 만들었다', cond: '약방과 연무장, 절정은 다음 작업에서 이어진다' };
+    return { name: '여기까지 만들었다', cond: '초절정과 환골탈태는 다음 작업에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -430,7 +473,7 @@ export function createUi(
       const button = $<HTMLButtonElement>(`recruit-${index}`);
       if (!open) {
         const below = B.DISCIPLE_TIERS[index - 1];
-        setText($(`tier-note-${index}`), `${below.name} ${B.DISCIPLE_TIER_UNLOCK}명이 모이면 열린다`);
+        setText($(`tier-note-${index}`), `${below.name} ${tier.unlockAt}명이 모이면 열린다`);
         setText(button, '잠김');
         button.disabled = true;
         return;
@@ -463,6 +506,59 @@ export function createUi(
         setText(forge, '벼리기');
         forge.disabled = true;
       }
+    }
+  }
+
+  function updateHalls(s: G.GameState): void {
+    const elixirOpen = G.elixirUnlocked(s);
+    setHidden($('elixir-card'), !elixirOpen);
+    if (elixirOpen) {
+      const active = G.elixirActive(s);
+      setText($('elixir-state'), active ? '복용 중' : '');
+      setText($('elixir-effect'), `내공 생산 ${B.ELIXIR_MULT}배`);
+      setText($('elixir-note'), active ? `남은 시간 ${formatDuration(s.elixir)}` : `${formatDuration(B.ELIXIR_DURATION)} 동안 이어진다`);
+      const button = $<HTMLButtonElement>('elixir');
+      setText(button, `복용 · 은자 ${formatNumber(B.ELIXIR_COST)}`);
+      button.disabled = !G.canTakeElixir(s);
+    }
+
+    for (const id of B.HALL_ORDER) {
+      const open = G.hallUnlocked(s, id);
+      setHidden($(`hall-${id}`), !open);
+      if (!open) continue;
+      const level = s.halls[id];
+      setText($(`hall-level-${id}`), `${level}레벨`);
+      if (id === 'trainingGround') {
+        setText($(`hall-effect-${id}`), `제자의 은자 수입 ${G.trainingMult(s).toFixed(2)}배`);
+        setText($(`hall-note-${id}`), `레벨마다 +${Math.round(B.TRAINING_BONUS_PER_LEVEL * 100)}%`);
+      } else {
+        setText($(`hall-effect-${id}`), `초당 은자 ${formatNumber(G.escortIncome(s))}`);
+        setText($(`hall-note-${id}`), `레벨마다 초당 은자 +${formatNumber(B.ESCORT_INCOME_PER_LEVEL)}`);
+      }
+      const button = $<HTMLButtonElement>(`hall-buy-${id}`);
+      setText(button, `증축 · 은자 ${formatNumber(G.hallCost(id, level))}`);
+      button.disabled = !G.canUpgradeHall(s, id);
+    }
+  }
+
+  function updateMeridian(s: G.GameState): void {
+    const open = G.meridianUnlocked(s);
+    setHidden($('meridian-row'), !open);
+    if (!open) return;
+    for (const node of $('meridian-chain').querySelectorAll<HTMLElement>('.node')) {
+      const index = Number(node.dataset.node);
+      node.classList.toggle('open', index < s.meridians);
+      node.classList.toggle('next', index === s.meridians);
+    }
+    setText($('meridian-effect'), `내공 생산 ${G.meridianMult(s).toFixed(2)}배`);
+    const cost = G.meridianCost(s);
+    const button = $<HTMLButtonElement>('meridian-open');
+    if (cost === null) {
+      setText(button, '모두 뚫었다');
+      button.disabled = true;
+    } else {
+      setText(button, `${B.MERIDIANS[s.meridians]} 타통 · ${formatNumber(cost)}`);
+      button.disabled = !G.canOpenMeridian(s);
     }
   }
 
@@ -523,6 +619,8 @@ export function createUi(
     updateDuel(s);
     updateRealm(s);
     updateSect(s);
+    updateHalls(s);
+    updateMeridian(s);
     updateFortune(s);
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {

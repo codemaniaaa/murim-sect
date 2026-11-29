@@ -471,3 +471,31 @@ button.active {
     box-shadow: 0 0 0 14px rgba(44, 104, 196, 0);
   }
 }
+
+/* ---------------------------------------------------------------- 경맥 */
+
+.chain {
+  flex: 1 1 320px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.node {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.node.open {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.node.next {
+  border-color: var(--accent);
+  color: var(--accent);
+}
