@@ -1,5 +1,5 @@
 /**
- * 무대. 배경과 주인공은 그림으로, 그 밖의 것은 도형과 효과로 그린다.
+ * 무대. 배경과 주인공, 비무 상대는 그림으로, 그 밖의 것은 도형과 효과로 그린다.
  * 코어의 상태를 읽기만 한다. 여기의 난수와 시간은 연출에만 쓰이고 게임 결과에 닿지 않는다.
  * 그림을 아직 읽지 못했거나 읽지 못하는 환경에서는 도형만으로 그린다.
  */
@@ -13,8 +13,8 @@ const HEIGHT = 320;
 const GROUND_RATIO = 0.88;
 /** 원본 그림의 한 픽셀이 화면에서 차지하는 크기. 선 자세가 165픽셀쯤 되게 맞춘다 */
 const UNIT = 165 / sprites.hero.stance.sourceHeight;
-/** 앉은 자세는 원본이 조금 크게 그려져 있어서 줄여 그린다 */
-const MEDITATE_SCALE = 0.92;
+/** 앉은 자세는 원본이 선 자세보다 크게 그려져 있다. 머리 크기가 선 자세와 비슷해지게 줄여 그린다 */
+const MEDITATE_SCALE = 0.68;
 
 const PAPER = '#f6f2e8';
 const INK = '#26231f';
@@ -35,12 +35,8 @@ interface SpriteInfo {
   anchorX: number;
 }
 
-/** 상대는 아직 그림이 없어서 주인공의 선 자세를 먹빛 그림자로 만들어 쓴다. 유형마다 몸집이 다르다 */
-const FOE_BUILD: Record<FoeKind, { scale: number; wide: number }> = {
-  tough: { scale: 1.12, wide: 1.18 },
-  fast: { scale: 0.94, wide: 0.92 },
-  heavy: { scale: 1.06, wide: 1.05 },
-};
+/** 상대의 그림은 주인공과 같은 배율로 그린다. 발밑 그림자의 너비만 유형마다 다르다 */
+const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
 
 interface Floater {
   text: string;
@@ -91,8 +87,7 @@ export class Stage {
 
   private readonly hero = new Map<Pose, HTMLImageElement>();
   private background: HTMLImageElement | null = null;
-  private foeShade: HTMLCanvasElement | null = null;
-  private foeShadeHit: HTMLCanvasElement | null = null;
+  private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   private discipleShade: HTMLCanvasElement | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -109,13 +104,16 @@ export class Stage {
       const image = new Image();
       image.onload = () => {
         this.hero.set(pose, image);
-        if (pose === 'stance') {
-          this.foeShade = silhouette(image, INK);
-          this.foeShadeHit = silhouette(image, WARN);
-        }
         if (pose === 'meditate') this.discipleShade = silhouette(image, INK);
       };
       image.src = assetUrl(sprites.hero[pose].file);
+    }
+    for (const kind of B.FOE_KIND_ORDER) {
+      const image = new Image();
+      image.onload = () => {
+        this.foes.set(kind, { image, struck: silhouette(image, WARN) });
+      };
+      image.src = assetUrl(sprites.foe[kind].file);
     }
     const bg = new Image();
     bg.onload = () => {
@@ -125,7 +123,11 @@ export class Stage {
   }
 
   private get artReady(): boolean {
-    return this.hero.size === Object.keys(sprites.hero).length && this.foeShade !== null && this.discipleShade !== null;
+    return (
+      this.hero.size === Object.keys(sprites.hero).length &&
+      this.foes.size === B.FOE_KIND_ORDER.length &&
+      this.discipleShade !== null
+    );
   }
 
   private resize(): void {
@@ -196,7 +198,7 @@ export class Stage {
     }
 
     // 주인공의 기운
-    const auraY = ground - (pose === 'meditate' ? 52 : 78) * fit;
+    const auraY = ground - (pose === 'meditate' ? 46 : 78) * fit;
     const breath = G.breathActive(s);
     const pulse = 0.5 + 0.5 * Math.sin(t * (breath ? 6 : 1.6));
     const radius = (62 + Math.min(s.stage, 7) * 5 + pulse * (breath ? 9 : 4)) * fit;
@@ -225,11 +227,11 @@ export class Stage {
     if (art) {
       ctx.fillStyle = 'rgba(38, 35, 31, 0.16)';
       ctx.beginPath();
-      ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 52 : 44) * fit, 7 * fit, 0, 0, Math.PI * 2);
+      ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit, 7 * fit, 0, 0, Math.PI * 2);
       ctx.fill();
       if (G.duelUnlocked(s) && !G.allFoesBeaten(s) && duel) {
         ctx.beginPath();
-        ctx.ellipse(foeX - foeShift, ground + 2, 46 * fit, 7 * fit, 0, 0, Math.PI * 2);
+        ctx.ellipse(foeX - foeShift, ground + 2, FOE_SHADOW[G.foeKind(duel.foe)] * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -237,7 +239,7 @@ export class Stage {
     // 주인공
     if (art) {
       const image = this.hero.get(pose)!;
-      this.drawSprite(image, sprites.hero[pose], heroX + heroShift, ground, (pose === 'meditate' ? MEDITATE_SCALE : 1) * fit, 1, false, 1);
+      this.drawSprite(image, sprites.hero[pose], heroX + heroShift, ground, (pose === 'meditate' ? MEDITATE_SCALE : 1) * fit, false, 1);
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${AURA[realm]})`,
@@ -255,12 +257,13 @@ export class Stage {
     if (G.duelUnlocked(s) && !G.allFoesBeaten(s)) {
       const foe = duel ? duel.foe : s.rank;
       const kind = G.foeKind(foe);
-      const alpha = duel ? 0.86 : 0.3;
       if (art) {
-        const build = FOE_BUILD[kind];
-        this.drawSprite(this.foeShade!, sprites.hero.stance, foeX - foeShift, ground, build.scale * fit, build.wide, true, alpha);
+        // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다. 겨루기 전에는 옅게 보인다
+        const foeArt = this.foes.get(kind)!;
+        const info = sprites.foe[kind];
+        this.drawSprite(foeArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4);
         // 맞는 순간에는 붉은 기를 살짝 얹는다
-        if (foeStruck) this.drawSprite(this.foeShadeHit!, sprites.hero.stance, foeX - foeShift, ground, build.scale * fit, build.wide, true, 0.4);
+        if (foeStruck) this.drawSprite(foeArt.struck, info, foeX - foeShift, ground, fit, true, 0.35);
       } else {
         ctx.globalAlpha = duel ? 1 : 0.38;
         this.drawFigure(foeX - foeShift, ground, {
@@ -296,13 +299,12 @@ export class Stage {
     x: number,
     ground: number,
     scale: number,
-    wide: number,
     flip: boolean,
     alpha: number,
   ): void {
     const ctx = this.ctx;
     const h = info.sourceHeight * UNIT * scale;
-    const w = ((h * info.width) / info.height) * wide;
+    const w = (h * info.width) / info.height;
     ctx.save();
     ctx.translate(x, ground + 2);
     if (flip) ctx.scale(-1, 1);
@@ -409,7 +411,7 @@ export class Stage {
       const dy = ground - 10 - row * 9;
       if (this.discipleShade) {
         // 좌선하는 주인공의 그림자를 작게 찍어 제자로 쓴다
-        this.drawSprite(this.discipleShade, sprites.hero.meditate, dx, dy, 0.2, 1, false, 0.5);
+        this.drawSprite(this.discipleShade, sprites.hero.meditate, dx, dy, 0.2, false, 0.5);
         continue;
       }
       ctx.beginPath();
