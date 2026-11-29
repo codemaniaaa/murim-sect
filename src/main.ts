@@ -7,7 +7,7 @@ import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage, backgroundUrl, endingArt } from './stage/stage';
+import { Stage, endingArtUrl, titleArtUrl } from './stage/stage';
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { showEnding } from './ui/ending';
@@ -63,7 +63,7 @@ async function boot(): Promise<void> {
       stage: G.stageName(state.stage),
       played: formatDuration(state.time),
       away: away >= SECLUSION_MIN ? formatDuration(away) : null,
-      art: backgroundUrl(state),
+      art: titleArtUrl(),
       version: __APP_VERSION__,
     };
   };
@@ -99,7 +99,7 @@ async function boot(): Promise<void> {
       tally: tallyLines(state),
       credits: CREDITS,
       fonts: FONTS,
-      ...endingArt(),
+      art: endingArtUrl(),
       version: __APP_VERSION__,
       sealsLeft: G.sealUnlocked(state) ? B.SEALS.length - state.seals : 0,
     });

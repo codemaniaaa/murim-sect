@@ -10,7 +10,7 @@ export interface TitleInfo {
   played: string;
   /** 자리를 비운 시간을 적은 글. 폐관 수련으로 셈할 만큼 길지 않으면 null */
   away: string | null;
-  /** 화면 가득 깔 배경 그림의 주소 */
+  /** 화면 가득 깔 그림의 주소 */
   art: string;
   /** 판의 번호 */
   version: string;
@@ -44,12 +44,10 @@ export function showTitle(info: TitleInfo, on: { settings(): void; credits(): vo
       <p class="title-hanja" aria-hidden="true">武林門派</p>
     </header>
     <div class="title-menu">
+      <button class="title-link" data-act="settings">설정</button>
       <button class="title-enter" data-act="enter"><b></b><span></span></button>
+      <button class="title-link" data-act="credits">만든 이들</button>
       <p class="title-away"></p>
-      <div class="title-links">
-        <button data-act="settings">설정</button>
-        <button data-act="credits">만든 이들</button>
-      </div>
     </div>
     <div class="title-edition"></div>`;
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;

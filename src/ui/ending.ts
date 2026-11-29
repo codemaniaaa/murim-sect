@@ -13,9 +13,8 @@ export interface EndingInfo {
   credits: { role: string; name: string; note?: string }[];
   /** 실은 글꼴 */
   fonts: { name: string; by: string }[];
-  /** 하늘과 문의 그림 주소 */
-  sky: string;
-  gate: string;
+  /** 화면 가득 깔 그림의 주소. 왼쪽에 열린 문과 주인공이 있고 오른쪽은 글을 올릴 빈 하늘이다 */
+  art: string;
   /** 판의 번호 */
   version: string;
   /** 남은 금제의 수. 없으면 0 */
@@ -38,7 +37,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&am
 
 /**
  * 끝맺음 장면. 선계의 문이 열렸을 때 한 번 보인다.
- * 갠 하늘에 문이 빛나고, 그 곁으로 지나온 길과 만든 이들이 아래에서 위로 오른다.
+ * 열린 문 앞에 선 주인공의 그림을 가득 깔고, 그 곁의 빈 하늘로 지나온 길과 만든 이들이 아래에서 위로 오른다.
  * 다 오르면 멈추고, 그 뒤로는 손으로 올려 다시 읽을 수 있다. 게임은 그동안에도 돈다.
  */
 export function showEnding(info: EndingInfo): EndingHandle {
@@ -59,7 +58,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
   screen.innerHTML = `
     <div class="ending-sky" aria-hidden="true"></div>
     <div class="ending-shade" aria-hidden="true"></div>
-    <div class="ending-gate" aria-hidden="true"><i class="ending-rays"></i><img alt="" /></div>
+    <div class="ending-gate" aria-hidden="true"><i class="ending-glow"></i></div>
     <div class="ending-side">
       <header class="ending-head">
         <h1 class="ending-name">선계의 문이 열렸다</h1>
@@ -98,8 +97,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
       </div>
     </div>`;
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
-  find('.ending-sky').style.backgroundImage = `url("${info.sky}")`;
-  find<HTMLImageElement>('.ending-gate img').src = info.gate;
+  find('.ending-sky').style.backgroundImage = `url("${info.art}")`;
   document.body.appendChild(screen);
 
   const pane = find('.ending-window');

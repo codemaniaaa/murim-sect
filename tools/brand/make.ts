@@ -4,7 +4,7 @@
  * - public/icon-192.png, icon-512.png: 홈 화면에 놓이는 낙관
  * - public/icon-maskable-512.png: 기기가 둥글게나 네모나게 잘라 쓰는 낙관. 가장자리까지 인주로 채운다
  * - public/apple-touch-icon.png: iOS의 홈 화면
- * - public/og.jpg: 주소를 공유할 때 보이는 그림. 타이틀 화면과 같은 차림이다
+ * - public/og.jpg: 주소를 공유할 때 보이는 그림. 타이틀 화면의 그림(public/assets/title.jpg)에 제목을 올린 것이다
  * 글자는 글꼴에서 뽑아 둔 윤곽선(glyphs.json)으로 그린다. 글꼴이 없는 곳에서도 같은 모양이 나온다.
  * 실행: npm run brand
  */
@@ -57,7 +57,7 @@ function ogOverlay(width: number, height: number): string {
   const scale = size / 1000;
   const titleWidth = glyphs.title.width * scale;
   const x = (width - titleWidth) / 2 - 22;
-  const baseline = 290;
+  const baseline = 212;
   const seal = 64;
   const hanjaSize = 30;
   const hanjaScale = hanjaSize / 1000;
@@ -65,10 +65,10 @@ function ogOverlay(width: number, height: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
     <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${INK}" stop-opacity="0.62"/>
-      <stop offset="0.5" stop-color="${INK}" stop-opacity="0.36"/>
-      <stop offset="0.78" stop-color="${INK}" stop-opacity="0.1"/>
-      <stop offset="1" stop-color="${INK}" stop-opacity="0.55"/>
+      <stop offset="0" stop-color="${INK}" stop-opacity="0.2"/>
+      <stop offset="0.4" stop-color="${INK}" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="${INK}" stop-opacity="0"/>
+      <stop offset="1" stop-color="${INK}" stop-opacity="0.3"/>
     </linearGradient>
     <filter id="glow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
     ${ROUGH}
@@ -81,7 +81,7 @@ function ogOverlay(width: number, height: number): string {
   <g transform="translate(${(x + titleWidth + 14).toFixed(1)} ${baseline - seal + 8})">
     <svg width="${seal}" height="${seal}" viewBox="0 0 512 512"><g filter="url(#rough)"><rect x="20" y="20" width="472" height="472" rx="56" fill="${SEAL}"/></g>${wu(512, 0.62)}</svg>
   </g>
-  <g transform="translate(${((width - hanjaWidth) / 2).toFixed(1)} ${baseline + 84}) scale(${hanjaScale})">
+  <g transform="translate(${((width - hanjaWidth) / 2).toFixed(1)} ${baseline + 72}) scale(${hanjaScale})">
     <path d="${glyphs.hanja.d}" fill="#000" fill-opacity="0.75" filter="url(#glow)"/>
     <path d="${glyphs.hanja.d}" fill="${PAPER}"/>
   </g>
@@ -103,10 +103,10 @@ async function main(): Promise<void> {
   await png(maskable(), 512, 'icon-maskable-512.png', true);
   await png(maskable(), 180, 'apple-touch-icon.png', true);
 
-  // 공유 그림. 구름 위의 대문파를 깔고 타이틀 화면처럼 제목을 올린다
+  // 공유 그림. 타이틀 화면의 그림을 깔고 같은 자리(위쪽 하늘)에 제목을 올린다
   const width = 1200;
   const height = 630;
-  const art = await sharp(`${OUT}/assets/bg-4.jpg`).resize(width, height, { fit: 'cover', position: 'centre' }).toBuffer();
+  const art = await sharp(`${OUT}/assets/title.jpg`).resize(width, height, { fit: 'cover', position: 'centre' }).toBuffer();
   await sharp(art)
     .composite([{ input: Buffer.from(ogOverlay(width, height)) }])
     .jpeg({ quality: 86, mozjpeg: true })
