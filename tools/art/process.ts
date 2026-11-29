@@ -1,6 +1,7 @@
 /**
  * 그림 원본(art/raw)을 게임에서 쓰는 크기로 가공해 public/assets에 넣는다.
  * 인물은 투명한 여백을 잘라 내고 줄인다. 배경은 줄이기만 한다.
+ * 여러 그림을 한 장에 모아 받은 것은 떨어져 있는 덩어리를 찾아 하나씩 잘라 낸다.
  * 실행: npm run art
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -89,6 +90,153 @@ async function figure(name: string, wholeBody: boolean): Promise<SpriteInfo> {
   return { file, width: outW, height: outH, sourceHeight: h, anchorX: Math.round((weighted / sum / w) * 1000) / 1000 };
 }
 
+/** 덩어리 하나의 테두리 상자와 넓이. 격자 칸의 수로 센다 */
+interface Blob {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  area: number;
+}
+
+/** 한 장에 모아 받은 그림에서 덩어리를 찾을 때 쓰는 격자 한 칸의 크기(픽셀) */
+const SHEET_CELL = 4;
+/** 이만큼(격자 칸)까지 떨어진 조각은 같은 덩어리로 본다. 깃발이나 나뭇가지가 떨어져 나가지 않게 한다 */
+const SHEET_JOIN = 1;
+/** 모아 받은 그림에 깔린 옅은 얼룩을 지우는 기준 */
+const SHEET_ALPHA_MIN = 28;
+
+/**
+ * 여러 그림을 모아 받은 한 장을 names의 순서대로 잘라 낸다.
+ * 순서는 윗줄 왼쪽부터 오른쪽으로, 그다음 아랫줄이다.
+ */
+async function sheet(name: string, names: string[], scale: number): Promise<Record<string, SpriteInfo>> {
+  const { data, info } = await sharp(`${RAW}/${name}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const gw = Math.ceil(width / SHEET_CELL);
+  const gh = Math.ceil(height / SHEET_CELL);
+
+  // 격자로 줄여서 그림이 있는 칸을 표시하고, 가까운 조각이 이어지게 조금 부풀린다
+  const solid = new Uint8Array(gw * gh);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 110) solid[Math.floor(y / SHEET_CELL) * gw + Math.floor(x / SHEET_CELL)] = 1;
+    }
+  }
+  const grown = new Uint8Array(gw * gh);
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      if (!solid[y * gw + x]) continue;
+      for (let dy = -SHEET_JOIN; dy <= SHEET_JOIN; dy++) {
+        for (let dx = -SHEET_JOIN; dx <= SHEET_JOIN; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < gw && ny < gh) grown[ny * gw + nx] = 1;
+        }
+      }
+    }
+  }
+
+  // 이어진 칸끼리 묶는다
+  const label = new Int32Array(gw * gh).fill(-1);
+  const blobs: Blob[] = [];
+  for (let start = 0; start < gw * gh; start++) {
+    if (!grown[start] || label[start] >= 0) continue;
+    const id = blobs.length;
+    const blob: Blob = { x0: gw, y0: gh, x1: -1, y1: -1, area: 0 };
+    const queue = [start];
+    label[start] = id;
+    while (queue.length > 0) {
+      const at = queue.pop()!;
+      const x = at % gw;
+      const y = Math.floor(at / gw);
+      blob.area++;
+      if (x < blob.x0) blob.x0 = x;
+      if (x > blob.x1) blob.x1 = x;
+      if (y < blob.y0) blob.y0 = y;
+      if (y > blob.y1) blob.y1 = y;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const next = ny * gw + nx;
+        if (grown[next] && label[next] < 0) {
+          label[next] = id;
+          queue.push(next);
+        }
+      }
+    }
+    blobs.push(blob);
+  }
+
+  // 큰 덩어리만 남기고, 윗줄 왼쪽부터 차례로 늘어놓는다
+  const big = [...blobs].sort((a, b) => b.area - a.area).slice(0, names.length);
+  if (big.length < names.length) throw new Error(`${name}: 그림을 ${names.length}개 찾아야 하는데 ${big.length}개뿐이다`);
+  const middle = (b: Blob) => (b.y0 + b.y1) / 2;
+  big.sort((a, b) => middle(a) - middle(b));
+  const rows: Blob[][] = [];
+  for (const blob of big) {
+    const row = rows[rows.length - 1];
+    if (row && middle(blob) - middle(row[0]) < gh / 4) row.push(blob);
+    else rows.push([blob]);
+  }
+  const ordered = rows.flatMap((row) => row.sort((a, b) => a.x0 - b.x0));
+
+  const result: Record<string, SpriteInfo> = {};
+  for (let i = 0; i < names.length; i++) {
+    const blob = ordered[i];
+    const id = blobs.indexOf(blob);
+    const left = Math.max(0, blob.x0 * SHEET_CELL);
+    const top = Math.max(0, blob.y0 * SHEET_CELL);
+    const w = Math.min(width, (blob.x1 + 1) * SHEET_CELL) - left;
+    const h = Math.min(height, (blob.y1 + 1) * SHEET_CELL) - top;
+
+    // 이 덩어리에 속한 점만 옮긴다. 옅은 얼룩은 버린다
+    const cut = Buffer.alloc(w * h * 4);
+    let x0 = w;
+    let y0 = h;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = left + x;
+        const sy = top + y;
+        const from = (sy * width + sx) * 4;
+        if (label[Math.floor(sy / SHEET_CELL) * gw + Math.floor(sx / SHEET_CELL)] !== id || data[from + 3] <= SHEET_ALPHA_MIN) continue;
+        data.copy(cut, (y * w + x) * 4, from, from + 4);
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    const tw = x1 - x0 + 1;
+    const th = y1 - y0 + 1;
+
+    // 바닥에 닿는 자리의 가로 중심
+    let sum = 0;
+    let weighted = 0;
+    for (let y = Math.round(y1 - th * 0.12); y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const a = cut[(y * w + x) * 4 + 3];
+        sum += a;
+        weighted += a * (x - x0);
+      }
+    }
+
+    const outW = Math.round(tw * scale);
+    const outH = Math.round(th * scale);
+    const file = `${names[i]}.webp`;
+    await sharp(cut, { raw: { width: w, height: h, channels: 4 } })
+      .extract({ left: x0, top: y0, width: tw, height: th })
+      .resize(outW, outH, { kernel: 'lanczos3' })
+      .webp({ quality: 90, alphaQuality: 100 })
+      .toFile(`${OUT}/${file}`);
+    result[names[i]] = { file, width: outW, height: outH, sourceHeight: th, anchorX: Math.round((weighted / sum / tw) * 1000) / 1000 };
+  }
+  return result;
+}
+
 async function background(name: string): Promise<{ file: string; width: number; height: number }> {
   const file = `${name}.jpg`;
   const info = await sharp(`${RAW}/${name}.png`)
@@ -111,6 +259,10 @@ const sprites = {
     fast: await figure('foe-fast', false),
     heavy: await figure('foe-heavy', false),
   },
+  // 전각 여섯 채를 한 장에 모아 받았다. 윗줄 왼쪽부터 대장간, 약방, 연무장, 아랫줄은 표국, 장경각, 폐관실이다
+  hall: await sheet('halls-sheet', ['hall-forge', 'hall-pharmacy', 'hall-training', 'hall-escort', 'hall-library', 'hall-seclusion'], 0.8),
+  // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
+  disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
   background: await background('bg-1'),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);

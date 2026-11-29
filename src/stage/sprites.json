@@ -52,6 +52,66 @@
       "anchorX": 0.469
     }
   },
+  "hall": {
+    "hall-forge": {
+      "file": "hall-forge.webp",
+      "width": 373,
+      "height": 266,
+      "sourceHeight": 333,
+      "anchorX": 0.489
+    },
+    "hall-pharmacy": {
+      "file": "hall-pharmacy.webp",
+      "width": 347,
+      "height": 241,
+      "sourceHeight": 301,
+      "anchorX": 0.49
+    },
+    "hall-training": {
+      "file": "hall-training.webp",
+      "width": 430,
+      "height": 255,
+      "sourceHeight": 319,
+      "anchorX": 0.499
+    },
+    "hall-escort": {
+      "file": "hall-escort.webp",
+      "width": 401,
+      "height": 316,
+      "sourceHeight": 395,
+      "anchorX": 0.503
+    },
+    "hall-library": {
+      "file": "hall-library.webp",
+      "width": 357,
+      "height": 366,
+      "sourceHeight": 457,
+      "anchorX": 0.495
+    },
+    "hall-seclusion": {
+      "file": "hall-seclusion.webp",
+      "width": 376,
+      "height": 324,
+      "sourceHeight": 405,
+      "anchorX": 0.496
+    }
+  },
+  "disciple": {
+    "disciple-sit": {
+      "file": "disciple-sit.webp",
+      "width": 177,
+      "height": 231,
+      "sourceHeight": 659,
+      "anchorX": 0.489
+    },
+    "disciple-train": {
+      "file": "disciple-train.webp",
+      "width": 167,
+      "height": 348,
+      "sourceHeight": 993,
+      "anchorX": 0.483
+    }
+  },
   "background": {
     "file": "bg-1.jpg",
     "width": 1920,
