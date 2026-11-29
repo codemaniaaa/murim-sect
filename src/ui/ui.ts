@@ -95,6 +95,11 @@ function mark(hanja: string): string {
 
 type ItemKey = keyof typeof sprites.item;
 
+/** 주 재화의 이름. 등선한 뒤로는 영력이다 */
+function qiName(s: G.GameState): string {
+  return s.ascended ? '영력' : '내공';
+}
+
 function itemUrl(name: ItemKey): string {
   return `${import.meta.env.BASE_URL}assets/${sprites.item[name].file}`;
 }
@@ -151,10 +156,12 @@ const TEMPLATE = `
   </svg>
   <header class="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
-    <div class="res"><span class="glyph" aria-hidden="true">氣</span><span class="res-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
+    <div class="res"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
     <div class="res" data-id="fame-box" hidden><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
     <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
     <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
+    <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
+    <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
   </header>
   <main class="layout">
     <section class="left">
@@ -203,7 +210,7 @@ const TEMPLATE = `
       <div class="row sheet" data-id="realm-row" hidden>
         <div class="row-title" data-id="realm-goal"></div>
         <div class="realm-meters">
-          <div class="realm-meter"><span>내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
@@ -238,8 +245,17 @@ const TEMPLATE = `
         <div class="row-title">등선의 문</div>
         <div class="notice-body">
           <div data-id="summit-text"></div>
-          <div class="hint">무협편은 여기까지다. 선계는 다음 단계에서 이어진다. 그때까지 문파를 키우고 기록을 늘릴 수 있다</div>
+          <div class="hint" data-id="summit-note"></div>
         </div>
+        <button class="primary" data-id="ascend"></button>
+      </div>
+      <div class="row sheet" data-id="root-row" hidden>
+        <div class="row-title">영근</div>
+        <div class="notice-body">
+          <div data-id="root-text"></div>
+          <div class="hint" data-id="root-note"></div>
+        </div>
+        <button data-id="root-grow"></button>
       </div>
     </section>
     <aside class="right">
@@ -453,6 +469,7 @@ export function createUi(
   let bannerUntil = 0;
   let resetArmedUntil = 0;
   let rebirthArmedUntil = 0;
+  let ascendArmedUntil = 0;
   let activeTab: TabId = 'duel';
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
   let booted = false;
@@ -561,6 +578,18 @@ export function createUi(
       rebirthArmedUntil = now + 4000;
     }
   });
+  // 등선도 되돌릴 수 없어서 두 번 눌러야 한다
+  $('ascend').addEventListener('click', () => {
+    const now = performance.now();
+    if (!G.canAscend(getState())) return;
+    if (now < ascendArmedUntil) {
+      ascendArmedUntil = 0;
+      act(G.ascend(getState()));
+    } else {
+      ascendArmedUntil = now + 4000;
+    }
+  });
+  $('root-grow').addEventListener('click', () => act(G.growRoot(getState())));
   // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
   let scaleChoice = loadChoice();
   const scaleSelect = $<HTMLSelectElement>('ui-scale');
@@ -745,7 +774,7 @@ export function createUi(
   }
 
   function foeLabel(foe: number): string {
-    return `서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}`;
+    return G.foeName(foe);
   }
 
   function handle(events: G.GameEvent[]): void {
@@ -776,7 +805,7 @@ export function createUi(
       } else if (e.type === 'fortune') {
         if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
         else if (e.phase === 'taken') {
-          log(`기연을 잡았다. 내공 +${formatNumber(e.qi)}`);
+          log(`기연을 잡았다. ${qiName(getState())} +${formatNumber(e.qi)}`);
           // 잡은 자리에서 얻은 내공이 떠오른다
           const gain = $('fortune-gain');
           const spot = getState().fortuneSpot;
@@ -810,6 +839,13 @@ export function createUi(
         title = '환골탈태';
         subs.push(`근골 +${formatNumber(e.gained)} · 내공 생산 ${multText(1 + B.BONE_BONUS * e.bone)}`);
         log(`환골탈태했다. 근골 +${formatNumber(e.gained)}. 몸을 새로 지어 삼류 초입부터 다시 오른다`);
+      } else if (e.type === 'ascend') {
+        turned = true;
+        title = '등선';
+        subs.push(`영근 ${e.root} · 영력 생산 ${multText(1 + B.ROOT_MULT_PER * e.root)}`);
+        log(`문을 넘어 선계에 올랐다. 근골이 굳어 영근 ${e.root}이 됐다. 문파는 하계에 남아 향화를 올려 보낸다`);
+      } else if (e.type === 'root') {
+        log(`향화를 바쳐 영근을 길렀다. 영근 ${e.root}, 영력 생산 ${multText(1 + B.ROOT_MULT_PER * e.root)}`);
       } else if (e.type === 'studyStart') {
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
@@ -960,7 +996,11 @@ export function createUi(
     if (!G.summitReached(s)) {
       return { name: '천하제일', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
     }
-    return { name: '무협편의 끝', cond: '등선과 선계는 다음 단계에서 이어진다' };
+    if (!s.ascended) return { name: '등선', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
+    if (s.stage < B.IMMORTAL_STAGE_END) {
+      return { name: '법보', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    }
+    return { name: '선협편의 다음 부분', cond: '축기와 금단은 다음에 이어진다. 그때까지 영근을 기르고 문파를 키울 수 있다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -978,7 +1018,7 @@ export function createUi(
     const hero = G.heroStats(s);
     const effect =
       id === 'mentalArt'
-        ? `초당 내공 ${formatNumber(B.QI_PER_LEVEL * G.skillEffect(level) * G.manualMult(s, id) * G.realmMult(s.stage))}`
+        ? `초당 ${qiName(s)} ${formatNumber(B.QI_PER_LEVEL * G.skillEffect(level) * (s.ascended ? 1 : G.manualMult(s, id)) * G.realmMult(s.stage))}`
         : id === 'swordArt'
           ? `공격 ${formatNumber(hero.atk)}`
           : id === 'footwork'
@@ -994,7 +1034,7 @@ export function createUi(
       const index = B.MILESTONES.indexOf(next);
       const prev = index > 0 ? B.MILESTONES[index - 1] : 0;
       // 초식을 깨칠 때마다 효과가 2배가 된다. 자리가 좁아서 이름과 레벨만 적고 나머지는 풍선말에 둔다
-      setText($(`ms-${id}`), `${next}레벨 ${G.nextForm(id, level)}`);
+      setText($(`ms-${id}`), `${next}레벨 ${G.nextForm(id, level, s.ascended)}`);
       setMeter($(`msbar-${id}`), (level - prev) / (next - prev));
     }
 
@@ -1027,9 +1067,13 @@ export function createUi(
     // 패널은 늘 다음에 도전할 상대를 보여 준다. 지금 겨루는 상대는 무대에 보인다
     const foe = Math.min(s.rank, G.foeLimit(s) - 1);
     // 서열의 상대를 다 꺾었어도 천하오절이 남아 있을 수 있다. 그들은 생사경 대성에 올라야 나타난다
-    const summit = s.rank >= B.FOE_COUNT;
+    const summit = !s.ascended && s.rank >= B.FOE_COUNT;
     const challenge = $<HTMLButtonElement>('challenge');
-    setText(challenge, summit ? '천하제일' : done ? '서열 5위부터는 아직 멀다' : `도전: 서열 ${G.foeRank(s.rank)}위`);
+    const ladder = s.ascended ? '선방' : '서열';
+    setText(
+      challenge,
+      summit ? '천하제일' : done ? (s.ascended ? '선방은 여기까지다' : '서열 5위부터는 아직 멀다') : `도전: ${ladder} ${G.foeRank(s.rank)}위`,
+    );
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
 
@@ -1046,7 +1090,9 @@ export function createUi(
       summit
         ? '천하제일이다. 더 꺾을 상대가 없다'
         : done
-          ? `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`
+          ? s.ascended
+            ? '선방의 다음 상대는 축기에서 이어진다'
+            : `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`
           : `${foeLabel(foe)} · ${kind.label}`,
     );
     const hero = G.heroStats(s);
@@ -1126,7 +1172,13 @@ export function createUi(
 
     setText($('silver'), formatNumber(s.silver));
     setText($('silver-rate'), `초당 +${formatNumber(G.silverRate(s))}`);
-    setText($('sect-mult'), `제자 ${G.totalDisciples(s)}명 · 내공 생산 ${G.sectMult(s).toFixed(2)}배`);
+    // 등선한 뒤로 제자는 내공이 아니라 향화를 올려 보낸다
+    setText(
+      $('sect-mult'),
+      s.ascended
+        ? `제자 ${G.totalDisciples(s)}명 · 향화 초당 ${formatNumber(G.incenseRate(s))}`
+        : `제자 ${G.totalDisciples(s)}명 · 내공 생산 ${G.sectMult(s).toFixed(2)}배`,
+    );
     $<HTMLInputElement>('auto-upgrade').checked = s.autoUpgrade;
 
     const limit = amount === 'max' ? Infinity : amount;
@@ -1147,7 +1199,10 @@ export function createUi(
         button.disabled = true;
         return;
       }
-      setText($(`tier-note-${index}`), `한 명당 내공 생산 +${Math.round(tier.bonus * 100)}%`);
+      setText(
+        $(`tier-note-${index}`),
+        s.ascended ? `한 명당 향화 초당 +${((1 + s.rivals) / B.INCENSE_DIVISOR).toFixed(2)}` : `한 명당 내공 생산 +${Math.round(tier.bonus * 100)}%`,
+      );
       const { count, cost } = G.affordableDisciples(s, index, limit);
       if (count > 0) {
         setText(button, count > 1 ? `영입 +${count} · 은자 ${formatNumber(cost)}` : `영입 · 은자 ${formatNumber(cost)}`);
@@ -1335,6 +1390,43 @@ export function createUi(
     }
   }
 
+  /**
+   * 등선의 문과 영근. 천하제일이 되면 문이 생기고, 넘으면 문 자리에 영근이 놓인다.
+   * 재화 줄의 내공은 영력으로 바뀌고 영근과 향화가 더해진다.
+   */
+  function updateAscension(s: G.GameState, now: number): void {
+    setText($('qi-glyph'), s.ascended ? '靈' : '氣');
+    setText($('qi-label'), qiName(s));
+    setText($('break-qi-label'), qiName(s));
+    reveal($('summit-row'), !(G.summitReached(s) && !s.ascended));
+    reveal($('root-row'), !s.ascended);
+    reveal($('root-box'), !s.ascended);
+    reveal($('incense-box'), !s.ascended);
+    if (!s.ascended) {
+      if (!G.summitReached(s)) return;
+      const root = G.rootFor(s.bone);
+      setText($('summit-text'), `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에`);
+      setText(
+        $('summit-note'),
+        `문을 넘으면 내공, 무공, 경지, 경맥, 서열, 근골이 사라지고 영근 ${root}(근골의 자릿수)을 얻는다. 문파는 하계에 남아 향화를 올려 보낸다`,
+      );
+      const armed = now < ascendArmedUntil;
+      const button = $<HTMLButtonElement>('ascend');
+      setText(button, armed ? '한 번 더 누르면 등선' : '문을 넘는다');
+      button.classList.toggle('ready', armed);
+      return;
+    }
+    setText($('root'), formatNumber(s.root));
+    setText($('root-mult'), `영력 생산 ${multText(G.rootMult(s))}`);
+    setText($('incense'), formatNumber(s.incense));
+    setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
+    setText($('root-text'), `영근 ${s.root} · 영력 생산 ${multText(G.rootMult(s))}`);
+    setText($('root-note'), `향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자가 많을수록, 복속시킨 문파가 많을수록 많다`);
+    const grow = $<HTMLButtonElement>('root-grow');
+    setText(grow, `영근을 기른다 · 향화 ${formatNumber(G.rootCost(s))}`);
+    grow.disabled = !G.canGrowRoot(s);
+  }
+
   function updateRebirth(s: G.GameState, now: number): void {
     const open = G.rebirthUnlocked(s);
     reveal($('rebirth-row'), !open);
@@ -1441,7 +1533,7 @@ export function createUi(
     node.style.setProperty('--left', remain.toFixed(3));
     node.classList.toggle('fading', s.fortuneTimer <= 5);
     setText($('fortune-time'), String(Math.ceil(s.fortuneTimer)));
-    const label = `기연. 누르면 내공 ${formatNumber(G.fortuneReward(s))}을 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
+    const label = `기연. 누르면 ${qiName(s)} ${formatNumber(G.fortuneReward(s))}을 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
     if (node.title !== label) {
       node.title = label;
       node.setAttribute('aria-label', label);
@@ -1454,9 +1546,10 @@ export function createUi(
     if (document.title !== tab) document.title = tab;
     reveal($('auto-break-box'), !G.automationUnlocked(s));
     $<HTMLInputElement>('auto-break').checked = s.autoBreak;
-    const sub = B.SUBSTAGE_NAMES.length;
-    setText($('realm-name'), B.REALM_NAMES[Math.floor(s.stage / sub)]);
-    setText($('realm-sub'), B.SUBSTAGE_NAMES[s.stage % sub]);
+    // 낙관에는 경지와 소단계를 두 줄로 찍는다. 선계의 경지도 이름이 '연기 초입'처럼 둘로 나뉜다
+    const [realmName, subName] = G.stageName(s.stage).split(' ');
+    setText($('realm-name'), realmName);
+    setText($('realm-sub'), subName);
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
@@ -1492,7 +1585,7 @@ export function createUi(
     setText($('clock'), s.rebirths > 0 ? `플레이 ${formatDuration(s.time)} · 이번 생 ${formatDuration(s.lifeTime)}` : `플레이 ${formatDuration(s.time)}`);
 
     const breath = $('breath');
-    setText(breath, G.breathActive(s) ? `호흡 가속 중 · ${Math.ceil(s.breath)}초` : `호흡 가속 (${B.BREATH_DURATION}초 동안 내공 ${B.BREATH_MULT}배)`);
+    setText(breath, G.breathActive(s) ? `호흡 가속 중 · ${Math.ceil(s.breath)}초` : `호흡 가속 (${B.BREATH_DURATION}초 동안 ${qiName(s)} ${B.BREATH_MULT}배)`);
     breath.classList.toggle('active', G.breathActive(s));
 
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
@@ -1505,8 +1598,7 @@ export function createUi(
     updateWar(s);
     updateRebirth(s, now);
     updateMeridian(s);
-    reveal($('summit-row'), !G.summitReached(s));
-    if (G.summitReached(s)) setText($('summit-text'), `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에`);
+    updateAscension(s, now);
     updateFortune(s);
     updateTabs(s);
 
@@ -1543,11 +1635,12 @@ export function createUi(
       log(text);
     },
     onSeclusion(report) {
-      log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. 내공 +${formatNumber(report.qi)}`);
+      const energy = qiName(getState());
+      log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. ${energy} +${formatNumber(report.qi)}`);
       if (report.seconds >= B.SECLUSION_DEEP_AFTER) {
         // 깊은 폐관에서 돌아왔다. 쌓인 것을 한 줄씩 차례로 적는다
         const lines: [string, string][] = [];
-        lines.push(['내공', `+${formatNumber(report.qi)}`]);
+        lines.push([energy, `+${formatNumber(report.qi)}`]);
         if (report.bonusQi > 0) lines.push(['폐관실의 덤', `+${formatNumber(report.bonusQi)}`]);
         if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
         if (report.stageAfter !== report.stageBefore) {
@@ -1578,7 +1671,7 @@ export function createUi(
         returning = true;
         return true;
       }
-      const parts = [`내공 +${formatNumber(report.qi)}`];
+      const parts = [`${energy} +${formatNumber(report.qi)}`];
       if (report.bonusQi > 0) parts.push(`그 가운데 폐관실의 덤 +${formatNumber(report.bonusQi)}`);
       if (report.silver > 0) parts.push(`은자 +${formatNumber(report.silver)}`);
       if (report.foes > 0) parts.push(`꺾은 상대 ${report.foes}명`);

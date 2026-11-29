@@ -53,7 +53,14 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66',
+  // 선계. 연기는 맑은 하늘빛, 축기는 옅은 자줏빛이다. 그 뒤의 경지는 축기의 빛을 그대로 쓴다
+  '86, 168, 208', '150, 124, 204'];
+
+/** 경지의 기운 빛깔. 아직 빛을 정하지 않은 경지는 마지막 빛을 쓴다 */
+function auraOf(realm: number): string {
+  return AURA[Math.min(realm, AURA.length - 1)];
+}
 
 type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
 const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
@@ -88,7 +95,7 @@ type DiscipleKey = keyof typeof sprites.disciple;
  * height는 화면에 그리는 높이다. 뒤에 있을수록 작고 높이 놓인다.
  */
 const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open: (s: G.GameState) => boolean }[] = [
-  { key: 'hall-pharmacy', x: 0.485, lift: 22, height: 56, open: (s) => G.elixirUnlocked(s) },
+  { key: 'hall-pharmacy', x: 0.485, lift: 22, height: 56, open: (s) => s.peak >= B.STAGE_HALLS },
   { key: 'hall-training', x: 0.58, lift: 22, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
   { key: 'hall-library', x: 0.775, lift: 25, height: 92, open: (s) => G.libraryUnlocked(s) },
   { key: 'hall-escort', x: 0.678, lift: 23, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
@@ -359,7 +366,7 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
-    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}`);
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
     void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
@@ -456,7 +463,7 @@ export class Stage {
 
   onEvents(events: G.GameEvent[], now: number): void {
     for (const e of events) {
-      if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit') {
+      if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit' || e.type === 'ascend') {
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
         // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
@@ -546,7 +553,8 @@ export class Stage {
     }
 
     this.drawBackground(w, ground, backgroundFor(s.peak), now);
-    if (G.summitReached(s)) this.drawGate(w, now);
+    // 문을 넘은 뒤에는 문이 보이지 않는다
+    if (G.summitReached(s) && !s.ascended) this.drawGate(w, now);
     this.drawMist(w, backgroundFor(s.peak), now);
     this.drawSect(w, ground, s, now);
 
@@ -609,12 +617,12 @@ export class Stage {
     }
 
     // 생사경에서는 기운이 화면 전체를 덮는다. 숨 쉬듯 짙어졌다 옅어진다
-    if (realm >= VEIL_REALM) {
+    if (realm === VEIL_REALM) {
       const breathe = this.calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.7);
       const veil = ctx.createRadialGradient(heroX, ground - 90 * fit, 40 * fit, heroX, ground - 90 * fit, w * 0.95);
       veil.addColorStop(0, `rgba(250, 247, 238, ${0.22 + 0.1 * breathe})`);
-      veil.addColorStop(0.35, `rgba(${AURA[realm]}, ${0.1 + 0.06 * breathe})`);
-      veil.addColorStop(1, `rgba(${AURA[realm]}, ${0.2 + 0.08 * breathe})`);
+      veil.addColorStop(0.35, `rgba(${auraOf(realm)}, ${0.1 + 0.06 * breathe})`);
+      veil.addColorStop(1, `rgba(${auraOf(realm)}, ${0.2 + 0.08 * breathe})`);
       ctx.fillStyle = veil;
       ctx.fillRect(0, 0, w, HEIGHT);
     }
@@ -652,9 +660,9 @@ export class Stage {
     const radius = (62 + Math.min(s.stage, 7) * 5 + pulse * (breath ? 9 : 4)) * fit * squeeze;
     const strength = Math.min(0.95, 0.2 + Math.min(s.stage, 8) * 0.035 + (breath ? 0.12 : 0) + (scene && after < 0 ? 0.5 * gather : 0));
     const glow = ctx.createRadialGradient(heroX, auraY, radius * 0.15, heroX, auraY, radius);
-    glow.addColorStop(0, `rgba(${AURA[realm]}, ${strength})`);
-    glow.addColorStop(0.7, `rgba(${AURA[realm]}, ${strength * 0.45})`);
-    glow.addColorStop(1, `rgba(${AURA[realm]}, 0)`);
+    glow.addColorStop(0, `rgba(${auraOf(realm)}, ${strength})`);
+    glow.addColorStop(0.7, `rgba(${auraOf(realm)}, ${strength * 0.45})`);
+    glow.addColorStop(1, `rgba(${auraOf(realm)}, 0)`);
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(heroX, auraY, radius, 0, Math.PI * 2);
@@ -665,7 +673,7 @@ export class Stage {
       const angle = t * 0.8 + (i / B.MERIDIANS.length) * Math.PI * 2;
       ctx.beginPath();
       ctx.arc(heroX + Math.cos(angle) * radius * 0.82, auraY + Math.sin(angle) * radius * 0.82, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = `rgb(${AURA[realm]})`;
+      ctx.fillStyle = `rgb(${auraOf(realm)})`;
       ctx.fill();
     }
 
@@ -673,7 +681,7 @@ export class Stage {
 
     // 사방의 기운이 주인공에게 빨려 든다
     if (scene && after < 0) {
-      ctx.fillStyle = `rgb(${AURA[realm]})`;
+      ctx.fillStyle = `rgb(${auraOf(realm)})`;
       for (let i = 0; i < 30; i++) {
         const angle = i * 2.4 + gather * 3.2;
         const dist = (1 - gather) ** 1.6 * (150 + (i % 5) * 34) + 12;
@@ -721,7 +729,7 @@ export class Stage {
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
     } else {
       this.drawFigure(heroX + heroShift, ground, {
-        color: `rgb(${AURA[realm]})`,
+        color: `rgb(${auraOf(realm)})`,
         seated: !duel,
         facing: 1,
         sword: G.duelUnlocked(s),
@@ -744,7 +752,7 @@ export class Stage {
       ctx.arc(cx - thick, cy, reach, to, from, true);
       ctx.closePath();
       const fade = Math.sin(Math.min(1, swing) * Math.PI);
-      ctx.fillStyle = s.weapon > 0 ? `rgba(${AURA[realm]}, ${0.5 * fade})` : `rgba(38, 35, 31, ${0.3 * fade})`;
+      ctx.fillStyle = s.weapon > 0 ? `rgba(${auraOf(realm)}, ${0.5 * fade})` : `rgba(38, 35, 31, ${0.3 * fade})`;
       ctx.fill();
     }
 
@@ -783,7 +791,7 @@ export class Stage {
       // 이미 꺾은 상대와 되풀이해 겨룰 때는 그렇다고 적는다. 행동 줄에 적던 것을 여기로 옮겼다
       const name = duel?.tour
         ? `${foe + 1}번째 판 · ${G.tourFoeName(foe)}`
-        : `서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}${duel?.repeat ? ' · 다시 겨루는 중' : ''}`;
+        : `${G.foeName(foe)}${duel?.repeat ? ' · 다시 겨루는 중' : ''}`;
       this.drawLabel(name, foeX, top - 8, duel ? 1 : 0.6);
     }
 
@@ -793,7 +801,7 @@ export class Stage {
       const age = now - ult.born;
       if (!ult.struck) {
         ult.struck = true;
-        this.floaters.push({ text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${AURA[realm]})`, size: 54 });
+        this.floaters.push({ text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
         this.floaters.push({ text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
         this.splash(foeX, ground - 92 * fit, 1, 26, fit, now);
         this.foeFlash = now + 160;
@@ -817,7 +825,7 @@ export class Stage {
         ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
         ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
         ctx.closePath();
-        ctx.fillStyle = `rgba(${AURA[realm]}, ${0.78 * fade})`;
+        ctx.fillStyle = `rgba(${auraOf(realm)}, ${0.78 * fade})`;
         ctx.fill();
         ctx.beginPath();
         ctx.moveTo(x0, y0);
@@ -831,7 +839,7 @@ export class Stage {
 
     if (duel) {
       const f = G.duelFoeStats(duel);
-      this.drawBar(heroX, top, Math.max(0, duel.heroHp) / hero.hp, `rgb(${AURA[realm]})`);
+      this.drawBar(heroX, top, Math.max(0, duel.heroHp) / hero.hp, `rgb(${auraOf(realm)})`);
       this.drawBar(foeX, top, Math.max(0, duel.foeHp) / f.hp, INK);
       const left = Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed);
       this.drawLabel(`${Math.ceil(left)}초`, (heroX + foeX) / 2, top + 7, 1, left < 5 ? WARN : INK);
@@ -877,7 +885,7 @@ export class Stage {
     // 차례가 된 초식의 이름을 주인공 위에 띄운다
     while (this.forms.length > 0 && this.forms[0].at <= now) {
       const form = this.forms.shift()!;
-      this.floaters.push({ text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${AURA[realm]})`, size: 46 });
+      this.floaters.push({ text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 46 });
     }
 
     this.drawDrops(now, dt);
@@ -1399,7 +1407,7 @@ export class Stage {
       const reach = r.reach ?? 250;
       ctx.beginPath();
       ctx.arc(cx, cy, reach * 0.12 + p * reach * 0.88, 0, Math.PI * 2);
-      ctx.strokeStyle = r.aura ? `rgba(${AURA[realm]}, ${0.7 * (1 - p)})` : `rgba(38, 35, 31, ${0.5 * (1 - p)})`;
+      ctx.strokeStyle = r.aura ? `rgba(${auraOf(realm)}, ${0.7 * (1 - p)})` : `rgba(38, 35, 31, ${0.5 * (1 - p)})`;
       ctx.lineWidth = 3 * (1 - p) + 0.5;
       ctx.stroke();
     }

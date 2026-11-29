@@ -135,6 +135,12 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
     stats.fortunes++;
     events.push(...G.takeFortune(s));
   }
+  // 문이 열리면 바로 넘는다. 영근은 근골의 자릿수라 미뤄서 얻는 것이 거의 없다
+  if (G.canAscend(s)) {
+    events.push(...G.ascend(s));
+    return events;
+  }
+  while (G.canGrowRoot(s)) events.push(...G.growRoot(s));
   events.push(...spendSilver(s));
   if (G.canMarch(s)) events.push(...G.march(s));
   // 무림대회는 기록에 가까워졌을 때 나선다. 몸이 약할 때 나서면 상금만 적고 다음 대회가 늦어진다
@@ -259,6 +265,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
     return `돌파: ${G.stageName(e.stage)}  [심 ${k.mentalArt} 검 ${k.swordArt} 신 ${k.footwork} 호 ${k.bodyGuard}, 초당 ${formatNumber(G.qiRate(s))}, 서열 ${G.foeRank(s.rank)}위]`;
   }
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
+  if (e.type === 'ascend') return `등선: 영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배, 향화 초당 ${G.incenseRate(s).toFixed(1)})`;
+  if (e.type === 'root') return e.root % 5 === 0 ? `영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배)` : null;
   if (e.type === 'meridian') return s.rebirths === 0 ? `경맥: ${B.MERIDIANS[e.index]}` : null;
   if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
   if (e.type === 'unlock') {
@@ -328,7 +336,7 @@ function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.G
     if (req && s.qi >= req.qi && s.fame < req.fame) stats.fameWait += B.TICK;
     sinceAct += B.TICK;
     // 끝에 닿은 뒤에도 한 시간을 더 돌려서 마지막에 열린 기능이 어떻게 도는지 본다
-    if (reachedEnd < 0 && G.summitReached(s)) reachedEnd = s.time;
+    if (reachedEnd < 0 && s.stage >= B.IMMORTAL_STAGE_END) reachedEnd = s.time;
     if (reachedEnd >= 0 && s.time - reachedEnd >= 3600) break;
   }
   return { marks, state: s, stats };
@@ -361,7 +369,7 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
 }
 
 const HOUR = 3600;
-const LIMIT = 96 * HOUR;
+const LIMIT = 120 * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
@@ -394,5 +402,14 @@ const ratio = (label: string) => (timeOf(casual, label) / timeOf(active, label))
 console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(SECLUSION)}배, 화경 대성 ${ratio(TOURNAMENT)}배, 현경 대성 ${ratio(AUTO_WAR)}배, 천하제일 ${ratio(SUMMIT)}배`);
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['검법만', single], ['서두르는', eager], ['미루는', patient]] as const) {
   console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, SECLUSION))}, 비동 ${when(timeOf(marks, CAVE))}, 절초 ${when(timeOf(marks, ULTIMATE))}, 무림대회 ${when(timeOf(marks, TOURNAMENT))}, 문파 대전 ${when(timeOf(marks, WAR))}, 자동화 ${when(timeOf(marks, AUTOMATION))}, 자동 출정 ${when(timeOf(marks, AUTO_WAR))}, 생사현관 ${when(timeOf(marks, DEATH_GATE))}, 자동 출전 ${when(timeOf(marks, AUTO_TOUR))}, 천하오절 ${when(timeOf(marks, FINAL_FIVE))}, 천하제일 ${when(timeOf(marks, SUMMIT))}`);
+}
+// 선협편. 등선한 때와, 그 뒤로 선계의 소단계에 닿기까지 걸린 시간
+const ASCEND = '등선';
+const since = (marks: Mark[], label: string) => {
+  const reached = timeOf(marks, label);
+  return Number.isFinite(reached) ? formatDuration(reached - timeOf(marks, ASCEND)) : '닿지 못함';
+};
+for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['서두르는', eager], ['미루는', patient]] as const) {
+  console.log(`${name.padEnd(5)} 봇: 등선 ${when(timeOf(marks, ASCEND))}, 그 뒤로 연기 숙련 ${since(marks, '돌파: 연기 숙련')}, 연기 대성 ${since(marks, '돌파: 연기 대성')}, 축기 초입 ${since(marks, '돌파: 축기 초입')}`);
 }
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);
