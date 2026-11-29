@@ -22,14 +22,21 @@
   --seal: #b3261e;
   --warn: #9c3a25;
 
+  /* 한지의 결. 아주 옅은 먹 티끌을 종이 위에 깐다 */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.11 0 0 0 0 0.1 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
   --font-body: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --font-print: 'Song Myung', 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
   --font-brush: 'East Sea Dokdo', 'Song Myung', 'Nanum Myeongjo', serif;
   /* 낙관에 새기는 한자. 따로 싣지 않고 기기에 있는 명조를 쓴다 */
   --font-hanja: 'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', 'Song Myung', serif;
 
+  /*
+   * 화면 크기. 모든 길이를 rem으로 적고 여기서 한꺼번에 키운다.
+   * --ui-scale은 창의 크기에 맞춰 스크립트가 정한다(src/ui/scale.ts).
+   */
+  font-size: calc(16px * var(--ui-scale, 1));
   font-family: var(--font-body);
-  font-size: 14px;
   line-height: 1.45;
   color: var(--ink);
   background: var(--slab);
@@ -46,14 +53,17 @@
 body {
   margin: 0;
   min-height: 100vh;
+  font-size: 0.875rem;
   /* 벼루의 결. 위쪽이 아주 조금 밝다 */
-  background: linear-gradient(180deg, #303433 0, var(--slab) 420px) no-repeat var(--slab);
+  background: linear-gradient(180deg, #303433 0, var(--slab) 26.25rem) no-repeat var(--slab);
 }
 
+/* 좁은지 넓은지는 창이 아니라 이 틀의 너비로 본다. 화면을 키워도 배치가 같이 따라온다 */
 #app {
-  max-width: 1240px;
+  max-width: 77.5rem;
   margin: 0 auto;
-  padding: 14px;
+  padding: 0.875rem;
+  container: app / inline-size;
 }
 
 .defs {
@@ -70,7 +80,7 @@ button {
   background: transparent;
   border: 1px solid var(--ink);
   border-radius: 2px;
-  padding: 7px 12px;
+  padding: 0.4375rem 0.75rem;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -114,10 +124,10 @@ button.primary.ready:hover {
 button.ghost {
   border-color: transparent;
   color: inherit;
-  font-size: 12px;
-  padding: 3px 8px;
+  font-size: 0.75rem;
+  padding: 0.1875rem 0.5rem;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 
 button.active {
@@ -140,7 +150,7 @@ button.active:hover {
   font-family: var(--font-hanja);
   font-weight: 900;
   line-height: 1;
-  border-radius: 3px;
+  border-radius: 0.1875rem;
   filter: url(#rough);
 }
 
@@ -148,13 +158,13 @@ button.active:hover {
 .glyph {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   border: 1px solid var(--ink);
   border-radius: 2px;
   font-family: var(--font-hanja);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1;
   align-self: center;
 }
@@ -165,32 +175,32 @@ button.active:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 26px;
-  padding: 10px 16px;
+  gap: 0.5rem 1.625rem;
+  padding: 0.625rem 1rem;
   background: var(--paper);
   border: 2px solid var(--ink);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line);
+  box-shadow: inset 0 0 0 0.1875rem var(--paper), inset 0 0 0 0.25rem var(--line);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   align-self: center;
-  margin-right: 6px;
+  margin-right: 0.375rem;
 }
 
 .seal-brand {
-  width: 30px;
-  height: 30px;
-  font-size: 12px;
+  width: 1.875rem;
+  height: 1.875rem;
+  font-size: 0.75rem;
   letter-spacing: -0.02em;
   writing-mode: vertical-rl;
 }
 
 .brand-name {
   font-family: var(--font-print);
-  font-size: 20px;
+  font-size: 1.25rem;
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -198,25 +208,25 @@ button.active:hover {
 .res {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 0.4375rem;
   white-space: nowrap;
 }
 
 .res b {
   font-family: var(--font-print);
   font-weight: 400;
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 
 .res-label {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
 .res-sub {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -225,13 +235,13 @@ button.active:hover {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 14px;
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  gap: 0.875rem;
+  margin-top: 0.875rem;
   align-items: start;
 }
 
-@media (max-width: 960px) {
+@container app (max-width: 58rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -240,27 +250,27 @@ button.active:hover {
 .left {
   min-width: 0;
   display: grid;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 /* 종이 한 장. 왼쪽 줄들이 쓰는 바탕 */
 .sheet {
-  padding: 10px 14px;
+  padding: 0.625rem 0.875rem;
   background: var(--paper);
   border: 1px solid var(--ink);
-  gap: 16px;
+  gap: 1rem;
 }
 
 .row-title {
   font-family: var(--font-print);
-  font-size: 17px;
+  font-size: 1.0625rem;
   white-space: nowrap;
 }
 
@@ -270,8 +280,8 @@ button.active:hover {
 .stage-wrap {
   position: relative;
   border: 2px solid var(--ink);
-  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--ink);
-  margin: 5px;
+  box-shadow: 0 0 0 0.25rem var(--paper), 0 0 0 0.3125rem var(--ink);
+  margin: 0.3125rem;
   overflow: hidden;
   background: var(--paper);
 }
@@ -284,13 +294,13 @@ button.active:hover {
 /* 그림 귀퉁이에 찍는 낙관. 지금의 경지다 */
 .stage-seal {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 7px 8px 6px;
-  gap: 3px;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.4375rem 0.5rem 0.375rem;
+  gap: 0.1875rem;
   font-family: var(--font-print);
   font-weight: 400;
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: 0.08em;
   text-align: center;
   transform: rotate(-2deg);
@@ -321,7 +331,8 @@ button.active:hover {
   justify-content: center;
   gap: 2px;
   pointer-events: none;
-  background: rgba(242, 237, 224, 0.74);
+  /* 글자 뒤만 가린다. 둘레에서는 무대의 장면이 그대로 보인다 */
+  background: radial-gradient(ellipse 60% 55% at center, rgba(242, 237, 224, 0.9) 0, rgba(242, 237, 224, 0.6) 55%, rgba(242, 237, 224, 0) 100%);
 }
 
 .banner.show {
@@ -331,14 +342,14 @@ button.active:hover {
 /* 붓글씨. 화면에서 가장 큰 글자이고 여기에만 쓴다 */
 .banner-title {
   font-family: var(--font-brush);
-  font-size: 96px;
+  font-size: 6rem;
   line-height: 1;
   letter-spacing: 0.04em;
 }
 
 .banner-sub {
   font-family: var(--font-print);
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink-soft);
 }
 
@@ -346,7 +357,7 @@ button.active:hover {
   0% {
     opacity: 0;
     transform: scale(1.2);
-    filter: blur(6px);
+    filter: blur(0.375rem);
   }
   12% {
     opacity: 1;
@@ -364,8 +375,8 @@ button.active:hover {
 /* ---------------------------------------------------------------- 행동 */
 
 .actions button {
-  padding: 9px 16px;
-  font-size: 15px;
+  padding: 0.5625rem 1rem;
+  font-size: 0.9375rem;
   background: var(--paper);
 }
 
@@ -385,69 +396,71 @@ button.active:hover {
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
 .toggle {
-  font-size: 13px;
+  font-size: 0.8125rem;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 0.3125rem;
   cursor: pointer;
 }
 
 .toggle input {
   accent-color: var(--ink);
   margin: 0;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 /* ---------------------------------------------------------------- 경지 */
 
 .realm-meters {
-  flex: 1 1 260px;
+  flex: 1 1 16.25rem;
   min-width: 0;
   display: grid;
-  gap: 7px;
+  gap: 0.4375rem;
 }
 
 .realm-meter {
   display: grid;
-  grid-template-columns: 34px minmax(40px, 1fr) auto;
+  grid-template-columns: 2.125rem minmax(2.5rem, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 0.5rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
 /* 붓으로 그은 줄처럼 끝이 번진다 */
 .meter {
-  height: 7px;
+  height: 0.4375rem;
   background: var(--paper-deep);
   border-radius: 1px;
   overflow: hidden;
 }
 
 .meter.small {
-  height: 4px;
+  height: 0.25rem;
   flex: 1;
 }
 
 .meter-fill {
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, var(--accent) calc(100% - 10px), rgba(43, 76, 128, 0.35));
-  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--accent) calc(100% - 0.625rem), rgba(43, 76, 128, 0.35));
+  border-radius: 0 0.1875rem 0.1875rem 0;
 }
 
 .meter-fill.ink {
-  background: linear-gradient(90deg, var(--ink) calc(100% - 10px), rgba(30, 28, 25, 0.35));
+  background: linear-gradient(90deg, var(--ink) calc(100% - 0.625rem), rgba(30, 28, 25, 0.35));
 }
 
 .sheet .primary {
-  padding: 9px 20px;
-  font-size: 15px;
+  padding: 0.5625rem 1.25rem;
+  font-size: 0.9375rem;
 }
 
 /* ---------------------------------------------------------------- 무공 */
@@ -455,11 +468,11 @@ button.active:hover {
 .skills-head {
   justify-content: space-between;
   color: var(--paper);
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 
 .skills-head .row-title {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .skills-head .toggle {
@@ -476,8 +489,8 @@ button.active:hover {
 }
 
 .segmented button {
-  font-size: 12px;
-  padding: 4px 10px;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
   border-radius: 0;
   border-color: #8a877f;
   color: #d8d2c4;
@@ -498,10 +511,10 @@ button.active:hover {
 .skills {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0.625rem;
 }
 
-@media (max-width: 720px) {
+@container app (max-width: 43rem) {
   .skills {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -514,7 +527,7 @@ button.active:hover {
 .book {
   position: relative;
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 2.125rem minmax(0, 1fr);
   background: var(--paper);
   border: 1px solid var(--ink);
   overflow: hidden;
@@ -524,11 +537,11 @@ button.active:hover {
   position: relative;
   display: grid;
   place-items: center;
-  padding: 10px 0;
+  padding: 0.625rem 0;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-print);
-  font-size: 17px;
+  font-size: 1.0625rem;
   letter-spacing: 0.18em;
   writing-mode: vertical-rl;
 }
@@ -537,11 +550,11 @@ button.active:hover {
 .book-spine::before {
   content: '';
   position: absolute;
-  left: 4px;
+  left: 0.25rem;
   top: 8%;
   bottom: 8%;
-  width: 3px;
-  background: repeating-linear-gradient(180deg, var(--paper) 0 3px, transparent 3px 25%);
+  width: 0.1875rem;
+  background: repeating-linear-gradient(180deg, var(--paper) 0 0.1875rem, transparent 0.1875rem 25%);
   opacity: 0.75;
 }
 
@@ -549,18 +562,18 @@ button.active:hover {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 10px 10px;
+  gap: 0.375rem;
+  padding: 0.5625rem 0.625rem 0.625rem;
   min-width: 0;
 }
 
 .book-mark {
   position: absolute;
-  right: 6px;
-  top: 24px;
+  right: 0.375rem;
+  top: 1.5rem;
   font-family: var(--font-hanja);
   font-weight: 900;
-  font-size: 44px;
+  font-size: 2.75rem;
   line-height: 1;
   color: var(--ink);
   opacity: 0.08;
@@ -570,18 +583,18 @@ button.active:hover {
 .card-head {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0.375rem;
   min-width: 0;
 }
 
 .card-name {
   font-family: var(--font-print);
-  font-size: 16px;
+  font-size: 1rem;
   white-space: nowrap;
 }
 
 .card-role {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   flex: 1;
   min-width: 0;
@@ -593,28 +606,28 @@ button.active:hover {
 .card-level {
   margin-left: auto;
   font-family: var(--font-print);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .card-effect {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
 .card-milestone {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
   color: var(--ink-soft);
   white-space: nowrap;
-  min-height: 16px;
+  min-height: 1rem;
 }
 
 .buy {
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -622,7 +635,7 @@ button.active:hover {
 
 /* 혈도 그림. 줄 하나에 여덟 자리가 차례로 놓인다 */
 .chain {
-  flex: 1 1 360px;
+  flex: 1 1 22.5rem;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   margin: 0;
@@ -634,8 +647,8 @@ button.active:hover {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -643,7 +656,7 @@ button.active:hover {
 .node::before {
   content: '';
   position: absolute;
-  top: 5px;
+  top: 0.3125rem;
   left: -50%;
   width: 100%;
   height: 1px;
@@ -656,8 +669,8 @@ button.active:hover {
 
 .node i {
   position: relative;
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -692,11 +705,11 @@ button.active:hover {
 }
 
 .notice-body {
-  flex: 1 1 260px;
+  flex: 1 1 16.25rem;
   min-width: 0;
   display: grid;
-  gap: 3px;
-  font-size: 13px;
+  gap: 0.1875rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -704,21 +717,21 @@ button.active:hover {
 
 .right {
   display: grid;
-  gap: 12px;
+  gap: 0.75rem;
   min-width: 0;
 }
 
 .ledger {
   background: var(--paper);
   border: 2px solid var(--ink);
-  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--line);
+  box-shadow: inset 0 0 0 0.1875rem var(--paper), inset 0 0 0 0.25rem var(--line);
 }
 
 /* 책갈피. 열린 기능이 하나씩 늘어난다 */
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--ink);
-  margin: 4px 4px 0;
+  margin: 0.25rem 0.25rem 0;
 }
 
 .tabs button {
@@ -727,9 +740,9 @@ button.active:hover {
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 0;
-  padding: 9px 6px 8px;
+  padding: 0.5625rem 0.375rem 0.5rem;
   font-family: var(--font-print);
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--ink-soft);
   background: var(--paper-deep);
 }
@@ -746,31 +759,31 @@ button.active:hover {
 .tabs button.on {
   background: var(--paper);
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--ink);
+  box-shadow: inset 0 -0.1875rem 0 var(--ink);
 }
 
 /* 그 책갈피 안에 지금 살 수 있는 것이 있다는 표시 */
 .tabs .dot {
   position: absolute;
-  top: 7px;
-  right: 9px;
-  width: 7px;
-  height: 7px;
+  top: 0.4375rem;
+  right: 0.5625rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 50%;
   background: var(--seal);
 }
 
 .tab-panel {
-  padding: 6px 14px 12px;
+  padding: 0.375rem 0.875rem 0.75rem;
 }
 
 .tab-note {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px 12px;
-  padding: 6px 0 2px;
-  font-size: 12px;
+  gap: 0.25rem 0.75rem;
+  padding: 0.375rem 0 2px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
 }
 
@@ -779,8 +792,8 @@ button.active:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 12px;
-  padding: 9px 0;
+  gap: 2px 0.75rem;
+  padding: 0.5625rem 0;
   border-top: 1px solid var(--line);
 }
 
@@ -795,7 +808,7 @@ button.active:hover {
 
 .entry .card-level {
   margin-left: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
@@ -808,59 +821,59 @@ button.active:hover {
 .entry .buy {
   grid-column: 2;
   grid-row: 1 / span 3;
-  min-width: 124px;
+  min-width: 7.75rem;
 }
 
 .panel {
-  padding: 11px 14px 12px;
+  padding: 0.6875rem 0.875rem 0.75rem;
   background: var(--paper);
   border: 1px solid var(--ink);
 }
 
 .panel h2 {
-  margin: 0 0 6px;
+  margin: 0 0 0.375rem;
   font-family: var(--font-print);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   color: var(--ink-soft);
 }
 
 .next-name {
   font-family: var(--font-print);
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .next-cond {
-  margin-top: 3px;
-  font-size: 13px;
+  margin-top: 0.1875rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   line-height: 1.55;
 }
 
 .foe-name {
   font-family: var(--font-print);
-  font-size: 17px;
-  padding-top: 6px;
+  font-size: 1.0625rem;
+  padding-top: 0.375rem;
 }
 
 .compare {
   width: 100%;
-  margin-top: 6px;
+  margin-top: 0.375rem;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
 .compare th {
   font-weight: 400;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   text-align: right;
   padding-bottom: 2px;
 }
 
 .compare td {
-  padding: 4px 0;
+  padding: 0.25rem 0;
   text-align: right;
   border-top: 1px solid var(--line);
 }
@@ -871,8 +884,8 @@ button.active:hover {
 }
 
 .forecast {
-  margin-top: 8px;
-  font-size: 13px;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--warn);
 }
@@ -885,7 +898,7 @@ button.active:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.75;
   color: var(--ink-soft);
 }
@@ -898,8 +911,8 @@ button.active:hover {
   display: flex;
   justify-content: flex-end;
   align-items: baseline;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
   color: #a9a498;
 }
 
@@ -907,18 +920,35 @@ button.active:hover {
   color: inherit;
 }
 
+.scale-pick {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin-right: auto;
+  font-size: 0.75rem;
+}
+
+.scale-pick select {
+  font: inherit;
+  color: inherit;
+  background: var(--slab);
+  border: 1px solid #6b6f6e;
+  border-radius: 2px;
+  padding: 0.125rem 0.25rem;
+}
+
 /* ---------------------------------------------------------------- 기연 */
 
 .fortune {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: 7px 14px;
-  border-radius: 999px;
+  padding: 0.4375rem 0.875rem;
+  border-radius: 62.4375rem;
   border: 2px solid var(--accent);
   background: var(--paper);
   color: var(--accent);
   font-family: var(--font-print);
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 0 rgba(43, 76, 128, 0.5);
   animation: fortune 1.4s ease-out infinite;
@@ -934,7 +964,7 @@ button.active:hover {
     box-shadow: 0 0 0 0 rgba(43, 76, 128, 0.45);
   }
   100% {
-    box-shadow: 0 0 0 14px rgba(43, 76, 128, 0);
+    box-shadow: 0 0 0 0.875rem rgba(43, 76, 128, 0);
   }
 }
 
@@ -948,7 +978,7 @@ button.active:hover {
 @keyframes appear {
   0% {
     opacity: 0;
-    filter: blur(7px);
+    filter: blur(0.4375rem);
   }
   100% {
     opacity: 1;
@@ -982,28 +1012,46 @@ button.active:hover {
 
 @media (max-width: 640px) {
   #app {
-    padding: 8px;
+    padding: 0.5rem;
   }
+}
 
+@container app (max-width: 38rem) {
   .top {
-    gap: 6px 16px;
-    padding: 8px 10px;
+    gap: 0.375rem 1rem;
+    padding: 0.5rem 0.625rem;
   }
 
   .res b {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .banner-title {
-    font-size: 64px;
+    font-size: 4rem;
   }
 
   .chain {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 8px;
+    row-gap: 0.5rem;
   }
 
   .node:nth-child(5)::before {
     display: none;
   }
+}
+
+/* ---------------------------------------------------------------- 종이의 결 */
+
+.top,
+.sheet,
+.panel,
+.ledger,
+.book-body,
+.actions button {
+  background-image: var(--grain);
+}
+
+.actions button:hover:not(:disabled),
+.actions button.active {
+  background-image: none;
 }

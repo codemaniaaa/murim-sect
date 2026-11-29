@@ -5,6 +5,8 @@ import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
+import { BREAK_GATHER_MS, prefersCalm } from '../timing';
+import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 
 const LOG_LIMIT = 9;
 const BANNER_SECONDS = 2.6;
@@ -229,6 +231,9 @@ const TEMPLATE = `
     </aside>
   </main>
   <footer class="foot">
+    <label class="scale-pick">화면 크기
+      <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
+    </label>
     <span class="res-sub" data-id="clock"></span>
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
@@ -257,6 +262,8 @@ export function createUi(
   onReset: () => void,
   /** 버튼을 눌러 생긴 사건을 무대에도 알린다 */
   onActionEvents: (events: G.GameEvent[]) => void,
+  /** 무공을 직접 강화했을 때 무대가 답하게 한다 */
+  onUpgrade: () => void,
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => el<T>(root, id);
@@ -309,7 +316,10 @@ export function createUi(
   $('break').addEventListener('click', () => act(G.breakthrough(getState())));
   for (const id of B.SKILL_ORDER) {
     $(`buy-${id}`).addEventListener('click', () => {
-      act(G.buySkill(getState(), id, amount === 'max' ? Infinity : amount));
+      const s = getState();
+      const before = s.skills[id];
+      act(G.buySkill(s, id, amount === 'max' ? Infinity : amount));
+      if (s.skills[id] > before) onUpgrade();
     });
   }
   $('fortune').addEventListener('click', () => act(G.takeFortune(getState())));
@@ -342,6 +352,25 @@ export function createUi(
       rebirthArmedUntil = now + 4000;
     }
   });
+  // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
+  let scaleChoice = loadChoice();
+  const scaleSelect = $<HTMLSelectElement>('ui-scale');
+  const showScale = () => {
+    const scale = applyScale(scaleChoice);
+    scaleSelect.value = String(scaleChoice);
+    const auto = scaleSelect.querySelector<HTMLOptionElement>('option[value="0"]');
+    if (auto) auto.textContent = scaleChoice === 0 ? `자동 (${Math.round(scale * 100)}%)` : '자동';
+  };
+  showScale();
+  scaleSelect.addEventListener('change', () => {
+    scaleChoice = Number(scaleSelect.value);
+    saveChoice(scaleChoice);
+    showScale();
+  });
+  window.addEventListener('resize', () => {
+    if (scaleChoice === 0) showScale();
+  });
+
   $('tabs').addEventListener('click', (e) => {
     const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as TabId | undefined;
     if (tab) activeTab = tab;
@@ -394,10 +423,12 @@ export function createUi(
 
   function handle(events: G.GameEvent[]): void {
     let title = '';
+    // 경지가 바뀌었는가. 그러면 무대에서 기운이 터지는 때에 맞춰 이름과 낙관을 찍는다
+    let turned = false;
     const subs: string[] = [];
     for (const e of events) {
       if (e.type === 'breakthrough') {
-        stamp();
+        turned = true;
         title = G.stageName(e.stage);
         log(`${G.stageName(e.stage)}에 올랐다. 전체 배수가 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
@@ -423,7 +454,7 @@ export function createUi(
       } else if (e.type === 'meridian') {
         log(`${josa(B.MERIDIANS[e.index], '을', '를')} 뚫었다. 내공 생산이 ${B.MERIDIAN_MULT}배가 됐다`);
       } else if (e.type === 'rebirth') {
-        stamp();
+        turned = true;
         title = '환골탈태';
         subs.push(`근골 +${formatNumber(e.gained)} · 내공 생산 ${multText(1 + B.BONE_BONUS * e.bone)}`);
         log(`환골탈태했다. 근골 +${formatNumber(e.gained)}. 몸을 새로 지어 삼류 초입부터 다시 오른다`);
@@ -443,7 +474,17 @@ export function createUi(
         else log(`${foeLabel(e.foe)}에게 졌다. 제한 시간 안에 쓰러뜨리지 못했다`);
       }
     }
-    if (title) banner(title, subs.join(' · '));
+    if (!title) return;
+    const sub = subs.join(' · ');
+    if (turned && !prefersCalm()) {
+      window.setTimeout(() => {
+        stamp();
+        banner(title, sub);
+      }, BREAK_GATHER_MS);
+    } else {
+      if (turned) stamp();
+      banner(title, sub);
+    }
   }
 
   // ---------------------------------------------------------------- 다음 해금
