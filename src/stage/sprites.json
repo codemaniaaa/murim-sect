@@ -2,10 +2,10 @@
   "hero": {
     "meditate": {
       "file": "hero-1-meditate.webp",
-      "width": 396,
-      "height": 443,
-      "sourceHeight": 1108,
-      "anchorX": 0.486
+      "width": 383,
+      "height": 436,
+      "sourceHeight": 1089,
+      "anchorX": 0.473
     },
     "stance": {
       "file": "hero-1-stance.webp",
@@ -27,6 +27,29 @@
       "height": 493,
       "sourceHeight": 1233,
       "anchorX": 0.583
+    }
+  },
+  "foe": {
+    "tough": {
+      "file": "foe-tough.webp",
+      "width": 370,
+      "height": 537,
+      "sourceHeight": 1342,
+      "anchorX": 0.485
+    },
+    "fast": {
+      "file": "foe-fast.webp",
+      "width": 400,
+      "height": 412,
+      "sourceHeight": 1030,
+      "anchorX": 0.547
+    },
+    "heavy": {
+      "file": "foe-heavy.webp",
+      "width": 367,
+      "height": 605,
+      "sourceHeight": 1512,
+      "anchorX": 0.469
     }
   },
   "background": {

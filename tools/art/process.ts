@@ -28,7 +28,7 @@ interface SpriteInfo {
   anchorX: number;
 }
 
-async function hero(name: string, wholeBody: boolean): Promise<SpriteInfo> {
+async function figure(name: string, wholeBody: boolean): Promise<SpriteInfo> {
   const input = sharp(`${RAW}/${name}.png`).ensureAlpha();
   const { data, info } = await input.raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
@@ -69,6 +69,8 @@ async function hero(name: string, wholeBody: boolean): Promise<SpriteInfo> {
     .extract({ left: x0, top: y0, width: w, height: h })
     .raw()
     .toBuffer();
+  // 눈에 보이지 않을 만큼 옅은 점은 지운다
+  for (let i = 3; i < cut.length; i += 4) if (cut[i] <= ALPHA_MIN) cut[i] = 0;
   if (y1 >= height - 2) {
     for (let row = 0; row < FADE_ROWS; row++) {
       const y = h - 1 - row;
@@ -99,10 +101,15 @@ async function background(name: string): Promise<{ file: string; width: number; 
 mkdirSync(OUT, { recursive: true });
 const sprites = {
   hero: {
-    meditate: await hero('hero-1-meditate', true),
-    stance: await hero('hero-1-stance', false),
-    attack: await hero('hero-1-attack', false),
-    hit: await hero('hero-1-hit', false),
+    meditate: await figure('hero-1-meditate', true),
+    stance: await figure('hero-1-stance', false),
+    attack: await figure('hero-1-attack', false),
+    hit: await figure('hero-1-hit', false),
+  },
+  foe: {
+    tough: await figure('foe-tough', false),
+    fast: await figure('foe-fast', false),
+    heavy: await figure('foe-heavy', false),
   },
   background: await background('bg-1'),
 };
