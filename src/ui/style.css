@@ -853,6 +853,27 @@ button.active:hover {
   white-space: nowrap;
 }
 
+/* 물건의 그림. 도장 자리에 놓되 줄의 높이는 늘리지 않는다 */
+.item {
+  width: 1.875rem;
+  height: 1.875rem;
+  margin: -0.375rem 0;
+  object-fit: contain;
+  align-self: center;
+  flex: none;
+}
+
+/* 비고의 줄은 그림, 이름, 효과 순이다. 효과만 오른쪽 끝으로 민다 */
+.relic .item {
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: -0.25rem 0;
+}
+
+.relic .item + .relic-name {
+  margin-right: auto;
+}
+
 .relic-effect {
   color: var(--ink-soft);
   text-align: right;

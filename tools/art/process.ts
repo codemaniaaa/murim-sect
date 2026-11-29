@@ -110,7 +110,7 @@ const SHEET_ALPHA_MIN = 28;
  * 여러 그림을 모아 받은 한 장을 names의 순서대로 잘라 낸다.
  * 순서는 윗줄 왼쪽부터 오른쪽으로, 그다음 아랫줄이다.
  */
-async function sheet(name: string, names: string[], scale: number): Promise<Record<string, SpriteInfo>> {
+async function sheet(name: string, names: string[], scale: number, join = SHEET_JOIN): Promise<Record<string, SpriteInfo>> {
   const { data, info } = await sharp(`${RAW}/${name}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const gw = Math.ceil(width / SHEET_CELL);
@@ -127,8 +127,8 @@ async function sheet(name: string, names: string[], scale: number): Promise<Reco
   for (let y = 0; y < gh; y++) {
     for (let x = 0; x < gw; x++) {
       if (!solid[y * gw + x]) continue;
-      for (let dy = -SHEET_JOIN; dy <= SHEET_JOIN; dy++) {
-        for (let dx = -SHEET_JOIN; dx <= SHEET_JOIN; dx++) {
+      for (let dy = -join; dy <= join; dy++) {
+        for (let dx = -join; dx <= join; dx++) {
           const nx = x + dx;
           const ny = y + dy;
           if (nx >= 0 && ny >= 0 && nx < gw && ny < gh) grown[ny * gw + nx] = 1;
@@ -246,9 +246,12 @@ async function background(name: string): Promise<{ file: string; width: number; 
   return { file, width: info.width, height: info.height };
 }
 
-/** 복장 한 벌의 네 자세를 한 장에 모아 받은 것을 잘라 낸다. 왼쪽부터 좌선, 준비, 공격, 피격이다 */
-async function costume(name: string, prefix: string): Promise<Record<'meditate' | 'stance' | 'attack' | 'hit', SpriteInfo>> {
-  const cut = await sheet(name, [`${prefix}-meditate`, `${prefix}-stance`, `${prefix}-attack`, `${prefix}-hit`], 0.85);
+/**
+ * 복장 한 벌의 네 자세를 한 장에 모아 받은 것을 잘라 낸다. 왼쪽부터 좌선, 준비, 공격, 피격이다.
+ * 자세끼리 바싹 붙어 그려진 장은 join을 0으로 줘서 가까운 조각을 잇지 않게 한다.
+ */
+async function costume(name: string, prefix: string, join = SHEET_JOIN): Promise<Record<'meditate' | 'stance' | 'attack' | 'hit', SpriteInfo>> {
+  const cut = await sheet(name, [`${prefix}-meditate`, `${prefix}-stance`, `${prefix}-attack`, `${prefix}-hit`], 0.85, join);
   return {
     meditate: cut[`${prefix}-meditate`],
     stance: cut[`${prefix}-stance`],
@@ -257,9 +260,27 @@ async function costume(name: string, prefix: string): Promise<Record<'meditate' 
   };
 }
 
+const ITEM_NAMES = [
+  'item-weapon-0',
+  'item-weapon-1',
+  'item-weapon-2',
+  'item-weapon-3',
+  'item-manual',
+  'item-relic-0',
+  'item-relic-1',
+  'item-relic-2',
+  'item-relic-3',
+  'item-relic-4',
+  'item-relic-5',
+  'item-relic-6',
+  'item-relic-7',
+  'item-elixir',
+  'item-spring',
+];
+
 mkdirSync(OUT, { recursive: true });
 const sprites = {
-  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정의 차례다
+  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경의 차례다
   heroes: [
     {
       meditate: await figure('hero-1-meditate', true),
@@ -269,6 +290,8 @@ const sprites = {
     },
     await costume('hero-2-sheet', 'hero-2'),
     await costume('hero-3-sheet', 'hero-3'),
+    // 넓은 소매와 긴 검 때문에 자세 사이가 15픽셀까지 좁다. 가까운 조각을 잇지 않는다
+    await costume('hero-4-sheet', 'hero-4', 0),
   ],
   foe: {
     tough: await figure('foe-tough', false),
@@ -276,11 +299,18 @@ const sprites = {
     heavy: await figure('foe-heavy', false),
   },
   // 전각 여섯 채를 한 장에 모아 받았다. 윗줄 왼쪽부터 대장간, 약방, 연무장, 아랫줄은 표국, 장경각, 폐관실이다
-  hall: await sheet('halls-sheet', ['hall-forge', 'hall-pharmacy', 'hall-training', 'hall-escort', 'hall-library', 'hall-seclusion'], 0.8),
+  // 비고는 한 채를 따로 받았다
+  hall: {
+    ...(await sheet('halls-sheet', ['hall-forge', 'hall-pharmacy', 'hall-training', 'hall-escort', 'hall-library', 'hall-seclusion'], 0.8)),
+    ...(await sheet('hall-vault', ['hall-vault'], 0.26)),
+  },
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
   disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
   // 문파가 자라는 차례대로의 배경
-  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3')],
+  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4')],
+  // 물건 열다섯 개를 한 장에 모아 받았다. 책갈피 안의 항목 앞에 작게 놓인다
+  // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
+  item: await sheet('items-sheet', ITEM_NAMES, 0.4),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
