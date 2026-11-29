@@ -340,10 +340,20 @@ export function nextMilestone(level: number): number | null {
   return null;
 }
 
+/**
+ * 몇째 마일스톤에서 깨치는 초식의 이름. 앞의 여섯은 저마다의 초식이고,
+ * 그 뒤로는 마지막 초식의 성이 오른다('반박귀진 2성')
+ */
+export function formName(id: SkillId, index: number, immortal = false): string {
+  const forms = (immortal ? B.IMMORTAL_FORMS : B.FORMS)[id];
+  const last = forms.length - 1;
+  return index <= last ? forms[index] : `${forms[last]} ${index - last + 1}성`;
+}
+
 /** 그 레벨 다음의 마일스톤에서 깨칠 초식의 이름. 더 없으면 null */
 export function nextForm(id: SkillId, level: number, immortal = false): string | null {
   const count = milestoneCount(level);
-  return count < B.MILESTONES.length ? (immortal ? B.IMMORTAL_FORMS : B.FORMS)[id][count] : null;
+  return count < B.MILESTONES.length ? formName(id, count, immortal) : null;
 }
 
 /** 무공의 효과. 레벨에 비례하고 마일스톤마다 2배가 된다 */
@@ -384,7 +394,7 @@ export function buySkill(s: GameState, id: SkillId, limit = 1): GameEvent[] {
     // 그 초식을 처음 깨쳤는가. 환골탈태한 뒤 다시 오르는 길에서는 처음이 아니다
     const first = index >= s.forms[id];
     if (first) s.forms[id] = index + 1;
-    events.push({ type: 'milestone', skill: id, level: m, form: (s.ascended ? B.IMMORTAL_FORMS : B.FORMS)[id][index], first });
+    events.push({ type: 'milestone', skill: id, level: m, form: formName(id, index, s.ascended), first });
   });
   if (id === 'mentalArt' && s.skills.swordArt === 0 && s.skills.mentalArt >= B.SWORD_UNLOCK_LEVEL) {
     s.skills.swordArt = 1;

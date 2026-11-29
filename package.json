@@ -1,7 +1,7 @@
 {
   "name": "murim-sect",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "sim": "tsx tools/sim/run.ts",
     "art": "tsx tools/art/process.ts",
-    "sfx": "tsx tools/sfx/process.ts"
+    "sfx": "tsx tools/sfx/process.ts",
+    "brand": "tsx tools/brand/make.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

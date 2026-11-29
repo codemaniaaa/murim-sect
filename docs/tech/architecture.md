@@ -52,15 +52,19 @@ src/
   ui/          숫자, 버튼, 패널 (DOM)
     ui.ts      게임 화면과 설정창
     title.ts   타이틀 화면
+    ending.ts  끝맺음 장면
+    record.ts  지나온 길, 지금까지의 셈, 만든 이들. 강호 기록과 끝맺음 장면이 함께 쓴다
     guide.ts   길잡이
     scale.ts   화면 크기
 tools/
   sim/         밸런스 봇
   art/         그림 가공 스크립트
   sfx/         효과음 가공 스크립트
+  brand/       아이콘과 공유 그림을 만드는 스크립트. glyphs.json은 글꼴에서 뽑아 둔 글자의 윤곽선이다
 art/raw/       그림 원본
 audio/raw/     효과음 원본
 public/assets/ 가공한 그림과 효과음. 게임이 읽는다
+public/        아이콘, 공유 그림, 매니페스트
 docs/          이 문서들
 ```
 

@@ -9,6 +9,7 @@ import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCa
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
+import { CREDITS, FONTS, journeyLines, tallyLines } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import sprites from '../stage/sprites.json';
 
@@ -292,6 +293,7 @@ const TEMPLATE = `
           <div data-id="true-text"></div>
           <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
         </div>
+        <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
       </div>
     </section>
     <aside class="right">
@@ -587,11 +589,8 @@ const SETTINGS_TEMPLATE = `
       <div class="set-panel credits" data-set-panel="credits" hidden>
         <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><b>무림 문파</b><span class="set-hint">${__APP_VERSION__}판</span></div>
         <dl class="credits-list">
-          <div><dt>기획 · 개발</dt><dd>codemaniaaa</dd></div>
-          <div><dt>개발 도움</dt><dd>Claude (Anthropic)</dd></div>
-          <div><dt>그림</dt><dd>ChatGPT로 그린 수묵 담채풍의 배경, 인물, 전각, 물건</dd></div>
-          <div><dt>효과음</dt><dd>AI 도구로 만든 열한 가지 소리</dd></div>
-          <div><dt>글꼴</dt><dd>송명 (The Song Myung Project Authors) · 고운돋움 (The Gowun Dodum Project Authors) · East Sea Dokdo (YoonDesign Inc.)<br />세 글꼴 모두 SIL Open Font License 1.1</dd></div>
+          ${CREDITS.map((c) => `<div><dt>${c.role}</dt><dd>${c.name}${c.note ? ` · ${c.note}` : ''}</dd></div>`).join('')}
+          <div><dt>글꼴</dt><dd>${FONTS.map((f) => `${f.name} (${f.by})`).join(' · ')}<br />세 글꼴 모두 SIL Open Font License 1.1</dd></div>
           <div><dt>만든 도구</dt><dd>TypeScript · Vite · Vitest · sharp</dd></div>
           <div><dt>저장소</dt><dd><a href="https://github.com/codemaniaaa/murim-sect" target="_blank" rel="noopener">github.com/codemaniaaa/murim-sect</a></dd></div>
         </dl>
@@ -639,6 +638,8 @@ export interface UiHandle {
   notify(text: string): void;
   /** 설정창을 연다. 책갈피를 정하지 않으면 마지막에 보던 것이 열린다 */
   openSettings(tab?: SettingsTab): void;
+  /** 설정창이나 강호 기록처럼 화면을 덮는 것이 열려 있는가. 그동안에는 끝맺음 장면을 띄우지 않는다 */
+  busy(): boolean;
 }
 
 /** 저장을 내보내고 가져오는 일. 브라우저의 저장소를 다루는 쪽(main)이 넘겨준다 */
@@ -673,6 +674,8 @@ export function createUi(
   saves: SaveActions,
   /** 소리의 설정. 0은 끔, 1은 큰 순간만, 2는 모두 */
   sound: { level(): SoundLevel; setLevel(level: SoundLevel): void; volume(): number; setVolume(volume: number, preview: boolean): void },
+  /** 끝맺음 장면을 다시 본다 */
+  onEnding: () => void,
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   // 설정창은 틀 밖에 붙인다. 다시 만들어질 때를 대비해 전에 붙인 것은 떼어 낸다
@@ -734,6 +737,7 @@ export function createUi(
   // ---------------------------------------------------------------- 버튼
 
   $('breath').addEventListener('click', () => G.boostBreath(getState()));
+  $('ending-again').addEventListener('click', () => onEnding());
   $('challenge').addEventListener('click', () => act(G.challenge(getState())));
   $<HTMLInputElement>('auto').addEventListener('change', (e) => {
     G.setAutoDuel(getState(), (e.target as HTMLInputElement).checked);
@@ -2003,22 +2007,10 @@ export function createUi(
   function updateAnnals(s: G.GameState): void {
     if ($('annals-panel').hidden) return;
     const done = G.annals(s);
-    const list = done
-      .map((e) => `<li><span class="annal-at">${e.at < 0 ? '때를 적기 전' : e.at === 0 ? '처음' : formatDuration(e.at)}</span><span>${e.label}</span></li>`)
+    const list = journeyLines(s)
+      .map((e) => `<li><span class="annal-at">${e.when}</span><span>${e.label}</span></li>`)
       .join('');
-    const tally: [string, string][] = [['플레이', formatDuration(s.time)]];
-    if (s.rebirths > 0) tally.push(['환골탈태', `${formatNumber(s.rebirths)}번`]);
-    if (s.tourBest > 0) tally.push(['무림대회 최고', `${s.tourBest}연승`]);
-    if (G.sectUnlocked(s)) tally.push(['제자', `${formatNumber(G.totalDisciples(s))}명`]);
-    if (G.libraryUnlocked(s)) tally.push(['비급', `${s.manuals}/${B.MANUALS.length}권`]);
-    if (G.caveUnlocked(s)) tally.push(['유물', `${s.relics}/${B.RELICS.length}점`]);
-    if (s.springs > 0) tally.push(['영천수', `${formatNumber(s.springs)}병`]);
-    if (G.warUnlocked(s)) tally.push(['복속한 문파', `${s.rivals}/${B.RIVALS.length}곳`]);
-    if (G.artifactUnlocked(s)) tally.push(['법보', `${s.artifacts + (s.guard ? 1 : 0)}/${B.ARTIFACTS.length + 1}점`]);
-    if (G.furnaceUnlocked(s)) tally.push(['단약', `${formatNumber(s.pills)}알`]);
-    if (G.branchUnlocked(s)) tally.push(['하계 분파', `${s.branches}/${B.BRANCHES.length}곳`]);
-    if (s.kalpas > 0) tally.push(['천겁', `${formatNumber(s.kalpas)}번`]);
-    if (G.sealUnlocked(s)) tally.push(['금제', `${s.seals}/${B.SEALS.length}`]);
+    const tally = tallyLines(s);
     const count = `적힌 일 ${done.length}/${G.annalTotal()}`;
     const drawn = list + tally.map((t) => t.join(':')).join('|') + count;
     if (drawn === annalsDrawn) return;
@@ -2368,6 +2360,7 @@ export function createUi(
       if (events.length > 0) pending.push(...events);
     },
     openSettings,
+    busy: () => !$('settings').hidden || !$('annals-panel').hidden || !$('return').hidden,
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);

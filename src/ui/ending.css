@@ -1,0 +1,490 @@
+/*
+ * 끝맺음 장면. 선계의 문이 열렸을 때 한 번 보인다.
+ * 갠 하늘을 가득 깔고 한쪽에 문을 세운다. 다른 쪽으로 지나온 길과 만든 이들이 아래에서 위로 오른다.
+ * 타이틀 화면과 같은 차림이다. 그림 위의 흰 붓글씨, 종이 단추.
+ */
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  font-size: 0.875rem;
+  color: var(--paper);
+  background: #1b1f24;
+  outline: none;
+  animation: ending-in 900ms ease both;
+  /* 문에서 번지는 금빛. 작은 제목과 줄에만 쓴다 */
+  --gold: #ecd9a0;
+}
+
+@keyframes ending-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ending-sky {
+  position: absolute;
+  inset: -2%;
+  background-size: cover;
+  background-position: 62% 30%;
+  animation: title-drift 80s ease-in-out infinite alternate;
+}
+
+/* 글이 오르는 쪽을 먹으로 눌러 흰 글이 밝은 하늘에 묻히지 않게 한다. 문이 선 쪽은 덜 누른다 */
+.ending-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(14, 18, 26, 0.12) 0, rgba(14, 18, 26, 0.3) 36%, rgba(14, 18, 26, 0.84) 60%, rgba(14, 18, 26, 0.92) 100%),
+    linear-gradient(180deg, rgba(14, 18, 26, 0.3) 0, rgba(14, 18, 26, 0) 30%, rgba(14, 18, 26, 0) 70%, rgba(14, 18, 26, 0.45) 100%);
+}
+
+/* ---------------------------------------------------------------- 문 */
+
+.ending-gate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ending-gate img {
+  position: relative;
+  display: block;
+  /* 그림의 본디 크기(531×407)에서 한 배 반을 넘기지 않는다 */
+  width: min(78%, 68vh, 50rem);
+  max-width: 800px;
+  height: auto;
+  filter: drop-shadow(0 0 2.5rem rgba(255, 240, 190, 0.55));
+  animation: ending-float 7s ease-in-out infinite alternate;
+}
+
+@keyframes ending-float {
+  from {
+    transform: translateY(0.375rem);
+  }
+  to {
+    transform: translateY(-0.375rem);
+  }
+}
+
+/* 문 뒤에서 천천히 도는 빛살 */
+.ending-rays {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(120%, 110vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 244, 205, 0.5) 0, rgba(255, 236, 180, 0.18) 34%, rgba(255, 236, 180, 0) 70%),
+    repeating-conic-gradient(from 0deg, rgba(255, 240, 195, 0.13) 0deg 7deg, rgba(255, 240, 195, 0) 7deg 20deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent 100%);
+  animation: ending-turn 120s linear infinite;
+}
+
+@keyframes ending-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ---------------------------------------------------------------- 글 */
+
+.ending-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 7vh clamp(1.25rem, 5vw, 4.5rem) 3vh clamp(0.5rem, 2vw, 2rem);
+}
+
+.ending-head {
+  flex: none;
+  opacity: 0;
+}
+
+/* 붓으로 긋듯이 왼쪽에서부터 드러난다 */
+.ending.ready .ending-head {
+  opacity: 1;
+  animation: ending-brush 1200ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes ending-brush {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -10% 0 0);
+  }
+}
+
+.ending-name {
+  margin: 0;
+  font-family: var(--font-brush);
+  font-weight: 400;
+  font-size: clamp(3rem, min(11vh, 6.6vw), 6.5rem);
+  line-height: 1.05;
+  color: #fff;
+  text-shadow:
+    0 0.25rem 1.5rem rgba(0, 0, 0, 0.6),
+    0 0 0.25rem rgba(0, 0, 0, 0.55);
+}
+
+.ending-played {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-print);
+  font-size: 1.125rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 글이 오르는 창. 위와 아래 끝에서 글이 옅어진다 */
+.ending-window {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 1.25rem;
+  overflow: hidden;
+  container-type: size;
+  outline: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 88%, transparent 100%);
+}
+
+.ending-roll {
+  display: grid;
+  gap: 2.75rem;
+  max-width: 30rem;
+  padding: 1.5rem 0.25rem 0 0;
+  /* 오르기 전에는 창 아래에 숨어 있다 */
+  transform: translateY(100cqh);
+}
+
+/* 다 올랐거나 손이 닿았으면 그 자리에 멈추고 손으로 올려 본다 */
+.ending.settled .ending-window {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 237, 224, 0.35) transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 100%);
+}
+
+.ending.settled .ending-roll {
+  transform: none;
+}
+
+.ending-window:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(242, 237, 224, 0.5);
+}
+
+.ending-roll h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0 0 0.875rem;
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-size: 1.125rem;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+}
+
+.ending-roll h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(236, 217, 160, 0.55), rgba(236, 217, 160, 0));
+}
+
+/* 일과 그때를 점줄로 잇는다 */
+.ending-ledger {
+  display: grid;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.ending-ledger li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.ending-ledger i {
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 1px dotted rgba(242, 237, 224, 0.38);
+  transform: translateY(-0.25em);
+}
+
+.ending-ledger b {
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.ending-credits {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+}
+
+.ending-credits div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.ending-credits dt {
+  color: #c9cdd6;
+}
+
+.ending-credits dd {
+  display: grid;
+  gap: 0.0625rem;
+  margin: 0;
+}
+
+.ending-credits dd b {
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-size: 1.25rem;
+  color: #fff;
+}
+
+.ending-credits dd span,
+.ending-small {
+  font-size: 0.8125rem;
+  color: #c9cdd6;
+}
+
+.ending-fonts div {
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+
+.ending-fonts dt {
+  font-family: var(--font-print);
+  font-size: 1rem;
+  color: #fff;
+}
+
+.ending-small {
+  margin: 0.75rem 0 0;
+}
+
+/* 맨 끝. 창 하나를 혼자 채우고 멈춘다 */
+.ending-final {
+  min-height: 100cqh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+.ending-seal {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.625rem;
+  font-style: normal;
+  box-shadow: 0 0.125rem 0.75rem rgba(0, 0, 0, 0.4);
+}
+
+.ending-seal span {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.ending-title {
+  margin: 0;
+  font-family: var(--font-brush);
+  font-size: clamp(3.5rem, 22cqh, 5.5rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0.25rem 1.5rem rgba(0, 0, 0, 0.6);
+}
+
+.ending-part {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 1.125rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.ending-left {
+  margin: 0.75rem 0 0;
+  max-width: 24rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: #e4dfd0;
+}
+
+/* ---------------------------------------------------------------- 단추 */
+
+.ending-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding-top: 0.75rem;
+}
+
+.ending-skip {
+  border-color: transparent;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  color: #e4dfd0;
+  font-family: var(--font-print);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  text-decoration-color: rgba(228, 223, 208, 0.45);
+  text-underline-offset: 0.3125rem;
+}
+
+.ending-skip:hover:not(:disabled) {
+  background: transparent;
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+
+.ending-close {
+  min-width: 15rem;
+  padding: 0.6875rem 1.75rem 0.625rem;
+  color: var(--ink);
+  background: var(--grain), rgba(242, 237, 224, 0.95);
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  font-family: var(--font-print);
+  font-size: 1.25rem;
+  letter-spacing: 0.12em;
+  box-shadow: 0.125rem 0.25rem 1rem rgba(6, 8, 14, 0.5);
+  animation: ending-in 500ms ease both;
+}
+
+.ending-close:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.ending-skip:focus-visible,
+.ending-close:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- 닫기 */
+
+.ending.closing {
+  pointer-events: none;
+  animation: title-fade 600ms ease forwards;
+}
+
+/* ---------------------------------------------------------------- 연출 줄이기 */
+
+@media (prefers-reduced-motion: reduce) {
+  .ending,
+  .ending-sky,
+  .ending-gate img,
+  .ending-rays,
+  .ending.ready .ending-head,
+  .ending-close {
+    animation: none;
+  }
+}
+
+.calm .ending,
+.calm .ending-sky,
+.calm .ending-gate img,
+.calm .ending-rays,
+.calm .ending.ready .ending-head,
+.calm .ending-close {
+  animation: none;
+}
+
+.calm .ending.closing {
+  animation: title-fade 260ms ease forwards;
+}
+
+/* ---------------------------------------------------------------- 좁은 화면: 문이 위로, 글이 아래로 */
+
+@media (max-width: 52rem), (max-aspect-ratio: 1 / 1) {
+  .ending {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 30vh) minmax(0, 1fr);
+  }
+
+  .ending-shade {
+    background: linear-gradient(180deg, rgba(14, 18, 26, 0.3) 0, rgba(14, 18, 26, 0.55) 24%, rgba(14, 18, 26, 0.9) 42%, rgba(14, 18, 26, 0.94) 100%);
+  }
+
+  .ending-gate img {
+    width: auto;
+    height: 88%;
+    max-width: 90%;
+    object-fit: contain;
+  }
+
+  .ending-rays {
+    width: min(110%, 60vh);
+  }
+
+  .ending-side {
+    padding: 0.5rem 1.25rem 1rem;
+  }
+
+  .ending-name {
+    font-size: clamp(2.5rem, 12.5vw, 4.5rem);
+  }
+
+  .ending-played {
+    font-size: 1rem;
+  }
+
+  .ending-window {
+    margin-top: 0.75rem;
+  }
+
+  .ending-roll {
+    max-width: none;
+  }
+
+  .ending-close {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* 눕힌 전화기처럼 낮은 화면 */
+@media (max-height: 30rem) and (min-width: 52rem) {
+  .ending-side {
+    padding-top: 4vh;
+  }
+
+  .ending-name {
+    font-size: clamp(2.25rem, 13vh, 3.5rem);
+  }
+
+  .ending-window {
+    margin-top: 0.5rem;
+  }
+
+  .ending-foot {
+    min-height: 2.75rem;
+    padding-top: 0.375rem;
+  }
+}
