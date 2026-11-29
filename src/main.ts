@@ -33,6 +33,8 @@ const params = new URLSearchParams(window.location.search);
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
 const skipTitle = params.has('notitle');
+/** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
+const previewEnding = params.has('ending');
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app');
@@ -79,24 +81,27 @@ async function boot(): Promise<void> {
     }
   };
   /** 끝맺음 장면을 띄운다. 게임은 그 밑에서 계속 돈다 */
-  function openEnding(): void {
-    if (endingUp || !G.trueSummitReached(state)) return;
+  function openEnding(preview = false): void {
+    if (endingUp || (!preview && !G.trueSummitReached(state))) return;
     endingUp = true;
-    try {
-      window.localStorage.setItem(ENDING_KEY, String(state.trueAt));
-    } catch {
-      // 저장소를 쓸 수 없으면 이번에만 보인다
+    // 미리 보는 것은 본 것으로 적지 않는다
+    if (!preview) {
+      try {
+        window.localStorage.setItem(ENDING_KEY, String(state.trueAt));
+      } catch {
+        // 저장소를 쓸 수 없으면 이번에만 보인다
+      }
     }
     sound.play('chime');
     const handle = showEnding({
-      played: formatDuration(state.trueAt),
+      played: formatDuration(state.trueAt > 0 ? state.trueAt : state.time),
       journey: journeyLines(state),
       tally: tallyLines(state),
       credits: CREDITS,
       fonts: FONTS,
       ...endingArt(),
       version: __APP_VERSION__,
-      sealsLeft: B.SEALS.length - state.seals,
+      sealsLeft: G.sealUnlocked(state) ? B.SEALS.length - state.seals : 0,
     });
     void handle.closed.then(() => {
       endingUp = false;
@@ -206,6 +211,7 @@ async function boot(): Promise<void> {
     if (away >= SECLUSION_MIN) seclude(away);
   }
   last = Date.now();
+  if (previewEnding) window.setTimeout(() => openEnding(true), ENDING_AFTER_LOAD_MS);
 
   function frame(now: number): void {
     const wall = Date.now();
