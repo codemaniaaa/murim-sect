@@ -7,6 +7,7 @@ import * as B from '../core/balance';
 import type { FoeKind } from '../core/balance';
 import { formatNumber } from '../core/format';
 import * as G from '../core/game';
+import { fortuneLeft, fortuneTop } from '../fortune';
 import { BREAK_GATHER_MS, prefersCalm } from '../timing';
 import sprites from './sprites.json';
 
@@ -84,6 +85,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
+/** 기연의 금빛 */
+const GOLD = '186, 138, 32';
 /** 초식의 이름이 잇달아 뜰 때 사이에 두는 시간(밀리초) */
 const FORM_GAP_MS = 1150;
 /** 폐관실에서 걸어 나와 제자리에 서기까지의 시간(밀리초) */
@@ -169,6 +172,9 @@ export class Stage {
   private shakeUntil = 0;
   /** 검이 닿는 순간마다 부른다. 소리를 내는 쪽이 건다 */
   onHit: (() => void) | null = null;
+  /** 기연을 잡은 때. 그 자리에서 금빛 기운이 주인공에게 흘러든다 */
+  private fortuneTaken = -1;
+  private sparks: { fromX: number; fromY: number; born: number; life: number; bend: number; r: number }[] = [];
   /** 띄우려고 줄 세워 둔 초식의 이름 */
   private forms: { text: string; at: number }[] = [];
   private formAt = 0;
@@ -303,6 +309,8 @@ export class Stage {
                     ? ['hall-seclusion']
                     : [];
         for (const key of risen) this.hallBorn.set(key, now);
+      } else if (e.type === 'fortune' && e.phase === 'taken') {
+        this.fortuneTaken = now;
       } else if (e.type === 'forge') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
       } else if (e.type === 'duelEnd') {
@@ -638,6 +646,43 @@ export class Stage {
       this.drawBar(foeX, top, Math.max(0, duel.foeHp) / f.hp, INK);
       const left = Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed);
       this.drawLabel(`${Math.ceil(left)}초`, (heroX + foeX) / 2, top + 7, 1, left < 5 ? WARN : INK);
+    }
+
+    // 기연을 잡으면 그 자리의 금빛 기운이 흩어졌다가 주인공에게 빨려 든다
+    if (this.fortuneTaken >= 0) {
+      const fx = w * fortuneLeft(s.fortuneSpot);
+      const fy = HEIGHT * fortuneTop(s.fortuneSpot);
+      if (!this.calm) {
+        for (let i = 0; i < 16; i++) {
+          this.sparks.push({
+            fromX: fx + (Math.random() - 0.5) * 30,
+            fromY: fy + (Math.random() - 0.5) * 30,
+            born: now + i * 22,
+            life: 520 + Math.random() * 260,
+            bend: (Math.random() - 0.5) * 120,
+            r: 1.6 + Math.random() * 1.8,
+          });
+        }
+      }
+      this.fortuneTaken = -1;
+      this.rings.push({ born: now + (this.calm ? 0 : 560), reach: 96, life: 620, aura: true });
+    }
+    if (this.sparks.length > 0) {
+      this.sparks = this.sparks.filter((k) => now - k.born < k.life);
+      ctx.fillStyle = `rgb(${GOLD})`;
+      for (const k of this.sparks) {
+        const p = (now - k.born) / k.life;
+        if (p < 0) continue;
+        // 처음에는 머뭇거리다 끝에서 빨려 든다. 길은 조금 휜다
+        const e = p * p * (3 - 2 * p);
+        const x = k.fromX + (heroX - k.fromX) * e + Math.sin(p * Math.PI) * k.bend * 0.35;
+        const y = k.fromY + (auraY - k.fromY) * e - Math.sin(p * Math.PI) * Math.abs(k.bend) * 0.5;
+        ctx.globalAlpha = Math.min(1, 1.6 - p * 1.2);
+        ctx.beginPath();
+        ctx.arc(x, y, k.r * (1 - p * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // 차례가 된 초식의 이름을 주인공 위에 띄운다

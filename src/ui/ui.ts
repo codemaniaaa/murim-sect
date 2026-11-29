@@ -7,6 +7,7 @@ import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
 import { BREAK_GATHER_MS, prefersCalm } from '../timing';
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
+import { fortuneLeft, fortuneTop } from '../fortune';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 
 const LOG_LIMIT = 9;
@@ -142,7 +143,15 @@ const TEMPLATE = `
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
         <div class="seal stage-seal" data-id="realm"><span data-id="realm-name"></span><span data-id="realm-sub"></span></div>
-        <button class="fortune" data-id="fortune" hidden>기연</button>
+        <button class="fortune" data-id="fortune" hidden>
+          <span class="fortune-body" aria-hidden="true">
+            <span class="fortune-glow"></span>
+            <span class="fortune-ring"></span>
+            <span class="fortune-mark">緣</span>
+          </span>
+          <span class="fortune-time" data-id="fortune-time"></span>
+        </button>
+        <div class="fortune-gain" data-id="fortune-gain" hidden></div>
         <div class="banner" data-id="banner" hidden>
           <div class="banner-title" data-id="banner-title"></div>
           <div class="banner-sub" data-id="banner-sub"></div>
@@ -722,7 +731,19 @@ export function createUi(
         if (e.first) log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 초식 ${josa(e.form, '을', '를')} 깨쳤다. 효과가 두 배가 됐다`);
       } else if (e.type === 'fortune') {
         if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
-        else if (e.phase === 'taken') log(`기연을 잡았다. 내공 +${formatNumber(e.qi)}`);
+        else if (e.phase === 'taken') {
+          log(`기연을 잡았다. 내공 +${formatNumber(e.qi)}`);
+          // 잡은 자리에서 얻은 내공이 떠오른다
+          const gain = $('fortune-gain');
+          const spot = getState().fortuneSpot;
+          gain.style.left = `${fortuneLeft(spot) * 100}%`;
+          gain.style.top = `${fortuneTop(spot) * 100}%`;
+          setText(gain, `+${formatNumber(e.qi)}`);
+          gain.hidden = false;
+          gain.classList.remove('rise');
+          void gain.offsetWidth;
+          gain.classList.add('rise');
+        }
         else log('기연이 사라졌다');
       } else if (e.type === 'tierUnlock') {
         log(`${josa(B.DISCIPLE_TIERS[e.tier].name, '을', '를')} 들일 수 있게 됐다`);
@@ -1340,14 +1361,31 @@ export function createUi(
   function updateFortune(s: G.GameState): void {
     const node = $('fortune');
     const show = G.fortuneUnlocked(s) && s.fortuneActive;
-    setHidden(node, !show);
+    if (node.hidden === show) {
+      node.hidden = !show;
+      // 나타날 때마다 빛이 번지며 드러난다
+      if (show) {
+        node.classList.remove('arrive');
+        void node.offsetWidth;
+        node.classList.add('arrive');
+      }
+    }
     if (!show) return;
-    // 자리는 코어가 정한 값 하나에서 가로와 세로를 뽑는다
-    const left = `${10 + s.fortuneSpot * 72}%`;
-    const top = `${12 + ((s.fortuneSpot * 7) % 1) * 38}%`;
+    // 자리는 코어가 정한 값 하나에서 가로와 세로를 뽑는다. 무대도 같은 식을 쓴다
+    const left = `${fortuneLeft(s.fortuneSpot) * 100}%`;
+    const top = `${fortuneTop(s.fortuneSpot) * 100}%`;
     if (node.style.left !== left) node.style.left = left;
     if (node.style.top !== top) node.style.top = top;
-    setText(node, `기연 ${Math.ceil(s.fortuneTimer)}`);
+    // 남은 시간은 둘레의 고리가 줄어드는 것으로 보인다. 끝이 가까우면 붉어진다
+    const remain = Math.max(0, Math.min(1, s.fortuneTimer / B.FORTUNE_STAY));
+    node.style.setProperty('--left', remain.toFixed(3));
+    node.classList.toggle('fading', s.fortuneTimer <= 5);
+    setText($('fortune-time'), String(Math.ceil(s.fortuneTimer)));
+    const label = `기연. 누르면 내공 ${formatNumber(G.fortuneReward(s))}을 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
+    if (node.title !== label) {
+      node.title = label;
+      node.setAttribute('aria-label', label);
+    }
   }
 
   function updateRealm(s: G.GameState): void {
