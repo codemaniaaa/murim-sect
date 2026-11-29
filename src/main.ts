@@ -1,3 +1,6 @@
+import '@fontsource/gowun-dodum/400.css';
+import '@fontsource/song-myung/400.css';
+import '@fontsource/east-sea-dokdo/400.css';
 import './ui/style.css';
 import { TICK } from './core/balance';
 import * as G from './core/game';
