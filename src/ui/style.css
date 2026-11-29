@@ -1989,6 +1989,16 @@ button.active:hover {
   text-align: right;
 }
 
+/* 그림이 있는 일의 줄 끝에 놓이는 단추. 줄의 높이를 바꾸지 않게 작게 둔다 */
+.annal-art {
+  margin: -0.125rem 0 -0.125rem auto;
+  padding: 0 0.25rem;
+  border-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
 .annals-tally {
   margin: 0;
   display: grid;

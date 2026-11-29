@@ -1,6 +1,6 @@
 /**
  * 화면 전체에 깔거나 겹쳐 쓰는 그림을 가공한다. 인물과 배경은 process.ts가 맡는다.
- * - title.png, ending.png: 타이틀 화면과 끝맺음 장면에 가득 까는 그림. 줄이지 않고 JPEG로만 바꾼다
+ * - title.png, ending.png, scene-*.png: 타이틀 화면, 끝맺음 장면, 큰 순간에 가득 까는 그림. 줄이지 않고 JPEG로만 바꾼다
  * - paper.png: 한지. 밝기를 고르게 펴고 이어 붙여도 이음매가 보이지 않게 한 뒤, 결만 남긴 투명한 그림으로 만든다
  * - strokes-sheet.png: 붓 자국 여섯 가지. 칸마다 잘라 먹의 짙기를 투명도로 바꾼다. 색은 쓰는 쪽에서 입힌다
  * 실행: npm run art
@@ -15,6 +15,9 @@ const OUT = 'public/assets';
 const CSS_OUT = 'src/ui/textures';
 
 // ---------------------------------------------------------------- 가득 까는 그림
+
+/** 큰 순간의 그림. 첫 환골탈태, 천하제일, 등선, 첫 천겁에 한 장씩 가득 깐다 */
+const MOMENT_SCENES = ['scene-rebirth', 'scene-summit', 'scene-ascend', 'scene-tribulation'];
 
 async function scene(name: string): Promise<void> {
   const info = await sharp(`${RAW}/${name}.png`).jpeg({ quality: 86, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`);
@@ -201,6 +204,7 @@ async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
   await scene('ending');
+  for (const name of MOMENT_SCENES) await scene(name);
   await paper();
   await strokes();
 }

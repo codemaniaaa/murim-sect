@@ -7,10 +7,11 @@ import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage, endingArtUrl, titleArtUrl } from './stage/stage';
+import { Stage, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { showEnding } from './ui/ending';
+import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
@@ -35,6 +36,8 @@ const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
 const skipTitle = params.has('notitle');
 /** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
 const previewEnding = params.has('ending');
+/** 큰 순간의 그림을 그 일을 이루지 않고도 본다. 주소 뒤에 ?moment=rebirth처럼 붙인다(rebirth, summit, ascend, kalpa) */
+const previewMoment = momentOf(params.get('moment') ?? '')?.id ?? null;
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app');
@@ -109,6 +112,54 @@ async function boot(): Promise<void> {
     });
   }
 
+  /** 큰 순간의 그림이 떠 있는가 */
+  let momentUp = false;
+  /** 띄울 차례를 기다리는 큰 순간. 무대의 연출이 끝난 뒤에 뜬다 */
+  const momentQueue: { id: MomentId; due: number }[] = [];
+  /**
+   * 사건 가운데 큰 순간을 골라 줄을 세운다. 환골탈태와 천겁은 처음 한 번만 그림을 띄운다.
+   * 그림은 줄을 세울 때부터 받기 시작해서, 연출이 끝날 즈음에는 와 있다.
+   */
+  function noteMoments(events: G.GameEvent[]): void {
+    for (const e of events) {
+      const id: MomentId | null =
+        e.type === 'rebirth' && e.count === 1
+          ? 'rebirth'
+          : e.type === 'summit'
+            ? 'summit'
+            : e.type === 'ascend'
+              ? 'ascend'
+              : e.type === 'tribulation' && e.count === 1
+                ? 'kalpa'
+                : null;
+      const def = id ? momentOf(id) : undefined;
+      if (!def) continue;
+      void loadMomentArt(sceneArtUrl(def.file));
+      momentQueue.push({ id: def.id, due: performance.now() + def.after });
+    }
+  }
+  /** 큰 순간의 그림을 띄운다. 게임은 그 밑에서 계속 돈다. 그림을 받지 못하면 띄우지 않는다 */
+  function openMoment(id: MomentId): void {
+    const def = momentOf(id);
+    if (!def || momentUp || endingUp) return;
+    momentUp = true;
+    const art = sceneArtUrl(def.file);
+    // 그 일을 이룬 때. 강호 기록에 적힌 것을 쓴다. 때를 모르면 적지 않는다
+    const at = state.annals[id];
+    const when = at !== undefined && at > 0 ? `플레이 ${formatDuration(at)}째` : '';
+    void loadMomentArt(art).then((ok) => {
+      if (!ok) {
+        momentUp = false;
+        return;
+      }
+      sound.play('bell');
+      void showMoment({ def, art, when }).closed.then(() => {
+        momentUp = false;
+        sound.play('pluck');
+      });
+    });
+  }
+
   function saveState(): void {
     const now = Date.now();
     if (Store.save(state, now)) savedAt = now;
@@ -134,6 +185,7 @@ async function boot(): Promise<void> {
     (events) => {
       stage?.onEvents(events, performance.now());
       sound.onEvents(events, state);
+      noteMoments(events);
     },
     () => {
       stage?.pulse(performance.now());
@@ -153,6 +205,7 @@ async function boot(): Promise<void> {
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
     },
     () => openEnding(),
+    (id) => openMoment(id),
   );
   stage = new Stage(ui.canvas);
   // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다
@@ -177,6 +230,8 @@ async function boot(): Promise<void> {
       }
     });
     ui.onEvents(kept);
+    // 자리를 비운 사이에 천하제일이 되었으면 돌아와서 그 그림을 본다
+    noteMoments(kept);
     // 깊은 폐관이었으면 복귀 화면이 펼쳐지고 주인공이 폐관실에서 걸어 나온다
     if (ui.onSeclusion(report)) {
       stage?.comeBack(performance.now());
@@ -212,6 +267,7 @@ async function boot(): Promise<void> {
   }
   last = Date.now();
   if (previewEnding) window.setTimeout(() => openEnding(true), ENDING_AFTER_LOAD_MS);
+  else if (previewMoment) window.setTimeout(() => openMoment(previewMoment), ENDING_AFTER_LOAD_MS);
 
   function frame(now: number): void {
     const wall = Date.now();
@@ -231,11 +287,14 @@ async function boot(): Promise<void> {
     ui.onEvents(events);
     stage?.onEvents(events, now);
     sound.onEvents(events, state);
+    noteMoments(events);
     ui.update();
     stage?.draw(state, now);
+    // 큰 순간의 그림은 무대의 연출이 끝나고, 화면을 덮은 것이 없을 때 띄운다
+    if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) openMoment(momentQueue.shift()!.id);
     // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
     // 방금 열렸으면 하늘에 문이 드러나는 것을 먼저 보이고, 이미 열려 있었으면 화면이 자리를 잡은 뒤에 띄운다
-    if (!endingUp && G.trueSummitReached(state) && !endingSeen()) {
+    if (!endingUp && !momentUp && momentQueue.length === 0 && G.trueSummitReached(state) && !endingSeen()) {
       if (endingDue === 0) endingDue = now + (events.some((e) => e.type === 'trueSummit') ? ENDING_AFTER_GATE_MS : ENDING_AFTER_LOAD_MS);
       else if (now >= endingDue && !ui.busy()) {
         endingDue = 0;
