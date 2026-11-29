@@ -552,22 +552,57 @@ button.active:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* 호흡 가속. 낙관이 쪽빛이고, 켜져 있는 동안 남은 시간만큼 둘레가 줄어든다 */
+/*
+ * 호흡 가속. 쉬고 있을 때는 한지 조각에 쪽빛 낙관이고, 켜져 있는 동안에는 단추 전체가 쪽빛으로 뒤집힌다.
+ * 처음에는 켜져도 테두리와 아랫줄의 글만 쪽빛이 되어서, 쉬는 것과 켜진 것이 잘 갈리지 않았다.
+ * 켜져 있을 때는 낙관이 흰 바탕이 되고, 남은 시간만큼 그 둘레가 줄어든다. 빛은 숨 쉬듯 천천히 커졌다 준다.
+ */
 .act[data-id='breath'] .act-emb {
   background: var(--accent);
 }
 
 .act.active {
-  border-color: var(--accent);
-  color: var(--ink);
+  background: var(--grain) 0 0 / var(--grain-size), var(--accent);
+  border-color: #16294a;
+  color: var(--paper);
+  box-shadow:
+    0 0.125rem 0 #0f1d36,
+    0 0 0 0.125rem rgba(72, 118, 190, 0.3),
+    0 0 1rem rgba(72, 118, 190, 0.6);
+  animation: act-breathing 2.6s ease-in-out infinite alternate;
 }
 
-.act.active .act-emb {
-  background: conic-gradient(var(--accent) calc(var(--left) * 360deg), #92a3c0 0);
+.act.active:hover:not(:disabled) {
+  background: var(--grain) 0 0 / var(--grain-size), #335a96;
+  color: var(--paper);
+}
+
+.act.active:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.act.active .act-emb,
+.act[data-id='breath'].active .act-emb {
+  background: conic-gradient(var(--paper) calc(var(--left) * 360deg), #9aadcf 0);
+  color: var(--accent);
   filter: none;
 }
 
 .act.active .act-text small {
+  color: #cdd9ee;
+}
+
+@keyframes act-breathing {
+  to {
+    box-shadow:
+      0 0.125rem 0 #0f1d36,
+      0 0 0 0.1875rem rgba(72, 118, 190, 0.4),
+      0 0 1.625rem rgba(72, 118, 190, 0.85);
+  }
+}
+
+/* 호흡 가속이 켜져 있는 동안에는 재화 줄의 초당 내공도 쪽빛이다. 두 배가 된 것이 그 숫자다 */
+.res-sub.boosted {
   color: var(--accent);
 }
 
@@ -1539,6 +1574,7 @@ button.active:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .act.active,
   .act.charged:not(:disabled),
   .appear,
   .stage-seal.stamp,
@@ -1555,6 +1591,7 @@ button.active:hover {
 }
 
 /* 설정에서 연출을 줄였을 때. 기기의 설정과 같은 것을 멈춘다 */
+.calm .act.active,
 .calm .act.charged:not(:disabled),
 .calm .appear,
 .calm .stage-seal.stamp,
