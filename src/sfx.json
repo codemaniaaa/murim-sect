@@ -1,3 +1,37 @@
 {
-  "files": {}
+  "files": {
+    "bell": [
+      "bell.mp3"
+    ],
+    "bigGong": [
+      "bigGong.mp3"
+    ],
+    "chime": [
+      "chime.mp3"
+    ],
+    "drum": [
+      "drum.mp3"
+    ],
+    "gong": [
+      "gong.mp3"
+    ],
+    "hit": [
+      "hit.mp3"
+    ],
+    "note": [
+      "note.mp3"
+    ],
+    "pluck": [
+      "pluck.mp3"
+    ],
+    "tap": [
+      "tap.mp3"
+    ],
+    "thud": [
+      "thud.mp3"
+    ],
+    "ult": [
+      "ult.mp3"
+    ]
+  }
 }

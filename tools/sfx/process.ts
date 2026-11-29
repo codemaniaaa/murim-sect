@@ -14,22 +14,28 @@ const OUT = 'public/assets/sfx';
 const EXTENSIONS = ['wav', 'mp3', 'ogg', 'm4a', 'aac', 'flac', 'webm', 'aiff'];
 /** 소리마다 남기는 가장 긴 길이(초). 생성 도구는 대개 필요한 것보다 길게 준다 */
 const LIMIT: Record<Patch, number> = {
-  tap: 0.3,
-  hit: 0.5,
+  tap: 0.35,
+  hit: 0.6,
   ult: 1.5,
-  gong: 4.2,
-  bigGong: 6.5,
+  gong: 5,
+  bigGong: 8.5,
   bell: 2.4,
   chime: 1.6,
-  drum: 1.3,
+  drum: 1.6,
   pluck: 2.6,
-  note: 1.8,
-  thud: 0.9,
+  note: 2,
+  thud: 1,
 };
+/**
+ * 본소리 앞에 작은 소리가 먼저 나는 파일이 있다. 그대로 두면 누른 뒤에 소리가 늦게 난다.
+ * 여기에 적은 소리는 가장 큰 순간보다 이만큼(dB) 작은 데까지만 남기고 그 앞을 잘라 낸다.
+ * 받은 현 한 번(note)은 본소리 앞에 0.2초쯤 작은 소리가 붙어 있었다.
+ */
+const LEAD_WITHIN: Partial<Record<Patch, number>> = { note: 16 };
 /** 가장 큰 순간을 이 크기(dBFS)에 맞춘다. 소리마다의 크기는 게임 쪽에서 정한다 */
 const PEAK = -2;
-/** 이보다 작은 소리는 빈 소리로 보고 앞뒤에서 잘라 낸다 */
-const SILENCE = '-48dB';
+/** 가장 큰 순간보다 이만큼(dB) 넘게 작은 소리는 빈 소리로 보고 앞뒤에서 잘라 낸다. 작게 녹음된 파일도 꼬리가 남는다 */
+const SILENCE = 46;
 
 function ffmpeg(args: string[]): string {
   const run = spawnSync('ffmpeg', ['-hide_banner', '-nostdin', ...args], { encoding: 'utf8' });
@@ -38,18 +44,24 @@ function ffmpeg(args: string[]): string {
   return run.stderr;
 }
 
-/** 앞뒤의 빈 소리를 자르고 길이를 맞추는 거름 줄. 뒤쪽은 뒤집어서 자른 뒤 다시 뒤집는다 */
-function shape(limit: number): string {
-  const trim = `silenceremove=start_periods=1:start_threshold=${SILENCE}:start_silence=0.004`;
-  const fade = Math.min(0.35, limit * 0.3);
+/**
+ * 앞뒤의 빈 소리를 자르고 길이를 맞추는 거름 줄. 뒤쪽은 뒤집어서 자른 뒤 다시 뒤집는다.
+ * start와 end는 앞과 뒤에서 이보다 작은 소리를 잘라 내는 기준(dB)이다.
+ */
+function shape(limit: number, start: number, end: number): string {
+  const trim = (threshold: number) => `silenceremove=start_periods=1:start_threshold=${threshold.toFixed(1)}dB:start_silence=0.004`;
+  // 징처럼 오래 우는 소리는 길게 흐려야 끝이 뚝 끊기지 않는다
+  const fade = Math.min(2, limit * 0.3);
   return [
     'aformat=channel_layouts=mono',
     'aresample=44100',
-    trim,
+    trim(start),
     'areverse',
-    trim,
+    trim(end),
     'areverse',
     `atrim=0:${limit}`,
+    // 소리의 가운데에서 잘라 냈을 때 딱 소리가 나지 않게 맨 앞을 아주 짧게 올린다
+    'afade=t=in:st=0:d=0.003',
     // 길이를 넘겨 잘린 소리만 끝이 뚝 끊긴다. 끝을 흐려 둔다. 짧은 소리에는 영향이 없다
     `afade=t=out:st=${(limit - fade).toFixed(3)}:d=${fade.toFixed(3)}`,
   ].join(',');
@@ -84,7 +96,9 @@ for (const name of raw) {
     continue;
   }
   const source = `${RAW}/${name}`;
-  const filter = shape(LIMIT[patch]);
+  // 먼저 가장 큰 순간의 크기를 재서 빈 소리의 기준을 잡는다
+  const loudest = peakOf(source, 'aformat=channel_layouts=mono');
+  const filter = shape(LIMIT[patch], loudest - (LEAD_WITHIN[patch] ?? SILENCE), loudest - SILENCE);
   const gain = PEAK - peakOf(source, filter);
   const out = `${patch}${match[2] ? `-${match[2]}` : ''}.mp3`;
   ffmpeg(['-y', '-i', source, '-af', `${filter},volume=${gain.toFixed(2)}dB`, '-c:a', 'libmp3lame', '-q:a', '4', `${OUT}/${out}`]);
