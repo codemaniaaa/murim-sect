@@ -477,7 +477,11 @@ export class Sound {
           this.play('note');
           break;
         case 'conquest':
+        case 'branch':
           this.play('drum');
+          this.play('bell');
+          break;
+        case 'guard':
           this.play('bell');
           break;
         case 'tourEnd':
@@ -497,6 +501,7 @@ export class Sound {
         case 'studyStart':
         case 'exploreStart':
         case 'warStart':
+        case 'branchStart':
         case 'tourStart':
           this.play('tap', 2);
           break;

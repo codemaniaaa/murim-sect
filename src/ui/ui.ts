@@ -43,6 +43,8 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   furnace: '연단로에 불이 들어왔다',
   beast: `영수 ${B.BEAST_NAME}가 곁에 왔다`,
   avatar: '분신이 하계 문파를 맡았다',
+  branch: '하계에 분파를 세울 수 있게 됐다',
+  kalpa: '천겁이 보인다. 호신 법보를 벼릴 수 있다',
 };
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
@@ -355,11 +357,26 @@ const TEMPLATE = `
             </div>
             <button class="buy" data-id="march"></button>
           </div>
+          <div class="entry" data-id="branch-entry" hidden>
+            <div class="card-head">${mark('支')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
+            <div class="card-effect" data-id="branch-effect"></div>
+            <div class="card-milestone">
+              <div class="meter small" data-id="branch-meter"><div class="meter-fill ink" data-id="branch-bar"></div></div>
+              <span data-id="branch-note"></span>
+            </div>
+            <button class="buy" data-id="branch-build"></button>
+          </div>
           <div class="vault">
             <div class="vault-title">복속한 문파</div>
             <div class="hint" data-id="tribute-empty">아직 복속시킨 문파가 없다</div>
             <div class="relic" data-id="tribute-row" hidden><span class="relic-name">조공</span><span class="relic-effect" data-id="tribute-effect"></span></div>
             <div class="tribute-names" data-id="tribute-names" hidden></div>
+          </div>
+          <div class="vault" data-id="branch-vault" hidden>
+            <div class="vault-title">하계 분파</div>
+            <div class="hint" data-id="branch-empty">아직 세운 분파가 없다</div>
+            <div class="relic" data-id="branch-row" hidden><span class="relic-name">향화</span><span class="relic-effect" data-id="branch-mult"></span></div>
+            <div class="tribute-names" data-id="branch-names" hidden></div>
           </div>
         </div>
         <div class="tab-panel" data-panel="immortal" hidden>
@@ -399,6 +416,12 @@ const TEMPLATE = `
               <label class="toggle"><input type="checkbox" data-id="auto-sect" /> 문파를 맡긴다</label>
               <span class="hint" data-id="avatar-count"></span>
             </div>
+          </div>
+          <div class="entry" data-id="kalpa-entry" hidden>
+            <div class="card-head">${item('item-artifact-5')}<span class="card-name">${B.GUARD.name}</span><span class="card-level" data-id="guard-state"></span></div>
+            <div class="card-effect" data-id="guard-effect"></div>
+            <div class="card-milestone"><span data-id="kalpa-note"></span></div>
+            <button class="buy" data-id="guard-forge"></button>
           </div>
           <div class="vault">
             <div class="vault-title">법보</div>
@@ -452,6 +475,9 @@ const TEMPLATE = `
 
 type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
 const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
+
+/** 번개의 줄기를 세는 말. '셋째 줄기'처럼 쓴다 */
+const ORDINALS = ['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
 
 /** 법보가 올려 주는 것을 한 줄로 적는다 */
 function artifactEffect(artifact: B.ArtifactDef): string {
@@ -652,6 +678,8 @@ export function createUi(
   $<HTMLInputElement>('auto-bake').addEventListener('change', (e) => {
     G.setAutoBake(getState(), (e.target as HTMLInputElement).checked);
   });
+  $('branch-build').addEventListener('click', () => act(G.startBranch(getState())));
+  $('guard-forge').addEventListener('click', () => act(G.forgeGuard(getState())));
   $('beast-buy').addEventListener('click', () => {
     const s = getState();
     const before = s.beast;
@@ -869,8 +897,8 @@ export function createUi(
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
-        else if (e.what === 'war' || e.what === 'autoWar') activeTab = 'war';
-        else if (e.what === 'artifact' || e.what === 'furnace' || e.what === 'beast' || e.what === 'avatar') activeTab = 'immortal';
+        else if (e.what === 'war' || e.what === 'autoWar' || e.what === 'branch') activeTab = 'war';
+        else if (e.what === 'artifact' || e.what === 'furnace' || e.what === 'beast' || e.what === 'avatar' || e.what === 'kalpa') activeTab = 'immortal';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -937,6 +965,20 @@ export function createUi(
           subs.push(`연단로의 첫 단약 · 한 알마다 영력 생산 +${Math.round(B.PILL_BONUS * 100)}%`);
         }
         log(`단약을 구웠다. 모두 ${e.count}알, 영력 생산 ${(1 + B.PILL_BONUS * e.count).toFixed(2)}배`);
+      } else if (e.type === 'branchStart') {
+        log(`${josa(B.BRANCHES[e.branch].name, '을', '를')} 세우기 시작했다. 문파 전력이 클수록 빨리 선다`);
+      } else if (e.type === 'branch') {
+        const branch = B.BRANCHES[e.branch];
+        if (!title) title = branch.name;
+        subs.push(`하계 분파 · 향화 ${multText(1 + B.BRANCH_INCENSE_BONUS * (e.branch + 1))}`);
+        log(`${josa(branch.name, '이', '가')} 섰다. 향화가 ${multText(1 + B.BRANCH_INCENSE_BONUS * (e.branch + 1))}가 됐다`);
+      } else if (e.type === 'guard') {
+        if (!title) {
+          title = B.GUARD.name;
+          picture = { title, item: 'item-artifact-5' };
+        }
+        subs.push(`호신 법보 · 체력 ${B.GUARD.mult}배`);
+        log(`향화를 바쳐 ${josa(B.GUARD.name, '을', '를')} 벼렸다. 체력이 ${B.GUARD.mult}배가 됐다`);
       } else if (e.type === 'beast') {
         // 대리 강화가 올리는 레벨은 적지 않는다. 공격이 두 배가 되는 레벨만 적는다
         if (e.milestone) log(`${B.BEAST_NAME}가 ${e.level}레벨을 넘겼다. 영수의 공격이 두 배가 됐다`);
@@ -1108,10 +1150,16 @@ export function createUi(
     if (peak < B.STAGE_AVATAR) {
       return { name: '분신', cond: `${G.stageName(B.STAGE_AVATAR)}에 오르면 생긴다. 하계 문파를 대신 굴려서 제자를 들이고 전각을 올린다` };
     }
-    if (s.stage < B.IMMORTAL_STAGE_END) {
-      return { name: '하계 분파', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    if (peak < B.STAGE_BRANCH) {
+      return { name: '하계 분파', cond: `${G.stageName(B.STAGE_BRANCH)}에 오르면 열린다. 하계의 문파가 분파 열 곳을 세운다. 한 곳마다 향화가 는다` };
     }
-    return { name: '선협편의 다음 부분', cond: '합체와 대승은 다음에 이어진다. 그때까지 단약을 굽고 영근을 기르고 문파를 키울 수 있다' };
+    if (peak < B.STAGE_KALPA) {
+      return { name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁이 보이고 호신 법보를 벼릴 수 있다` };
+    }
+    if (s.stage < B.IMMORTAL_STAGE_END) {
+      return { name: '천겁', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 넘을 수 있다. 아직 만들지 않았다` };
+    }
+    return { name: '선협편의 다음 부분', cond: '도겁과 진선은 다음에 이어진다. 그때까지 단약을 굽고 영근을 기르고 문파를 키울 수 있다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -1465,6 +1513,44 @@ export function createUi(
     }
   }
 
+  /** 하계 분파. 대전 책갈피에 놓인다. 문파 대전과 같은 전력으로 세운다 */
+  function updateBranch(s: G.GameState): void {
+    const open = G.branchUnlocked(s);
+    reveal($('branch-entry'), !open);
+    reveal($('branch-vault'), !open);
+    if (!open) return;
+    setText($('branch-count'), `분파 ${s.branches}/${B.BRANCHES.length}곳`);
+    setHidden($('branch-empty'), s.branches > 0);
+    reveal($('branch-row'), s.branches <= 0);
+    reveal($('branch-names'), s.branches <= 0);
+    setText($('branch-mult'), `${multText(G.branchMult(s))} · 초당 +${formatNumber(G.incenseRate(s))}`);
+    setText($('branch-names'), B.BRANCHES.slice(0, s.branches).map((branch) => branch.name).join(' · '));
+    const branch = G.nextBranch(s);
+    const button = $<HTMLButtonElement>('branch-build');
+    if (!branch) {
+      setText($('branch-name'), '분파를 모두 세웠다');
+      setText($('branch-effect'), `향화 ${multText(G.branchMult(s))}`);
+      setText($('branch-note'), '');
+      setHidden($('branch-meter'), true);
+      setHidden(button, true);
+      return;
+    }
+    setText($('branch-name'), branch.name);
+    setText($('branch-effect'), `공사 ${formatNumber(branch.work)} · 세우면 향화 +${Math.round(B.BRANCH_INCENSE_BONUS * 100)}%`);
+    setHidden($('branch-meter'), !s.building);
+    const left = formatDuration(Math.ceil(G.branchSecondsLeft(s)));
+    if (s.building) {
+      setMeter($('branch-bar'), s.buildProgress / branch.work);
+      setText($('branch-note'), `지금 전력으로 ${left}`);
+      setText(button, '세우는 중');
+      button.disabled = true;
+    } else {
+      setText($('branch-note'), `지금 전력으로 ${left}. 분신이 맡고 있으면 이어서 세운다`);
+      setText(button, '분파를 세운다');
+      button.disabled = !G.canBuild(s);
+    }
+  }
+
   /** 문파 대전. 다음 맞수 하나와 우리 전력, 지금까지 복속시킨 문파를 보여 준다 */
   function updateWar(s: G.GameState): void {
     if (!G.warUnlocked(s)) return;
@@ -1481,6 +1567,7 @@ export function createUi(
     reveal($('tribute-row'), s.rivals <= 0);
     setText($('tribute-effect'), `은자 수입 ${multText(G.tributeSilverMult(s))} · 내공 생산 ${multText(G.tributeQiMult(s))}`);
 
+    updateBranch(s);
     const rival = G.nextRival(s);
     const button = $<HTMLButtonElement>('march');
     if (!rival) {
@@ -1488,10 +1575,10 @@ export function createUi(
       setText($('war-effect'), '맞수 문파를 모두 복속시켰다');
       setText($('war-note'), '');
       setHidden($('war-meter'), true);
-      setText(button, '출정');
-      button.disabled = true;
+      setHidden(button, true);
       return;
     }
+    setHidden(button, false);
     setText($('war-rival'), rival.name);
     setText($('war-effect'), `병력 ${formatNumber(rival.strength)} · 복속시키면 ${TRIBUTE_TEXT}`);
     setHidden($('war-meter'), !s.warring);
@@ -1573,6 +1660,25 @@ export function createUi(
       }
     }
 
+    const kalpa = G.kalpaUnlocked(s);
+    reveal($('kalpa-entry'), !kalpa);
+    if (kalpa) {
+      setText($('guard-state'), s.guard ? '호신 법보 · 벼렸다' : '호신 법보');
+      setText($('guard-effect'), `체력 ${B.GUARD.mult}배 · 천겁을 버틴다`);
+      const forecast = G.kalpaForecast(s);
+      const sum = `천겁의 번개 아홉 줄기는 피해 ${formatNumber(forecast.total)} · 지금 체력 ${formatNumber(forecast.hp)}`;
+      setText(
+        $('kalpa-note'),
+        forecast.withstood >= B.KALPA_BOLTS
+          ? `${sum} · 아홉 줄기를 다 버틴다`
+          : `${sum} · ${ORDINALS[forecast.withstood]}째 줄기에서 쓰러진다`,
+      );
+      const forge = $<HTMLButtonElement>('guard-forge');
+      setHidden(forge, s.guard);
+      setText(forge, `벼린다 · 향화 ${formatNumber(B.GUARD.cost)}`);
+      forge.disabled = !G.canForgeGuard(s);
+    }
+
     const avatar = G.avatarUnlocked(s);
     reveal($('avatar-entry'), !avatar);
     reveal($('auto-sect-box'), !avatar);
@@ -1581,7 +1687,7 @@ export function createUi(
     $<HTMLInputElement>('auto-sect-near').checked = s.autoSect;
     setText($('avatar-state'), s.autoSect ? '하계 문파를 굴리는 중' : '쉬는 중');
     setText($('avatar-effect'), '은자가 모이는 대로 가장 싼 제자와 전각부터 들인다');
-    setText($('avatar-note'), '제자가 늘면 향화가 는다. 자리를 비워도 이어진다');
+    setText($('avatar-note'), G.branchUnlocked(s) ? '분파도 이어서 세운다. 자리를 비워도 이어진다' : '제자가 늘면 향화가 는다. 자리를 비워도 이어진다');
     setText($('avatar-count'), `제자 ${formatNumber(G.totalDisciples(s))}명 · 향화 초당 +${formatNumber(G.incenseRate(s))}`);
   }
 
@@ -1686,10 +1792,12 @@ export function createUi(
         open.halls &&
         (G.canForge(s) || G.canTakeElixir(s) || G.canStudy(s) || B.HALL_ORDER.some((id) => G.canUpgradeHall(s, id))),
       cave: G.canExplore(s),
-      war: G.canMarch(s),
+      // 분신이 맡고 있으면 분파는 손이 가지 않는다
+      war: G.canMarch(s) || (G.canBuild(s) && !(s.autoSect && G.avatarUnlocked(s))),
       // 이어 굽기를 켜 두면 연단로는 손이 가지 않는다
       immortal:
         G.canForgeArtifact(s) ||
+        G.canForgeGuard(s) ||
         (G.canBake(s) && !s.autoBake) ||
         // 대리 강화를 켜 두면 영수는 손이 가지 않는다
         (G.beastUnlocked(s) && !s.autoUpgrade && G.affordableBeast(s, 1).count > 0),
@@ -1879,6 +1987,7 @@ export function createUi(
         if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
         if (report.pills > 0) lines.push(['단약', `${report.pills}알을 구웠다`]);
         if (report.disciples > 0) lines.push(['분신', `제자 ${report.disciples}명을 들였다`]);
+        if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
         if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
         // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
         for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
@@ -1905,6 +2014,7 @@ export function createUi(
       if (report.springs > 0) parts.push(`길어 온 영천수 ${report.springs}병`);
       if (report.pills > 0) parts.push(`구운 단약 ${report.pills}알`);
       if (report.disciples > 0) parts.push(`분신이 들인 제자 ${report.disciples}명`);
+      if (report.branches > 0) parts.push(`세운 분파 ${report.branches}곳`);
       if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));

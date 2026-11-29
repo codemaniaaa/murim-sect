@@ -142,7 +142,9 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
   }
   // 법보가 영근보다 훨씬 값지다. 벼릴 법보가 남아 있으면 향화를 영근에 쓰지 않고 모은다
   while (G.canForgeArtifact(s)) events.push(...G.forgeArtifact(s));
-  const saving = G.artifactUnlocked(s) && G.nextArtifact(s) !== null;
+  if (G.canForgeGuard(s)) events.push(...G.forgeGuard(s));
+  // 호신 법보를 벼릴 수 있게 되면 그것부터 모은다
+  const saving = (G.artifactUnlocked(s) && G.nextArtifact(s) !== null) || (G.kalpaUnlocked(s) && !s.guard);
   while (!saving && G.canGrowRoot(s)) events.push(...G.growRoot(s));
   // 분신이 생긴 뒤로는 문파를 분신에게 맡긴다
   if (!(s.autoSect && G.avatarUnlocked(s))) events.push(...spendSilver(s));
@@ -271,6 +273,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
   if (e.type === 'ascend') return `등선: 영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배, 향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'root') return e.root % 5 === 0 ? `영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배)` : null;
+  if (e.type === 'branch') return `분파: ${B.BRANCHES[e.branch].name} (향화 초당 ${G.incenseRate(s).toFixed(0)}, 전력 ${formatNumber(G.sectPower(s))})`;
+  if (e.type === 'guard') return `호신 법보: ${B.GUARD.name} (천겁 ${G.kalpaForecast(s).withstood}/${B.KALPA_BOLTS}줄기)`;
   if (e.type === 'artifact') return `법보: ${B.ARTIFACTS[e.artifact].name} (향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'pill') return e.count === 1 || e.count % 10 === 0 ? `단약 ${e.count}알 (영력 생산 ${G.pillMult(s).toFixed(2)}배, 남은 영천수 ${G.springStock(s)}병)` : null;
   if (e.type === 'meridian') return s.rebirths === 0 ? `경맥: ${B.MERIDIANS[e.index]}` : null;
@@ -303,6 +307,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       furnace: '해금: 연단로',
       beast: '해금: 영수',
       avatar: '해금: 분신',
+      branch: '해금: 하계 분파',
+      kalpa: '해금: 천겁 준비와 호신 법보',
     }[e.what];
   }
   return null;
@@ -374,13 +380,14 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
   console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권, 유물 ${state.relics}점, 무림대회 최고 ${state.tourBest}연승, 영천수 ${state.springs}병, 복속 ${state.rivals}곳`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
+  if (state.ascended) console.log(`분파 ${state.branches}곳, 호신 법보 ${state.guard ? '있음' : '없음'}, 천겁 ${G.kalpaForecast(state).withstood}/${B.KALPA_BOLTS}줄기`);
   if (state.ascended) console.log(`영수 ${state.beast}레벨, 영근 ${state.root} (영력 생산 ${G.rootMult(state).toFixed(1)}배), 법보 ${state.artifacts}점, 단약 ${state.pills}알 (영력 생산 ${G.pillMult(state).toFixed(2)}배), 향화 ${formatNumber(state.incense)} (초당 ${G.incenseRate(state).toFixed(1)})`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
 
 const HOUR = 3600;
-const LIMIT = 260 * HOUR;
+const LIMIT = 330 * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
@@ -421,7 +428,7 @@ const since = (marks: Mark[], label: string) => {
   return Number.isFinite(reached) ? formatDuration(reached - timeOf(marks, ASCEND)) : '닿지 못함';
 };
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['서두르는', eager], ['미루는', patient]] as const) {
-  const steps = ['연기 숙련', '연기 대성', '축기 초입', '축기 숙련', '축기 대성', '금단 초입', '금단 숙련', '금단 대성', '원영 초입', '원영 숙련', '원영 대성', '화신 초입', '화신 숙련', '화신 대성', '합체 초입'];
+  const steps = ['연기 숙련', '연기 대성', '축기 초입', '축기 숙련', '축기 대성', '금단 초입', '금단 숙련', '금단 대성', '원영 초입', '원영 숙련', '원영 대성', '화신 초입', '화신 숙련', '화신 대성', '합체 초입', '합체 숙련', '합체 대성', '대승 초입', '대승 숙련', '대승 대성', '도겁 초입'];
   console.log(`${name.padEnd(5)} 봇: 등선 ${when(timeOf(marks, ASCEND))}, 그 뒤로 ${steps.map((step) => `${step} ${since(marks, `돌파: ${step}`)}`).join(', ')}`);
 }
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);

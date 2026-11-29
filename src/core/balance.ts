@@ -531,8 +531,8 @@ export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
 export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '화신', '합체', '대승', '도겁', '진선'];
 /** 연기 초입 */
 export const IMMORTAL_STAGE = STAGE_COUNT;
-/** 지금 만든 마지막 소단계. 합체 초입이다. 여기서는 더 돌파하지 못한다 */
-export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 15;
+/** 지금 만든 마지막 소단계. 도겁 초입이다. 여기서는 더 돌파하지 못한다 */
+export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 21;
 /** 축기 초입. 법보가 열린다 */
 export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
 /** 금단 초입. 연단로가 열린다 */
@@ -541,18 +541,25 @@ export const STAGE_FURNACE = IMMORTAL_STAGE + 6;
 export const STAGE_BEAST = IMMORTAL_STAGE + 9;
 /** 화신 초입. 분신이 하계 문파를 맡는다 */
 export const STAGE_AVATAR = IMMORTAL_STAGE + 12;
+/** 합체 초입. 하계에 분파를 세운다 */
+export const STAGE_BRANCH = IMMORTAL_STAGE + 15;
+/** 대승 초입. 천겁이 보이고 호신 법보를 벼릴 수 있다 */
+export const STAGE_KALPA = IMMORTAL_STAGE + 18;
+/** 도겁 초입. 천겁을 넘는 경지다. 천겁의 세기를 이 소단계의 기준 성장에 맞춘다 */
+export const STAGE_TRIBULATION = IMMORTAL_STAGE + 21;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
 export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
 /**
- * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 축기의 셋, 금단의 셋, 원영의 셋, 화신의 셋이다.
+ * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 그 뒤로 축기부터 대승까지 경지마다 셋이다.
+ * 합체 대성의 4.5배는 태청결이 200레벨의 초식을 깨쳐 영력 생산이 두 배가 되는 자리라서 높다.
  * 연기에서는 공법이 1레벨부터 빠르게 올라 벽도 가파르다. 축기부터는 법보와 단약, 경지의 배수로만 빨라져서 벽이 완만하다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5];
+export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
- * 소단계마다 네 명이고, 지금은 연기부터 화신까지 열다섯 소단계에 예순 명이 있다.
+ * 소단계마다 네 명이고, 지금은 연기부터 대승까지 스물한 소단계에 여든네 명이 있다.
  */
 export const IMMORTAL_FOE = FOE_COUNT;
 export const IMMORTAL_RANK_BOTTOM = 108;
@@ -563,12 +570,13 @@ export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_P
  */
 export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
 /** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
-export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년'];
+export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년', '백만년', '천만년'];
 /**
  * 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨과 공격 법보의 수. 선방의 상대는 여기에 맞춘다.
  * 법보는 능동 봇이 그 소단계에 들어설 때 가진 수로 셈한다. 축기 초입의 상대는 법보 없이도 꺾을 수 있다.
  * 금단 초입의 100레벨은 공법의 넷째 초식을 깨쳐야 닿는 세기다.
  * 영수는 원영 숙련부터 셈한다. 원영 초입의 상대는 영수 없이도 꺾을 수 있다.
+ * 호신 법보는 대승 대성에서 셈한다. 그 소단계의 상대가 두 배로 세게 때린다.
  */
 export const IMMORTAL_REFERENCE_LEVELS: {
   swordArt: number;
@@ -577,6 +585,8 @@ export const IMMORTAL_REFERENCE_LEVELS: {
   artifacts?: number;
   /** 영수를 검법과 같은 레벨로 기른 것으로 셈하는가 */
   beast?: boolean;
+  /** 호신 법보를 벼린 것으로 셈하는가 */
+  guard?: boolean;
 }[] = [
   { swordArt: 52, footwork: 52, bodyGuard: 52 },
   { swordArt: 62, footwork: 62, bodyGuard: 62 },
@@ -593,6 +603,12 @@ export const IMMORTAL_REFERENCE_LEVELS: {
   { swordArt: 142, footwork: 142, bodyGuard: 142, artifacts: 3, beast: true },
   { swordArt: 149, footwork: 149, bodyGuard: 149, artifacts: 3, beast: true },
   { swordArt: 155, footwork: 155, bodyGuard: 155, artifacts: 3, beast: true },
+  { swordArt: 163, footwork: 163, bodyGuard: 163, artifacts: 3, beast: true },
+  { swordArt: 173, footwork: 173, bodyGuard: 173, artifacts: 3, beast: true },
+  { swordArt: 180, footwork: 180, bodyGuard: 180, artifacts: 3, beast: true },
+  { swordArt: 186, footwork: 186, bodyGuard: 186, artifacts: 3, beast: true },
+  { swordArt: 192, footwork: 192, bodyGuard: 192, artifacts: 3, beast: true },
+  { swordArt: 198, footwork: 198, bodyGuard: 198, artifacts: 3, beast: true, guard: true },
 ];
 
 /** 선계 공법의 이름. 하계의 무공 넷에 하나씩 대응한다 */
@@ -660,3 +676,33 @@ export const BEAST_BASE_COST = 1_300;
 /** 분신이 하계 문파를 살피는 간격(초)과 한 번에 들이는 수의 한도 */
 export const AVATAR_INTERVAL = 1;
 export const AVATAR_MAX_BUYS = 10;
+
+/**
+ * 하계 분파. 합체에 오르면 하계의 문파가 분파를 세운다. 정해진 차례로 열 곳이다.
+ * 문파 대전과 같은 셈이다. 문파 전력이 공사의 양을 초마다 깎고, 전력이 클수록 빨리 선다.
+ */
+export interface BranchDef {
+  name: string;
+  /** 공사의 양. 문파 전력이 초마다 이만큼씩 깎는다 */
+  work: number;
+}
+/** 첫 분파의 공사량과, 한 곳마다 느는 비율 */
+export const BRANCH_WORK_BASE = 1_800_000_000;
+export const BRANCH_WORK_GROWTH = 1.2;
+/** 분파 한 곳이 향화에 더하는 비율 */
+export const BRANCH_INCENSE_BONUS = 0.5;
+const BRANCH_NAMES = ['강남', '하북', '사천', '산동', '운남', '요동', '서역', '남해', '북해', '곤륜'];
+export const BRANCHES: BranchDef[] = BRANCH_NAMES.map((name, i) => ({
+  name: `${name} 분파`,
+  work: Math.round(BRANCH_WORK_BASE * BRANCH_WORK_GROWTH ** i),
+}));
+
+/** 호신 법보. 대승에 오르면 벼릴 수 있다. 체력을 곱하고, 천겁을 버티는 데 쓴다 */
+export const GUARD = { name: '호심경', mult: 2, cost: 20_000_000 };
+
+/** 천겁. 번개 아홉 줄기가 차례로 떨어진다. 뒤의 줄기일수록 세다 */
+export const KALPA_BOLTS = 9;
+/** 줄기마다 피해가 느는 비율 */
+export const KALPA_BOLT_GROWTH = 1.25;
+/** 첫 천겁의 아홉 줄기를 합친 피해. 도겁 초입의 기준 성장이 호신 법보를 갖췄을 때의 체력에 대한 비율이다 */
+export const KALPA_HP_RATIO = 0.9;

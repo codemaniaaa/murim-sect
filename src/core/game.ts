@@ -139,6 +139,14 @@ export interface GameState {
   autoSect: boolean;
   /** 분신이 마지막으로 문파를 살핀 뒤 지난 시간 */
   autoSectTimer: number;
+  /** 세운 하계 분파의 수. 다음에 세울 분파의 번호이기도 하다 */
+  branches: number;
+  /** 분파를 세우는 중인가 */
+  building: boolean;
+  /** 지금 세우는 분파의 공사를 깎은 양 */
+  buildProgress: number;
+  /** 호신 법보를 벼렸는가 */
+  guard: boolean;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -172,7 +180,9 @@ export type GameEvent =
         | 'artifact'
         | 'furnace'
         | 'beast'
-        | 'avatar';
+        | 'avatar'
+        | 'branch'
+        | 'kalpa';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
@@ -181,6 +191,9 @@ export type GameEvent =
   | { type: 'bakeStart' }
   | { type: 'pill'; count: number }
   | { type: 'beast'; level: number; milestone: boolean }
+  | { type: 'branchStart'; branch: number }
+  | { type: 'branch'; branch: number }
+  | { type: 'guard' }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
@@ -272,6 +285,10 @@ export function createState(): GameState {
     beast: 0,
     autoSect: false,
     autoSectTimer: 0,
+    branches: 0,
+    building: false,
+    buildProgress: 0,
+    guard: false,
     seed: 0x9e3779b9,
   };
 }
@@ -475,6 +492,8 @@ export function breakthrough(s: GameState): GameEvent[] {
     s.autoSect = true;
     events.push({ type: 'unlock', what: 'avatar' });
   }
+  if (s.stage === B.STAGE_BRANCH) events.push({ type: 'unlock', what: 'branch' });
+  if (s.stage === B.STAGE_KALPA) events.push({ type: 'unlock', what: 'kalpa' });
   return events;
 }
 
@@ -563,6 +582,7 @@ export function heroStats(s: GameState): Fighter {
   if (s.ascended) {
     const stats = statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, 0);
     stats.atk = (stats.atk + beastAtk(s)) * artifactMult(s, 'atk');
+    stats.hp *= guardMult(s);
     return stats;
   }
   return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
@@ -590,6 +610,7 @@ export function referenceStats(stage: number): Fighter {
     // 영수는 검법과 같은 레벨로 기른 것으로 본다. 공격이 그만큼 더해진다
     if (levels.beast) stats.atk *= 2;
     stats.atk *= B.ARTIFACT_MULT ** (levels.artifacts ?? 0);
+    if (levels.guard) stats.hp *= B.GUARD.mult;
     return stats;
   }
   const ref = B.REFERENCE_LEVELS[stage];
@@ -1284,6 +1305,10 @@ export function ascend(s: GameState): GameEvent[] {
   s.beast = 0;
   s.autoSect = false;
   s.autoSectTimer = 0;
+  s.branches = 0;
+  s.building = false;
+  s.buildProgress = 0;
+  s.guard = false;
   s.bone = 0;
   s.pastQi = 0;
   s.lifeQi = 0;
@@ -1334,7 +1359,7 @@ export function growRoot(s: GameState): GameEvent[] {
 /** 하계 문파가 1초에 올려 보내는 향화. 제자가 많을수록, 복속시킨 문파가 많을수록 많다 */
 export function incenseRate(s: GameState): number {
   if (!s.ascended) return 0;
-  return (totalDisciples(s) * (1 + s.rivals)) / B.INCENSE_DIVISOR;
+  return ((totalDisciples(s) * (1 + s.rivals)) / B.INCENSE_DIVISOR) * branchMult(s);
 }
 
 // ---------------------------------------------------------------- 법보
@@ -1524,6 +1549,128 @@ function avatarStep(s: GameState, limit = B.AVATAR_MAX_BUYS): GameEvent[] {
   if (!(s.autoSect && avatarUnlocked(s))) return events;
   for (let bought = 0; bought < limit; bought++) if (!avatarBuy(s, events)) break;
   return events;
+}
+
+// ---------------------------------------------------------------- 하계 분파
+
+/** 분파를 세울 수 있게 됐는가. 합체에 오르면 열린다 */
+export function branchUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_BRANCH;
+}
+
+/** 다음에 세울 분파. 열 곳을 다 세웠으면 null */
+export function nextBranch(s: GameState): B.BranchDef | null {
+  return s.branches < B.BRANCHES.length ? B.BRANCHES[s.branches] : null;
+}
+
+/** 세운 분파가 향화에 주는 배수 */
+export function branchMult(s: GameState): number {
+  return 1 + B.BRANCH_INCENSE_BONUS * s.branches;
+}
+
+export function canBuild(s: GameState): boolean {
+  return branchUnlocked(s) && !s.building && nextBranch(s) !== null;
+}
+
+/** 다음 분파를 세우기 시작한다. 문파 전력이 공사를 초마다 깎고, 다 깎으면 선다 */
+export function startBranch(s: GameState): GameEvent[] {
+  if (!canBuild(s)) return [];
+  s.building = true;
+  s.buildProgress = 0;
+  return [{ type: 'branchStart', branch: s.branches }];
+}
+
+/** 지금 전력으로 분파가 서기까지 남은 시간(초). 시작하지 않았으면 처음부터 셈한다 */
+export function branchSecondsLeft(s: GameState): number {
+  const branch = nextBranch(s);
+  if (!branch) return 0;
+  const power = sectPower(s);
+  if (power <= 0) return Infinity;
+  return Math.max(0, branch.work - (s.building ? s.buildProgress : 0)) / power;
+}
+
+/** 공사를 dt초만큼 진행한다. 다 깎았으면 분파가 선다 */
+function branchStep(s: GameState, dt: number): GameEvent[] {
+  const branch = nextBranch(s);
+  if (!s.building || !branch) return [];
+  s.buildProgress += sectPower(s) * dt;
+  if (s.buildProgress < branch.work * (1 - 1e-12)) return [];
+  s.building = false;
+  s.buildProgress = 0;
+  s.branches++;
+  return [{ type: 'branch', branch: s.branches - 1 }];
+}
+
+/** 분신이 문파를 맡고 있으면 분파도 이어서 세운다 */
+function autoBuilding(s: GameState): boolean {
+  return s.autoSect && avatarUnlocked(s);
+}
+
+/** 자리를 비운 시간 동안의 공사를 한꺼번에 진행한다 */
+function idleBranches(s: GameState, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  let left = seconds;
+  for (let guard = 0; guard < 100 && left > 0; guard++) {
+    if (!s.building) {
+      if (!(autoBuilding(s) && canBuild(s))) break;
+      events.push(...startBranch(s));
+    }
+    const used = Math.min(left, Math.max(branchSecondsLeft(s), 1e-6));
+    events.push(...branchStep(s, used));
+    left -= used;
+  }
+  return events;
+}
+
+// ---------------------------------------------------------------- 천겁 준비
+
+/** 천겁이 보이는가. 대승에 오르면 보이고 호신 법보를 벼릴 수 있다 */
+export function kalpaUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_KALPA;
+}
+
+/** 호신 법보가 체력에 주는 배수 */
+export function guardMult(s: GameState): number {
+  return s.guard ? B.GUARD.mult : 1;
+}
+
+export function canForgeGuard(s: GameState): boolean {
+  return kalpaUnlocked(s) && !s.guard && s.incense >= B.GUARD.cost;
+}
+
+/** 향화를 바쳐 호신 법보를 벼린다 */
+export function forgeGuard(s: GameState): GameEvent[] {
+  if (!canForgeGuard(s)) return [];
+  s.incense -= B.GUARD.cost;
+  s.guard = true;
+  return [{ type: 'guard' }];
+}
+
+/** 첫 천겁의 번개 아홉 줄기가 주는 피해. 차례대로다. 호신 법보를 갖춘 도겁 초입의 기준 성장에 맞춰 정한다 */
+export function kalpaBolts(): number[] {
+  const total = referenceStats(B.STAGE_TRIBULATION).hp * B.KALPA_HP_RATIO;
+  let weight = 0;
+  for (let j = 0; j < B.KALPA_BOLTS; j++) weight += B.KALPA_BOLT_GROWTH ** j;
+  return Array.from({ length: B.KALPA_BOLTS }, (_, j) => (total * B.KALPA_BOLT_GROWTH ** j) / weight);
+}
+
+/**
+ * 지금의 체력으로 천겁을 맞으면 어떻게 되는가. 운은 없다.
+ * withstood는 버텨 낸 줄기의 수다. 아홉이면 넘는다. total은 아홉 줄기를 합친 피해다
+ */
+export function kalpaForecast(s: GameState): { withstood: number; total: number; hp: number } {
+  const hp = heroStats(s).hp;
+  let left = hp;
+  let withstood = 0;
+  let total = 0;
+  let fallen = false;
+  for (const bolt of kalpaBolts()) {
+    total += bolt;
+    left -= bolt;
+    if (!fallen && left > 0) withstood++;
+    else fallen = true;
+  }
+  return { withstood, total, hp };
 }
 
 // ---------------------------------------------------------------- 장경각
@@ -1785,6 +1932,7 @@ function automationStep(s: GameState): GameEvent[] {
   if (s.autoExplore && automationUnlocked(s) && canExplore(s)) events.push(...startExplore(s));
   if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
   if (s.autoBake && canBake(s)) events.push(...startBake(s));
+  if (autoBuilding(s) && canBuild(s)) events.push(...startBranch(s));
   return events;
 }
 
@@ -1853,6 +2001,8 @@ export interface SeclusionReport {
   pills: number;
   /** 분신이 들인 제자의 수 */
   disciples: number;
+  /** 세운 하계 분파의 수 */
+  branches: number;
   /** 복속시킨 맞수 문파의 수 */
   rivals: number;
   /** 무림대회의 기록. 그동안 늘었으면 둘이 다르다 */
@@ -1960,6 +2110,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   const events: GameEvent[] = [...tended, ...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
   // 탐험대가 길어 온 영천수로 이어서 굽는다
   events.push(...idleBaking(s, seconds));
+  events.push(...idleBranches(s, seconds));
   events.push(...idleGrowth(s));
   events.push(...idleDuels(s, seconds));
   events.push(...idleTours(s, seconds));
@@ -1990,6 +2141,7 @@ export function seclude(
     springs: s.springs,
     pills: s.pills,
     disciples: totalDisciples(s),
+    branches: s.branches,
     rivals: s.rivals,
     tour: s.tourBest,
   };
@@ -2038,6 +2190,7 @@ export function seclude(
     springs: s.springs - before.springs,
     pills: s.pills - before.pills,
     disciples: totalDisciples(s) - before.disciples,
+    branches: s.branches - before.branches,
     rivals: s.rivals - before.rivals,
     tourBefore: before.tour,
     tourAfter: s.tourBest,
@@ -2079,6 +2232,7 @@ export function tick(s: GameState): GameEvent[] {
   events.push(...exploreStep(s, dt));
   events.push(...warStep(s, dt));
   events.push(...bakeStep(s, dt));
+  events.push(...branchStep(s, dt));
   events.push(...automationStep(s));
 
   if (s.ultCooldown > 0) s.ultCooldown = Math.max(0, s.ultCooldown - dt);
