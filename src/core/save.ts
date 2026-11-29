@@ -71,6 +71,8 @@ export function deserialize(text: string | null): GameState | null {
     }
     // 이번 생에 쌓은 내공을 적기 전의 저장은 가진 내공부터 센다
     if (saved.lifeQi === undefined) state.lifeQi = state.qi;
+    // 영수가 생기기 전의 저장이 이미 원영에 올라 있으면 영수가 1레벨로 곁에 온다
+    if (state.ascended && state.peak >= B.STAGE_BEAST && state.beast <= 0) state.beast = 1;
     if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     return state;
   } catch {

@@ -125,10 +125,11 @@ describe('법보', () => {
     expect(G.foeName(B.IMMORTAL_FOE + 35)).toBe('선방 73위 천년 야차');
   });
 
-  it('선방은 73위까지 서른여섯 명이다', () => {
+  it('금단의 마지막 상대는 선방 73위다', () => {
     const s = immortalAt(B.STAGE_ARTIFACT);
-    expect(G.foeLimit(s)).toBe(B.IMMORTAL_FOE + 36);
-    expect(G.foeRank(G.foeLimit(s) - 1)).toBe(73);
+    expect(G.foeLimit(s)).toBe(B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT);
+    expect(G.foeStage(B.IMMORTAL_FOE + 35)).toBe(B.STAGE_FURNACE + 2);
+    expect(G.foeRank(B.IMMORTAL_FOE + 35)).toBe(73);
   });
 });
 

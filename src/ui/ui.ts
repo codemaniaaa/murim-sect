@@ -41,6 +41,8 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   finalFive: '천하오절이 모습을 드러냈다',
   artifact: '법보를 벼릴 수 있게 됐다',
   furnace: '연단로에 불이 들어왔다',
+  beast: `영수 ${B.BEAST_NAME}가 곁에 왔다`,
+  avatar: '분신이 하계 문파를 맡았다',
 };
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
@@ -288,7 +290,10 @@ const TEMPLATE = `
           </div>
         </div>
         <div class="tab-panel" data-panel="sect" hidden>
-          <div class="tab-note"><span data-id="sect-mult"></span></div>
+          <div class="tab-note">
+            <span data-id="sect-mult"></span>
+            <label class="toggle" data-id="auto-sect-box" hidden><input type="checkbox" data-id="auto-sect-near" /> 분신에게 맡긴다</label>
+          </div>
           ${B.DISCIPLE_TIERS.map(tierCard).join('')}
         </div>
         <div class="tab-panel" data-panel="halls" hidden>
@@ -376,6 +381,24 @@ const TEMPLATE = `
               <span class="hint" data-id="furnace-stock"></span>
             </div>
             <button class="buy" data-id="bake"></button>
+          </div>
+          <div class="entry" data-id="beast-entry" hidden>
+            <div class="card-head">${mark('獸')}<span class="card-name">${B.BEAST_NAME}</span><span class="card-level" data-id="beast-level"></span></div>
+            <div class="card-effect" data-id="beast-effect"></div>
+            <div class="card-milestone">
+              <div class="meter small"><div class="meter-fill" data-id="beast-bar"></div></div>
+              <span data-id="beast-note"></span>
+            </div>
+            <button class="buy" data-id="beast-buy"></button>
+          </div>
+          <div class="entry" data-id="avatar-entry" hidden>
+            <div class="card-head">${mark('身')}<span class="card-name">분신</span><span class="card-level" data-id="avatar-state"></span></div>
+            <div class="card-effect" data-id="avatar-effect"></div>
+            <div class="card-milestone"><span data-id="avatar-note"></span></div>
+            <div class="entry-foot">
+              <label class="toggle"><input type="checkbox" data-id="auto-sect" /> 문파를 맡긴다</label>
+              <span class="hint" data-id="avatar-count"></span>
+            </div>
           </div>
           <div class="vault">
             <div class="vault-title">법보</div>
@@ -629,6 +652,18 @@ export function createUi(
   $<HTMLInputElement>('auto-bake').addEventListener('change', (e) => {
     G.setAutoBake(getState(), (e.target as HTMLInputElement).checked);
   });
+  $('beast-buy').addEventListener('click', () => {
+    const s = getState();
+    const before = s.beast;
+    act(G.buyBeast(s, amount === 'max' ? Infinity : amount));
+    if (s.beast > before) onUpgrade();
+  });
+  // 분신을 끄고 켜는 칸은 선부와 문파 책갈피 두 곳에 있다. 같은 것이다
+  for (const id of ['auto-sect', 'auto-sect-near']) {
+    $<HTMLInputElement>(id).addEventListener('change', (e) => {
+      G.setAutoSect(getState(), (e.target as HTMLInputElement).checked);
+    });
+  }
   // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
   let scaleChoice = loadChoice();
   const scaleSelect = $<HTMLSelectElement>('ui-scale');
@@ -835,7 +870,7 @@ export function createUi(
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
         else if (e.what === 'war' || e.what === 'autoWar') activeTab = 'war';
-        else if (e.what === 'artifact' || e.what === 'furnace') activeTab = 'immortal';
+        else if (e.what === 'artifact' || e.what === 'furnace' || e.what === 'beast' || e.what === 'avatar') activeTab = 'immortal';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -902,6 +937,9 @@ export function createUi(
           subs.push(`연단로의 첫 단약 · 한 알마다 영력 생산 +${Math.round(B.PILL_BONUS * 100)}%`);
         }
         log(`단약을 구웠다. 모두 ${e.count}알, 영력 생산 ${(1 + B.PILL_BONUS * e.count).toFixed(2)}배`);
+      } else if (e.type === 'beast') {
+        // 대리 강화가 올리는 레벨은 적지 않는다. 공격이 두 배가 되는 레벨만 적는다
+        if (e.milestone) log(`${B.BEAST_NAME}가 ${e.level}레벨을 넘겼다. 영수의 공격이 두 배가 됐다`);
       } else if (e.type === 'studyStart') {
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
@@ -1064,10 +1102,16 @@ export function createUi(
     if (peak < B.STAGE_FURNACE) {
       return { name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };
     }
-    if (s.stage < B.IMMORTAL_STAGE_END) {
-      return { name: '영수', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    if (peak < B.STAGE_BEAST) {
+      return { name: '영수', cond: `${G.stageName(B.STAGE_BEAST)}에 오르면 곁에 온다. 영력으로 기르고, 비무에서 함께 때린다` };
     }
-    return { name: '선협편의 다음 부분', cond: '원영과 화신은 다음에 이어진다. 그때까지 단약을 굽고 영근을 기르고 문파를 키울 수 있다' };
+    if (peak < B.STAGE_AVATAR) {
+      return { name: '분신', cond: `${G.stageName(B.STAGE_AVATAR)}에 오르면 생긴다. 하계 문파를 대신 굴려서 제자를 들이고 전각을 올린다` };
+    }
+    if (s.stage < B.IMMORTAL_STAGE_END) {
+      return { name: '하계 분파', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    }
+    return { name: '선협편의 다음 부분', cond: '합체와 대승은 다음에 이어진다. 그때까지 단약을 굽고 영근을 기르고 문파를 키울 수 있다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -1087,7 +1131,8 @@ export function createUi(
       id === 'mentalArt'
         ? `초당 ${qiName(s)} ${formatNumber(B.QI_PER_LEVEL * G.skillEffect(level) * (s.ascended ? 1 : G.manualMult(s, id)) * G.realmMult(s.stage))}`
         : id === 'swordArt'
-          ? `공격 ${formatNumber(hero.atk)}`
+          ? // 영수가 있으면 주인공의 몫만 적는다. 영수의 몫은 선부에 적힌다
+            `공격 ${formatNumber(hero.atk - G.beastAtk(s) * G.artifactMult(s, 'atk'))}`
           : id === 'footwork'
             ? `속도 ${hero.spd.toFixed(2)}`
             : `체력 ${formatNumber(hero.hp)}`;
@@ -1500,6 +1545,46 @@ export function createUi(
     grow.disabled = !G.canGrowRoot(s);
   }
 
+  /** 영수와 분신. 선부의 아래쪽에 놓인다 */
+  function updateBeast(s: G.GameState): void {
+    const beast = G.beastUnlocked(s);
+    reveal($('beast-entry'), !beast);
+    if (beast) {
+      setText($('beast-level'), `${s.beast}레벨`);
+      setText($('beast-effect'), `공격 +${formatNumber(G.beastAtk(s) * G.artifactMult(s, 'atk'))} · 함께 때린다`);
+      const next = G.nextMilestone(s.beast);
+      if (next === null) {
+        setText($('beast-note'), '');
+        setMeter($('beast-bar'), 1);
+      } else {
+        const index = B.MILESTONES.indexOf(next);
+        const prev = index > 0 ? B.MILESTONES[index - 1] : 0;
+        setText($('beast-note'), `${next}레벨에 공격 2배`);
+        setMeter($('beast-bar'), (s.beast - prev) / (next - prev));
+      }
+      const { count, cost } = G.affordableBeast(s, amount === 'max' ? Infinity : amount);
+      const button = $<HTMLButtonElement>('beast-buy');
+      if (count > 0) {
+        setText(button, count > 1 ? `기른다 +${count} · ${formatNumber(cost)}` : `기른다 · ${formatNumber(cost)}`);
+        button.disabled = false;
+      } else {
+        setText(button, `기른다 · ${formatNumber(G.beastCost(s.beast))}`);
+        button.disabled = true;
+      }
+    }
+
+    const avatar = G.avatarUnlocked(s);
+    reveal($('avatar-entry'), !avatar);
+    reveal($('auto-sect-box'), !avatar);
+    if (!avatar) return;
+    $<HTMLInputElement>('auto-sect').checked = s.autoSect;
+    $<HTMLInputElement>('auto-sect-near').checked = s.autoSect;
+    setText($('avatar-state'), s.autoSect ? '하계 문파를 굴리는 중' : '쉬는 중');
+    setText($('avatar-effect'), '은자가 모이는 대로 가장 싼 제자와 전각부터 들인다');
+    setText($('avatar-note'), '제자가 늘면 향화가 는다. 자리를 비워도 이어진다');
+    setText($('avatar-count'), `제자 ${formatNumber(G.totalDisciples(s))}명 · 향화 초당 +${formatNumber(G.incenseRate(s))}`);
+  }
+
   /** 선부. 다음에 벼릴 법보 하나와 지금까지 벼린 법보, 금단부터는 연단로를 보여 준다 */
   function updateImmortal(s: G.GameState): void {
     if (!G.artifactUnlocked(s)) return;
@@ -1530,6 +1615,7 @@ export function createUi(
     }
     setHidden(forge, !next);
 
+    updateBeast(s);
     const open = G.furnaceUnlocked(s);
     reveal($('furnace-entry'), !open);
     if (!open) return;
@@ -1602,7 +1688,11 @@ export function createUi(
       cave: G.canExplore(s),
       war: G.canMarch(s),
       // 이어 굽기를 켜 두면 연단로는 손이 가지 않는다
-      immortal: G.canForgeArtifact(s) || (G.canBake(s) && !s.autoBake),
+      immortal:
+        G.canForgeArtifact(s) ||
+        (G.canBake(s) && !s.autoBake) ||
+        // 대리 강화를 켜 두면 영수는 손이 가지 않는다
+        (G.beastUnlocked(s) && !s.autoUpgrade && G.affordableBeast(s, 1).count > 0),
     };
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
@@ -1788,6 +1878,7 @@ export function createUi(
         if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
         if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
         if (report.pills > 0) lines.push(['단약', `${report.pills}알을 구웠다`]);
+        if (report.disciples > 0) lines.push(['분신', `제자 ${report.disciples}명을 들였다`]);
         if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
         // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
         for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
@@ -1813,6 +1904,7 @@ export function createUi(
       if (report.relics > 0) parts.push(`가져온 유물 ${report.relics}점`);
       if (report.springs > 0) parts.push(`길어 온 영천수 ${report.springs}병`);
       if (report.pills > 0) parts.push(`구운 단약 ${report.pills}알`);
+      if (report.disciples > 0) parts.push(`분신이 들인 제자 ${report.disciples}명`);
       if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));

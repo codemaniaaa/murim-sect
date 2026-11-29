@@ -115,6 +115,15 @@ const FURNACE = { x: 0.578, height: 38, drop: 9 };
 const FURNACE_STEAM = 44;
 const FURNACE_STEAM_PUFFS = 16;
 
+/**
+ * 원영이 떠 있는 자리. 머리 위다. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)이고 자세마다 다르다.
+ * 체력 막대 아래에 들어가게 낮게 잡았다.
+ */
+const NASCENT_HEIGHT: Record<Pose, number> = { meditate: 128, stance: 180, attack: 160, hit: 174 };
+const NASCENT_SHIFT: Record<Pose, number> = { meditate: 0, stance: -3, attack: 12, hit: -14 };
+/** 분신이 앉은 자리. 주인공의 왼쪽 뒤, 누각의 계단 아래다. 주인공에게서 떨어진 거리(픽셀)와 크기의 배율 */
+const AVATAR_SPOT = { back: 152, drop: 5, scale: 0.78, alpha: 0.44 };
+
 /** 금단의 빛이 비치는 단전의 자리. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)다. 자세마다 다르다 */
 const CORE_HEIGHT: Record<Pose, number> = { meditate: 36, stance: 74, attack: 62, hit: 72 };
 const CORE_SHIFT: Record<Pose, number> = { meditate: 0, stance: 5, attack: 4, hit: -3 };
@@ -590,7 +599,7 @@ export class Stage {
           this.formAt = Math.max(now, this.formAt + FORM_GAP_MS);
           this.forms.push({ text: e.form, at: this.formAt });
         }
-      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring' || e.type === 'pill') {
+      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring' || e.type === 'pill' || (e.type === 'beast' && e.milestone)) {
         this.rings.push({ born: now });
       }
     }
@@ -808,9 +817,31 @@ export class Stage {
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
+      // 화신에 오르면 분신이 계단 아래에 앉아 하계의 문파를 굴린다. 같은 몸이 옅게 하나 더 보인다
+      if (s.ascended && s.peak >= B.STAGE_AVATAR) {
+        const seat = sprites.heroes[this.costume].meditate;
+        const double = this.hero.get(seat.file);
+        if (double) {
+          const ax = heroX - AVATAR_SPOT.back * fit;
+          const ay = ground + AVATAR_SPOT.drop * fit;
+          const reach = 54 * fit;
+          const halo = ctx.createRadialGradient(ax, ay - 44 * fit, 0, ax, ay - 44 * fit, reach);
+          halo.addColorStop(0, 'rgba(150, 196, 232, 0.3)');
+          halo.addColorStop(1, 'rgba(150, 196, 232, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(ax - reach, ay - 44 * fit - reach, reach * 2, reach * 2);
+          const breathe = this.calm ? 1 : 0.9 + 0.1 * Math.sin(now / 1500);
+          this.drawSprite(double, seat, ax, ay, MEDITATE_SCALE[this.costume] * AVATAR_SPOT.scale * fit, false, AVATAR_SPOT.alpha * breathe, COSTUME_UNIT[this.costume]);
+        }
+      }
       // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
       if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, fit, now);
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
+      // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
+      if (s.stage >= B.STAGE_BEAST && walk >= 1) {
+        const bob = this.calm ? 0 : Math.sin(now / 1300) * 1.2 * fit;
+        this.drawNascent(heroX + heroShift + NASCENT_SHIFT[pose] * fit, ground - hover - NASCENT_HEIGHT[pose] * fit + bob, fit);
+      }
       // 금단에 오르면 단전에 금빛 단이 비친다. 숨 쉬듯 밝아졌다 가라앉는다
       if (s.stage >= B.STAGE_FURNACE && walk >= 1) {
         const cx = heroX + heroShift + CORE_SHIFT[pose] * fit;
@@ -1287,6 +1318,34 @@ export class Stage {
       ctx.drawImage(this.incense, px - size, top - t * FURNACE_STEAM * fit - size * 1.2, size * 2, size * 2.4);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** 원영. 금빛 테 안에 가부좌를 튼 작은 사람의 모습이다. 도형으로 그린다 */
+  private drawNascent(x: number, y: number, fit: number): void {
+    const ctx = this.ctx;
+    const reach = 11 * fit;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, reach);
+    glow.addColorStop(0, 'rgba(255, 232, 150, 0.85)');
+    glow.addColorStop(0.55, 'rgba(244, 196, 80, 0.32)');
+    glow.addColorStop(1, 'rgba(244, 196, 80, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    ctx.fillStyle = 'rgba(255, 250, 228, 0.96)';
+    ctx.strokeStyle = 'rgba(150, 104, 24, 0.75)';
+    ctx.lineWidth = 0.7 * fit;
+    // 몸. 무릎이 넓게 벌어진 앉은 모습이다
+    ctx.beginPath();
+    ctx.moveTo(x - 4.6 * fit, y + 4.6 * fit);
+    ctx.quadraticCurveTo(x - 3.2 * fit, y - 1.6 * fit, x, y - 1.8 * fit);
+    ctx.quadraticCurveTo(x + 3.2 * fit, y - 1.6 * fit, x + 4.6 * fit, y + 4.6 * fit);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 머리
+    ctx.beginPath();
+    ctx.arc(x, y - 3.8 * fit, 2.3 * fit, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   /**
