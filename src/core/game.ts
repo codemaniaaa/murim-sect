@@ -105,6 +105,12 @@ export interface GameState {
   autoExplore: boolean;
   /** 자동 출정을 켰는가 */
   autoWar: boolean;
+  /** 경맥 자동 타통을 켰는가 */
+  autoMeridian: boolean;
+  /** 무림대회 자동 출전을 켰는가 */
+  autoTour: boolean;
+  /** 천하제일이 된 때의 누적 플레이 시간(초). 0이면 아직이다 */
+  summitAt: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -132,7 +138,9 @@ export type GameEvent =
         | 'war'
         | 'automation'
         | 'autoWar'
-        | 'contentEnd';
+        | 'deathGate'
+        | 'autoTour'
+        | 'finalFive';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'studyStart'; manual: number }
@@ -142,6 +150,7 @@ export type GameEvent =
   | { type: 'spring'; count: number }
   | { type: 'warStart'; rival: number }
   | { type: 'conquest'; rival: number }
+  | { type: 'summit'; time: number }
   | { type: 'ultimate'; damage: number; auto: boolean }
   | { type: 'tourStart' }
   | { type: 'tourEnd'; wins: number; best: number; improved: boolean; prize: number }
@@ -208,6 +217,9 @@ export function createState(): GameState {
     autoBreak: false,
     autoExplore: false,
     autoWar: false,
+    autoMeridian: false,
+    autoTour: false,
+    summitAt: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -354,7 +366,15 @@ export function breakthrough(s: GameState): GameEvent[] {
     s.autoWar = true;
     events.push({ type: 'unlock', what: 'autoWar' });
   }
-  if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
+  if (s.stage === B.STAGE_DEATH_GATE) {
+    s.autoMeridian = true;
+    events.push({ type: 'unlock', what: 'deathGate' });
+  }
+  if (s.stage === B.STAGE_AUTO_TOUR) {
+    s.autoTour = true;
+    events.push({ type: 'unlock', what: 'autoTour' });
+  }
+  if (s.stage === B.STAGE_FINAL_FIVE) events.push({ type: 'unlock', what: 'finalFive' });
   return events;
 }
 
@@ -458,9 +478,24 @@ function foeFrom(ref: Fighter, w: number, kind: B.FoeKindDef): Fighter {
 }
 
 export function foeStats(foe: number): Fighter {
+  const kind = B.FOE_KINDS[foeKind(foe)];
+  // 천하오절은 마지막 소단계의 기준 성장보다 한 명마다 일정한 비율로 강하다
+  if (foe >= B.LADDER_FOE_COUNT) {
+    return foeFrom(referenceStats(B.STAGE_COUNT - 1), B.FINAL_FOE_GROWTH ** (foe - B.LADDER_FOE_COUNT + 1), kind);
+  }
   const ref = referenceStats(foeStage(foe));
   const w = B.FOE_STEP_WEIGHTS[(foe + 1) % B.FOES_PER_STAGE];
-  return foeFrom(ref, w, B.FOE_KINDS[foeKind(foe)]);
+  return foeFrom(ref, w, kind);
+}
+
+/** 천하오절 가운데 하나인가 */
+export function isFinalFoe(foe: number): boolean {
+  return foe >= B.LADDER_FOE_COUNT && foe < B.FOE_COUNT;
+}
+
+/** 지금 도전할 수 있는 상대의 수. 천하오절은 생사경 대성에 올라야 나타난다 */
+export function foeLimit(s: GameState): number {
+  return s.stage >= B.STAGE_FINAL_FIVE ? B.FOE_COUNT : B.LADDER_FOE_COUNT;
 }
 
 /**
@@ -469,8 +504,10 @@ export function foeStats(foe: number): Fighter {
  */
 export function tourFoeStats(round: number): Fighter {
   if (round < B.FOE_COUNT) return foeStats(round);
+  // 은거 고수는 천하제일보다 강한 데서 시작한다
+  const top = B.FINAL_FOE_GROWTH ** B.FINAL_FOE_TITLES.length;
   const ref = referenceStats(B.STAGE_COUNT - 1);
-  return foeFrom(ref, B.TOUR_GROWTH ** (round - B.FOE_COUNT + 1), B.FOE_KINDS[foeKind(round)]);
+  return foeFrom(ref, top * B.TOUR_GROWTH ** (round - B.FOE_COUNT + 1), B.FOE_KINDS[foeKind(round)]);
 }
 
 /** 무림대회의 그 판에 나오는 상대의 이름. 서열의 상대가 다 나온 뒤로는 강호에 이름을 숨긴 고수가 나온다 */
@@ -489,6 +526,7 @@ export function foeRank(foe: number): number {
 }
 
 export function foeTitle(foe: number): string {
+  if (isFinalFoe(foe)) return B.FINAL_FOE_TITLES[foe - B.LADDER_FOE_COUNT];
   return B.FOE_TITLES[foe % B.FOE_TITLES.length];
 }
 
@@ -537,8 +575,9 @@ export function canBeat(s: GameState, foe: number): boolean {
 }
 
 /** 지금까지 만든 상대를 모두 꺾었는가 */
+/** 지금 도전할 수 있는 상대를 모두 꺾었는가 */
 export function allFoesBeaten(s: GameState): boolean {
-  return s.rank >= B.FOE_COUNT;
+  return s.rank >= foeLimit(s);
 }
 
 export function duelUnlocked(s: GameState): boolean {
@@ -669,6 +708,20 @@ function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
   s.duel = null;
   s.rest = B.DUEL_REST;
   return { type: 'duelEnd', foe: d.foe, won, repeat: d.repeat, fame, reason };
+}
+
+// ---------------------------------------------------------------- 천하제일
+
+/** 서열 1위를 꺾어 천하제일이 된 적이 있는가. 등선의 문이 열린다 */
+export function summitReached(s: GameState): boolean {
+  return s.summitAt > 0;
+}
+
+/** 방금 서열 1위를 처음 꺾었으면 그때를 적는다 */
+function summitStep(s: GameState): GameEvent[] {
+  if (summitReached(s) || s.rank < B.FOE_COUNT) return [];
+  s.summitAt = s.time;
+  return [{ type: 'summit', time: s.time }];
 }
 
 // ---------------------------------------------------------------- 문파
@@ -832,9 +885,24 @@ export function meridianUnlocked(s: GameState): boolean {
   return s.peak >= B.STAGE_MERIDIAN;
 }
 
+/** 생사현관이 보이는가. 생사경에 한 번 올라야 한다 */
+export function deathGateUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_DEATH_GATE;
+}
+
+/** 뚫을 수 있는 자리의 수. 기경팔맥에 생사현관이 더해진다 */
+export function meridianLimit(s: GameState): number {
+  return B.MERIDIANS.length + (deathGateUnlocked(s) ? 1 : 0);
+}
+
+/** 그 자리의 이름. 아홉째가 생사현관이다 */
+export function meridianName(index: number): string {
+  return index < B.MERIDIANS.length ? B.MERIDIANS[index] : B.DEATH_GATE_NAME;
+}
+
 /** 다음 경맥을 뚫는 데 드는 내공. 모두 뚫었으면 null */
 export function meridianCost(s: GameState): number | null {
-  if (s.meridians >= B.MERIDIANS.length) return null;
+  if (s.meridians >= meridianLimit(s)) return null;
   return B.MERIDIAN_COST_BASE * B.MERIDIAN_COST_GROWTH ** s.meridians;
 }
 
@@ -853,7 +921,8 @@ export function openMeridian(s: GameState): GameEvent[] {
 
 /** 경맥이 내공 생산에 주는 배수 */
 export function meridianMult(s: GameState): number {
-  return B.MERIDIAN_MULT ** s.meridians;
+  const eight = Math.min(s.meridians, B.MERIDIANS.length);
+  return B.MERIDIAN_MULT ** eight * (s.meridians > B.MERIDIANS.length ? B.DEATH_GATE_MULT : 1);
 }
 
 // ---------------------------------------------------------------- 병기
@@ -1204,13 +1273,41 @@ export function setAutoWar(s: GameState, on: boolean): void {
   if (autoWarUnlocked(s)) s.autoWar = on;
 }
 
+/** 경맥 자동 타통이 열렸는가. 생사현관과 함께 열린다 */
+export function autoMeridianUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_DEATH_GATE;
+}
+
+export function autoTourUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_AUTO_TOUR;
+}
+
+export function setAutoMeridian(s: GameState, on: boolean): void {
+  if (autoMeridianUnlocked(s)) s.autoMeridian = on;
+}
+
+export function setAutoTour(s: GameState, on: boolean): void {
+  if (autoTourUnlocked(s)) s.autoTour = on;
+}
+
+/** 자동 타통과 자동 돌파가 지금 가진 내공으로 할 수 있는 일을 다 한다 */
+function autoAdvance(s: GameState): GameEvent[] {
+  const events: GameEvent[] = [];
+  const meridian = s.autoMeridian && autoMeridianUnlocked(s);
+  const breaking = s.autoBreak && automationUnlocked(s);
+  // 경맥이 먼저다. 생산이 늘어야 다음 돌파가 빨라진다. 한꺼번에 여러 단계를 넘을 수도 있다. 환골탈태한 직후가 그렇다
+  for (let guard = 0; guard < 4 * B.STAGE_COUNT; guard++) {
+    if (meridian && canOpenMeridian(s)) events.push(...openMeridian(s));
+    else if (breaking && canBreakthrough(s)) events.push(...breakthrough(s));
+    else break;
+  }
+  return events;
+}
+
 /** 켜 둔 자동화가 할 일을 한다. 돌파할 수 있으면 돌파하고, 탐험대와 출정을 이어서 보낸다 */
 function automationStep(s: GameState): GameEvent[] {
-  const events: GameEvent[] = [];
-  if (s.autoBreak && automationUnlocked(s)) {
-    // 한꺼번에 여러 단계를 넘을 수도 있다. 환골탈태한 직후가 그렇다
-    for (let guard = 0; guard < B.STAGE_COUNT && canBreakthrough(s); guard++) events.push(...breakthrough(s));
-  }
+  const events: GameEvent[] = autoAdvance(s);
+  if (s.autoTour && autoTourUnlocked(s) && canEnterTour(s)) events.push(...enterTour(s));
   if (s.autoExplore && automationUnlocked(s) && canExplore(s)) events.push(...startExplore(s));
   if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
   return events;
@@ -1303,10 +1400,8 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     s.time += rest;
     s.lifeTime += rest;
     const done = [...studyStep(s, rest), ...idleExpeditions(s, rest)];
-    // 쌓인 내공으로 넘을 수 있는 경지는 자동 돌파가 넘는다. 명성은 그대로라 서열의 벽에서 멈춘다
-    if (s.autoBreak && automationUnlocked(s)) {
-      for (let guard = 0; guard < B.STAGE_COUNT && canBreakthrough(s); guard++) done.push(...breakthrough(s));
-    }
+    // 쌓인 내공으로 뚫을 수 있는 경맥과 넘을 수 있는 경지는 자동화가 넘는다. 명성은 그대로라 서열의 벽에서 멈춘다
+    done.push(...autoAdvance(s));
     if (onEvent) for (const e of done) onEvent(e);
   }
 
@@ -1372,7 +1467,10 @@ export function tick(s: GameState): GameEvent[] {
     if (d.tour) {
       if (d.foeHp <= 0) events.push(...nextTourRound(s));
       else if (d.heroHp <= 0 || d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endTour(s));
-    } else if (d.foeHp <= 0) events.push(endDuel(s, 'win'));
+    } else if (d.foeHp <= 0) {
+      events.push(endDuel(s, 'win'));
+      events.push(...summitStep(s));
+    }
     else if (d.heroHp <= 0) events.push(endDuel(s, 'defeated'));
     else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
   } else if (s.rest > 0) {

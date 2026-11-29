@@ -57,10 +57,10 @@ export const BREATH_MULT = 2;
 
 // ---------------------------------------------------------------- 경지
 
-export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경', '현경'];
+export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경', '현경', '생사경'];
 export const SUBSTAGE_NAMES = ['초입', '숙련', '대성'];
 
-/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 20(현경 대성)까지다 */
+/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 23(생사경 대성)까지다 */
 export const STAGE_COUNT = REALM_NAMES.length * SUBSTAGE_NAMES.length;
 
 /** 소단계 하나를 오를 때마다 전체 배수가 이만큼 곱해진다 */
@@ -88,6 +88,11 @@ export const BREAK_QI_GROWTH_FINE = 30;
 export const BREAK_QI_GROWTH_PROFOUND = 200;
 /** 현경 숙련에서 대성으로 가는 벽은 더 높다. 마지막 유물과 자동화가 그 무렵에 들어온다 */
 export const BREAK_QI_GROWTH_PROFOUND_LAST = 500;
+/**
+ * 생사경의 벽 셋. 하계에서 얻을 배수가 바닥나는 곳이라 뒤로 갈수록 낮다.
+ * 첫 벽은 남은 맞수와 영천수로, 둘째는 생사현관으로 넘고, 셋째는 근골만으로 넘는다.
+ */
+export const BREAK_QI_GROWTH_LIFEDEATH = [200, 200, 20];
 
 /**
  * 각 단계를 떠나는 데 드는 내공이 앞 단계의 몇 배인가. 위의 값들을 단계 순서대로 늘어놓은 표다.
@@ -103,10 +108,11 @@ export const BREAK_QI_STEPS: number[] = [
   BREAK_QI_GROWTH_PROFOUND,
   BREAK_QI_GROWTH_PROFOUND,
   BREAK_QI_GROWTH_PROFOUND_LAST,
+  ...BREAK_QI_GROWTH_LIFEDEATH,
 ];
 
 /** 각 단계를 떠나 다음 단계로 오르는 데 필요한 명성. 그 수만큼의 상대를 처음 꺾었을 때 쌓이는 명성과 같다 */
-export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79];
+export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79, 83, 87, 91];
 
 /** 신법이 열리는 단계(삼류 숙련) */
 export const STAGE_FOOTWORK = 1;
@@ -144,7 +150,13 @@ export const STAGE_WAR = 18;
 export const STAGE_AUTOMATION = 19;
 /** 자동 출정이 열리는 단계(현경 대성) */
 export const STAGE_AUTO_WAR = 20;
-/** 지금까지 만든 마지막 단계(현경 대성) */
+/** 생사현관과 경맥 자동 타통이 열리는 단계(생사경 초입) */
+export const STAGE_DEATH_GATE = 21;
+/** 무림대회 자동 출전이 열리는 단계(생사경 숙련) */
+export const STAGE_AUTO_TOUR = 22;
+/** 천하오절이 나타나는 단계(생사경 대성). 다섯을 다 꺾으면 천하제일이다 */
+export const STAGE_FINAL_FIVE = 23;
+/** 무협편의 마지막 단계(생사경 대성) */
 export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
@@ -205,12 +217,23 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 325, footwork: 325, bodyGuard: 325, weapon: 3 },
   { swordArt: 362, footwork: 362, bodyGuard: 362, weapon: 3 },
   { swordArt: 405, footwork: 405, bodyGuard: 405, weapon: 3 },
+  { swordArt: 446, footwork: 446, bodyGuard: 446, weapon: 3 },
+  { swordArt: 482, footwork: 482, bodyGuard: 482, weapon: 3 },
+  { swordArt: 503, footwork: 503, bodyGuard: 503, weapon: 3 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
 export const FOES_PER_STAGE = 4;
-/** 지금까지 만든 상대의 수. 삼류 초입에는 세 명뿐이라 하나 적다 */
-export const FOE_COUNT = STAGE_COUNT * FOES_PER_STAGE - 1;
+/** 소단계에 배정된 상대의 수. 삼류 초입에는 세 명뿐이라 하나 적다 */
+export const LADDER_FOE_COUNT = STAGE_COUNT * FOES_PER_STAGE - 1;
+/**
+ * 천하오절. 서열 5위부터 1위까지의 다섯이다. 생사경 대성에 올라야 도전할 수 있고,
+ * 마지막 소단계의 기준 성장보다 한 명마다 이만큼씩 강하다.
+ */
+export const FINAL_FOE_TITLES = ['도왕', '창성', '권황', '마존', '검신'];
+export const FINAL_FOE_GROWTH = 1.5;
+/** 강호 서열의 상대 전부. 서열 100위부터 1위까지 백 명이다 */
+export const FOE_COUNT = LADDER_FOE_COUNT + FINAL_FOE_TITLES.length;
 /** 같은 소단계 안에서 상대가 차례로 강해지는 정도. 마지막 상대가 기준 성장과 맞먹는다 */
 export const FOE_STEP_WEIGHTS = [0.55, 0.7, 0.85, 1.0];
 /** 기준 성장의 주인공이 소단계의 마지막 상대를 쓰러뜨리는 데 걸리는 시간(초) */
@@ -340,6 +363,10 @@ export const MERIDIAN_COST_BASE = 1e9;
 export const MERIDIAN_COST_GROWTH = 10;
 /** 경맥 하나가 내공 생산에 곱하는 배수 */
 export const MERIDIAN_MULT = 1.5;
+/** 생사현관. 기경팔맥을 다 뚫은 뒤에 뚫는 아홉째 자리다. 생사경에 올라야 보인다 */
+export const DEATH_GATE_NAME = '생사현관';
+/** 생사현관이 내공 생산에 곱하는 배수 */
+export const DEATH_GATE_MULT = 4;
 
 // ---------------------------------------------------------------- 환골탈태
 

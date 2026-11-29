@@ -138,14 +138,16 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
   events.push(...spendSilver(s));
   if (G.canMarch(s)) events.push(...G.march(s));
   // 무림대회는 기록에 가까워졌을 때 나선다. 몸이 약할 때 나서면 상금만 적고 다음 대회가 늦어진다
-  if (G.canEnterTour(s) && s.rank >= Math.min(s.tourBest, B.FOE_COUNT) - 3) events.push(...G.enterTour(s));
+  if (G.canEnterTour(s) && s.rank >= Math.min(s.tourBest, G.foeLimit(s)) - 3) events.push(...G.enterTour(s));
 
   // 환골탈태. 근골 배수가 충분히 늘고, 다음 돌파가 금방 오지 않을 때 한다
   if (G.canRebirth(s) && !G.tourActive(s)) {
     const ratio = G.boneMultAfter(s) / G.boneMult(s);
     const req = G.breakRequirement(s.stage);
     const soon = req !== null && s.fame >= req.fame && (req.qi - s.qi) / G.qiRate(s) < 300;
-    if (ratio >= opt.rebirthRatio && !soon) {
+    // 마지막 경지에서는 다음 상대를 꺾을 수 있는 동안 몸을 새로 짓지 않는다
+    const climbing = req === null && !G.allFoesBeaten(s) && G.canBeat(s, s.rank);
+    if (ratio >= opt.rebirthRatio && !soon && !climbing) {
       // 가장 강할 때 대회에 한 번 나서고 몸을 새로 짓는다
       if (G.canEnterTour(s)) {
         events.push(...G.enterTour(s));
@@ -158,7 +160,18 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
 
   for (let guard = 0; guard < 500; guard++) {
     const req = G.breakRequirement(s.stage);
-    if (!req) break;
+    if (!req) {
+      // 마지막 경지에서는 천하오절을 꺾을 만큼 전투 무공을 올린다
+      if (!G.allFoesBeaten(s) && !G.canBeat(s, s.rank)) {
+        const id = bestCombatSkill(s, opt.combatSkills);
+        if (id && G.skillCost(id, s.skills[id]) <= s.qi) {
+          stats.spentCombat += G.skillCost(id, s.skills[id]);
+          events.push(...G.buySkill(s, id));
+          continue;
+        }
+      }
+      break;
+    }
     if (G.canBreakthrough(s)) {
       stats.spentBreak += req.qi;
       events.push(...G.breakthrough(s));
@@ -232,6 +245,10 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'relic') return `유물: ${B.RELICS[e.relic].name} (제자 ${G.totalDisciples(s)}명)`;
   if (e.type === 'warStart') return `출정: ${B.RIVALS[e.rival].name} (전력 ${formatNumber(G.sectPower(s))}, 지금 전력으로 ${formatDuration(G.warSecondsLeft(s))})`;
   if (e.type === 'conquest') return `복속: ${B.RIVALS[e.rival].name} (제자 ${G.totalDisciples(s)}명, 전력 ${formatNumber(G.sectPower(s))})`;
+  if (e.type === 'summit') return `천하제일: 서열 1위를 꺾었다 (환골탈태 ${s.rebirths}회, 제자 ${G.totalDisciples(s)}명)`;
+  if (e.type === 'duelEnd' && e.won && !e.repeat && G.isFinalFoe(e.foe) && !G.summitReached(s)) {
+    return `천하오절: 서열 ${G.foeRank(e.foe)}위 ${G.foeTitle(e.foe)} (이번 생 ${formatDuration(s.lifeTime)})`;
+  }
   if (e.type === 'spring') return e.count === 1 || e.count % 10 === 0 ? `영천수 ${e.count}병` : null;
   if (e.type === 'breakthrough') {
     // 환골탈태한 뒤에 다시 오르는 길은 초절정 초입에 돌아온 때만 적는다
@@ -265,7 +282,9 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       war: '해금: 문파 대전',
       automation: '해금: 자동 돌파와 자동 탐험',
       autoWar: '해금: 자동 출정',
-      contentEnd: '지금까지 만든 범위의 끝',
+      deathGate: '해금: 생사현관과 자동 타통',
+      autoTour: '해금: 자동 출전',
+      finalFive: '해금: 천하오절',
     }[e.what];
   }
   return null;
@@ -309,7 +328,7 @@ function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.G
     if (req && s.qi >= req.qi && s.fame < req.fame) stats.fameWait += B.TICK;
     sinceAct += B.TICK;
     // 끝에 닿은 뒤에도 한 시간을 더 돌려서 마지막에 열린 기능이 어떻게 도는지 본다
-    if (reachedEnd < 0 && s.peak >= B.STAGE_LAST) reachedEnd = s.time;
+    if (reachedEnd < 0 && G.summitReached(s)) reachedEnd = s.time;
     if (reachedEnd >= 0 && s.time - reachedEnd >= 3600) break;
   }
   return { marks, state: s, stats };
@@ -342,14 +361,17 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
 }
 
 const HOUR = 3600;
-const LIMIT = 48 * HOUR;
+const LIMIT = 96 * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
-const mental = report({ ...base, name: '심법을 넉넉히 올리는 봇 (본전 회수 10분까지)', breath: true, actEvery: 1, payback: 600 }, LIMIT);
-const single = report({ ...base, name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'] }, LIMIT);
-const eager = report({ ...base, name: '환골탈태를 서두르는 봇 (근골 배수 1.2배마다)', breath: true, actEvery: 1, rebirthRatio: 1.2 }, LIMIT);
-const patient = report({ ...base, name: '환골탈태를 미루는 봇 (근골 배수 3배마다)', breath: true, actEvery: 1, rebirthRatio: 3 }, LIMIT);
+// BOTS=2로 돌리면 앞의 두 봇만 돌린다. 수치를 맞추는 동안 빨리 보려는 것이다
+const few = process.env.BOTS === '2';
+const skip: Mark[] = [];
+const mental = few ? skip : report({ ...base, name: '심법을 넉넉히 올리는 봇 (본전 회수 10분까지)', breath: true, actEvery: 1, payback: 600 }, LIMIT);
+const single = few ? skip : report({ ...base, name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'] }, LIMIT);
+const eager = few ? skip : report({ ...base, name: '환골탈태를 서두르는 봇 (근골 배수 1.2배마다)', breath: true, actEvery: 1, rebirthRatio: 1.2 }, LIMIT);
+const patient = few ? skip : report({ ...base, name: '환골탈태를 미루는 봇 (근골 배수 3배마다)', breath: true, actEvery: 1, rebirthRatio: 3 }, LIMIT);
 
 const timeOf = (marks: Mark[], label: string) => marks.find((m) => m.label.startsWith(label))?.time ?? Infinity;
 const when = (time: number) => (Number.isFinite(time) ? formatDuration(time) : '닿지 못함');
@@ -362,11 +384,15 @@ const ULTIMATE = '돌파: 화경 숙련';
 const TOURNAMENT = '돌파: 화경 대성';
 const WAR = '돌파: 현경 초입';
 const AUTOMATION = '돌파: 현경 숙련';
-const LAST = '돌파: 현경 대성';
+const AUTO_WAR = '돌파: 현경 대성';
+const DEATH_GATE = '돌파: 생사경 초입';
+const AUTO_TOUR = '돌파: 생사경 숙련';
+const FINAL_FIVE = '돌파: 생사경 대성';
+const SUMMIT = '천하제일';
 console.log('\n== 검사 ==');
 const ratio = (label: string) => (timeOf(casual, label) / timeOf(active, label)).toFixed(2);
-console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(SECLUSION)}배, 화경 대성 ${ratio(TOURNAMENT)}배, 현경 대성 ${ratio(LAST)}배`);
+console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(SECLUSION)}배, 화경 대성 ${ratio(TOURNAMENT)}배, 현경 대성 ${ratio(AUTO_WAR)}배, 천하제일 ${ratio(SUMMIT)}배`);
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['검법만', single], ['서두르는', eager], ['미루는', patient]] as const) {
-  console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, SECLUSION))}, 비동 ${when(timeOf(marks, CAVE))}, 절초 ${when(timeOf(marks, ULTIMATE))}, 무림대회 ${when(timeOf(marks, TOURNAMENT))}, 문파 대전 ${when(timeOf(marks, WAR))}, 자동화 ${when(timeOf(marks, AUTOMATION))}, 자동 출정 ${when(timeOf(marks, LAST))}`);
+  console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, SECLUSION))}, 비동 ${when(timeOf(marks, CAVE))}, 절초 ${when(timeOf(marks, ULTIMATE))}, 무림대회 ${when(timeOf(marks, TOURNAMENT))}, 문파 대전 ${when(timeOf(marks, WAR))}, 자동화 ${when(timeOf(marks, AUTOMATION))}, 자동 출정 ${when(timeOf(marks, AUTO_WAR))}, 생사현관 ${when(timeOf(marks, DEATH_GATE))}, 자동 출전 ${when(timeOf(marks, AUTO_TOUR))}, 천하오절 ${when(timeOf(marks, FINAL_FIVE))}, 천하제일 ${when(timeOf(marks, SUMMIT))}`);
 }
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);
