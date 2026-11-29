@@ -980,31 +980,177 @@ button.active:hover {
 /* ---------------------------------------------------------------- 기연 */
 
 .fortune {
+  --left: 1;
+  --gold: #ba8a20;
   position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   transform: translate(-50%, -50%);
-  padding: 0.4375rem 0.875rem;
-  border-radius: 62.4375rem;
-  border: 2px solid var(--accent);
-  background: var(--paper);
-  color: var(--accent);
-  font-family: var(--font-print);
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 0 rgba(43, 76, 128, 0.5);
-  animation: fortune 1.4s ease-out infinite;
+}
+
+/* 누르는 자리는 가만히 있고 그 안의 빛만 천천히 오르내린다 */
+.fortune-body {
+  inset: 0;
+  animation: fortune-float 2.8s ease-in-out infinite;
 }
 
 .fortune:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--paper);
+  background: transparent;
+  color: inherit;
 }
 
-@keyframes fortune {
+.fortune:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.fortune span {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 뒤에서 번지는 금빛. 숨 쉬듯 커졌다 작아진다 */
+.fortune-glow {
+  inset: -1.375rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 236, 190, 0.95) 0, rgba(214, 170, 60, 0.55) 34%, rgba(186, 138, 32, 0.18) 58%, rgba(186, 138, 32, 0) 72%);
+  animation: fortune-glow 1.6s ease-in-out infinite;
+}
+
+/* 남은 시간. 둘레의 고리가 시계 방향으로 줄어든다 */
+.fortune-ring {
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--gold) calc(var(--left) * 1turn), rgba(186, 138, 32, 0.16) 0);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 86%, #000 88%);
+  mask: radial-gradient(circle closest-side, transparent 0 86%, #000 88%);
+}
+
+/* 가운데의 금빛 도장. 인연 연(緣) 자를 찍는다 */
+.fortune-mark {
+  inset: 0.5625rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f3dc98 0, #d2a43a 46%, #a87a18 100%);
+  color: #4a3206;
+  font-family: var(--font-hanja);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1;
+  box-shadow: 0 1px 0.25rem rgba(60, 40, 0, 0.35), inset 0 0 0 1px rgba(255, 244, 205, 0.6);
+  transition: transform 0.15s ease-out;
+}
+
+.fortune:hover .fortune-mark {
+  transform: scale(1.1);
+}
+
+.fortune-time {
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 0.125rem);
+  padding: 0 0.3125rem;
+  border-radius: 0.5rem;
+  background: rgba(242, 237, 224, 0.82);
+  color: #6b4a08;
+  font-family: var(--font-print);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 사라지기 다섯 초 전부터 고리가 붉어지고 빛이 가쁘게 깜빡인다 */
+.fortune.fading {
+  --gold: var(--seal);
+}
+
+.fortune.fading .fortune-glow {
+  animation-duration: 0.55s;
+}
+
+.fortune.fading .fortune-time {
+  color: var(--seal);
+}
+
+/* 나타나는 순간. 빛이 한 점에서 번지며 드러난다 */
+.fortune.arrive .fortune-mark,
+.fortune.arrive .fortune-ring {
+  animation: fortune-arrive 0.7s ease-out both;
+}
+
+/* 잡은 자리에서 얻은 내공이 떠오른다 */
+.fortune-gain {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-family: var(--font-print);
+  font-size: 1.25rem;
+  color: #8a6510;
+  text-shadow: 0 0 0.375rem rgba(250, 240, 205, 0.95), 0 0 2px rgba(250, 240, 205, 0.95);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.fortune-gain.rise {
+  animation: fortune-gain 1.3s ease-out forwards;
+}
+
+@keyframes fortune-float {
+  0%,
+  100% {
+    transform: translateY(-0.1875rem);
+  }
+  50% {
+    transform: translateY(0.1875rem);
+  }
+}
+
+@keyframes fortune-glow {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes fortune-arrive {
   0% {
-    box-shadow: 0 0 0 0 rgba(43, 76, 128, 0.45);
+    transform: scale(0.2);
+    opacity: 0;
+    filter: blur(0.375rem);
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+    filter: blur(0);
   }
   100% {
-    box-shadow: 0 0 0 0.875rem rgba(43, 76, 128, 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes fortune-gain {
+  0% {
+    opacity: 0;
+    margin-top: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    margin-top: -2.75rem;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 
@@ -1029,7 +1175,10 @@ button.active:hover {
 @media (prefers-reduced-motion: reduce) {
   .appear,
   .stage-seal.stamp,
-  .fortune {
+  .fortune-body,
+  .fortune-glow,
+  .fortune.arrive .fortune-mark,
+  .fortune.arrive .fortune-ring {
     animation: none;
   }
 
