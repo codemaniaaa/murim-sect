@@ -80,8 +80,14 @@ export const STAGE_FOOTWORK = 1;
 export const STAGE_BODYGUARD = 2;
 /** 비무 자동 진행이 열리는 단계(이류 초입) */
 export const STAGE_AUTO_DUEL = 3;
-/** 프로토타입의 마지막 경지가 시작되는 단계(일류 초입) */
-export const STAGE_PROTOTYPE_END = 6;
+/** 기연이 열리는 단계(이류 숙련) */
+export const STAGE_FORTUNE = 4;
+/** 첫 제자가 찾아오고 은자와 대리 강화가 열리는 단계(일류 초입) */
+export const STAGE_SECT = 6;
+/** 대장간이 서고 병기를 벼릴 수 있게 되는 단계(일류 숙련) */
+export const STAGE_WEAPON = 7;
+/** 지금까지 만든 마지막 단계(일류 대성) */
+export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
 
@@ -117,8 +123,9 @@ export const RANK_BOTTOM = 100;
 /**
  * 경지별 기준 무공 레벨. 그 소단계를 마칠 무렵에 기대하는 전투 무공의 레벨이다.
  * 상대의 능력치는 이 기준 성장에 맞춰 만든다. 벽을 옮기려면 이 표를 고친다.
+ * weapon은 그 무렵에 들고 있으리라 기대하는 병기의 등급이다.
  */
-export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number }[] = [
+export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number; weapon?: number }[] = [
   { swordArt: 10, footwork: 0, bodyGuard: 0 },
   { swordArt: 18, footwork: 18, bodyGuard: 0 },
   { swordArt: 24, footwork: 24, bodyGuard: 20 },
@@ -126,13 +133,13 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 40, footwork: 40, bodyGuard: 39 },
   { swordArt: 48, footwork: 48, bodyGuard: 48 },
   { swordArt: 56, footwork: 56, bodyGuard: 56 },
-  { swordArt: 64, footwork: 64, bodyGuard: 64 },
-  { swordArt: 72, footwork: 72, bodyGuard: 72 },
+  { swordArt: 64, footwork: 64, bodyGuard: 64, weapon: 1 },
+  { swordArt: 72, footwork: 72, bodyGuard: 72, weapon: 2 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
 export const FOES_PER_STAGE = 4;
-/** 프로토타입에 들어 있는 상대의 수. 삼류 초입에는 세 명뿐이라 하나 적다 */
+/** 지금까지 만든 상대의 수. 삼류 초입에는 세 명뿐이라 하나 적다 */
 export const FOE_COUNT = STAGE_COUNT * FOES_PER_STAGE - 1;
 /** 같은 소단계 안에서 상대가 차례로 강해지는 정도. 마지막 상대가 기준 성장과 맞먹는다 */
 export const FOE_STEP_WEIGHTS = [0.55, 0.7, 0.85, 1.0];
@@ -152,3 +159,61 @@ export const FAME_BASE = 10;
 export const FAME_GROWTH = 1.35;
 /** 이미 꺾은 상대를 다시 이겼을 때 받는 명성의 비율 */
 export const FAME_REPEAT_RATIO = 0.02;
+
+// ---------------------------------------------------------------- 기연
+
+/** 기연이 다시 나타나기까지의 시간(초). 이 범위 안에서 정해진다 */
+export const FORTUNE_INTERVAL_MIN = 100;
+export const FORTUNE_INTERVAL_MAX = 200;
+/** 처음 열렸을 때 첫 기연이 나타나기까지의 시간(초) */
+export const FORTUNE_FIRST_DELAY = 15;
+/** 기연이 화면에 머무는 시간(초) */
+export const FORTUNE_STAY = 20;
+/** 기연을 잡으면 받는 내공. 지금 생산량의 몇 초치인가 */
+export const FORTUNE_REWARD_SECONDS = 45;
+
+// ---------------------------------------------------------------- 문파
+
+export interface DiscipleTierDef {
+  name: string;
+  /** 첫 한 명을 들이는 데 드는 은자의 기준값 */
+  baseCost: number;
+  /** 한 명이 초당 벌어 오는 은자 */
+  income: number;
+  /** 한 명이 문파 배수에 더하는 값 */
+  bonus: number;
+}
+
+/** 제자의 네 계층. 계층마다 비용의 기준값이 12배다 */
+export const DISCIPLE_TIERS: DiscipleTierDef[] = [
+  { name: '삼대 제자', baseCost: 30, income: 1, bonus: 0.01 },
+  { name: '이대 제자', baseCost: 360, income: 8, bonus: 0.05 },
+  { name: '일대 제자', baseCost: 4_320, income: 60, bonus: 0.25 },
+  { name: '장로', baseCost: 51_840, income: 450, bonus: 1.2 },
+];
+/** 같은 계층의 제자를 한 명 들일 때마다 비용이 늘어나는 비율 */
+export const DISCIPLE_COST_GROWTH = 1.15;
+/** 아래 계층의 제자가 이만큼 모이면 다음 계층이 열린다 */
+export const DISCIPLE_TIER_UNLOCK = 10;
+
+/** 대리 강화가 무공을 살피는 간격(초) */
+export const AUTO_UPGRADE_INTERVAL = 1;
+/** 대리 강화는 비용이 가진 내공의 이 비율 이하인 무공만 올린다 */
+export const AUTO_UPGRADE_QI_RATIO = 0.01;
+
+// ---------------------------------------------------------------- 병기
+
+export interface WeaponDef {
+  name: string;
+  /** 공격력 배수 */
+  mult: number;
+  /** 이 등급으로 벼리는 데 드는 은자 */
+  cost: number;
+}
+
+export const WEAPONS: WeaponDef[] = [
+  { name: '목검', mult: 1, cost: 0 },
+  { name: '철검', mult: 2, cost: 1_500 },
+  { name: '명검', mult: 4, cost: 30_000 },
+  { name: '신병', mult: 8, cost: 600_000 },
+];

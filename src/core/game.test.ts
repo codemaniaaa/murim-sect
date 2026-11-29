@@ -105,7 +105,11 @@ describe('비무', () => {
       const stage = G.foeStage(foe);
       const s = G.createState();
       s.stage = stage;
-      Object.assign(s.skills, B.REFERENCE_LEVELS[stage]);
+      const ref = B.REFERENCE_LEVELS[stage];
+      s.skills.swordArt = ref.swordArt;
+      s.skills.footwork = ref.footwork;
+      s.skills.bodyGuard = ref.bodyGuard;
+      s.weapon = ref.weapon ?? 0;
       expect(G.forecast(s, foe)).toBe('win');
     }
   });
@@ -147,7 +151,10 @@ describe('비무', () => {
     expect(starts.length).toBeGreaterThan(0);
     expect(starts.every((e) => e.type === 'duelStart' && e.repeat && e.foe === 9)).toBe(true);
 
-    Object.assign(s.skills, B.REFERENCE_LEVELS[B.STAGE_AUTO_DUEL]);
+    const ref = B.REFERENCE_LEVELS[B.STAGE_AUTO_DUEL];
+    s.skills.swordArt = ref.swordArt;
+    s.skills.footwork = ref.footwork;
+    s.skills.bodyGuard = ref.bodyGuard;
     const after: G.GameEvent[] = [];
     G.advance(s, 60, (e) => after.push(e));
     expect(after.some((e) => e.type === 'duelStart' && !e.repeat && e.foe === 10)).toBe(true);
