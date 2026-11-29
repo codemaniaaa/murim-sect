@@ -149,6 +149,66 @@
         "sourceHeight": 590,
         "anchorX": 0.52
       }
+    },
+    {
+      "meditate": {
+        "file": "hero-6-meditate.webp",
+        "width": 325,
+        "height": 408,
+        "sourceHeight": 480,
+        "anchorX": 0.512
+      },
+      "stance": {
+        "file": "hero-6-stance.webp",
+        "width": 388,
+        "height": 557,
+        "sourceHeight": 655,
+        "anchorX": 0.377
+      },
+      "attack": {
+        "file": "hero-6-attack.webp",
+        "width": 502,
+        "height": 575,
+        "sourceHeight": 677,
+        "anchorX": 0.475
+      },
+      "hit": {
+        "file": "hero-6-hit.webp",
+        "width": 335,
+        "height": 502,
+        "sourceHeight": 591,
+        "anchorX": 0.491
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-7-meditate.webp",
+        "width": 322,
+        "height": 439,
+        "sourceHeight": 516,
+        "anchorX": 0.513
+      },
+      "stance": {
+        "file": "hero-7-stance.webp",
+        "width": 402,
+        "height": 576,
+        "sourceHeight": 678,
+        "anchorX": 0.399
+      },
+      "attack": {
+        "file": "hero-7-attack.webp",
+        "width": 515,
+        "height": 585,
+        "sourceHeight": 688,
+        "anchorX": 0.489
+      },
+      "hit": {
+        "file": "hero-7-hit.webp",
+        "width": 366,
+        "height": 518,
+        "sourceHeight": 609,
+        "anchorX": 0.536
+      }
     }
   ],
   "foe": {
@@ -359,6 +419,21 @@
     },
     {
       "file": "bg-6.jpg",
+      "width": 1920,
+      "height": 823
+    },
+    {
+      "file": "bg-7.jpg",
+      "width": 1920,
+      "height": 823
+    },
+    {
+      "file": "bg-8.jpg",
+      "width": 1920,
+      "height": 823
+    },
+    {
+      "file": "bg-9.jpg",
       "width": 1920,
       "height": 823
     }

@@ -109,18 +109,19 @@ const SHEET_ALPHA_MIN = 28;
 /**
  * 여러 그림을 모아 받은 한 장을 names의 순서대로 잘라 낸다.
  * 순서는 윗줄 왼쪽부터 오른쪽으로, 그다음 아랫줄이다.
+ * 그림끼리 몇 픽셀까지 붙어 있으면 격자(cell)를 잘게 줘서 한 덩어리로 묶이지 않게 한다.
  */
-async function sheet(name: string, names: string[], scale: number, join = SHEET_JOIN): Promise<Record<string, SpriteInfo>> {
+async function sheet(name: string, names: string[], scale: number, join = SHEET_JOIN, cell = SHEET_CELL): Promise<Record<string, SpriteInfo>> {
   const { data, info } = await sharp(`${RAW}/${name}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  const gw = Math.ceil(width / SHEET_CELL);
-  const gh = Math.ceil(height / SHEET_CELL);
+  const gw = Math.ceil(width / cell);
+  const gh = Math.ceil(height / cell);
 
   // 격자로 줄여서 그림이 있는 칸을 표시하고, 가까운 조각이 이어지게 조금 부풀린다
   const solid = new Uint8Array(gw * gh);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] > 110) solid[Math.floor(y / SHEET_CELL) * gw + Math.floor(x / SHEET_CELL)] = 1;
+      if (data[(y * width + x) * 4 + 3] > 110) solid[Math.floor(y / cell) * gw + Math.floor(x / cell)] = 1;
     }
   }
   const grown = new Uint8Array(gw * gh);
@@ -186,10 +187,10 @@ async function sheet(name: string, names: string[], scale: number, join = SHEET_
   for (let i = 0; i < names.length; i++) {
     const blob = ordered[i];
     const id = blobs.indexOf(blob);
-    const left = Math.max(0, blob.x0 * SHEET_CELL);
-    const top = Math.max(0, blob.y0 * SHEET_CELL);
-    const w = Math.min(width, (blob.x1 + 1) * SHEET_CELL) - left;
-    const h = Math.min(height, (blob.y1 + 1) * SHEET_CELL) - top;
+    const left = Math.max(0, blob.x0 * cell);
+    const top = Math.max(0, blob.y0 * cell);
+    const w = Math.min(width, (blob.x1 + 1) * cell) - left;
+    const h = Math.min(height, (blob.y1 + 1) * cell) - top;
 
     // 이 덩어리에 속한 점만 옮긴다. 옅은 얼룩은 버린다
     const cut = Buffer.alloc(w * h * 4);
@@ -202,7 +203,7 @@ async function sheet(name: string, names: string[], scale: number, join = SHEET_
         const sx = left + x;
         const sy = top + y;
         const from = (sy * width + sx) * 4;
-        if (label[Math.floor(sy / SHEET_CELL) * gw + Math.floor(sx / SHEET_CELL)] !== id || data[from + 3] <= SHEET_ALPHA_MIN) continue;
+        if (label[Math.floor(sy / cell) * gw + Math.floor(sx / cell)] !== id || data[from + 3] <= SHEET_ALPHA_MIN) continue;
         data.copy(cut, (y * w + x) * 4, from, from + 4);
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
@@ -248,10 +249,10 @@ async function background(name: string): Promise<{ file: string; width: number; 
 
 /**
  * 복장 한 벌의 네 자세를 한 장에 모아 받은 것을 잘라 낸다. 왼쪽부터 좌선, 준비, 공격, 피격이다.
- * 자세끼리 바싹 붙어 그려진 장은 join을 0으로 줘서 가까운 조각을 잇지 않게 한다.
+ * 자세끼리 바싹 붙어 그려진 장은 join을 0으로 줘서 가까운 조각을 잇지 않게 한다. 그래도 붙으면 cell을 줄인다.
  */
-async function costume(name: string, prefix: string, join = SHEET_JOIN): Promise<Record<'meditate' | 'stance' | 'attack' | 'hit', SpriteInfo>> {
-  const cut = await sheet(name, [`${prefix}-meditate`, `${prefix}-stance`, `${prefix}-attack`, `${prefix}-hit`], 0.85, join);
+async function costume(name: string, prefix: string, join = SHEET_JOIN, cell = SHEET_CELL): Promise<Record<'meditate' | 'stance' | 'attack' | 'hit', SpriteInfo>> {
+  const cut = await sheet(name, [`${prefix}-meditate`, `${prefix}-stance`, `${prefix}-attack`, `${prefix}-hit`], 0.85, join, cell);
   return {
     meditate: cut[`${prefix}-meditate`],
     stance: cut[`${prefix}-stance`],
@@ -291,7 +292,7 @@ const ARTIFACT_NAMES = [
 
 mkdirSync(OUT, { recursive: true });
 const sprites = {
-  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 선계의 차례다
+  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 그리고 선계의 세 벌(선의, 쪽빛 겉옷, 진선의 옷)의 차례다
   heroes: [
     {
       meditate: await figure('hero-1-meditate', true),
@@ -303,8 +304,13 @@ const sprites = {
     await costume('hero-3-sheet', 'hero-3'),
     // 넓은 소매와 긴 검 때문에 자세 사이가 15픽셀까지 좁다. 가까운 조각을 잇지 않는다
     await costume('hero-4-sheet', 'hero-4', 0),
-    // 선의. 등선한 뒤에 입는다
+    // 선의. 등선한 뒤에 입는다. 연기부터 금단까지다
     await costume('hero-5-sheet', 'hero-5', 0),
+    // 선의에 쪽빛 겉옷을 걸쳤다. 원영부터 합체까지다
+    await costume('hero-6-sheet', 'hero-6', 0),
+    // 금빛 수를 놓은 흰 겉옷과 어깨 깃. 대승부터 진선까지다
+    // 앉은 자세의 옷자락과 선 자세의 옷자락 사이가 4픽셀뿐이라 격자를 절반으로 줄여 찾는다
+    await costume('hero-7-sheet', 'hero-7', 0, 2),
   ],
   foe: {
     tough: await figure('foe-tough', false),
@@ -338,7 +344,18 @@ const sprites = {
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
   disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
   // 문파가 자라는 차례대로의 배경. 다섯째는 등선한 뒤의 선계, 여섯째는 대승에 오른 뒤의 천겁이 다가오는 하늘이다
-  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4'), await background('bg-5'), await background('bg-6')],
+  // 일곱째부터는 선계의 다른 하늘이다. 별밤(금단과 원영), 금빛 서광(화신과 합체), 겁운이 걷힌 하늘(진선). 누각과 바닥은 다섯째와 같은 자리다
+  backgrounds: [
+    await background('bg-1'),
+    await background('bg-2'),
+    await background('bg-3'),
+    await background('bg-4'),
+    await background('bg-5'),
+    await background('bg-6'),
+    await background('bg-7'),
+    await background('bg-8'),
+    await background('bg-9'),
+  ],
   // 물건 열다섯 개를 한 장에 모아 받았다. 책갈피 안의 항목 앞에 작게 놓인다
   // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
   // 법보와 단약, 연단로 여덟 개도 한 장에 모아 받았다. 윗줄은 청홍검, 취령주, 파사인, 혼원번이고 아랫줄은 건곤권, 호심경, 단약, 연단로다

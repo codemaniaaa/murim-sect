@@ -22,26 +22,51 @@ const COSTUME_UNIT = sprites.heroes.map((hero) => 165 / hero.stance.sourceHeight
  * 앉은 자세를 그리는 배율. 첫 복장은 좌선 그림만 크게 그려져 있어서 줄인다.
  * 그 뒤의 복장은 네 자세를 한 장에 받아서 크기가 맞는다.
  */
-const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96, 0.96];
+const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96, 0.96, 0.96, 0.96];
 
-/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포, 선계에서는 선의다 */
-function costumeFor(stage: number): number {
-  if (stage >= B.IMMORTAL_STAGE) return 4;
+/** 선계의 경지 번호. 연기가 0, 진선이 8이다 */
+function immortalRealm(stage: number): number {
+  return Math.floor((stage - B.IMMORTAL_STAGE) / B.SUBSTAGE_NAMES.length);
+}
+
+/**
+ * 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포다.
+ * 선계에서는 세 벌이다. 연기부터 금단까지는 선의, 원영부터 합체까지는 쪽빛 겉옷, 대승부터는 금빛 수를 놓은 진선의 옷이다.
+ * 천겁을 넘겨 연기로 돌아가면 선의로 돌아간다. 환골탈태하면 누더기로 돌아가는 것과 같다.
+ */
+export function costumeFor(stage: number): number {
+  if (stage >= B.IMMORTAL_STAGE) {
+    const realm = immortalRealm(stage);
+    return realm <= 2 ? 4 : realm <= 5 ? 5 : 6;
+  }
   const realm = Math.floor(stage / B.SUBSTAGE_NAMES.length);
   return realm === 0 ? 0 : realm <= 2 ? 1 : realm <= 4 ? 2 : 3;
 }
 
-/** 선계의 배경 번호. 대승에 오르면 천겁이 다가오는 하늘로 바뀐다. 누각과 바닥은 같은 자리다 */
+/** 선계의 배경 번호. 누각과 바닥은 다섯 장이 같은 자리다 */
 const BACKGROUND_IMMORTAL = 4;
 const BACKGROUND_KALPA = 5;
+const BACKGROUND_NIGHT = 6;
+const BACKGROUND_GLORY = 7;
+const BACKGROUND_CLEARED = 8;
+
+/** 선계의 배경인가. 다섯 장 모두 왼쪽의 누각이 넓다 */
+function immortalBackground(index: number): boolean {
+  return index >= BACKGROUND_IMMORTAL;
+}
 
 /**
  * 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라지고,
  * 화경에 오르면 구름 위의 대문파가 된다. 등선한 뒤에는 선계다.
+ * 선계의 하늘은 두 경지마다 바뀐다. 연기와 축기는 맑은 하늘, 금단과 원영은 별밤, 화신과 합체는 금빛 서광,
+ * 대승과 도겁은 천겁이 다가오는 하늘, 진선은 겁운이 걷힌 하늘이다.
  */
-function backgroundFor(s: G.GameState): number {
-  // 선계의 하늘은 지금 경지를 따른다. 천겁을 넘겨 연기로 돌아가면 하늘도 갠다
-  if (s.ascended) return s.stage >= B.STAGE_KALPA ? BACKGROUND_KALPA : BACKGROUND_IMMORTAL;
+export function backgroundFor(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'>): number {
+  // 선계의 하늘은 지금 경지를 따른다. 천겁을 넘겨 연기로 돌아가면 하늘도 처음으로 돌아간다
+  if (s.ascended) {
+    const realm = immortalRealm(s.stage);
+    return realm <= 1 ? BACKGROUND_IMMORTAL : realm <= 3 ? BACKGROUND_NIGHT : realm <= 5 ? BACKGROUND_GLORY : realm <= 7 ? BACKGROUND_KALPA : BACKGROUND_CLEARED;
+  }
   const peak = s.peak;
   return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : peak < B.STAGE_CAVE ? 2 : 3;
 }
@@ -59,6 +84,8 @@ const INK = '#26231f';
 const INK_SOFT = 'rgba(38, 35, 31, 0.45)';
 const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
+/** 짙은 하늘 위에 적는 붉은 글자. 남은 시간이 얼마 없을 때다 */
+const WARN_ON_DARK = '#ffab9a';
 
 /** 경지별 기운의 색 */
 const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66',
@@ -268,6 +295,8 @@ const MIST_CLOUDS: Mist[] = [
   { y: 0.66, width: 400, height: 60, speed: 12.6, alpha: 0.71, seed: 0.9 },
   { y: 0.53, width: 320, height: 54, speed: 7.6, alpha: 0.61, seed: 0.74 },
 ];
+/** 별밤의 배경에서 구름이 지나는 가장 높은 자리(무대 높이의 비율). 이보다 위는 별이 뜬 짙은 하늘이다 */
+const MIST_NIGHT_FROM = 0.4;
 /** 안개는 왼쪽의 건물을 가리지 않는다. 이 자리(무대 너비의 비율)부터 서서히 드러난다 */
 const MIST_FROM = 0.26;
 const MIST_FULL = 0.46;
@@ -469,6 +498,10 @@ export class Stage {
   /** 주인공의 그림. 파일 이름이 열쇠다 */
   private readonly hero = new Map<string, HTMLImageElement>();
   private readonly backgrounds: (HTMLImageElement | null)[] = sprites.backgrounds.map(() => null);
+  /** 지금의 하늘이 짙은가. 별밤이다. 하늘에 적는 작은 글자의 빛을 뒤집는다 */
+  private darkSky = false;
+  /** 받기 시작한 배경 */
+  private readonly backgroundAsked = new Set<number>();
   private backgroundIndex = -1;
   private backgroundBefore = -1;
   private backgroundSince = 0;
@@ -601,13 +634,20 @@ export class Stage {
       };
       image.src = assetUrl(sprites.disciple[key].file);
     }
-    sprites.backgrounds.forEach((info, index) => {
-      const image = new Image();
-      image.onload = () => {
-        this.backgrounds[index] = image;
-      };
-      image.src = assetUrl(info.file);
-    });
+  }
+
+  /**
+   * 배경은 쓸 때 받는다. 아홉 장을 처음에 다 받으면 첫 화면이 늦다.
+   * 받는 동안에는 전의 배경이 그대로 보이다가, 다 받으면 겹쳐 넘어간다.
+   */
+  private wantBackground(index: number): void {
+    if (this.backgroundAsked.has(index) || !sprites.backgrounds[index]) return;
+    this.backgroundAsked.add(index);
+    const image = new Image();
+    image.onload = () => {
+      this.backgrounds[index] = image;
+    };
+    image.src = assetUrl(sprites.backgrounds[index].file);
   }
 
   private get artReady(): boolean {
@@ -751,6 +791,7 @@ export class Stage {
       ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
     }
 
+    this.darkSky = backgroundFor(s) === BACKGROUND_NIGHT;
     this.drawBackground(w, ground, backgroundFor(s), now);
     // 문을 넘은 뒤에는 문이 보이지 않는다
     // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
@@ -1409,13 +1450,16 @@ export class Stage {
 
   private drawBackground(w: number, ground: number, index: number, now: number): void {
     const ctx = this.ctx;
+    this.wantBackground(index);
+    // 새 배경을 아직 받지 못했으면 보이던 배경을 그대로 둔다
+    if (!this.backgrounds[index] && this.backgroundIndex >= 0 && this.backgrounds[this.backgroundIndex]) index = this.backgroundIndex;
     // 문파가 자라 배경이 바뀌면 전의 배경 위로 새 배경이 천천히 겹쳐 든다
     if (index !== this.backgroundIndex) {
       this.backgroundBefore = this.backgroundIndex;
       this.backgroundIndex = index;
       this.backgroundSince = this.backgroundBefore < 0 ? -Infinity : now;
     }
-    const paint = (bg: HTMLImageElement, alpha: number) => {
+    const paint = (bg: HTMLImageElement, alpha: number, which: number) => {
       // 무대를 꽉 채우게 잘라 그린다. 바닥이 보이도록 아래쪽을 남긴다
       const stageAspect = w / HEIGHT;
       const bgAspect = bg.naturalWidth / bg.naturalHeight;
@@ -1426,20 +1470,20 @@ export class Stage {
       } else {
         const sw = bg.naturalHeight * stageAspect;
         // 좁은 화면에서는 가로를 잘라 낸다. 선계의 누각은 넓어서 더 오른쪽을 보여 준다
-        const sx = (bg.naturalWidth - sw) * (bg === this.backgrounds[BACKGROUND_IMMORTAL] || bg === this.backgrounds[BACKGROUND_KALPA] ? 0.42 : 0.2);
+        const sx = (bg.naturalWidth - sw) * (immortalBackground(which) ? 0.42 : 0.2);
         ctx.drawImage(bg, sx, 0, sw, bg.naturalHeight, 0, 0, w, HEIGHT);
       }
       ctx.globalAlpha = 1;
     };
-    const bg = this.backgrounds[index] ?? this.backgrounds[0];
+    const bg = this.backgrounds[index];
     if (bg) {
       const fade = this.calm ? 1 : Math.min(1, (now - this.backgroundSince) / BACKGROUND_FADE_MS);
       const before = this.backgroundBefore >= 0 ? this.backgrounds[this.backgroundBefore] : null;
       if (fade < 1 && before) {
-        paint(before, 1);
-        paint(bg, fade);
+        paint(before, 1, this.backgroundBefore);
+        paint(bg, fade, index);
       } else {
-        paint(bg, 1);
+        paint(bg, 1, index);
       }
       return;
     }
@@ -1703,6 +1747,8 @@ export class Stage {
     const ctx = this.ctx;
     const seconds = this.calm ? 0 : now / 1000;
     for (const m of background >= 3 ? MIST_CLOUDS : MIST) {
+      // 별밤에는 높은 데를 지나는 구름을 그리지 않는다. 짙은 하늘에 흰 띠로 보인다. 구름바다 위의 것만 둔다
+      if (background === BACKGROUND_NIGHT && m.y < MIST_NIGHT_FROM) continue;
       const lane = w + m.width;
       const x = ((m.seed * lane + seconds * m.speed) % lane) - m.width;
       const centre = (x + m.width / 2) / w;
@@ -1873,12 +1919,13 @@ export class Stage {
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(242, 237, 224, 0.9)';
+    // 별밤의 짙은 하늘에서는 뒤집는다. 밝은 글자에 어두운 테두리다
+    ctx.strokeStyle = this.darkSky ? 'rgba(16, 22, 44, 0.85)' : 'rgba(242, 237, 224, 0.9)';
     // 좁은 화면에서 긴 이름이 무대 밖으로 나가지 않게 안쪽으로 민다
     const half = ctx.measureText(text).width / 2 + 6;
     const at = half * 2 >= this.width ? this.width / 2 : Math.min(this.width - half, Math.max(half, x));
     ctx.strokeText(text, at, y);
-    ctx.fillStyle = color;
+    ctx.fillStyle = this.darkSky ? (color === INK ? PAPER : WARN_ON_DARK) : color;
     ctx.fillText(text, at, y);
     ctx.restore();
   }
