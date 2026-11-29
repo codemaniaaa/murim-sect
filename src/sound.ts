@@ -41,19 +41,22 @@ const GAP: Record<Patch, number> = {
 /**
  * 파일로 난 소리의 크기. 가공할 때 가장 큰 순간을 같은 크기로 맞춰 두었으므로 여기서 차이를 둔다.
  * 자주 나는 소리는 작게, 드문 소리는 크게 둔다.
+ * 귀로 맞춘 값이 아니다. 파일마다 가장 큰 0.3초의 세기(귀의 민감도를 반영한 A 가중)를 재서,
+ * 큰 징과 징이 가장 크고 검과 목탁이 그보다 10dB쯤 작게 들리도록 셈했다. 북과 큰 징처럼 낮은 소리는
+ * 같은 크기여도 작게 들려서 값이 1이다. 파일을 바꾸면 다시 재야 한다.
  */
 const FILE_GAIN: Record<Patch, number> = {
-  tap: 0.28,
-  hit: 0.3,
-  ult: 0.6,
-  gong: 0.7,
-  bigGong: 0.85,
-  bell: 0.5,
-  chime: 0.4,
-  drum: 0.6,
-  pluck: 0.55,
-  note: 0.5,
-  thud: 0.5,
+  tap: 0.65,
+  hit: 0.5,
+  ult: 1,
+  gong: 0.83,
+  bigGong: 1,
+  bell: 0.52,
+  chime: 0.73,
+  drum: 1,
+  pluck: 0.66,
+  note: 0.67,
+  thud: 1,
 };
 /**
  * 틀 때마다 높이를 이만큼(비율)까지 흔든다. 같은 소리가 되풀이돼도 똑같이 들리지 않는다.
@@ -74,9 +77,12 @@ const JITTER: Record<Patch, number> = {
 };
 /** 가까이에서 짧게 나는 소리. 울림을 적게 싣는다 */
 const NEAR: Patch[] = ['tap', 'hit', 'thud'];
-/** 울림으로 보내는 양. 가까운 소리는 원래 소리보다 20dB쯤, 먼 소리는 14dB쯤 작게 울린다 */
-const SEND_NEAR = 0.3;
-const SEND_FAR = 0.55;
+/**
+ * 울림으로 보내는 양. 받은 효과음에는 저마다의 울림이 이미 들어 있어서 조금만 싣는다.
+ * 가까운 소리는 원래 소리보다 24dB쯤, 먼 소리는 18dB쯤 작게 울린다.
+ */
+const SEND_NEAR = 0.18;
+const SEND_FAR = 0.35;
 /** 울림이 이어지는 시간(초). 너른 마당에서 나는 소리쯤으로 둔다 */
 const REVERB_SECONDS = 1.9;
 
