@@ -107,8 +107,8 @@ const STROKE_NAMES = [
   ['stroke-line', 'stroke-bar', 'stroke-slash'],
   ['stroke-ring', 'splat-burst', 'splat-streak'],
 ];
-/** 스타일에서도 쓰는 것. 제목 밑의 줄이다 */
-const STROKES_FOR_CSS = ['stroke-line'];
+/** 스타일에서도 쓰는 것. 제목 밑의 줄과 큰 단추의 몸이다 */
+const STROKES_FOR_CSS = ['stroke-line', 'stroke-bar'];
 
 /** 먹이 없는 가장 긴 틈의 한가운데를 찾는다. near 가까이의 틈만 본다 */
 function gap(filled: boolean[], near: number, reach: number): number {
