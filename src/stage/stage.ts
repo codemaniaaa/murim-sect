@@ -8,7 +8,7 @@ import type { FoeKind } from '../core/balance';
 import { formatNumber } from '../core/format';
 import * as G from '../core/game';
 import { fortuneLeft, fortuneTop } from '../fortune';
-import { BREAK_GATHER_MS, prefersCalm } from '../timing';
+import { BREAK_GATHER_MS, prefersCalm, KALPA_MS } from '../timing';
 import sprites from './sprites.json';
 
 const HEIGHT = 320;
@@ -157,6 +157,10 @@ const INCENSE_RISE = 104;
 const INCENSE_MS = 6400;
 /** 한 줄기를 이루는 덩이의 수 */
 const INCENSE_PUFFS = 36;
+
+/** 천겁의 번개 한 줄기가 보이는 시간(밀리초)과 꺾이는 마디의 수 */
+const BOLT_MS = 240;
+const BOLT_JOINTS = 9;
 
 /** 등선의 문이 하늘에 떠 있는 자리. x는 무대 너비, bottom은 무대 높이에 대한 비율이고 height는 픽셀이다 */
 const GATE = { x: 0.865, bottom: 0.43, height: 104 };
@@ -434,6 +438,12 @@ export class Stage {
   private gate: HTMLImageElement | null = null;
   /** 등선의 문이 드러나기 시작한 때. 이미 천하제일인 채로 켰으면 처음부터 다 보인다 */
   private gateBorn = -Infinity;
+  /** 천겁의 번개. born은 떨어지는 때, seed는 꺾이는 모양을 정하는 값이다 */
+  private readonly bolts: { born: number; seed: number }[] = [];
+  /** 천겁이 시작된 때. 번개가 떨어지는 동안 하늘이 어두워진다. 없으면 0이다 */
+  private kalpaAt = 0;
+  /** 조금 뒤에 시작할 환생의 장면. 시작할 때이고 없으면 0이다 */
+  private sceneLater = 0;
   /** 전각의 그림. 파일 이름이 열쇠다 */
   private readonly props = new Map<string, HTMLImageElement>();
   /** 앞마당에 세울 제자의 그림. 작게 줄이고 빛깔을 가라앉힌 것이다 */
@@ -575,13 +585,21 @@ export class Stage {
 
   onEvents(events: G.GameEvent[], now: number): void {
     for (const e of events) {
-      if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit' || e.type === 'ascend') {
+      if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit' || e.type === 'ascend' || e.type === 'tribulation' || e.type === 'trueSummit') {
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
         // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
-        else this.scene = { born: now, kind: e.type === 'breakthrough' ? 'breakthrough' : 'rebirth', burst: false };
+        else if (e.type === 'tribulation') {
+          // 천겁은 번개가 먼저 떨어지고, 마지막 줄기에 맞춰 기운이 터진다
+          this.sceneLater = now + KALPA_MS - BREAK_GATHER_MS;
+          this.kalpaAt = now;
+        } else this.scene = { born: now, kind: e.type === 'breakthrough' ? 'breakthrough' : 'rebirth', burst: false };
         // 화면을 덮은 빛이 걷히면서 하늘에 문이 드러난다
-        if (e.type === 'summit') this.gateBorn = this.calm ? -Infinity : now + BREAK_GATHER_MS + 250;
+        if (e.type === 'summit' || e.type === 'trueSummit') this.gateBorn = this.calm ? -Infinity : now + BREAK_GATHER_MS + 250;
+        // 천겁. 기운이 모이는 동안 번개 아홉 줄기가 차례로 떨어진다
+        if (e.type === 'tribulation' && !this.calm) {
+          for (let j = 0; j < B.KALPA_BOLTS; j++) this.bolts.push({ born: now + (j * (KALPA_MS - BOLT_MS)) / (B.KALPA_BOLTS - 1), seed: j * 7.31 + 1.7 });
+        }
       } else if (e.type === 'unlock') {
         // 새로 선 전각은 올라오는 장면을 그린다
         const risen: HallKey[] =
@@ -650,6 +668,10 @@ export class Stage {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
 
+    if (this.sceneLater > 0 && now >= this.sceneLater) {
+      this.sceneLater = 0;
+      this.scene = { born: now, kind: 'rebirth', burst: false };
+    }
     // 돌파 장면의 진행. gather는 기운이 모이는 정도(0에서 1), after는 터진 뒤로 지난 시간이다
     if (this.scene && now - this.scene.born > BREAK_GATHER_MS + 1100) this.scene = null;
     const scene = this.scene;
@@ -668,7 +690,8 @@ export class Stage {
 
     this.drawBackground(w, ground, backgroundFor(s), now);
     // 문을 넘은 뒤에는 문이 보이지 않는다
-    if (G.summitReached(s) && !s.ascended) this.drawGate(w, now);
+    // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
+    if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now);
     // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
     if (s.ascended) {
       this.marches.length = 0;
@@ -929,6 +952,48 @@ export class Stage {
         ctx.fill();
         if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT);
       }
+    }
+
+    // 천겁의 번개. 하늘에서 주인공의 머리 위로 꺾이며 떨어진다. 떨어지는 순간 무대가 번쩍인다
+    if (this.kalpaAt > 0) {
+      const age = now - this.kalpaAt;
+      if (age > KALPA_MS) this.kalpaAt = 0;
+      else {
+        // 먹구름이 덮였다가 마지막 줄기와 함께 걷힌다. 밝은 하늘에서는 번개가 보이지 않는다
+        const veil = Math.min(1, age / 220) * Math.min(1, (KALPA_MS - age) / 260);
+        ctx.fillStyle = `rgba(26, 30, 44, ${0.58 * veil})`;
+        ctx.fillRect(-10, -10, w + 20, HEIGHT + 20);
+      }
+    }
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const bolt = this.bolts[i];
+      const age = now - bolt.born;
+      if (age < 0) continue;
+      if (age > BOLT_MS) {
+        this.bolts.splice(i, 1);
+        continue;
+      }
+      const fade = 1 - age / BOLT_MS;
+      const endX = heroX;
+      const endY = ground - 150 * fit;
+      const startX = heroX + Math.sin(bolt.seed * 3.1) * 90 * fit;
+      ctx.fillStyle = `rgba(255, 252, 232, ${0.14 * fade})`;
+      ctx.fillRect(-10, -10, w + 20, HEIGHT + 20);
+      ctx.beginPath();
+      ctx.moveTo(startX, -6);
+      for (let k = 1; k <= BOLT_JOINTS; k++) {
+        const p = k / BOLT_JOINTS;
+        // 아래로 갈수록 덜 흔들려서 머리 위에 모인다
+        const sway = k === BOLT_JOINTS ? 0 : Math.sin(bolt.seed * (k + 2) * 2.7) * 22 * fit * (1 - p * 0.6);
+        ctx.lineTo(startX + (endX - startX) * p + sway, -6 + (endY + 6) * p);
+      }
+      ctx.lineJoin = 'miter';
+      ctx.strokeStyle = `rgba(255, 226, 150, ${0.55 * fade})`;
+      ctx.lineWidth = 7 * fit;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * fade})`;
+      ctx.lineWidth = 2.2 * fit;
+      ctx.stroke();
     }
 
     // 검기. 검이 지나간 자리에 붓 자국이 남는다. 병기가 좋을수록 굵고, 목검은 먹색이다

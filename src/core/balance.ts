@@ -531,8 +531,8 @@ export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
 export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '화신', '합체', '대승', '도겁', '진선'];
 /** 연기 초입 */
 export const IMMORTAL_STAGE = STAGE_COUNT;
-/** 지금 만든 마지막 소단계. 도겁 초입이다. 여기서는 더 돌파하지 못한다 */
-export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 21;
+/** 선계의 마지막 소단계. 진선 대성이다. 여기서는 더 돌파하지 못한다 */
+export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 26;
 /** 축기 초입. 법보가 열린다 */
 export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
 /** 금단 초입. 연단로가 열린다 */
@@ -547,6 +547,8 @@ export const STAGE_BRANCH = IMMORTAL_STAGE + 15;
 export const STAGE_KALPA = IMMORTAL_STAGE + 18;
 /** 도겁 초입. 천겁을 넘는 경지다. 천겁의 세기를 이 소단계의 기준 성장에 맞춘다 */
 export const STAGE_TRIBULATION = IMMORTAL_STAGE + 21;
+/** 진선 초입. 천겁을 저절로 넘게 켜 둘 수 있다 */
+export const STAGE_TRUE = IMMORTAL_STAGE + 24;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
 export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
@@ -555,22 +557,22 @@ export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
  * 합체 대성의 4.5배는 태청결이 200레벨의 초식을 깨쳐 영력 생산이 두 배가 되는 자리라서 높다.
  * 연기에서는 공법이 1레벨부터 빠르게 올라 벽도 가파르다. 축기부터는 법보와 단약, 경지의 배수로만 빨라져서 벽이 완만하다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4];
+export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
- * 소단계마다 네 명이고, 지금은 연기부터 대승까지 스물한 소단계에 여든네 명이 있다.
+ * 소단계마다 네 명이고, 연기부터 진선까지 스물일곱 소단계에 백여덟 명이 있다. 진선 대성의 마지막이 선방 1위다.
  */
 export const IMMORTAL_FOE = FOE_COUNT;
 export const IMMORTAL_RANK_BOTTOM = 108;
-export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_PER_STAGE;
+export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE + 1) * FOES_PER_STAGE;
 /**
  * 선방의 상대. 요수와 선인이다. 그림이 체형마다 하나씩이라 부르는 이름도 체형을 따른다.
  * 버티는 쪽이 야차, 날랜 쪽이 요호, 한 방이 무거운 쪽이 귀선이다.
  */
 export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
 /** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
-export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년', '백만년', '천만년'];
+export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년', '백만년', '천만년', '억년', '태고'];
 /**
  * 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨과 공격 법보의 수. 선방의 상대는 여기에 맞춘다.
  * 법보는 능동 봇이 그 소단계에 들어설 때 가진 수로 셈한다. 축기 초입의 상대는 법보 없이도 꺾을 수 있다.
@@ -609,6 +611,12 @@ export const IMMORTAL_REFERENCE_LEVELS: {
   { swordArt: 186, footwork: 186, bodyGuard: 186, artifacts: 3, beast: true },
   { swordArt: 192, footwork: 192, bodyGuard: 192, artifacts: 3, beast: true },
   { swordArt: 198, footwork: 198, bodyGuard: 198, artifacts: 3, beast: true, guard: true },
+  { swordArt: 210, footwork: 210, bodyGuard: 210, artifacts: 3, beast: true, guard: true },
+  { swordArt: 220, footwork: 220, bodyGuard: 220, artifacts: 3, beast: true, guard: true },
+  { swordArt: 230, footwork: 230, bodyGuard: 230, artifacts: 3, beast: true, guard: true },
+  { swordArt: 240, footwork: 240, bodyGuard: 240, artifacts: 3, beast: true, guard: true },
+  { swordArt: 250, footwork: 250, bodyGuard: 250, artifacts: 3, beast: true, guard: true },
+  { swordArt: 268, footwork: 268, bodyGuard: 268, artifacts: 3, beast: true, guard: true },
 ];
 
 /** 선계 공법의 이름. 하계의 무공 넷에 하나씩 대응한다 */
@@ -706,3 +714,10 @@ export const KALPA_BOLTS = 9;
 export const KALPA_BOLT_GROWTH = 1.25;
 /** 첫 천겁의 아홉 줄기를 합친 피해. 도겁 초입의 기준 성장이 호신 법보를 갖췄을 때의 체력에 대한 비율이다 */
 export const KALPA_HP_RATIO = 0.9;
+
+/** 선골. 천겁을 넘겨 얻는다. 선계에서 쌓은 영력 ÷ 이 값의 제곱근이다. 근골과 같은 식이다 */
+export const SBONE_QI_UNIT = 4e13;
+/** 선골 하나가 영력 생산에 더하는 비율 */
+export const SBONE_BONUS = 0.1;
+/** 천겁을 저절로 넘게 켜 두면 선골 배수가 이만큼 늘 때 넘는다 */
+export const AUTO_KALPA_RATIO = 2;

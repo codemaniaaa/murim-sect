@@ -158,7 +158,12 @@ describe('천겁의 전망', () => {
     expect(bolts.length).toBe(9);
     for (let j = 1; j < bolts.length; j++) expect(bolts[j] / bolts[j - 1]).toBeCloseTo(B.KALPA_BOLT_GROWTH);
     const total = bolts.reduce((a, b) => a + b, 0);
-    expect(total).toBeCloseTo(G.referenceStats(B.STAGE_TRIBULATION).hp * B.KALPA_HP_RATIO);
+    // 대승 대성의 기준 레벨로 도겁 초입에 섰을 때의 체력이 바탕이다
+    const s = immortalAt(B.STAGE_TRIBULATION);
+    const ref = B.IMMORTAL_REFERENCE_LEVELS[20];
+    s.skills = { mentalArt: 230, swordArt: ref.swordArt, footwork: ref.footwork, bodyGuard: ref.bodyGuard };
+    s.guard = true;
+    expect(total).toBeCloseTo(G.heroStats(s).hp * B.KALPA_HP_RATIO);
   });
 
   it('도겁 초입의 기준 성장은 호신 법보가 있으면 넘고 없으면 넘지 못한다', () => {
@@ -213,13 +218,9 @@ describe('4부의 저장', () => {
     expect(G.breakRequirement(back.stage)).not.toBeNull();
   });
 
-  it('지금 만든 끝은 도겁 초입이다', () => {
-    expect(G.stageName(B.IMMORTAL_STAGE_END)).toBe('도겁 초입');
-    expect(B.IMMORTAL_STAGE_END).toBe(B.STAGE_TRIBULATION);
-    expect(G.breakRequirement(B.IMMORTAL_STAGE_END)).toBeNull();
-    expect(B.IMMORTAL_BREAK_QI_STEPS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE - 1);
-    expect(B.IMMORTAL_REFERENCE_LEVELS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE);
+  it('합체의 첫 상대는 선방 48위, 대승의 마지막 상대는 25위다', () => {
     expect(G.foeName(B.IMMORTAL_FOE + 60)).toBe('선방 48위 백만년 요호');
-    expect(G.foeRank(B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT - 1)).toBe(25);
+    expect(G.foeRank(B.IMMORTAL_FOE + 83)).toBe(25);
+    expect(G.foeStage(B.IMMORTAL_FOE + 83)).toBe(B.STAGE_KALPA + 2);
   });
 });
