@@ -845,6 +845,16 @@ button.active:hover {
   min-width: 7.75rem;
 }
 
+/* 항목의 맨 아랫줄. 켜고 끄는 것과 남은 재료를 양 끝에 둔다 */
+.entry .entry-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
 /* 비고. 가져온 유물의 이름과 효과를 장부처럼 적는다 */
 .vault {
   margin-top: 0.25rem;

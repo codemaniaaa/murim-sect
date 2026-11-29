@@ -140,7 +140,10 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
     events.push(...G.ascend(s));
     return events;
   }
-  while (G.canGrowRoot(s)) events.push(...G.growRoot(s));
+  // 법보가 영근보다 훨씬 값지다. 벼릴 법보가 남아 있으면 향화를 영근에 쓰지 않고 모은다
+  while (G.canForgeArtifact(s)) events.push(...G.forgeArtifact(s));
+  const saving = G.artifactUnlocked(s) && G.nextArtifact(s) !== null;
+  while (!saving && G.canGrowRoot(s)) events.push(...G.growRoot(s));
   events.push(...spendSilver(s));
   if (G.canMarch(s)) events.push(...G.march(s));
   // 무림대회는 기록에 가까워졌을 때 나선다. 몸이 약할 때 나서면 상금만 적고 다음 대회가 늦어진다
@@ -267,6 +270,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
   if (e.type === 'ascend') return `등선: 영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배, 향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'root') return e.root % 5 === 0 ? `영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배)` : null;
+  if (e.type === 'artifact') return `법보: ${B.ARTIFACTS[e.artifact].name} (향화 초당 ${G.incenseRate(s).toFixed(1)})`;
+  if (e.type === 'pill') return e.count === 1 || e.count % 10 === 0 ? `단약 ${e.count}알 (영력 생산 ${G.pillMult(s).toFixed(2)}배, 남은 영천수 ${G.springStock(s)}병)` : null;
   if (e.type === 'meridian') return s.rebirths === 0 ? `경맥: ${B.MERIDIANS[e.index]}` : null;
   if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
   if (e.type === 'unlock') {
@@ -293,6 +298,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       deathGate: '해금: 생사현관과 자동 타통',
       autoTour: '해금: 자동 출전',
       finalFive: '해금: 천하오절',
+      artifact: '해금: 법보',
+      furnace: '해금: 연단로',
     }[e.what];
   }
   return null;
@@ -364,12 +371,13 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
   console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권, 유물 ${state.relics}점, 무림대회 최고 ${state.tourBest}연승, 영천수 ${state.springs}병, 복속 ${state.rivals}곳`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
+  if (state.ascended) console.log(`영근 ${state.root} (영력 생산 ${G.rootMult(state).toFixed(1)}배), 법보 ${state.artifacts}점, 단약 ${state.pills}알 (영력 생산 ${G.pillMult(state).toFixed(2)}배), 향화 ${formatNumber(state.incense)} (초당 ${G.incenseRate(state).toFixed(1)})`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
 
 const HOUR = 3600;
-const LIMIT = 120 * HOUR;
+const LIMIT = 260 * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
@@ -410,6 +418,7 @@ const since = (marks: Mark[], label: string) => {
   return Number.isFinite(reached) ? formatDuration(reached - timeOf(marks, ASCEND)) : '닿지 못함';
 };
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['서두르는', eager], ['미루는', patient]] as const) {
-  console.log(`${name.padEnd(5)} 봇: 등선 ${when(timeOf(marks, ASCEND))}, 그 뒤로 연기 숙련 ${since(marks, '돌파: 연기 숙련')}, 연기 대성 ${since(marks, '돌파: 연기 대성')}, 축기 초입 ${since(marks, '돌파: 축기 초입')}`);
+  const steps = ['연기 숙련', '연기 대성', '축기 초입', '축기 숙련', '축기 대성', '금단 초입', '금단 숙련', '금단 대성', '원영 초입'];
+  console.log(`${name.padEnd(5)} 봇: 등선 ${when(timeOf(marks, ASCEND))}, 그 뒤로 ${steps.map((step) => `${step} ${since(marks, `돌파: ${step}`)}`).join(', ')}`);
 }
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);

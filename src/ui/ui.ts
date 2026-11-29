@@ -39,6 +39,8 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   deathGate: '생사현관이 보인다. 경맥이 저절로 뚫린다',
   autoTour: '무림대회 자동 출전이 열렸다',
   finalFive: '천하오절이 모습을 드러냈다',
+  artifact: '법보를 벼릴 수 있게 됐다',
+  furnace: '연단로에 불이 들어왔다',
 };
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
@@ -266,6 +268,7 @@ const TEMPLATE = `
           <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
           <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
           <button data-tab="war" hidden>대전<i class="dot" hidden></i></button>
+          <button data-tab="immortal" hidden>선부<i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel" data-panel="duel">
           <div class="foe-name" data-id="foe-name"></div>
@@ -354,6 +357,32 @@ const TEMPLATE = `
             <div class="tribute-names" data-id="tribute-names" hidden></div>
           </div>
         </div>
+        <div class="tab-panel" data-panel="immortal" hidden>
+          <div class="entry" data-id="artifact-entry">
+            <div class="card-head">${mark('寶')}<span class="card-name" data-id="artifact-name"></span><span class="card-level" data-id="artifact-count"></span></div>
+            <div class="card-effect" data-id="artifact-effect"></div>
+            <div class="card-milestone"><span data-id="artifact-note"></span></div>
+            <button class="buy" data-id="artifact-forge"></button>
+          </div>
+          <div class="entry" data-id="furnace-entry" hidden>
+            <div class="card-head">${mark('丹')}<span class="card-name">연단로</span><span class="card-level" data-id="furnace-count"></span></div>
+            <div class="card-effect" data-id="furnace-effect"></div>
+            <div class="card-milestone">
+              <div class="meter small" data-id="furnace-meter"><div class="meter-fill" data-id="furnace-bar"></div></div>
+              <span data-id="furnace-note"></span>
+            </div>
+            <div class="entry-foot">
+              <label class="toggle"><input type="checkbox" data-id="auto-bake" /> 이어 굽기</label>
+              <span class="hint" data-id="furnace-stock"></span>
+            </div>
+            <button class="buy" data-id="bake"></button>
+          </div>
+          <div class="vault">
+            <div class="vault-title">법보</div>
+            <div class="hint" data-id="artifact-empty">아직 벼린 법보가 없다</div>
+            ${B.ARTIFACTS.map((artifact, i) => `<div class="relic" data-artifact="${i}" hidden><span class="relic-name">${artifact.name}</span><span class="relic-effect">${artifactEffect(artifact)}</span></div>`).join('')}
+          </div>
+        </div>
       </div>
       <div class="panel">
         <h2>다음 해금</h2>
@@ -398,8 +427,13 @@ const TEMPLATE = `
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
 
-type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war';
-const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war'];
+type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
+const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
+
+/** 법보가 올려 주는 것을 한 줄로 적는다 */
+function artifactEffect(artifact: B.ArtifactDef): string {
+  return `${artifact.kind === 'atk' ? '공격' : '영력 생산'} ${artifact.mult}배`;
+}
 
 /** 유물이 올려 주는 것을 한 줄로 적는다 */
 function relicEffect(relic: B.RelicDef): string {
@@ -590,6 +624,11 @@ export function createUi(
     }
   });
   $('root-grow').addEventListener('click', () => act(G.growRoot(getState())));
+  $('artifact-forge').addEventListener('click', () => act(G.forgeArtifact(getState())));
+  $('bake').addEventListener('click', () => act(G.startBake(getState())));
+  $<HTMLInputElement>('auto-bake').addEventListener('change', (e) => {
+    G.setAutoBake(getState(), (e.target as HTMLInputElement).checked);
+  });
   // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
   let scaleChoice = loadChoice();
   const scaleSelect = $<HTMLSelectElement>('ui-scale');
@@ -796,6 +835,7 @@ export function createUi(
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
         else if (e.what === 'war' || e.what === 'autoWar') activeTab = 'war';
+        else if (e.what === 'artifact' || e.what === 'furnace') activeTab = 'immortal';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -846,6 +886,18 @@ export function createUi(
         log(`문을 넘어 선계에 올랐다. 근골이 굳어 영근 ${e.root}이 됐다. 문파는 하계에 남아 향화를 올려 보낸다`);
       } else if (e.type === 'root') {
         log(`향화를 바쳐 영근을 길렀다. 영근 ${e.root}, 영력 생산 ${multText(1 + B.ROOT_MULT_PER * e.root)}`);
+      } else if (e.type === 'artifact') {
+        const artifact = B.ARTIFACTS[e.artifact];
+        if (!title) title = artifact.name;
+        subs.push(`법보 · ${artifactEffect(artifact)}`);
+        log(`향화를 바쳐 ${josa(artifact.name, '을', '를')} 벼렸다. ${artifactEffect(artifact)}`);
+      } else if (e.type === 'pill') {
+        // 단약은 한 시간마다 나온다. 첫 알만 크게 알린다
+        if (e.count === 1 && !title) {
+          title = '단약';
+          subs.push(`연단로의 첫 단약 · 한 알마다 영력 생산 +${Math.round(B.PILL_BONUS * 100)}%`);
+        }
+        log(`단약을 구웠다. 모두 ${e.count}알, 영력 생산 ${(1 + B.PILL_BONUS * e.count).toFixed(2)}배`);
       } else if (e.type === 'studyStart') {
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
@@ -862,6 +914,11 @@ export function createUi(
         // 심층은 되풀이하는 일이라 돌아왔을 때만 적는다
       } else if (e.type === 'spring') {
         const mult = (1 + B.DEEP_CAVE_BONUS * e.count).toFixed(2);
+        // 등선한 뒤의 영천수는 내공이 아니라 연단로의 재료다
+        if (getState().ascended) {
+          log(`탐험대가 영천수를 길어 왔다. 남은 것 ${G.springStock(getState())}병`);
+          continue;
+        }
         if (e.count === 1) {
           if (!title) {
             title = '영천수';
@@ -997,10 +1054,16 @@ export function createUi(
       return { name: '천하제일', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
     }
     if (!s.ascended) return { name: '등선', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
-    if (s.stage < B.IMMORTAL_STAGE_END) {
-      return { name: '법보', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    if (peak < B.STAGE_ARTIFACT) {
+      return { name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다` };
     }
-    return { name: '선협편의 다음 부분', cond: '축기와 금단은 다음에 이어진다. 그때까지 영근을 기르고 문파를 키울 수 있다' };
+    if (peak < B.STAGE_FURNACE) {
+      return { name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };
+    }
+    if (s.stage < B.IMMORTAL_STAGE_END) {
+      return { name: '영수', cond: `${G.stageName(B.IMMORTAL_STAGE_END)}에 오르면 열린다. 아직 만들지 않았다` };
+    }
+    return { name: '선협편의 다음 부분', cond: '원영과 화신은 다음에 이어진다. 그때까지 단약을 굽고 영근을 기르고 문파를 키울 수 있다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -1313,8 +1376,14 @@ export function createUi(
     reveal($('cave-auto-note'), !G.automationUnlocked(s));
     $<HTMLInputElement>('auto-explore').checked = s.autoExplore;
     reveal($('spring-row'), s.springs <= 0);
-    setText($('spring-count'), `영천수 ${s.springs}병`);
-    setText($('spring-effect'), `내공 생산 ${G.springMult(s).toFixed(2)}배`);
+    // 등선한 뒤의 영천수는 연단로의 재료다. 단약으로 구운 것을 뺀 나머지를 적는다
+    const springUse = !s.ascended
+      ? `내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`
+      : G.furnaceUnlocked(s)
+        ? '단약 한 알의 재료'
+        : `${B.IMMORTAL_REALM_NAMES[2]}에 오르면 단약의 재료가 된다`;
+    setText($('spring-count'), `영천수 ${s.ascended ? G.springStock(s) : s.springs}병`);
+    setText($('spring-effect'), !s.ascended ? `내공 생산 ${G.springMult(s).toFixed(2)}배` : G.furnaceUnlocked(s) ? '연단로의 재료' : '선계의 영력에는 닿지 않는다');
 
     // 층을 다 돌면 심층의 영천에서 영천수를 길어 온다. 몇 번이든 되풀이한다
     const relic = G.nextRelic(s);
@@ -1327,7 +1396,7 @@ export function createUi(
     } else {
       setText($('cave-depth'), '비동 심층');
       setItem($<HTMLImageElement>('cave-item'), 'item-spring');
-      setText($('cave-relic'), `영천수 한 병 · 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
+      setText($('cave-relic'), `영천수 한 병 · ${springUse}`);
     }
     setHidden($('cave-meter'), !s.exploring);
     const have = G.totalDisciples(s);
@@ -1427,6 +1496,61 @@ export function createUi(
     grow.disabled = !G.canGrowRoot(s);
   }
 
+  /** 선부. 다음에 벼릴 법보 하나와 지금까지 벼린 법보, 금단부터는 연단로를 보여 준다 */
+  function updateImmortal(s: G.GameState): void {
+    if (!G.artifactUnlocked(s)) return;
+    setText($('artifact-count'), `법보 ${s.artifacts}/${B.ARTIFACTS.length}점`);
+    for (const row of root.querySelectorAll<HTMLElement>('[data-artifact]')) {
+      reveal(row, Number(row.dataset.artifact) >= s.artifacts);
+    }
+    setHidden($('artifact-empty'), s.artifacts > 0);
+    const next = G.nextArtifact(s);
+    const forge = $<HTMLButtonElement>('artifact-forge');
+    if (next) {
+      setText($('artifact-name'), next.name);
+      setText($('artifact-effect'), artifactEffect(next));
+      const short = next.cost - s.incense;
+      const rate = G.incenseRate(s);
+      setText(
+        $('artifact-note'),
+        short > 0 && rate > 0 ? `향화가 모이기까지 ${formatDuration(Math.ceil(short / rate))}` : '향화를 바쳐 벼린다',
+      );
+      setText(forge, `벼린다 · 향화 ${formatNumber(next.cost)}`);
+      forge.disabled = !G.canForgeArtifact(s);
+    } else {
+      setText($('artifact-name'), '법보');
+      setText($('artifact-count'), `${B.ARTIFACTS.length}점을 모두 벼렸다`);
+      setText($('artifact-effect'), `공격 ${multText(G.artifactMult(s, 'atk'))} · 영력 생산 ${multText(G.artifactMult(s, 'qi'))}`);
+      setText($('artifact-note'), '');
+    }
+    setHidden(forge, !next);
+
+    const open = G.furnaceUnlocked(s);
+    reveal($('furnace-entry'), !open);
+    if (!open) return;
+    $<HTMLInputElement>('auto-bake').checked = s.autoBake;
+    const stock = G.springStock(s);
+    setText($('furnace-count'), `단약 ${s.pills}알`);
+    setText($('furnace-effect'), `영력 생산 ${G.pillMult(s).toFixed(2)}배 · 한 알마다 +${Math.round(B.PILL_BONUS * 100)}%`);
+    setText($('furnace-stock'), `남은 영천수 ${stock}병`);
+    setHidden($('furnace-meter'), !s.baking);
+    const bake = $<HTMLButtonElement>('bake');
+    if (s.baking) {
+      setMeter($('furnace-bar'), 1 - s.bakeLeft / B.PILL_SECONDS);
+      setText($('furnace-note'), `다 구워지기까지 ${formatDuration(Math.ceil(s.bakeLeft))}`);
+      setText(bake, '굽는 중');
+      bake.disabled = true;
+    } else if (stock < 1) {
+      setText($('furnace-note'), '영천수가 없다. 하계의 비동 심층에서 탐험대가 길어 온다');
+      setText(bake, '영천수 필요');
+      bake.disabled = true;
+    } else {
+      setText($('furnace-note'), `영천수 한 병으로 한 알을 굽는다. ${josa(formatDuration(B.PILL_SECONDS), '이', '가')} 걸린다`);
+      setText(bake, '단약을 굽는다');
+      bake.disabled = false;
+    }
+  }
+
   function updateRebirth(s: G.GameState, now: number): void {
     const open = G.rebirthUnlocked(s);
     reveal($('rebirth-row'), !open);
@@ -1460,6 +1584,7 @@ export function createUi(
       halls: G.weaponUnlocked(s),
       cave: G.caveUnlocked(s),
       war: G.warUnlocked(s),
+      immortal: G.artifactUnlocked(s),
     };
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
@@ -1471,6 +1596,8 @@ export function createUi(
         (G.canForge(s) || G.canTakeElixir(s) || G.canStudy(s) || B.HALL_ORDER.some((id) => G.canUpgradeHall(s, id))),
       cave: G.canExplore(s),
       war: G.canMarch(s),
+      // 이어 굽기를 켜 두면 연단로는 손이 가지 않는다
+      immortal: G.canForgeArtifact(s) || (G.canBake(s) && !s.autoBake),
     };
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
@@ -1553,7 +1680,7 @@ export function createUi(
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
-      setText($('realm-goal'), '무협의 마지막 경지다');
+      setText($('realm-goal'), s.ascended ? '선협편은 여기까지 만들었다' : '무협의 마지막 경지다');
       setText($('break-qi'), '');
       setText($('break-fame'), '');
       setMeter($('break-qi-bar'), 1);
@@ -1599,6 +1726,7 @@ export function createUi(
     updateRebirth(s, now);
     updateMeridian(s);
     updateAscension(s, now);
+    updateImmortal(s);
     updateFortune(s);
     updateTabs(s);
 
@@ -1654,6 +1782,7 @@ export function createUi(
         if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
         if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
         if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
+        if (report.pills > 0) lines.push(['단약', `${report.pills}알을 구웠다`]);
         if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
         // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
         for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
@@ -1678,6 +1807,7 @@ export function createUi(
       if (report.manuals > 0) parts.push(`해독한 비급 ${report.manuals}권`);
       if (report.relics > 0) parts.push(`가져온 유물 ${report.relics}점`);
       if (report.springs > 0) parts.push(`길어 온 영천수 ${report.springs}병`);
+      if (report.pills > 0) parts.push(`구운 단약 ${report.pills}알`);
       if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));
