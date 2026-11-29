@@ -47,29 +47,36 @@ function setMeter(node: HTMLElement, ratio: number): void {
   if (node.style.width !== width) node.style.width = width;
 }
 
+/** 무공서의 표지에 옅게 찍는 한자 */
+const SKILL_MARK: Record<SkillId, string> = { mentalArt: '心', swordArt: '劍', footwork: '步', bodyGuard: '護' };
+
+/** 무공 한 가지. 책등에 이름을 세로로 쓴 무공서 한 권으로 그린다 */
 function skillCard(id: SkillId): string {
   const def = B.SKILLS[id];
   return `
-    <div class="card" data-id="card-${id}" hidden>
-      <div class="card-head">
-        <span class="card-name">${def.name}</span>
-        <span class="card-role" data-id="art-${id}">${def.role}</span>
-        <span class="card-level" data-id="level-${id}"></span>
+    <div class="book" data-id="card-${id}" hidden>
+      <div class="book-spine">${def.name}</div>
+      <div class="book-body">
+        <span class="book-mark" aria-hidden="true">${SKILL_MARK[id]}</span>
+        <div class="card-head">
+          <span class="card-role" data-id="art-${id}">${def.role}</span>
+          <span class="card-level" data-id="level-${id}"></span>
+        </div>
+        <div class="card-effect" data-id="effect-${id}"></div>
+        <div class="card-milestone">
+          <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
+          <span data-id="ms-${id}"></span>
+        </div>
+        <button class="buy" data-id="buy-${id}"></button>
       </div>
-      <div class="card-effect" data-id="effect-${id}"></div>
-      <div class="card-milestone">
-        <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
-        <span data-id="ms-${id}"></span>
-      </div>
-      <button class="buy" data-id="buy-${id}"></button>
     </div>`;
 }
 
 function hallCard(id: B.HallId): string {
   const def = B.HALLS[id];
   return `
-    <div class="card" data-id="hall-${id}" hidden>
-      <div class="card-head"><span class="card-name">${def.name}</span><span class="card-role">${def.role}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
+    <div class="entry" data-id="hall-${id}" hidden>
+      <div class="card-head"><span class="card-name">${def.name}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
       <div class="card-effect" data-id="hall-effect-${id}"></div>
       <div class="card-milestone"><span data-id="hall-note-${id}"></span></div>
       <button class="buy" data-id="hall-buy-${id}"></button>
@@ -78,7 +85,7 @@ function hallCard(id: B.HallId): string {
 
 function tierCard(tier: B.DiscipleTierDef, index: number): string {
   return `
-    <div class="card" data-id="tier-${index}" hidden>
+    <div class="entry" data-id="tier-${index}" hidden>
       <div class="card-head">
         <span class="card-name">${tier.name}</span>
         <span class="card-level" data-id="tier-count-${index}"></span>
@@ -89,29 +96,38 @@ function tierCard(tier: B.DiscipleTierDef, index: number): string {
     </div>`;
 }
 
+/**
+ * 화면의 틀. 왼쪽에는 주인공의 몸에 딸린 것(무대, 경지, 무공, 경맥, 환골탈태)을,
+ * 오른쪽에는 몸 밖의 것(비무 상대, 문파, 전각)을 둔다. 환골탈태로 돌아가는 것과 남는 것의 경계와 같다.
+ */
 const TEMPLATE = `
+  <svg class="defs" aria-hidden="true">
+    <filter id="rough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+    </filter>
+  </svg>
   <header class="top">
-    <div class="res"><span class="res-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-    <div class="res" data-id="fame-box" hidden><span class="res-label">명성</span><b data-id="fame"></b></div>
-    <div class="res" data-id="silver-box" hidden><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
-    <div class="res" data-id="bone-box" hidden><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
-    <div class="res grow"><span class="res-label">경지</span><b data-id="realm"></b></div>
-    <div class="res-sub" data-id="clock"></div>
-    <button class="ghost" data-id="reset">처음부터</button>
+    <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
+    <div class="res"><span class="glyph" aria-hidden="true">氣</span><span class="res-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
+    <div class="res" data-id="fame-box" hidden><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
+    <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
+    <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
   </header>
   <main class="layout">
     <section class="left">
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
+        <div class="seal stage-seal" data-id="realm"><span data-id="realm-name"></span><span data-id="realm-sub"></span></div>
         <button class="fortune" data-id="fortune" hidden>기연</button>
         <div class="banner" data-id="banner" hidden>
           <div class="banner-title" data-id="banner-title"></div>
           <div class="banner-sub" data-id="banner-sub"></div>
         </div>
       </div>
-      <div class="row notice" data-id="seclusion" hidden>
+      <div class="row sheet notice" data-id="seclusion" hidden>
         <div class="notice-body">
-          <div class="realm-goal" data-id="seclusion-title"></div>
+          <div class="row-title" data-id="seclusion-title"></div>
           <div class="hint" data-id="seclusion-text"></div>
         </div>
         <button data-id="seclusion-close">확인</button>
@@ -122,16 +138,17 @@ const TEMPLATE = `
         <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
-      <div class="row realm" data-id="realm-row" hidden>
-        <div class="realm-goal" data-id="realm-goal"></div>
+      <div class="row sheet" data-id="realm-row" hidden>
+        <div class="row-title" data-id="realm-goal"></div>
         <div class="realm-meters">
           <div class="realm-meter"><span>내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
-          <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
+          <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
         </div>
         <button class="primary" data-id="break"></button>
       </div>
       <div class="row skills-head">
-        <span>무공</span>
+        <span class="row-title">무공</span>
+        <label class="toggle" data-id="auto-upgrade-box" hidden><input type="checkbox" data-id="auto-upgrade" /> 대리 강화</label>
         <div class="segmented" data-id="amount">
           <button data-amount="1">1레벨씩</button>
           <button data-amount="10">10레벨씩</button>
@@ -139,42 +156,58 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
-      <div class="row realm" data-id="meridian-row" hidden>
-        <div class="realm-goal">경맥</div>
-        <div class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<span class="node" data-node="${i}">${name}</span>`).join('')}</div>
+      <div class="row sheet" data-id="meridian-row" hidden>
+        <div class="row-title">경맥</div>
+        <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}</ol>
         <span class="hint" data-id="meridian-effect"></span>
         <button data-id="meridian-open"></button>
       </div>
-      <div class="row realm" data-id="rebirth-row" hidden>
-        <div class="realm-goal">환골탈태</div>
+      <div class="row sheet" data-id="rebirth-row" hidden>
+        <div class="row-title">환골탈태</div>
         <div class="notice-body">
           <div data-id="rebirth-gain"></div>
           <div class="hint" data-id="rebirth-note"></div>
         </div>
         <button class="primary" data-id="rebirth"></button>
       </div>
-      <div data-id="sect" hidden>
-        <div class="row skills-head">
-          <span>문파 <span class="hint" data-id="sect-mult"></span></span>
-          <label class="toggle"><input type="checkbox" data-id="auto-upgrade" /> 대리 강화 (제자가 싼 무공을 대신 올린다)</label>
+    </section>
+    <aside class="right">
+      <div class="ledger" data-id="ledger" hidden>
+        <div class="tabs" data-id="tabs">
+          <button data-tab="duel">비무<i class="dot" hidden></i></button>
+          <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
+          <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
         </div>
-        <div class="skills">
+        <div class="tab-panel" data-panel="duel">
+          <div class="foe-name" data-id="foe-name"></div>
+          <table class="compare">
+            <tr><th></th><th>나</th><th>상대</th></tr>
+            <tr><td>공격</td><td data-id="my-atk"></td><td data-id="foe-atk"></td></tr>
+            <tr><td>속도</td><td data-id="my-spd"></td><td data-id="foe-spd"></td></tr>
+            <tr><td>체력</td><td data-id="my-hp"></td><td data-id="foe-hp"></td></tr>
+          </table>
+          <div class="forecast" data-id="forecast"></div>
+        </div>
+        <div class="tab-panel" data-panel="sect" hidden>
+          <div class="tab-note"><span data-id="sect-mult"></span></div>
           ${B.DISCIPLE_TIERS.map(tierCard).join('')}
-          <div class="card" data-id="weapon-card" hidden>
-            <div class="card-head"><span class="card-name">병기</span><span class="card-role">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
+        </div>
+        <div class="tab-panel" data-panel="halls" hidden>
+          <div class="entry" data-id="weapon-card" hidden>
+            <div class="card-head"><span class="card-name">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
             <div class="card-effect" data-id="weapon-effect"></div>
             <div class="card-milestone"><span data-id="weapon-next"></span></div>
             <button class="buy" data-id="forge"></button>
           </div>
-          <div class="card" data-id="elixir-card" hidden>
-            <div class="card-head"><span class="card-name">영약</span><span class="card-role">약방</span><span class="card-level" data-id="elixir-state"></span></div>
+          <div class="entry" data-id="elixir-card" hidden>
+            <div class="card-head"><span class="card-name">약방</span><span class="card-level" data-id="elixir-state"></span></div>
             <div class="card-effect" data-id="elixir-effect"></div>
             <div class="card-milestone"><span data-id="elixir-note"></span></div>
             <button class="buy" data-id="elixir"></button>
           </div>
           ${B.HALL_ORDER.map(hallCard).join('')}
-          <div class="card" data-id="library-card" hidden>
-            <div class="card-head"><span class="card-name">장경각</span><span class="card-role">비급 해독</span><span class="card-level" data-id="library-count"></span></div>
+          <div class="entry" data-id="library-card" hidden>
+            <div class="card-head"><span class="card-name">장경각</span><span class="card-level" data-id="library-count"></span></div>
             <div class="card-effect" data-id="library-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="library-meter"><div class="meter-fill" data-id="library-bar"></div></div>
@@ -184,30 +217,24 @@ const TEMPLATE = `
           </div>
         </div>
       </div>
-    </section>
-    <aside class="right">
       <div class="panel">
         <h2>다음 해금</h2>
         <div class="next-name" data-id="next-name"></div>
         <div class="next-cond" data-id="next-cond"></div>
-      </div>
-      <div class="panel" data-id="foe-panel" hidden>
-        <h2>다음 상대</h2>
-        <div class="foe-name" data-id="foe-name"></div>
-        <table class="compare">
-          <tr><th></th><th>나</th><th>상대</th></tr>
-          <tr><td>공격</td><td data-id="my-atk"></td><td data-id="foe-atk"></td></tr>
-          <tr><td>속도</td><td data-id="my-spd"></td><td data-id="foe-spd"></td></tr>
-          <tr><td>체력</td><td data-id="my-hp"></td><td data-id="foe-hp"></td></tr>
-        </table>
-        <div class="forecast" data-id="forecast"></div>
       </div>
       <div class="panel">
         <h2>기록</h2>
         <ul class="log" data-id="log"></ul>
       </div>
     </aside>
-  </main>`;
+  </main>
+  <footer class="foot">
+    <span class="res-sub" data-id="clock"></span>
+    <button class="ghost" data-id="reset">처음부터</button>
+  </footer>`;
+
+type TabId = 'duel' | 'sect' | 'halls';
+const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls'];
 
 export interface UiHandle {
   canvas: HTMLCanvasElement;
@@ -238,8 +265,33 @@ export function createUi(
   let bannerUntil = 0;
   let resetArmedUntil = 0;
   let rebirthArmedUntil = 0;
+  let activeTab: TabId = 'duel';
+  /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
+  let booted = false;
+  /** 다음 상대와 지금 겨루면 어떻게 되는가. 책갈피의 표시에도 쓴다 */
+  let nextOutcome: G.DuelOutcome | null = null;
   const logLines: string[] = [];
   const pending: G.GameEvent[] = [];
+
+  /** 기능이 열려 화면에 나타나는 요소. 처음 나타날 때 먹이 번지듯 드러난다 */
+  function reveal(node: HTMLElement, hidden: boolean): void {
+    if (node.hidden === hidden) return;
+    node.hidden = hidden;
+    if (hidden || !booted) return;
+    node.classList.remove('appear');
+    void node.offsetWidth;
+    node.classList.add('appear');
+    // 가려진 책갈피 안에서는 연출이 끝나지 않는다. 나중에 펼칠 때 다시 돌지 않게 시간이 지나면 뗀다
+    window.setTimeout(() => node.classList.remove('appear'), 1000);
+  }
+
+  /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다 */
+  function stamp(): void {
+    const node = $('realm');
+    node.classList.remove('stamp');
+    void node.offsetWidth;
+    node.classList.add('stamp');
+  }
 
   const act = (events: G.GameEvent[]) => {
     if (events.length === 0) return;
@@ -289,6 +341,10 @@ export function createUi(
     } else {
       rebirthArmedUntil = now + 4000;
     }
+  });
+  $('tabs').addEventListener('click', (e) => {
+    const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as TabId | undefined;
+    if (tab) activeTab = tab;
   });
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).dataset.amount;
@@ -341,9 +397,14 @@ export function createUi(
     const subs: string[] = [];
     for (const e of events) {
       if (e.type === 'breakthrough') {
+        stamp();
         title = G.stageName(e.stage);
         log(`${G.stageName(e.stage)}에 올랐다. 전체 배수가 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
+        // 새로 열린 기능이 있는 책갈피를 펼친다
+        if (e.what === 'duel') activeTab = 'duel';
+        else if (e.what === 'sect') activeTab = 'sect';
+        else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -362,6 +423,7 @@ export function createUi(
       } else if (e.type === 'meridian') {
         log(`${josa(B.MERIDIANS[e.index], '을', '를')} 뚫었다. 내공 생산이 ${B.MERIDIAN_MULT}배가 됐다`);
       } else if (e.type === 'rebirth') {
+        stamp();
         title = '환골탈태';
         subs.push(`근골 +${formatNumber(e.gained)} · 내공 생산 ${multText(1 + B.BONE_BONUS * e.bone)}`);
         log(`환골탈태했다. 근골 +${formatNumber(e.gained)}. 몸을 새로 지어 삼류 초입부터 다시 오른다`);
@@ -424,7 +486,7 @@ export function createUi(
   function updateSkill(s: G.GameState, id: SkillId): void {
     const level = s.skills[id];
     const card = $(`card-${id}`);
-    setHidden(card, level <= 0);
+    reveal(card, level <= 0);
     if (level <= 0) return;
 
     setText($(`level-${id}`), `${level}레벨`);
@@ -467,13 +529,14 @@ export function createUi(
 
   function updateDuel(s: G.GameState): void {
     const unlocked = G.duelUnlocked(s);
-    setHidden($('fame-box'), !unlocked);
-    setHidden($('realm-row'), !unlocked);
-    setHidden($('foe-panel'), !unlocked);
-    setHidden($('challenge'), !unlocked);
-    setHidden($('auto-box'), !G.autoDuelUnlocked(s));
+    reveal($('fame-box'), !unlocked);
+    reveal($('realm-row'), !unlocked);
+    reveal($('ledger'), !unlocked);
+    reveal($('challenge'), !unlocked);
+    reveal($('auto-box'), !G.autoDuelUnlocked(s));
     if (!unlocked) {
       setText($('duel-hint'), '');
+      nextOutcome = null;
       return;
     }
 
@@ -504,8 +567,10 @@ export function createUi(
     const node = $('forecast');
     if (done) {
       setText(node, '');
+      nextOutcome = null;
     } else {
       const outcome = G.forecast(s, s.rank);
+      nextOutcome = outcome;
       const text =
         outcome === 'win'
           ? '지금 겨루면 이긴다'
@@ -521,8 +586,8 @@ export function createUi(
 
   function updateSect(s: G.GameState): void {
     const unlocked = G.sectUnlocked(s);
-    setHidden($('sect'), !unlocked);
-    setHidden($('silver-box'), !unlocked);
+    reveal($('silver-box'), !unlocked);
+    reveal($('auto-upgrade-box'), !unlocked);
     if (!unlocked) return;
 
     setText($('silver'), formatNumber(s.silver));
@@ -535,7 +600,7 @@ export function createUi(
       const open = G.tierUnlocked(s, index);
       // 열린 계층과 바로 다음 계층만 보여 준다
       const visible = open || G.tierUnlocked(s, index - 1);
-      setHidden($(`tier-${index}`), !visible);
+      reveal($(`tier-${index}`), !visible);
       if (!visible) return;
       const have = s.disciples[index];
       setText($(`tier-count-${index}`), `${have}명`);
@@ -560,12 +625,12 @@ export function createUi(
     });
 
     const weaponOpen = G.weaponUnlocked(s);
-    setHidden($('weapon-card'), !weaponOpen);
+    reveal($('weapon-card'), !weaponOpen);
     if (weaponOpen) {
       const current = B.WEAPONS[s.weapon];
       const next = G.nextWeapon(s);
       setText($('weapon-name'), current.name);
-      setText($('weapon-effect'), `공격 ${current.mult}배`);
+      setText($('weapon-effect'), `병기의 공격 ${current.mult}배`);
       const forge = $<HTMLButtonElement>('forge');
       if (next) {
         setText($('weapon-next'), `다음: ${next.name} (공격 ${next.mult}배)`);
@@ -581,11 +646,11 @@ export function createUi(
 
   function updateHalls(s: G.GameState): void {
     const elixirOpen = G.elixirUnlocked(s);
-    setHidden($('elixir-card'), !elixirOpen);
+    reveal($('elixir-card'), !elixirOpen);
     if (elixirOpen) {
       const active = G.elixirActive(s);
       setText($('elixir-state'), active ? '복용 중' : '');
-      setText($('elixir-effect'), `내공 생산 ${B.ELIXIR_MULT}배`);
+      setText($('elixir-effect'), `영약을 먹으면 내공 생산 ${B.ELIXIR_MULT}배`);
       setText($('elixir-note'), active ? `남은 시간 ${formatDuration(s.elixir)}` : `${formatDuration(B.ELIXIR_DURATION)} 동안 이어진다`);
       const button = $<HTMLButtonElement>('elixir');
       setText(button, `복용 · 은자 ${formatNumber(B.ELIXIR_COST)}`);
@@ -594,7 +659,7 @@ export function createUi(
 
     for (const id of B.HALL_ORDER) {
       const open = G.hallUnlocked(s, id);
-      setHidden($(`hall-${id}`), !open);
+      reveal($(`hall-${id}`), !open);
       if (!open) continue;
       const level = s.halls[id];
       setText($(`hall-level-${id}`), `${level}레벨`);
@@ -619,7 +684,7 @@ export function createUi(
 
   function updateLibrary(s: G.GameState): void {
     const open = G.libraryUnlocked(s);
-    setHidden($('library-card'), !open);
+    reveal($('library-card'), !open);
     if (!open) return;
     setText($('library-count'), `${s.manuals}/${B.MANUALS.length}권`);
     const next = G.nextManual(s);
@@ -648,8 +713,8 @@ export function createUi(
 
   function updateRebirth(s: G.GameState, now: number): void {
     const open = G.rebirthUnlocked(s);
-    setHidden($('rebirth-row'), !open);
-    setHidden($('bone-box'), !open);
+    reveal($('rebirth-row'), !open);
+    reveal($('bone-box'), !open);
     if (!open) return;
     setText($('bone'), formatNumber(s.bone));
     setText($('bone-mult'), `내공 생산 ${multText(G.boneMult(s))}`);
@@ -671,9 +736,37 @@ export function createUi(
     button.classList.toggle('ready', armed);
   }
 
+  /** 오른쪽의 책갈피. 열린 기능만 보이고, 안에 지금 살 수 있는 것이 있으면 점을 찍는다 */
+  function updateTabs(s: G.GameState): void {
+    const open: Record<TabId, boolean> = {
+      duel: G.duelUnlocked(s),
+      sect: G.sectUnlocked(s),
+      halls: G.weaponUnlocked(s),
+    };
+    if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
+    const buyable: Record<TabId, boolean> = {
+      // 직접 도전해야 하는 때에만 알린다
+      duel: nextOutcome === 'win' && !s.duel && !(s.autoDuel && G.autoDuelUnlocked(s)),
+      sect: open.sect && B.DISCIPLE_TIERS.some((_, tier) => G.affordableDisciples(s, tier, 1).count > 0),
+      halls:
+        open.halls &&
+        (G.canForge(s) || G.canTakeElixir(s) || G.canStudy(s) || B.HALL_ORDER.some((id) => G.canUpgradeHall(s, id))),
+    };
+    for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+      const id = button.dataset.tab as TabId;
+      reveal(button, !open[id]);
+      button.classList.toggle('on', id === activeTab);
+      const dot = button.querySelector<HTMLElement>('.dot');
+      if (dot) setHidden(dot, !buyable[id] || id === activeTab);
+    }
+    for (const panel of root.querySelectorAll<HTMLElement>('[data-panel]')) {
+      setHidden(panel, panel.dataset.panel !== activeTab);
+    }
+  }
+
   function updateMeridian(s: G.GameState): void {
     const open = G.meridianUnlocked(s);
-    setHidden($('meridian-row'), !open);
+    reveal($('meridian-row'), !open);
     if (!open) return;
     for (const node of $('meridian-chain').querySelectorAll<HTMLElement>('.node')) {
       const index = Number(node.dataset.node);
@@ -706,7 +799,9 @@ export function createUi(
   }
 
   function updateRealm(s: G.GameState): void {
-    setText($('realm'), G.stageName(s.stage));
+    const sub = B.SUBSTAGE_NAMES.length;
+    setText($('realm-name'), B.REALM_NAMES[Math.floor(s.stage / sub)]);
+    setText($('realm-sub'), B.SUBSTAGE_NAMES[s.stage % sub]);
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
@@ -754,6 +849,7 @@ export function createUi(
     updateRebirth(s, now);
     updateMeridian(s);
     updateFortune(s);
+    updateTabs(s);
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));
@@ -768,6 +864,7 @@ export function createUi(
       $('banner').hidden = true;
       bannerUntil = 0;
     }
+    booted = true;
   }
 
   return {

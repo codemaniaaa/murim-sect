@@ -16,7 +16,11 @@ const UNIT = 165 / sprites.hero.stance.sourceHeight;
 /** 앉은 자세는 원본이 선 자세보다 크게 그려져 있다. 머리 크기가 선 자세와 비슷해지게 줄여 그린다 */
 const MEDITATE_SCALE = 0.68;
 
-const PAPER = '#f6f2e8';
+/** 무대 위의 작은 글자와 붓글씨. 화면의 글꼴과 맞춘다 */
+const LABEL_FONT = '"Gowun Dodum", system-ui, sans-serif';
+const BRUSH_FONT = '"East Sea Dokdo", "Song Myung", "Nanum Myeongjo", serif';
+
+const PAPER = '#f2ede0';
 const INK = '#26231f';
 const INK_SOFT = 'rgba(38, 35, 31, 0.45)';
 const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
@@ -97,6 +101,9 @@ export class Stage {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
+    // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, '승패');
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초${B.FOE_TITLES.join('')}`);
   }
 
   private loadArt(): void {
@@ -147,9 +154,9 @@ export class Stage {
       } else if (e.type === 'duelEnd') {
         const x = this.width * 0.56;
         if (e.won && !e.repeat) {
-          this.floaters.push({ text: '승', x, y: 130, born: now, color: INK, size: 46 });
+          this.floaters.push({ text: '승', x, y: 130, born: now, color: INK, size: 72 });
         } else if (!e.won) {
-          this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 46 });
+          this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 72 });
         }
       } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual') {
         this.rings.push({ born: now });
@@ -443,11 +450,11 @@ export class Stage {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = '12px system-ui, sans-serif';
+    ctx.font = `12px ${LABEL_FONT}`;
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(246, 242, 232, 0.9)';
+    ctx.strokeStyle = 'rgba(242, 237, 224, 0.9)';
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
@@ -556,7 +563,7 @@ export class Stage {
       const p = (now - f.born) / 1100;
       ctx.globalAlpha = 1 - p * p;
       ctx.fillStyle = f.color;
-      ctx.font = `700 ${f.size}px "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", serif`;
+      ctx.font = `${f.size}px ${BRUSH_FONT}`;
       ctx.textAlign = 'center';
       ctx.fillText(f.text, f.x, f.y - p * 18);
     }
