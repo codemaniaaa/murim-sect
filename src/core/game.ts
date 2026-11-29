@@ -3,7 +3,7 @@
  * 난수가 없고 고정 틱으로 돌기 때문에 같은 입력이면 같은 결과가 나온다.
  */
 import * as B from './balance';
-import type { FoeKind, HallId, RelicKind, SkillId } from './balance';
+import type { ArtifactKind, FoeKind, HallId, RelicKind, SkillId } from './balance';
 
 export interface DuelState {
   /** 상대 번호. 0이 서열 100위다 */
@@ -123,6 +123,16 @@ export interface GameState {
   rootGrown: number;
   /** 향화. 하계 문파가 올려 보낸다 */
   incense: number;
+  /** 벼린 법보의 수. 다음에 벼릴 법보의 번호이기도 하다 */
+  artifacts: number;
+  /** 구운 단약의 수. 한 알에 영천수 한 병을 썼다 */
+  pills: number;
+  /** 연단로에 단약을 굽고 있는가 */
+  baking: boolean;
+  /** 굽기가 끝나기까지 남은 시간(초) */
+  bakeLeft: number;
+  /** 다 구우면 이어서 굽게 켜 두었는가 */
+  autoBake: boolean;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -152,11 +162,16 @@ export type GameEvent =
         | 'autoWar'
         | 'deathGate'
         | 'autoTour'
-        | 'finalFive';
+        | 'finalFive'
+        | 'artifact'
+        | 'furnace';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
   | { type: 'root'; root: number }
+  | { type: 'artifact'; artifact: number }
+  | { type: 'bakeStart' }
+  | { type: 'pill'; count: number }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
@@ -240,6 +255,11 @@ export function createState(): GameState {
     root: 0,
     rootGrown: 0,
     incense: 0,
+    artifacts: 0,
+    pills: 0,
+    baking: false,
+    bakeLeft: 0,
+    autoBake: false,
     seed: 0x9e3779b9,
   };
 }
@@ -429,6 +449,12 @@ export function breakthrough(s: GameState): GameEvent[] {
     events.push({ type: 'unlock', what: 'autoTour' });
   }
   if (s.stage === B.STAGE_FINAL_FIVE) events.push({ type: 'unlock', what: 'finalFive' });
+  if (s.stage === B.STAGE_ARTIFACT) events.push({ type: 'unlock', what: 'artifact' });
+  if (s.stage === B.STAGE_FURNACE) {
+    // 연단로는 불을 넣어 둔 채로 열린다. 영천수가 있으면 바로 굽기 시작한다
+    s.autoBake = true;
+    events.push({ type: 'unlock', what: 'furnace' });
+  }
   return events;
 }
 
@@ -440,8 +466,17 @@ export function breathActive(s: GameState): boolean {
 
 /** 영약과 호흡 가속을 뺀 초당 내공 생산. 오래 이어지는 배수만 곱한 값이다 */
 export function steadyQiRate(s: GameState): number {
-  // 선계의 영력에는 하계에서 쌓은 배수가 닿지 않는다. 공법과 경지, 영근만 곱한다
-  if (s.ascended) return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * rootMult(s);
+  // 선계의 영력에는 하계에서 쌓은 배수가 닿지 않는다. 공법과 경지, 영근, 법보, 단약만 곱한다
+  if (s.ascended) {
+    return (
+      B.QI_PER_LEVEL *
+      skillEffect(s.skills.mentalArt) *
+      realmMult(s.stage) *
+      rootMult(s) *
+      artifactMult(s, 'qi') *
+      pillMult(s)
+    );
+  }
   return (
     B.QI_PER_LEVEL *
     skillEffect(s.skills.mentalArt) *
@@ -504,8 +539,12 @@ function statsFor(
 }
 
 export function heroStats(s: GameState): Fighter {
-  // 하계의 병기와 비급, 유물은 선계에서 쓰지 못한다
-  if (s.ascended) return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, 0);
+  // 하계의 병기와 비급, 유물은 선계에서 쓰지 못한다. 법보가 병기의 자리를 채운다
+  if (s.ascended) {
+    const stats = statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, 0);
+    stats.atk *= artifactMult(s, 'atk');
+    return stats;
+  }
   return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
     swordArt: manualMult(s, 'swordArt') * relicMult(s, 'swordArt'),
     footwork: manualMult(s, 'footwork') * relicMult(s, 'footwork'),
@@ -527,7 +566,9 @@ export function foeStage(foe: number): number {
 export function referenceStats(stage: number): Fighter {
   if (immortalStage(stage)) {
     const levels = B.IMMORTAL_REFERENCE_LEVELS[Math.min(stage - B.IMMORTAL_STAGE, B.IMMORTAL_REFERENCE_LEVELS.length - 1)];
-    return statsFor(levels.swordArt, levels.footwork, levels.bodyGuard, stage, 0);
+    const stats = statsFor(levels.swordArt, levels.footwork, levels.bodyGuard, stage, 0);
+    stats.atk *= B.ARTIFACT_MULT ** (levels.artifacts ?? 0);
+    return stats;
   }
   const ref = B.REFERENCE_LEVELS[stage];
   return statsFor(ref.swordArt, ref.footwork, ref.bodyGuard, stage, ref.weapon ?? 0);
@@ -1209,6 +1250,11 @@ export function ascend(s: GameState): GameEvent[] {
   s.root = rootFor(s.bone);
   s.rootGrown = 0;
   s.incense = 0;
+  s.artifacts = 0;
+  s.pills = 0;
+  s.baking = false;
+  s.bakeLeft = 0;
+  s.autoBake = false;
   s.bone = 0;
   s.pastQi = 0;
   s.lifeQi = 0;
@@ -1258,6 +1304,102 @@ export function growRoot(s: GameState): GameEvent[] {
 export function incenseRate(s: GameState): number {
   if (!s.ascended) return 0;
   return (totalDisciples(s) * (1 + s.rivals)) / B.INCENSE_DIVISOR;
+}
+
+// ---------------------------------------------------------------- 법보
+
+/** 법보를 벼릴 수 있게 됐는가. 축기에 오르면 열린다 */
+export function artifactUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_ARTIFACT;
+}
+
+/** 다음에 벼릴 법보. 다 벼렸으면 null */
+export function nextArtifact(s: GameState): B.ArtifactDef | null {
+  return s.artifacts < B.ARTIFACTS.length ? B.ARTIFACTS[s.artifacts] : null;
+}
+
+/** 가진 법보가 공격이나 영력 생산에 주는 배수 */
+export function artifactMult(s: GameState, kind: ArtifactKind): number {
+  let mult = 1;
+  for (let i = 0; i < s.artifacts && i < B.ARTIFACTS.length; i++) {
+    if (B.ARTIFACTS[i].kind === kind) mult *= B.ARTIFACTS[i].mult;
+  }
+  return mult;
+}
+
+export function canForgeArtifact(s: GameState): boolean {
+  const next = nextArtifact(s);
+  return artifactUnlocked(s) && next !== null && s.incense >= next.cost;
+}
+
+/** 향화를 바쳐 다음 법보를 벼린다 */
+export function forgeArtifact(s: GameState): GameEvent[] {
+  const next = nextArtifact(s);
+  if (!next || !canForgeArtifact(s)) return [];
+  s.incense -= next.cost;
+  s.artifacts++;
+  return [{ type: 'artifact', artifact: s.artifacts - 1 }];
+}
+
+// ---------------------------------------------------------------- 연단로
+
+/** 연단로가 열렸는가. 금단에 오르면 열린다 */
+export function furnaceUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_FURNACE;
+}
+
+/** 아직 단약으로 굽지 않은 영천수. 하계의 비동 심층에서 계속 길어 온다 */
+export function springStock(s: GameState): number {
+  return Math.max(0, s.springs - s.pills);
+}
+
+/** 단약이 영력 생산에 주는 배수 */
+export function pillMult(s: GameState): number {
+  return 1 + B.PILL_BONUS * s.pills;
+}
+
+/** 단약을 굽기 시작할 수 있는가. 한 번에 한 알을 굽고, 영천수 한 병이 든다 */
+export function canBake(s: GameState): boolean {
+  return furnaceUnlocked(s) && !s.baking && springStock(s) >= 1;
+}
+
+export function startBake(s: GameState): GameEvent[] {
+  if (!canBake(s)) return [];
+  s.baking = true;
+  s.bakeLeft = B.PILL_SECONDS;
+  return [{ type: 'bakeStart' }];
+}
+
+export function setAutoBake(s: GameState, on: boolean): void {
+  s.autoBake = on;
+}
+
+/** 굽기를 dt초만큼 진행한다. 다 구워지면 단약 한 알을 얻는다 */
+function bakeStep(s: GameState, dt: number): GameEvent[] {
+  if (!s.baking) return [];
+  s.bakeLeft -= dt;
+  // 한 시간을 0.1초씩 깎으면 끝에 아주 작은 찌꺼기가 남는다
+  if (s.bakeLeft > 1e-6) return [];
+  s.baking = false;
+  s.bakeLeft = 0;
+  s.pills++;
+  return [{ type: 'pill', count: s.pills }];
+}
+
+/** 자리를 비운 시간 동안의 굽기를 한꺼번에 진행한다. 이어 굽기가 켜져 있으면 영천수가 남은 만큼 잇따라 굽는다 */
+function idleBaking(s: GameState, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  let left = seconds;
+  for (let guard = 0; guard < 10_000 && left > 0; guard++) {
+    if (!s.baking) {
+      if (!(s.autoBake && canBake(s))) break;
+      events.push(...startBake(s));
+    }
+    const used = Math.min(left, Math.max(s.bakeLeft, 1e-6));
+    events.push(...bakeStep(s, used));
+    left -= used;
+  }
+  return events;
 }
 
 // ---------------------------------------------------------------- 장경각
@@ -1518,6 +1660,7 @@ function automationStep(s: GameState): GameEvent[] {
   if (s.autoTour && autoTourUnlocked(s) && canEnterTour(s)) events.push(...enterTour(s));
   if (s.autoExplore && automationUnlocked(s) && canExplore(s)) events.push(...startExplore(s));
   if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
+  if (s.autoBake && canBake(s)) events.push(...startBake(s));
   return events;
 }
 
@@ -1582,6 +1725,8 @@ export interface SeclusionReport {
   relics: number;
   /** 길어 온 영천수의 수 */
   springs: number;
+  /** 구운 단약의 수 */
+  pills: number;
   /** 복속시킨 맞수 문파의 수 */
   rivals: number;
   /** 무림대회의 기록. 그동안 늘었으면 둘이 다르다 */
@@ -1685,6 +1830,8 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   s.time += seconds;
   s.lifeTime += seconds;
   const events: GameEvent[] = [...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
+  // 탐험대가 길어 온 영천수로 이어서 굽는다
+  events.push(...idleBaking(s, seconds));
   events.push(...idleGrowth(s));
   events.push(...idleDuels(s, seconds));
   events.push(...idleTours(s, seconds));
@@ -1713,6 +1860,7 @@ export function seclude(
     manuals: s.manuals,
     relics: s.relics,
     springs: s.springs,
+    pills: s.pills,
     rivals: s.rivals,
     tour: s.tourBest,
   };
@@ -1759,6 +1907,7 @@ export function seclude(
     manuals: s.manuals - before.manuals,
     relics: s.relics - before.relics,
     springs: s.springs - before.springs,
+    pills: s.pills - before.pills,
     rivals: s.rivals - before.rivals,
     tourBefore: before.tour,
     tourAfter: s.tourBest,
@@ -1792,6 +1941,7 @@ export function tick(s: GameState): GameEvent[] {
   events.push(...studyStep(s, dt));
   events.push(...exploreStep(s, dt));
   events.push(...warStep(s, dt));
+  events.push(...bakeStep(s, dt));
   events.push(...automationStep(s));
 
   if (s.ultCooldown > 0) s.ultCooldown = Math.max(0, s.ultCooldown - dt);

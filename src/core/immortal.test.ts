@@ -193,8 +193,10 @@ describe('선방', () => {
     expect(G.stageName(s.stage)).toBe('연기 숙련');
   });
 
-  it('지금 만든 끝은 축기 초입이다', () => {
-    expect(G.stageName(B.IMMORTAL_STAGE_END)).toBe('축기 초입');
+  it('지금 만든 끝은 원영 초입이다', () => {
+    expect(G.stageName(B.IMMORTAL_STAGE_END)).toBe('원영 초입');
+    expect(B.IMMORTAL_BREAK_QI_STEPS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE - 1);
+    expect(B.IMMORTAL_REFERENCE_LEVELS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE);
     expect(G.breakRequirement(B.IMMORTAL_STAGE_END)).toBeNull();
     expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
   });

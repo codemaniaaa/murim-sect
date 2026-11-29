@@ -94,6 +94,10 @@ const FINAL_SHADOW = 52;
 const IMMORTAL_FOE_UNIT = 192 / sprites.immortalFoe.tough.sourceHeight;
 const IMMORTAL_FOE_SHADOW: Record<FoeKind, number> = { tough: 60, fast: 56, heavy: 50 };
 
+/** 금단의 빛이 비치는 단전의 자리. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)다. 자세마다 다르다 */
+const CORE_HEIGHT: Record<Pose, number> = { meditate: 36, stance: 74, attack: 62, hit: 72 };
+const CORE_SHIFT: Record<Pose, number> = { meditate: 0, stance: 5, attack: 4, hit: -3 };
+
 /**
  * 선계의 배경에서 수련대의 바닥이 끝나고 구름이 시작되는 높이. 배경 그림의 높이에 대한 비율이다.
  * 향화의 연기가 이 선 너머에서 올라온다.
@@ -532,7 +536,7 @@ export class Stage {
         if (e.type === 'conquest') for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'fortune' && e.phase === 'taken') {
         this.fortuneTaken = now;
-      } else if (e.type === 'forge') {
+      } else if (e.type === 'forge' || e.type === 'artifact') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
       } else if (e.type === 'duelEnd') {
         const x = this.width * 0.56;
@@ -552,7 +556,7 @@ export class Stage {
           this.formAt = Math.max(now, this.formAt + FORM_GAP_MS);
           this.forms.push({ text: e.form, at: this.formAt });
         }
-      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring') {
+      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring' || e.type === 'pill') {
         this.rings.push({ born: now });
       }
     }
@@ -770,6 +774,19 @@ export class Stage {
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
+      // 금단에 오르면 단전에 금빛 단이 비친다. 숨 쉬듯 밝아졌다 가라앉는다
+      if (s.stage >= B.STAGE_FURNACE && walk >= 1) {
+        const cx = heroX + heroShift + CORE_SHIFT[pose] * fit;
+        const cy = ground - hover - CORE_HEIGHT[pose] * fit;
+        const breathe = this.calm ? 0.75 : 0.75 + 0.25 * Math.sin(now / 900);
+        const reach = 15 * fit;
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
+        glow.addColorStop(0, `rgba(255, 236, 170, ${0.95 * breathe})`);
+        glow.addColorStop(0.22, `rgba(244, 190, 60, ${0.7 * breathe})`);
+        glow.addColorStop(1, 'rgba(236, 170, 40, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(cx - reach, cy - reach, reach * 2, reach * 2);
+      }
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${auraOf(realm)})`,
@@ -1395,9 +1412,12 @@ export class Stage {
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(242, 237, 224, 0.9)';
-    ctx.strokeText(text, x, y);
+    // 좁은 화면에서 긴 이름이 무대 밖으로 나가지 않게 안쪽으로 민다
+    const half = ctx.measureText(text).width / 2 + 6;
+    const at = half * 2 >= this.width ? this.width / 2 : Math.min(this.width - half, Math.max(half, x));
+    ctx.strokeText(text, at, y);
     ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, at, y);
     ctx.restore();
   }
 

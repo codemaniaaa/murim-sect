@@ -531,17 +531,24 @@ export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
 export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '화신', '합체', '대승', '도겁', '진선'];
 /** 연기 초입 */
 export const IMMORTAL_STAGE = STAGE_COUNT;
-/** 지금 만든 마지막 소단계. 축기 초입이다. 여기서는 더 돌파하지 못한다 */
-export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 3;
+/** 지금 만든 마지막 소단계. 원영 초입이다. 여기서는 더 돌파하지 못한다 */
+export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 9;
+/** 축기 초입. 법보가 열린다 */
+export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
+/** 금단 초입. 연단로가 열린다 */
+export const STAGE_FURNACE = IMMORTAL_STAGE + 6;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
 export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
-/** 그 뒤로 소단계마다 영력이 늘어나는 비율 */
-export const IMMORTAL_BREAK_QI_STEPS = [8, 6];
+/**
+ * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 축기의 셋, 금단의 셋이다.
+ * 연기에서는 공법이 1레벨부터 빠르게 올라 벽도 가파르다. 축기부터는 법보와 단약, 경지의 배수로만 빨라져서 벽이 완만하다.
+ */
+export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
- * 소단계마다 네 명이고, 지금은 연기의 세 소단계에 열두 명이 있다.
+ * 소단계마다 네 명이고, 지금은 연기와 축기, 금단의 아홉 소단계에 서른여섯 명이 있다.
  */
 export const IMMORTAL_FOE = FOE_COUNT;
 export const IMMORTAL_RANK_BOTTOM = 108;
@@ -553,11 +560,21 @@ export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_P
 export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
 /** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
 export const IMMORTAL_FOE_AGES = ['', '백년', '천년'];
-/** 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨. 선방의 상대는 여기에 맞춘다 */
-export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number }[] = [
+/**
+ * 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨과 공격 법보의 수. 선방의 상대는 여기에 맞춘다.
+ * 법보는 능동 봇이 그 소단계에 들어설 때 가진 수로 셈한다. 축기 초입의 상대는 법보 없이도 꺾을 수 있다.
+ * 금단 초입의 100레벨은 공법의 넷째 초식을 깨쳐야 닿는 세기다.
+ */
+export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number; artifacts?: number }[] = [
   { swordArt: 52, footwork: 52, bodyGuard: 52 },
   { swordArt: 62, footwork: 62, bodyGuard: 62 },
   { swordArt: 70, footwork: 70, bodyGuard: 70 },
+  { swordArt: 76, footwork: 76, bodyGuard: 76 },
+  { swordArt: 84, footwork: 84, bodyGuard: 84, artifacts: 1 },
+  { swordArt: 95, footwork: 95, bodyGuard: 95, artifacts: 2 },
+  { swordArt: 100, footwork: 100, bodyGuard: 100, artifacts: 2 },
+  { swordArt: 108, footwork: 108, bodyGuard: 108, artifacts: 2 },
+  { swordArt: 116, footwork: 116, bodyGuard: 116, artifacts: 3 },
 ];
 
 /** 선계 공법의 이름. 하계의 무공 넷에 하나씩 대응한다 */
@@ -582,3 +599,31 @@ export const ROOT_COST_BASE = 3_000;
 export const ROOT_COST_GROWTH = 1.6;
 /** 향화. 1초에 제자 수 × (1 + 복속시킨 문파 수) ÷ 이 값만큼 올라온다 */
 export const INCENSE_DIVISOR = 100;
+
+/** 법보가 올려 주는 것. 공격이거나 영력 생산이다 */
+export type ArtifactKind = 'atk' | 'qi';
+export interface ArtifactDef {
+  name: string;
+  kind: ArtifactKind;
+  mult: number;
+  /** 벼리는 데 드는 향화 */
+  cost: number;
+}
+/** 법보 한 점이 주는 배수. 다섯 점이 모두 같다 */
+export const ARTIFACT_MULT = 2;
+/**
+ * 법보. 축기에 열리고 정해진 차례로 하나씩 벼린다. 공격과 영력 생산이 번갈아 온다.
+ * 값은 향화다. 능동 봇이 축기 초입에 첫 점을, 금단 대성에 닿을 즈음 마지막 점을 벼리게 맞췄다.
+ */
+export const ARTIFACTS: ArtifactDef[] = [
+  { name: '청홍검', kind: 'atk', mult: ARTIFACT_MULT, cost: 250_000 },
+  { name: '취령주', kind: 'qi', mult: ARTIFACT_MULT, cost: 400_000 },
+  { name: '파사인', kind: 'atk', mult: ARTIFACT_MULT, cost: 700_000 },
+  { name: '혼원번', kind: 'qi', mult: ARTIFACT_MULT, cost: 1_200_000 },
+  { name: '건곤권', kind: 'atk', mult: ARTIFACT_MULT, cost: 2_000_000 },
+];
+
+/** 연단로에서 단약 한 알을 굽는 데 걸리는 시간(초). 영천수 한 병이 든다 */
+export const PILL_SECONDS = 3_600;
+/** 단약 한 알이 영력 생산에 더하는 비율 */
+export const PILL_BONUS = 0.05;

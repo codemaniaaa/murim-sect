@@ -457,7 +457,11 @@ export class Sound {
         case 'spring':
         case 'forge':
         case 'tierUnlock':
+        case 'artifact':
           this.play('bell');
+          break;
+        case 'pill':
+          this.play('note', 2);
           break;
         case 'fortune':
           if (e.phase === 'appear') this.play('chime');
