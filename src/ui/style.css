@@ -509,6 +509,29 @@ button.active:hover {
   white-space: nowrap;
 }
 
+/*
+ * 글이 바뀌어도 단추의 너비는 그대로다. 아랫줄에 적힐 수 있는 가장 긴 글에 맞춰 너비를 정해 둔다.
+ * 너비가 글을 따라가면 상대가 바뀌거나 초가 줄 때마다 단추와 그 옆의 것들이 좌우로 움직인다.
+ * 호흡 가속은 '30초 동안 내공 2배', 도전은 '선방 46위 백만년 야차', 절초는 '겨룰 때 쓴다'가 가장 길다.
+ */
+.act[data-id='breath'] .act-text {
+  width: 6.25rem;
+}
+
+.act[data-id='challenge'] .act-text {
+  width: 7.125rem;
+}
+
+.act[data-id='ult'] .act-text {
+  width: 4.0625rem;
+}
+
+.act-text b,
+.act-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .act-text small {
   font-size: 0.75rem;
   line-height: 1.2;

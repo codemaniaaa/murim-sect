@@ -1518,7 +1518,6 @@ export function createUi(
     // 서열의 상대를 다 꺾었어도 천하오절이 남아 있을 수 있다. 그들은 생사경 대성에 올라야 나타난다
     const summit = !s.ascended && s.rank >= B.FOE_COUNT;
     const challenge = $<HTMLButtonElement>('challenge');
-    const ladder = s.ascended ? '선방' : '서열';
     // 단추에는 하는 일과 지금의 상태를 두 줄로 적는다
     setText($('challenge-label'), summit ? '천하제일' : done && s.ascended ? '선방 1위' : '도전');
     setText(
@@ -1526,7 +1525,7 @@ export function createUi(
       summit || (done && s.ascended)
         ? '더 꺾을 상대가 없다'
         : done
-          ? `${ladder} 5위부터는 아직 멀다`
+          ? '5위부터는 아직 멀다'
           : s.duel !== null
             ? '겨루는 중'
             : foeLabel(s.rank),
