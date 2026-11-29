@@ -14,9 +14,28 @@ const HEIGHT = 320;
 /** 인물의 발이 닿는 높이. 무대 높이에 대한 비율 */
 const GROUND_RATIO = 0.88;
 /** 원본 그림의 한 픽셀이 화면에서 차지하는 크기. 선 자세가 165픽셀쯤 되게 맞춘다 */
-const UNIT = 165 / sprites.hero.stance.sourceHeight;
-/** 앉은 자세는 원본이 선 자세보다 크게 그려져 있다. 머리 크기가 선 자세와 비슷해지게 줄여 그린다 */
-const MEDITATE_SCALE = 0.68;
+const UNIT = 165 / sprites.heroes[0].stance.sourceHeight;
+/** 복장마다의 같은 값. 복장마다 원본의 크기가 달라서 따로 셈한다 */
+const COSTUME_UNIT = sprites.heroes.map((hero) => 165 / hero.stance.sourceHeight);
+/**
+ * 앉은 자세를 그리는 배율. 첫 복장은 좌선 그림만 크게 그려져 있어서 줄인다.
+ * 그 뒤의 복장은 네 자세를 한 장에 받아서 크기가 맞는다.
+ */
+const MEDITATE_SCALE = [0.68, 0.96, 0.96];
+
+/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정부터는 장포다 */
+function costumeFor(stage: number): number {
+  const realm = Math.floor(stage / B.SUBSTAGE_NAMES.length);
+  return realm === 0 ? 0 : realm <= 2 ? 1 : 2;
+}
+
+/** 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라진다 */
+function backgroundFor(peak: number): number {
+  return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : 2;
+}
+
+/** 배경이 바뀔 때 겹쳐 넘어가는 시간(밀리초) */
+const BACKGROUND_FADE_MS = 1800;
 
 /** 무대 위의 작은 글자와 붓글씨. 화면의 글꼴과 맞춘다 */
 const LABEL_FONT = '"Gowun Dodum", system-ui, sans-serif';
@@ -32,7 +51,8 @@ const WARN = '#a8432f';
 /** 경지별 기운의 색 */
 const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168'];
 
-type Pose = keyof typeof sprites.hero;
+type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
+const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
 
 interface SpriteInfo {
   file: string;
@@ -53,14 +73,13 @@ type DiscipleKey = keyof typeof sprites.disciple;
  * height는 화면에 그리는 높이다. 뒤에 있을수록 작고 높이 놓인다.
  */
 const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open: (s: G.GameState) => boolean }[] = [
-  // 폐관실은 초가 뒤편에 외따로 선다
-  { key: 'hall-seclusion', x: 0.315, lift: 29, height: 50, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
-  { key: 'hall-pharmacy', x: 0.5, lift: 26, height: 56, open: (s) => G.elixirUnlocked(s) },
-  { key: 'hall-training', x: 0.6, lift: 26, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
-  { key: 'hall-library', x: 0.81, lift: 30, height: 92, open: (s) => G.libraryUnlocked(s) },
-  { key: 'hall-escort', x: 0.705, lift: 27, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
+  { key: 'hall-pharmacy', x: 0.485, lift: 22, height: 56, open: (s) => G.elixirUnlocked(s) },
+  { key: 'hall-training', x: 0.58, lift: 22, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
+  { key: 'hall-library', x: 0.775, lift: 25, height: 92, open: (s) => G.libraryUnlocked(s) },
+  { key: 'hall-escort', x: 0.678, lift: 23, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
+  { key: 'hall-seclusion', x: 0.862, lift: 23, height: 54, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
   // 대장간은 가장 앞쪽에 크게 선다
-  { key: 'hall-forge', x: 0.935, lift: 5, height: 86, open: (s) => G.weaponUnlocked(s) },
+  { key: 'hall-forge', x: 0.948, lift: 5, height: 86, open: (s) => G.weaponUnlocked(s) },
 ];
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
@@ -147,8 +166,14 @@ export class Stage {
   private clientWidth = 0;
   private readonly calm = prefersCalm();
 
-  private readonly hero = new Map<Pose, HTMLImageElement>();
-  private background: HTMLImageElement | null = null;
+  /** 주인공의 그림. 파일 이름이 열쇠다 */
+  private readonly hero = new Map<string, HTMLImageElement>();
+  private readonly backgrounds: (HTMLImageElement | null)[] = sprites.backgrounds.map(() => null);
+  private backgroundIndex = -1;
+  private backgroundBefore = -1;
+  private backgroundSince = 0;
+  /** 지금 그리는 복장의 번호 */
+  private costume = 0;
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   /** 전각과 제자의 그림. 파일 이름이 열쇠다 */
   private readonly props = new Map<string, HTMLImageElement>();
@@ -169,12 +194,14 @@ export class Stage {
   }
 
   private loadArt(): void {
-    for (const pose of Object.keys(sprites.hero) as Pose[]) {
-      const image = new Image();
-      image.onload = () => {
-        this.hero.set(pose, image);
-      };
-      image.src = assetUrl(sprites.hero[pose].file);
+    for (const hero of sprites.heroes) {
+      for (const pose of POSES) {
+        const image = new Image();
+        image.onload = () => {
+          this.hero.set(hero[pose].file, image);
+        };
+        image.src = assetUrl(hero[pose].file);
+      }
     }
     for (const kind of B.FOE_KIND_ORDER) {
       const image = new Image();
@@ -190,16 +217,18 @@ export class Stage {
       };
       image.src = assetUrl(info.file);
     }
-    const bg = new Image();
-    bg.onload = () => {
-      this.background = bg;
-    };
-    bg.src = assetUrl(sprites.background.file);
+    sprites.backgrounds.forEach((info, index) => {
+      const image = new Image();
+      image.onload = () => {
+        this.backgrounds[index] = image;
+      };
+      image.src = assetUrl(info.file);
+    });
   }
 
   private get artReady(): boolean {
     return (
-      this.hero.size === Object.keys(sprites.hero).length &&
+      this.hero.size === sprites.heroes.length * POSES.length &&
       this.foes.size === B.FOE_KIND_ORDER.length
     );
   }
@@ -293,7 +322,7 @@ export class Stage {
       ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
     }
 
-    this.drawBackground(w, ground);
+    this.drawBackground(w, ground, backgroundFor(s.peak), now);
     this.drawSect(w, ground, s, now);
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다
@@ -416,8 +445,12 @@ export class Stage {
 
     // 주인공
     if (art) {
-      const image = this.hero.get(pose)!;
-      this.drawSprite(image, sprites.hero[pose], heroX + heroShift, ground, (pose === 'meditate' ? MEDITATE_SCALE : 1) * fit, false, 1);
+      // 옷은 기운이 터지는 순간에 바뀐다. 모이는 동안에는 전의 옷 그대로다
+      if (!(scene && after < 0)) this.costume = costumeFor(s.stage);
+      const info = sprites.heroes[this.costume][pose];
+      const image = this.hero.get(info.file)!;
+      const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit;
+      this.drawSprite(image, info, heroX + heroShift, ground, size, false, 1, COSTUME_UNIT[this.costume]);
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${AURA[realm]})`,
@@ -565,9 +598,10 @@ export class Stage {
     scale: number,
     flip: boolean,
     alpha: number,
+    unit = UNIT,
   ): void {
     const ctx = this.ctx;
-    const h = info.sourceHeight * UNIT * scale;
+    const h = info.sourceHeight * unit * scale;
     const w = (h * info.width) / info.height;
     ctx.save();
     ctx.translate(x, ground + 2);
@@ -577,13 +611,19 @@ export class Stage {
     ctx.restore();
   }
 
-  private drawBackground(w: number, ground: number): void {
+  private drawBackground(w: number, ground: number, index: number, now: number): void {
     const ctx = this.ctx;
-    const bg = this.background;
-    if (bg) {
+    // 문파가 자라 배경이 바뀌면 전의 배경 위로 새 배경이 천천히 겹쳐 든다
+    if (index !== this.backgroundIndex) {
+      this.backgroundBefore = this.backgroundIndex;
+      this.backgroundIndex = index;
+      this.backgroundSince = this.backgroundBefore < 0 ? -Infinity : now;
+    }
+    const paint = (bg: HTMLImageElement, alpha: number) => {
       // 무대를 꽉 채우게 잘라 그린다. 바닥이 보이도록 아래쪽을 남긴다
       const stageAspect = w / HEIGHT;
       const bgAspect = bg.naturalWidth / bg.naturalHeight;
+      ctx.globalAlpha = alpha;
       if (stageAspect >= bgAspect) {
         const sh = bg.naturalWidth / stageAspect;
         ctx.drawImage(bg, 0, bg.naturalHeight - sh, bg.naturalWidth, sh, 0, 0, w, HEIGHT);
@@ -591,6 +631,18 @@ export class Stage {
         const sw = bg.naturalHeight * stageAspect;
         const sx = (bg.naturalWidth - sw) * 0.2;
         ctx.drawImage(bg, sx, 0, sw, bg.naturalHeight, 0, 0, w, HEIGHT);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const bg = this.backgrounds[index] ?? this.backgrounds[0];
+    if (bg) {
+      const fade = this.calm ? 1 : Math.min(1, (now - this.backgroundSince) / BACKGROUND_FADE_MS);
+      const before = this.backgroundBefore >= 0 ? this.backgrounds[this.backgroundBefore] : null;
+      if (fade < 1 && before) {
+        paint(before, 1);
+        paint(bg, fade);
+      } else {
+        paint(bg, 1);
       }
       return;
     }

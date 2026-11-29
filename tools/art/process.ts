@@ -246,14 +246,30 @@ async function background(name: string): Promise<{ file: string; width: number; 
   return { file, width: info.width, height: info.height };
 }
 
+/** 복장 한 벌의 네 자세를 한 장에 모아 받은 것을 잘라 낸다. 왼쪽부터 좌선, 준비, 공격, 피격이다 */
+async function costume(name: string, prefix: string): Promise<Record<'meditate' | 'stance' | 'attack' | 'hit', SpriteInfo>> {
+  const cut = await sheet(name, [`${prefix}-meditate`, `${prefix}-stance`, `${prefix}-attack`, `${prefix}-hit`], 0.85);
+  return {
+    meditate: cut[`${prefix}-meditate`],
+    stance: cut[`${prefix}-stance`],
+    attack: cut[`${prefix}-attack`],
+    hit: cut[`${prefix}-hit`],
+  };
+}
+
 mkdirSync(OUT, { recursive: true });
 const sprites = {
-  hero: {
-    meditate: await figure('hero-1-meditate', true),
-    stance: await figure('hero-1-stance', false),
-    attack: await figure('hero-1-attack', false),
-    hit: await figure('hero-1-hit', false),
-  },
+  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정의 차례다
+  heroes: [
+    {
+      meditate: await figure('hero-1-meditate', true),
+      stance: await figure('hero-1-stance', false),
+      attack: await figure('hero-1-attack', false),
+      hit: await figure('hero-1-hit', false),
+    },
+    await costume('hero-2-sheet', 'hero-2'),
+    await costume('hero-3-sheet', 'hero-3'),
+  ],
   foe: {
     tough: await figure('foe-tough', false),
     fast: await figure('foe-fast', false),
@@ -263,7 +279,8 @@ const sprites = {
   hall: await sheet('halls-sheet', ['hall-forge', 'hall-pharmacy', 'hall-training', 'hall-escort', 'hall-library', 'hall-seclusion'], 0.8),
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
   disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
-  background: await background('bg-1'),
+  // 문파가 자라는 차례대로의 배경
+  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3')],
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
