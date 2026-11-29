@@ -142,6 +142,7 @@ describe('비무', () => {
   it('자동 진행은 이길 수 없으면 이긴 상대를 반복하고, 강해지면 다음 상대에게 도전한다', () => {
     const s = G.createState();
     s.stage = B.STAGE_AUTO_DUEL;
+    s.peak = B.STAGE_AUTO_DUEL;
     s.autoDuel = true;
     s.skills.swordArt = 1;
     s.rank = 10;

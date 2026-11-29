@@ -23,7 +23,7 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168'];
 
 type Pose = keyof typeof sprites.hero;
 
@@ -151,8 +151,11 @@ export class Stage {
         } else if (!e.won) {
           this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 46 });
         }
-      } else if (e.type === 'milestone' || e.type === 'meridian') {
+      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual') {
         this.rings.push({ born: now });
+      } else if (e.type === 'rebirth') {
+        // 몸을 새로 짓는 순간. 기운이 여러 겹으로 퍼진다
+        for (let i = 0; i < 3; i++) this.rings.push({ born: now + i * 180 });
       }
     }
     if (this.floaters.length > 12) this.floaters.splice(0, this.floaters.length - 12);
@@ -391,6 +394,12 @@ export class Stage {
     if (G.elixirUnlocked(s)) far.push(0.53, 0.59);
     if (G.hallUnlocked(s, 'escortAgency')) far.push(0.65);
     for (const fx of far) house(w * fx, ground - 22, 11, 13, 10);
+    // 장경각은 이층이라 조금 높다. 폐관실은 외따로 작게 선다
+    if (G.libraryUnlocked(s)) {
+      house(w * 0.47, ground - 22, 12, 15, 9);
+      house(w * 0.47, ground - 46, 9, 10, 9);
+    }
+    if (G.hallUnlocked(s, 'seclusionRoom')) house(w * 0.82, ground - 20, 8, 10, 8);
 
     // 대장간. 병기가 열리면 오른쪽에 선다
     if (G.weaponUnlocked(s)) {
@@ -531,6 +540,7 @@ export class Stage {
     this.rings = this.rings.filter((r) => now - r.born < 1200);
     for (const r of this.rings) {
       const p = (now - r.born) / 1200;
+      if (p < 0) continue;
       ctx.beginPath();
       ctx.arc(cx, cy, 30 + p * 220, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(38, 35, 31, ${0.5 * (1 - p)})`;

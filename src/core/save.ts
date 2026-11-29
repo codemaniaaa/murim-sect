@@ -7,8 +7,20 @@ import { createState, type GameState } from './game';
 /** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올린다 */
 export const SAVE_VERSION = 2;
 
-export function serialize(s: GameState): string {
-  return JSON.stringify({ version: SAVE_VERSION, state: s });
+/** savedAt은 저장한 때의 시각(밀리초)이다. 다시 열었을 때 자리를 비운 시간을 셈하는 데 쓴다 */
+export function serialize(s: GameState, savedAt = 0): string {
+  return JSON.stringify({ version: SAVE_VERSION, savedAt, state: s });
+}
+
+/** 저장한 때의 시각. 적혀 있지 않으면 null */
+export function savedAtOf(text: string | null): number | null {
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text) as { savedAt?: unknown };
+    return typeof data.savedAt === 'number' && data.savedAt > 0 ? data.savedAt : null;
+  } catch {
+    return null;
+  }
 }
 
 /** 저장된 글자를 상태로 되돌린다. 읽을 수 없거나 버전이 다르면 null */
@@ -24,6 +36,10 @@ export function deserialize(text: string | null): GameState | null {
     state.skills = { ...fresh.skills, ...saved.skills };
     state.halls = { ...fresh.halls, ...saved.halls };
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
+    // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다
+    state.peak = Math.max(state.peak, state.stage);
+    // 이번 생에 쌓은 내공을 적기 전의 저장은 가진 내공부터 센다
+    if (saved.lifeQi === undefined) state.lifeQi = state.qi;
     if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     return state;
   } catch {

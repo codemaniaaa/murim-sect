@@ -45,7 +45,8 @@ export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   if (s < 60) return `${s}초`;
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}분 ${s % 60}초`;
+  // 딱 떨어지는 시간은 뒤의 0을 적지 않는다
+  if (m < 60) return s % 60 === 0 ? `${m}분` : `${m}분 ${s % 60}초`;
   const h = Math.floor(m / 60);
-  return `${h}시간 ${m % 60}분`;
+  return m % 60 === 0 ? `${h}시간` : `${h}시간 ${m % 60}분`;
 }
