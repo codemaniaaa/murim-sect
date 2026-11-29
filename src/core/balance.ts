@@ -60,8 +60,8 @@ export const BREATH_MULT = 2;
 export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경'];
 export const SUBSTAGE_NAMES = ['초입', '숙련', '대성'];
 
-/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 16(화경 숙련)까지다. 화경 대성은 아직 만들지 않았다 */
-export const STAGE_COUNT = 17;
+/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 17(화경 대성)까지다 */
+export const STAGE_COUNT = REALM_NAMES.length * SUBSTAGE_NAMES.length;
 
 /** 소단계 하나를 오를 때마다 전체 배수가 이만큼 곱해진다 */
 export const STAGE_MULT = 2;
@@ -82,9 +82,24 @@ export const BREAK_QI_GROWTH_PEAK = 5000;
  */
 export const BREAK_QI_GRAND_FROM = 13;
 export const BREAK_QI_GROWTH_GRAND = 100;
+/** 화경 숙련을 지나면 벽을 한 번 더 낮춘다. 근골 말고는 내공 생산을 불릴 수단이 거의 남지 않는다 */
+export const BREAK_QI_GROWTH_FINE = 30;
+
+/**
+ * 각 단계를 떠나는 데 드는 내공이 앞 단계의 몇 배인가. 위의 값들을 단계 순서대로 늘어놓은 표다.
+ * 0번이 삼류 초입에서 숙련으로 가는 비용에 대한 삼류 숙련의 배수다.
+ */
+export const BREAK_QI_STEPS: number[] = [
+  ...Array<number>(BREAK_QI_LATE_FROM).fill(BREAK_QI_GROWTH),
+  ...Array<number>(BREAK_QI_PEAK_FROM - BREAK_QI_LATE_FROM).fill(BREAK_QI_GROWTH_LATE),
+  ...Array<number>(BREAK_QI_GRAND_FROM - BREAK_QI_PEAK_FROM).fill(BREAK_QI_GROWTH_PEAK),
+  BREAK_QI_GROWTH_GRAND,
+  BREAK_QI_GROWTH_GRAND,
+  BREAK_QI_GROWTH_FINE,
+];
 
 /** 각 단계를 떠나 다음 단계로 오르는 데 필요한 명성. 그 수만큼의 상대를 처음 꺾었을 때 쌓이는 명성과 같다 */
-export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63];
+export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67];
 
 /** 신법이 열리는 단계(삼류 숙련) */
 export const STAGE_FOOTWORK = 1;
@@ -112,7 +127,11 @@ export const STAGE_LIBRARY = 13;
 export const STAGE_SECLUSION = 14;
 /** 비동 탐험이 열리는 단계(화경 초입) */
 export const STAGE_CAVE = 15;
-/** 지금까지 만든 마지막 단계(화경 숙련) */
+/** 절초가 열리는 단계(화경 숙련) */
+export const STAGE_ULTIMATE = 16;
+/** 무림대회가 열리는 단계(화경 대성) */
+export const STAGE_TOURNAMENT = 17;
+/** 지금까지 만든 마지막 단계(화경 대성) */
 export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
@@ -169,6 +188,7 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 210, footwork: 210, bodyGuard: 210, weapon: 3 },
   { swordArt: 235, footwork: 235, bodyGuard: 235, weapon: 3 },
   { swordArt: 265, footwork: 265, bodyGuard: 265, weapon: 3 },
+  { swordArt: 290, footwork: 290, bodyGuard: 290, weapon: 3 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
@@ -378,3 +398,26 @@ export const RELICS: RelicDef[] = [
   { name: '풍령', kind: 'footwork', mult: 1.5, seconds: 5_400, disciples: 350 },
   { name: '천년 영지', kind: 'qi', mult: 3, seconds: 7_200, disciples: 375 },
 ];
+
+// ---------------------------------------------------------------- 절초
+
+/** 절초 한 번이 주는 피해. 지금의 공격으로 이만큼(초) 때린 것과 같다 */
+export const ULT_SECONDS = 4;
+/** 절초를 다시 쓰기까지의 시간(초) */
+export const ULT_COOLDOWN = 30;
+/** 자동 발동은 이 시간(초) 안에 쓰러질 상대에게는 절초를 아낀다 */
+export const ULT_SPARE_SECONDS = 1;
+
+// ---------------------------------------------------------------- 무림대회
+
+/**
+ * 강호 서열의 상대가 다 나온 뒤로는 판마다 상대가 이만큼씩 강해진다.
+ * 대회는 서열 100위부터 차례로 나오고, 그 뒤로는 끝없이 이어진다.
+ */
+export const TOUR_GROWTH = 1.25;
+/** 대회가 끝난 뒤 다시 나설 수 있기까지의 시간(초) */
+export const TOUR_COOLDOWN = 600;
+/** 상금. 이긴 판마다 지금 은자 수입의 이만큼(초)을 받는다 */
+export const TOUR_PRIZE_SECONDS = 6;
+/** 최고 기록 한 판마다 내공 생산에 곱해지는 배수 */
+export const TOUR_RECORD_MULT = 1.02;

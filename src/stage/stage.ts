@@ -84,6 +84,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
+/** 절초의 붓 자국이 무대에 남는 시간 */
+const ULT_STROKE_MS = 560;
 
 interface Floater {
   text: string;
@@ -157,6 +159,8 @@ export class Stage {
   private drops: Drop[] = [];
   private scene: Scene | null = null;
   private shakeUntil = 0;
+  /** 방금 쓴 절초. 무대에 큰 붓 자국 하나를 긋는다 */
+  private ult: { born: number; damage: number; struck: boolean } | null = null;
   private lastHeroBeat = -1;
   private lastFoeBeat = -1;
   private lastPulse = 0;
@@ -188,8 +192,8 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
-    void document.fonts?.load(`64px ${BRUSH_FONT}`, '승패');
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초${B.FOE_TITLES.join('')}`);
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, '승패절초');
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수0123456789${B.FOE_TITLES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -286,6 +290,10 @@ export class Stage {
         } else if (!e.won) {
           this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 72 });
         }
+      } else if (e.type === 'ultimate') {
+        this.ult = { born: now, damage: e.damage, struck: false };
+      } else if (e.type === 'tourStart') {
+        this.rings.push({ born: now, reach: 150, life: 700, aura: true });
       } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual' || e.type === 'relic') {
         this.rings.push({ born: now });
       }
@@ -348,7 +356,7 @@ export class Stage {
     let swing = -1;
     if (duel) {
       const heroBeat = Math.min(hero.spd, 2);
-      const foeBeat = Math.min(G.foeStats(duel.foe).spd, 1.8);
+      const foeBeat = Math.min(G.duelFoeStats(duel).spd, 1.8);
       const hp = (t * heroBeat) % 1;
       const fp = (t * foeBeat + 0.5) % 1;
       if (hp >= 0.08 && hp < 0.34) swing = (hp - 0.08) / 0.26;
@@ -436,7 +444,7 @@ export class Stage {
       ctx.beginPath();
       ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit, 7 * fit, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (G.duelUnlocked(s) && !G.allFoesBeaten(s) && duel) {
+      if (duel) {
         ctx.beginPath();
         ctx.ellipse(foeX - foeShift, ground + 2, FOE_SHADOW[G.foeKind(duel.foe)] * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -482,7 +490,7 @@ export class Stage {
 
     // 상대
     const top = ground - 205 * fit;
-    if (G.duelUnlocked(s) && !G.allFoesBeaten(s)) {
+    if (duel || (G.duelUnlocked(s) && !G.allFoesBeaten(s))) {
       const foe = duel ? duel.foe : s.rank;
       const kind = G.foeKind(foe);
       if (art) {
@@ -505,11 +513,54 @@ export class Stage {
         });
         ctx.globalAlpha = 1;
       }
-      this.drawLabel(`서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}`, foeX, top - 8, duel ? 1 : 0.6);
+      const name = duel?.tour ? `${foe + 1}번째 판 · ${G.tourFoeName(foe)}` : `서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}`;
+      this.drawLabel(name, foeX, top - 8, duel ? 1 : 0.6);
+    }
+
+    // 절초. 주인공에게서 상대까지 굵은 붓 자국 하나가 지나가고, 그 한 번의 피해가 크게 뜬다
+    const ult = this.ult;
+    if (ult) {
+      const age = now - ult.born;
+      if (!ult.struck) {
+        ult.struck = true;
+        this.floaters.push({ text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${AURA[realm]})`, size: 54 });
+        this.floaters.push({ text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
+        this.splash(foeX, ground - 92 * fit, 1, 26, fit, now);
+        this.foeFlash = now + 160;
+        if (!this.calm) this.shakeUntil = now + 260;
+      }
+      if (age > ULT_STROKE_MS) {
+        this.ult = null;
+      } else {
+        const p = age / ULT_STROKE_MS;
+        // 붓이 지나가는 데 앞의 삼분의 일, 나머지는 자국이 마르며 옅어진다
+        const reach = this.calm ? 1 : Math.min(1, p / 0.32);
+        const fade = p < 0.32 ? 1 : 1 - (p - 0.32) / 0.68;
+        const x0 = heroX + 26 * fit;
+        const x1 = x0 + (foeX + 70 * fit - x0) * reach;
+        const y0 = ground - 118 * fit;
+        const y1 = ground - 84 * fit;
+        const mid = (x0 + x1) / 2;
+        const thick = (16 + s.weapon * 3) * fit;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${AURA[realm]}, ${0.78 * fade})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick * 0.25, x1, y1);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick * 0.25, x0, y0);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(250, 247, 238, ${0.7 * fade})`;
+        ctx.fill();
+      }
     }
 
     if (duel) {
-      const f = G.foeStats(duel.foe);
+      const f = G.duelFoeStats(duel);
       this.drawBar(heroX, top, Math.max(0, duel.heroHp) / hero.hp, `rgb(${AURA[realm]})`);
       this.drawBar(foeX, top, Math.max(0, duel.foeHp) / f.hp, INK);
       const left = Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed);
@@ -878,7 +929,7 @@ export class Stage {
   private drawFloaters(now: number): void {
     const ctx = this.ctx;
     // 큰 글자(승, 패)는 붓글씨로 오래, 작은 숫자(피해)는 인쇄체로 잠깐 뜬다
-    const lifeOf = (f: Floater) => (f.size >= 40 ? 1100 : 620);
+    const lifeOf = (f: Floater) => (f.size >= 40 ? 1100 : f.size >= 20 ? 900 : 620);
     this.floaters = this.floaters.filter((f) => now - f.born < lifeOf(f));
     for (const f of this.floaters) {
       const p = (now - f.born) / lifeOf(f);
