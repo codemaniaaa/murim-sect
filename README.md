@@ -21,6 +21,7 @@ npm test         # 코어 테스트
 npm run sim      # 밸런스 봇. 해금 시점과 벽의 길이를 출력한다
 npm run build    # dist/에 배포용 파일을 만든다
 npm run art      # art/raw의 그림 원본을 가공해 public/assets에 넣는다
+npm run sfx      # audio/raw의 효과음 원본을 가공해 public/assets/sfx에 넣는다 (ffmpeg 필요)
 ```
 
 주소 뒤에 `?speed=10`을 붙이면 10배속으로 돈다. 밸런스를 빨리 볼 때 쓴다.
@@ -39,8 +40,10 @@ src/stage/    무대. 배경과 주인공, 상대를 그림으로 그리고 효�
 src/ui/       숫자, 버튼, 패널
 tools/sim/    밸런스 봇
 tools/art/    그림 가공 스크립트
+tools/sfx/    효과음 가공 스크립트
 art/raw/      그림 원본
-public/assets/ 가공한 그림
+audio/raw/    효과음 원본
+public/assets/ 가공한 그림과 효과음
 docs/         기획, 디자인, 기술 문서
 ```
 

@@ -157,7 +157,7 @@ async function boot(): Promise<void> {
       G,
       seclude,
       // 소리를 화면 없이 그려 볼 때 쓴다
-      sound: { PATCHES, renderPatch },
+      sound: { PATCHES, renderPatch, loaded: () => sound.loaded(), play: (patch: (typeof PATCHES)[number]) => sound.play(patch, 0) },
     },
   });
 }

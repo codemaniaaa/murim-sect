@@ -995,11 +995,9 @@ export function createUi(
     updateUltimate(s);
     updateTour(s);
 
-    let hint = '';
-    if (s.duel?.tour) hint = `무림대회 ${s.duel.foe + 1}번째 판 · ${G.tourFoeName(s.duel.foe)}`;
-    else if (s.duel) hint = `${josa(foeLabel(s.duel.foe), '과', '와')} ${s.duel.repeat ? '다시 겨루는 중' : '겨루는 중'}`;
-    else if (!G.autoDuelUnlocked(s)) hint = '도전을 눌러 다음 상대와 겨룬다';
-    setText($('duel-hint'), hint);
+    // 누구와 겨루는지는 무대의 상대 위에 적힌다. 이 줄에는 자동 진행이 열리기 전의 안내만 둔다.
+    // 단추가 늘어난 뒤로는 글이 길면 다음 줄로 넘어가 아래의 줄들이 밀렸다
+    setText($('duel-hint'), !s.duel && !G.autoDuelUnlocked(s) ? '도전을 눌러 다음 상대와 겨룬다' : '');
 
     const kind = B.FOE_KINDS[G.foeKind(foe)];
     setText(

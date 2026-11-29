@@ -395,6 +395,15 @@ button.active:hover {
   color: #d8d2c4;
 }
 
+/* 안내 글은 한 줄로 둔다. 비어 있을 때는 자리를 차지하지 않는다 */
+.actions .hint {
+  white-space: nowrap;
+}
+
+.actions .hint:empty {
+  display: none;
+}
+
 .hint {
   font-size: 0.8125rem;
   color: var(--ink-soft);

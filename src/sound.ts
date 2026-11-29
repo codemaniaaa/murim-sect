@@ -1,9 +1,13 @@
 /**
- * 소리. 파일 없이 브라우저의 Web Audio로 그 자리에서 만든다.
- * 징, 북, 풍경, 현악기의 뜯는 소리처럼 들리게 사인파와 잡음을 몇 겹 겹친다.
+ * 소리. 받은 효과음 파일이 있으면 그것을 틀고, 없는 소리는 Web Audio로 그 자리에서 만든다.
+ * 합성음은 징, 북, 풍경, 현악기의 뜯는 소리처럼 들리게 사인파와 잡음을 몇 겹 겹친 것이다.
  * 코어의 사건을 받아 어떤 소리를 낼지 고르고, 같은 소리가 지나치게 겹치지 않게 사이를 둔다.
  */
 import type { GameEvent, GameState } from './core/game';
+import manifest from './sfx.json';
+import { PATCHES, type Patch } from './sfx-names';
+
+export { PATCHES, type Patch };
 
 /** 0은 끔, 1은 큰 순간만(돌파, 해금, 초식 같은 것), 2는 타격과 버튼까지 모두 */
 export type SoundLevel = 0 | 1 | 2;
@@ -13,8 +17,8 @@ export const SOUND_LEVELS: { level: SoundLevel; label: string }[] = [
   { level: 2, label: '모두' },
 ];
 
-export type Patch = 'tap' | 'hit' | 'ult' | 'gong' | 'bigGong' | 'bell' | 'chime' | 'drum' | 'pluck' | 'note' | 'thud';
-export const PATCHES: Patch[] = ['tap', 'hit', 'ult', 'gong', 'bigGong', 'bell', 'chime', 'drum', 'pluck', 'note', 'thud'];
+/** 가공 스크립트가 적어 둔 효과음 파일. 소리마다 여러 벌일 수 있다 */
+const FILES: Partial<Record<Patch, string[]>> = manifest.files;
 
 const STORE_KEY = 'murim-sect-sound';
 /** 전체 음량. 배경에 깔리는 소리라 작게 둔다 */
@@ -33,6 +37,64 @@ const GAP: Record<Patch, number> = {
   note: 0.12,
   thud: 0.6,
 };
+
+/**
+ * 파일로 난 소리의 크기. 가공할 때 가장 큰 순간을 같은 크기로 맞춰 두었으므로 여기서 차이를 둔다.
+ * 자주 나는 소리는 작게, 드문 소리는 크게 둔다.
+ */
+const FILE_GAIN: Record<Patch, number> = {
+  tap: 0.28,
+  hit: 0.3,
+  ult: 0.6,
+  gong: 0.7,
+  bigGong: 0.85,
+  bell: 0.5,
+  chime: 0.4,
+  drum: 0.6,
+  pluck: 0.55,
+  note: 0.5,
+  thud: 0.5,
+};
+/**
+ * 틀 때마다 높이를 이만큼(비율)까지 흔든다. 같은 소리가 되풀이돼도 똑같이 들리지 않는다.
+ * 음이 뚜렷한 현의 소리는 흔들지 않는다.
+ */
+const JITTER: Record<Patch, number> = {
+  tap: 0.05,
+  hit: 0.07,
+  ult: 0.03,
+  gong: 0.012,
+  bigGong: 0.008,
+  bell: 0.012,
+  chime: 0.02,
+  drum: 0.035,
+  pluck: 0,
+  note: 0,
+  thud: 0.05,
+};
+/** 가까이에서 짧게 나는 소리. 울림을 적게 싣는다 */
+const NEAR: Patch[] = ['tap', 'hit', 'thud'];
+/** 울림으로 보내는 양. 가까운 소리는 원래 소리보다 20dB쯤, 먼 소리는 14dB쯤 작게 울린다 */
+const SEND_NEAR = 0.3;
+const SEND_FAR = 0.55;
+/** 울림이 이어지는 시간(초). 너른 마당에서 나는 소리쯤으로 둔다 */
+const REVERB_SECONDS = 1.9;
+
+/** 울림을 만드는 데 쓰는 소리. 잦아드는 잡음이다 */
+function impulse(ctx: BaseAudioContext): AudioBuffer {
+  const length = Math.floor(ctx.sampleRate * REVERB_SECONDS);
+  const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      // 처음 몇 밀리초는 비워서 원래 소리와 겹쳐 뭉개지지 않게 한다
+      const early = i < ctx.sampleRate * 0.012 ? 0 : 1;
+      data[i] = (Math.random() * 2 - 1) * (1 - t) ** 3.2 * early;
+    }
+  }
+  return buffer;
+}
 
 function loadLevel(): SoundLevel {
   try {
@@ -186,9 +248,14 @@ export function renderPatch(ctx: BaseAudioContext, out: AudioNode, patch: Patch,
 
 export class Sound {
   private ctx: AudioContext | null = null;
-  private out: AudioNode | null = null;
+  /** 가까운 소리와 먼 소리가 들어가는 곳. 울림으로 보내는 양만 다르다 */
+  private near: AudioNode | null = null;
+  private far: AudioNode | null = null;
   private level: SoundLevel = loadLevel();
   private readonly last = new Map<Patch, number>();
+  /** 받아서 풀어 둔 효과음. 다 받기 전이나 받지 못한 소리는 합성음으로 난다 */
+  private readonly buffers = new Map<Patch, AudioBuffer[]>();
+  private loading = false;
 
   constructor() {
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 내지 않는다. 처음 누를 때 소리 낼 준비를 한다
@@ -229,25 +296,80 @@ export class Sound {
         const master = this.ctx.createGain();
         master.gain.value = MASTER;
         squash.connect(master).connect(this.ctx.destination);
-        this.out = squash;
+        // 울림. 소리마다 조금씩 실어서 한 공간에서 나는 것처럼 들리게 한다
+        const reverb = this.ctx.createConvolver();
+        reverb.buffer = impulse(this.ctx);
+        reverb.connect(squash);
+        const bus = (send: number): AudioNode => {
+          const input = this.ctx!.createGain();
+          const wet = this.ctx!.createGain();
+          wet.gain.value = send;
+          input.connect(squash);
+          input.connect(wet).connect(reverb);
+          return input;
+        };
+        this.near = bus(SEND_NEAR);
+        this.far = bus(SEND_FAR);
+        void this.loadFiles(this.ctx);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {
       // 소리를 낼 수 없는 환경이면 소리 없이 돈다
       this.ctx = null;
-      this.out = null;
+      this.near = null;
+      this.far = null;
     }
+  }
+
+  /** 효과음 파일을 받아서 풀어 둔다. 받지 못한 소리는 합성음으로 남는다 */
+  private async loadFiles(ctx: AudioContext): Promise<void> {
+    if (this.loading) return;
+    this.loading = true;
+    await Promise.all(
+      PATCHES.flatMap((patch) =>
+        (FILES[patch] ?? []).map(async (file) => {
+          try {
+            const response = await fetch(`${import.meta.env.BASE_URL}assets/sfx/${file}`);
+            if (!response.ok) return;
+            const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+            const list = this.buffers.get(patch) ?? [];
+            list.push(buffer);
+            this.buffers.set(patch, list);
+          } catch {
+            // 파일 하나를 못 받아도 그 소리만 합성음으로 난다
+          }
+        }),
+      ),
+    );
+  }
+
+  /** 파일로 나는 소리의 이름. 화면 없이 확인할 때 쓴다 */
+  loaded(): Patch[] {
+    return PATCHES.filter((patch) => (this.buffers.get(patch)?.length ?? 0) > 0);
   }
 
   /** 소리 하나를 낸다. need는 이 소리가 나는 가장 낮은 설정이다 */
   play(patch: Patch, need: SoundLevel = 1): void {
-    if (this.level < need || !this.ctx || !this.out) return;
+    const out = NEAR.includes(patch) ? this.near : this.far;
+    if (this.level < need || !this.ctx || !out) return;
     if (this.ctx.state !== 'running' || document.visibilityState === 'hidden') return;
     const now = this.ctx.currentTime;
     if (now - (this.last.get(patch) ?? -100) < GAP[patch]) return;
     this.last.set(patch, now);
     try {
-      renderPatch(this.ctx, this.out, patch, now + 0.005);
+      const takes = this.buffers.get(patch);
+      if (takes && takes.length > 0) {
+        // 여러 벌 가운데 하나를 골라 높이를 조금 흔들어 튼다
+        const source = this.ctx.createBufferSource();
+        source.buffer = takes[Math.floor(Math.random() * takes.length)];
+        source.playbackRate.value = 1 + (Math.random() * 2 - 1) * JITTER[patch];
+        const amp = this.ctx.createGain();
+        amp.gain.value = FILE_GAIN[patch];
+        source.connect(amp).connect(out);
+        source.start(now + 0.005);
+        return;
+      }
+      renderPatch(this.ctx, out, patch, now + 0.005);
     } catch {
       // 소리 하나가 실패해도 게임은 그대로 돈다
     }
