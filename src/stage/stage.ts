@@ -31,15 +31,17 @@ function costumeFor(stage: number): number {
   return realm === 0 ? 0 : realm <= 2 ? 1 : realm <= 4 ? 2 : 3;
 }
 
-/** 선계의 배경 번호 */
+/** 선계의 배경 번호. 대승에 오르면 천겁이 다가오는 하늘로 바뀐다. 누각과 바닥은 같은 자리다 */
 const BACKGROUND_IMMORTAL = 4;
+const BACKGROUND_KALPA = 5;
 
 /**
  * 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라지고,
  * 화경에 오르면 구름 위의 대문파가 된다. 등선한 뒤에는 선계다.
  */
 function backgroundFor(s: G.GameState): number {
-  if (s.ascended) return BACKGROUND_IMMORTAL;
+  // 선계의 하늘은 지금 경지를 따른다. 천겁을 넘겨 연기로 돌아가면 하늘도 갠다
+  if (s.ascended) return s.stage >= B.STAGE_KALPA ? BACKGROUND_KALPA : BACKGROUND_IMMORTAL;
   const peak = s.peak;
   return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : peak < B.STAGE_CAVE ? 2 : 3;
 }
@@ -1198,7 +1200,7 @@ export class Stage {
       } else {
         const sw = bg.naturalHeight * stageAspect;
         // 좁은 화면에서는 가로를 잘라 낸다. 선계의 누각은 넓어서 더 오른쪽을 보여 준다
-        const sx = (bg.naturalWidth - sw) * (bg === this.backgrounds[BACKGROUND_IMMORTAL] ? 0.42 : 0.2);
+        const sx = (bg.naturalWidth - sw) * (bg === this.backgrounds[BACKGROUND_IMMORTAL] || bg === this.backgrounds[BACKGROUND_KALPA] ? 0.42 : 0.2);
         ctx.drawImage(bg, sx, 0, sw, bg.naturalHeight, 0, 0, w, HEIGHT);
       }
       ctx.globalAlpha = 1;
