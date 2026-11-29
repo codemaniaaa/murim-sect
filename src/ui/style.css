@@ -1559,11 +1559,70 @@ button.active:hover {
   flex: none;
 }
 
-/* 화면 크기 옆의 소리 설정. 왼쪽으로 붙인다 */
-.foot .sound-pick {
+/* 화면 크기 옆의 소리 설정과 음량. 왼쪽으로 붙이고, 음량 뒤에서 나머지를 오른쪽으로 민다 */
+.foot .scale-pick {
+  margin-right: 0;
+}
+
+.foot .volume-pick {
+  align-items: center;
   margin-right: auto;
 }
 
-.foot .scale-pick:not(.sound-pick) {
-  margin-right: 0;
+/* 음량 막대. 가는 줄 위에 네모난 손잡이 하나 */
+.volume-pick input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 6rem;
+  height: 1rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.volume-pick input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #6b6f6e;
+}
+
+.volume-pick input[type='range']::-moz-range-track {
+  height: 2px;
+  background: #6b6f6e;
+}
+
+.volume-pick input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.5rem;
+  height: 0.875rem;
+  margin-top: calc(1px - 0.4375rem);
+  border: 0;
+  border-radius: 1px;
+  background: #d8d2c4;
+}
+
+.volume-pick input[type='range']::-moz-range-thumb {
+  width: 0.5rem;
+  height: 0.875rem;
+  border: 0;
+  border-radius: 1px;
+  background: #d8d2c4;
+}
+
+.volume-pick input[type='range']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.volume-text {
+  min-width: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 소리를 꺼 두면 음량은 흐리게 보이고 움직이지 않는다 */
+.volume-pick.off {
+  opacity: 0.4;
+}
+
+.volume-pick.off input[type='range'] {
+  cursor: default;
 }

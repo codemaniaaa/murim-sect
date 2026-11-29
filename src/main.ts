@@ -71,7 +71,12 @@ async function boot(): Promise<void> {
       before: async () => (await Store.loadBefore())?.state ?? null,
       savedAt: () => savedAt,
     },
-    { level: () => sound.getLevel(), setLevel: (level) => sound.setLevel(level) },
+    {
+      level: () => sound.getLevel(),
+      setLevel: (level) => sound.setLevel(level),
+      volume: () => sound.getVolume(),
+      setVolume: (volume, preview) => sound.setVolume(volume, preview),
+    },
   );
   stage = new Stage(ui.canvas);
   // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다

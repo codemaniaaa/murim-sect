@@ -21,8 +21,26 @@ export const SOUND_LEVELS: { level: SoundLevel; label: string }[] = [
 const FILES: Partial<Record<Patch, string[]>> = manifest.files;
 
 const STORE_KEY = 'murim-sect-sound';
-/** 전체 음량. 배경에 깔리는 소리라 작게 둔다 */
-const MASTER = 0.5;
+const VOLUME_KEY = 'murim-sect-volume';
+/**
+ * 음량은 0부터 100까지 고른다. 처음 값은 70이고, 음량을 따로 고를 수 없던 때와 같은 크기다.
+ * 귀는 소리의 세기를 고르게 느끼지 않아서 고른 값의 제곱으로 키운다. 100이면 처음 값의 두 배쯤이다.
+ */
+export const VOLUME_DEFAULT = 70;
+
+function gainFor(volume: number): number {
+  return (Math.max(0, Math.min(100, volume)) / 100) ** 2;
+}
+
+function loadVolume(): number {
+  try {
+    const saved = window.localStorage.getItem(VOLUME_KEY);
+    const value = saved === null ? NaN : Number(saved);
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : VOLUME_DEFAULT;
+  } catch {
+    return VOLUME_DEFAULT;
+  }
+}
 /** 같은 소리를 다시 내기까지 두는 시간(초). 환골탈태한 뒤처럼 사건이 몰릴 때 소리가 뭉개지지 않게 한다 */
 const GAP: Record<Patch, number> = {
   tap: 0.05,
@@ -258,6 +276,8 @@ export class Sound {
   private near: AudioNode | null = null;
   private far: AudioNode | null = null;
   private level: SoundLevel = loadLevel();
+  private volume = loadVolume();
+  private master: GainNode | null = null;
   private readonly last = new Map<Patch, number>();
   /** 받아서 풀어 둔 효과음. 다 받기 전이나 받지 못한 소리는 합성음으로 난다 */
   private readonly buffers = new Map<Patch, AudioBuffer[]>();
@@ -288,6 +308,27 @@ export class Sound {
     }
   }
 
+  getVolume(): number {
+    return this.volume;
+  }
+
+  /**
+   * 음량을 바꾼다. 막대를 끄는 동안에는 크기만 바꾸고, 손을 떼면(preview) 바뀐 크기로 소리를 한 번 들려준다.
+   */
+  setVolume(volume: number, preview = false): void {
+    this.volume = Math.max(0, Math.min(100, Math.round(volume)));
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(this.volume));
+    } catch {
+      // 저장소를 쓸 수 없으면 이번에만 그 크기로 난다
+    }
+    if (this.level === 0) return;
+    this.wake();
+    // 뚝 끊기는 소리가 나지 않게 아주 짧게 옮겨 간다
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(gainFor(this.volume), this.ctx.currentTime, 0.02);
+    if (preview) this.play('bell');
+  }
+
   private wake(): void {
     if (this.level === 0) return;
     try {
@@ -300,8 +341,9 @@ export class Sound {
         squash.threshold.value = -14;
         squash.ratio.value = 6;
         const master = this.ctx.createGain();
-        master.gain.value = MASTER;
+        master.gain.value = gainFor(this.volume);
         squash.connect(master).connect(this.ctx.destination);
+        this.master = master;
         // 울림. 소리마다 조금씩 실어서 한 공간에서 나는 것처럼 들리게 한다
         const reverb = this.ctx.createConvolver();
         reverb.buffer = impulse(this.ctx);
@@ -324,6 +366,7 @@ export class Sound {
       this.ctx = null;
       this.near = null;
       this.far = null;
+      this.master = null;
     }
   }
 

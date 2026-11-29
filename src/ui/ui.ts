@@ -372,6 +372,10 @@ const TEMPLATE = `
     <label class="scale-pick sound-pick">소리
       <select data-id="sound-level">${SOUND_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
     </label>
+    <label class="scale-pick volume-pick" data-id="sound-volume-box">음량
+      <input type="range" data-id="sound-volume" min="0" max="100" step="5" />
+      <span class="volume-text" data-id="sound-volume-text"></span>
+    </label>
     <span class="res-sub" data-id="clock"></span>
     <span class="res-sub" data-id="save-status"></span>
     <button class="ghost" data-id="save-open">저장 관리</button>
@@ -440,7 +444,7 @@ export function createUi(
   onUpgrade: () => void,
   saves: SaveActions,
   /** 소리의 설정. 0은 끔, 1은 큰 순간만, 2는 모두 */
-  sound: { level(): SoundLevel; setLevel(level: SoundLevel): void },
+  sound: { level(): SoundLevel; setLevel(level: SoundLevel): void; volume(): number; setVolume(volume: number, preview: boolean): void },
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => el<T>(root, id);
@@ -577,9 +581,24 @@ export function createUi(
   });
   const soundSelect = $<HTMLSelectElement>('sound-level');
   soundSelect.value = String(sound.level());
+  // 음량. 끄는 동안 크기가 따라 바뀌고, 손을 떼면 그 크기로 한 번 들려준다. 소리를 꺼 두면 쓸 수 없다
+  const volume = $<HTMLInputElement>('sound-volume');
+  const showVolume = () => {
+    setText($('sound-volume-text'), volume.value);
+    volume.disabled = sound.level() === 0;
+    $('sound-volume-box').classList.toggle('off', volume.disabled);
+  };
+  volume.value = String(sound.volume());
+  showVolume();
+  volume.addEventListener('input', () => {
+    sound.setVolume(Number(volume.value), false);
+    showVolume();
+  });
+  volume.addEventListener('change', () => sound.setVolume(Number(volume.value), true));
   soundSelect.addEventListener('change', () => {
     const picked = Number(soundSelect.value);
     sound.setLevel(picked === 0 ? 0 : picked === 2 ? 2 : 1);
+    showVolume();
   });
 
   // ---------------------------------------------------------------- 저장 관리
