@@ -30,6 +30,9 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   cave: '비동 탐험이 열렸다',
   ultimate: '절초를 깨쳤다',
   tournament: '무림대회의 초청장이 왔다',
+  war: '문파 대전이 열렸다',
+  automation: '자동 돌파와 자동 탐험이 열렸다',
+  autoWar: '자동 출정이 열렸다',
   contentEnd: '지금까지 만든 범위의 끝에 닿았다',
 };
 
@@ -51,6 +54,9 @@ function setMeter(node: HTMLElement, ratio: number): void {
   const width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 10}%`;
   if (node.style.width !== width) node.style.width = width;
 }
+
+/** 맞수 문파 하나를 복속시켰을 때 얻는 것 */
+const TRIBUTE_TEXT = `은자 수입 ${B.WAR_SILVER_MULT}배 · 내공 생산 ${B.WAR_QI_MULT}배`;
 
 /** 무공서의 표지에 옅게 찍는 한자 */
 const SKILL_MARK: Record<SkillId, string> = { mentalArt: '心', swordArt: '劍', footwork: '步', bodyGuard: '護' };
@@ -151,6 +157,7 @@ const TEMPLATE = `
           <div class="realm-meter"><span>내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
         </div>
+        <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
         <button class="primary" data-id="break"></button>
       </div>
       <div class="row skills-head">
@@ -185,6 +192,7 @@ const TEMPLATE = `
           <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
           <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
           <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
+          <button data-tab="war" hidden>대전<i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel" data-panel="duel">
           <div class="foe-name" data-id="foe-name"></div>
@@ -231,6 +239,10 @@ const TEMPLATE = `
           </div>
         </div>
         <div class="tab-panel" data-panel="cave" hidden>
+          <div class="tab-note" data-id="cave-auto-note" hidden>
+            <span>돌아오는 대로 다음 탐험대를 보낸다</span>
+            <label class="toggle"><input type="checkbox" data-id="auto-explore" /> 자동 탐험</label>
+          </div>
           <div class="entry" data-id="cave-entry">
             <div class="card-head"><span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
             <div class="card-effect" data-id="cave-relic"></div>
@@ -244,6 +256,28 @@ const TEMPLATE = `
             <div class="vault-title">비고</div>
             <div class="hint" data-id="vault-empty">아직 가져온 유물이 없다</div>
             ${B.RELICS.map((relic, i) => `<div class="relic" data-relic="${i}" hidden><span class="relic-name">${relic.name}</span><span class="relic-effect">${relicEffect(relic)}</span></div>`).join('')}
+            <div class="relic" data-id="spring-row" hidden><span class="relic-name" data-id="spring-count"></span><span class="relic-effect" data-id="spring-effect"></span></div>
+          </div>
+        </div>
+        <div class="tab-panel" data-panel="war" hidden>
+          <div class="tab-note">
+            <span data-id="war-power"></span>
+            <label class="toggle" data-id="auto-war-box" hidden><input type="checkbox" data-id="auto-war" /> 자동 출정</label>
+          </div>
+          <div class="entry" data-id="war-entry">
+            <div class="card-head"><span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
+            <div class="card-effect" data-id="war-effect"></div>
+            <div class="card-milestone">
+              <div class="meter small" data-id="war-meter"><div class="meter-fill ink" data-id="war-bar"></div></div>
+              <span data-id="war-note"></span>
+            </div>
+            <button class="buy" data-id="march"></button>
+          </div>
+          <div class="vault">
+            <div class="vault-title">복속한 문파</div>
+            <div class="hint" data-id="tribute-empty">아직 복속시킨 문파가 없다</div>
+            <div class="relic" data-id="tribute-row" hidden><span class="relic-name">조공</span><span class="relic-effect" data-id="tribute-effect"></span></div>
+            <div class="tribute-names" data-id="tribute-names" hidden></div>
           </div>
         </div>
       </div>
@@ -266,8 +300,8 @@ const TEMPLATE = `
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
 
-type TabId = 'duel' | 'sect' | 'halls' | 'cave';
-const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave'];
+type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war';
+const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war'];
 
 /** 유물이 올려 주는 것을 한 줄로 적는다 */
 function relicEffect(relic: B.RelicDef): string {
@@ -387,6 +421,16 @@ export function createUi(
   }
   $('study').addEventListener('click', () => act(G.startStudy(getState())));
   $('explore').addEventListener('click', () => act(G.startExplore(getState())));
+  $('march').addEventListener('click', () => act(G.march(getState())));
+  $<HTMLInputElement>('auto-break').addEventListener('change', (e) => {
+    G.setAutoBreak(getState(), (e.target as HTMLInputElement).checked);
+  });
+  $<HTMLInputElement>('auto-explore').addEventListener('change', (e) => {
+    G.setAutoExplore(getState(), (e.target as HTMLInputElement).checked);
+  });
+  $<HTMLInputElement>('auto-war').addEventListener('change', (e) => {
+    G.setAutoWar(getState(), (e.target as HTMLInputElement).checked);
+  });
   $('seclusion-close').addEventListener('click', () => {
     $('seclusion').hidden = true;
   });
@@ -486,6 +530,7 @@ export function createUi(
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
+        else if (e.what === 'war' || e.what === 'autoWar') activeTab = 'war';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -516,8 +561,23 @@ export function createUi(
         subs.push(`${B.SKILLS[m.skill].name}의 효과 ${m.mult}배`);
         log(`${josa(m.name, '을', '를')} 해독했다. ${B.SKILLS[m.skill].name}의 효과가 ${m.mult}배가 됐다`);
       } else if (e.type === 'exploreStart') {
-        const relic = B.RELICS[e.depth];
-        log(`탐험대가 비동 ${e.depth + 1}층으로 떠났다. ${josa(formatDuration(relic.seconds), '이', '가')} 걸린다`);
+        const relic = e.depth < B.RELICS.length ? B.RELICS[e.depth] : null;
+        if (relic) log(`탐험대가 비동 ${e.depth + 1}층으로 떠났다. ${josa(formatDuration(relic.seconds), '이', '가')} 걸린다`);
+        // 심층은 되풀이하는 일이라 돌아왔을 때만 적는다
+      } else if (e.type === 'spring') {
+        const mult = (1 + B.DEEP_CAVE_BONUS * e.count).toFixed(2);
+        if (e.count === 1) {
+          if (!title) title = '영천수';
+          subs.push(`비동 심층의 샘물 · 한 병마다 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
+        }
+        log(`탐험대가 영천수를 길어 왔다. 모두 ${e.count}병, 내공 생산 ${mult}배`);
+      } else if (e.type === 'warStart') {
+        log(`${B.RIVALS[e.rival].name} 공략에 나섰다. 전력이 클수록 빨리 끝난다`);
+      } else if (e.type === 'conquest') {
+        const rival = B.RIVALS[e.rival];
+        if (!title) title = rival.name;
+        subs.push(`복속 · ${TRIBUTE_TEXT}`);
+        log(`${josa(rival.name, '을', '를')} 복속시켰다. ${TRIBUTE_TEXT}`);
       } else if (e.type === 'relic') {
         const relic = B.RELICS[e.relic];
         if (!title) title = relic.name;
@@ -601,7 +661,16 @@ export function createUi(
     if (peak < B.STAGE_TOURNAMENT) {
       return { name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 몇 연승까지 가는지 본다` };
     }
-    return { name: '여기까지 만들었다', cond: '현경과 문파 대전은 다음 작업에서 이어진다' };
+    if (peak < B.STAGE_WAR) {
+      return { name: '문파 대전', cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다` };
+    }
+    if (peak < B.STAGE_AUTOMATION) {
+      return { name: '자동 돌파와 자동 탐험', cond: `${G.stageName(B.STAGE_AUTOMATION)}에 오르면 열린다. 돌파와 비동 탐험이 알아서 돈다` };
+    }
+    if (peak < B.STAGE_AUTO_WAR) {
+      return { name: '자동 출정', cond: `${G.stageName(B.STAGE_AUTO_WAR)}에 오르면 열린다. 복속시키는 대로 다음 문파로 나선다` };
+    }
+    return { name: '여기까지 만들었다', cond: '생사경과 등선은 다음 작업에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -829,7 +898,7 @@ export function createUi(
       const level = s.halls[id];
       setText($(`hall-level-${id}`), `${level}레벨`);
       if (id === 'trainingGround') {
-        setText($(`hall-effect-${id}`), `제자의 은자 수입 ${G.trainingMult(s).toFixed(2)}배`);
+        setText($(`hall-effect-${id}`), `제자의 은자 수입${G.warUnlocked(s) ? '과 전력' : ''} ${G.trainingMult(s).toFixed(2)}배`);
         setText($(`hall-note-${id}`), `레벨마다 +${Math.round(B.TRAINING_BONUS_PER_LEVEL * 100)}%`);
       } else if (id === 'seclusionRoom') {
         setText($(`hall-effect-${id}`), `깊은 폐관의 내공 +${Math.round(G.seclusionBonus(s) * 100)}%`);
@@ -885,19 +954,23 @@ export function createUi(
     }
     setHidden($('vault-empty'), s.relics > 0);
 
-    const next = G.nextRelic(s);
+    reveal($('cave-auto-note'), !G.automationUnlocked(s));
+    $<HTMLInputElement>('auto-explore').checked = s.autoExplore;
+    reveal($('spring-row'), s.springs <= 0);
+    setText($('spring-count'), `영천수 ${s.springs}병`);
+    setText($('spring-effect'), `내공 생산 ${G.springMult(s).toFixed(2)}배`);
+
+    // 층을 다 돌면 심층의 영천에서 영천수를 길어 온다. 몇 번이든 되풀이한다
+    const relic = G.nextRelic(s);
+    const next = { seconds: G.exploreSeconds(s), disciples: G.exploreDisciples(s) };
     const button = $<HTMLButtonElement>('explore');
-    if (!next) {
-      setText($('cave-depth'), '비동');
-      setText($('cave-relic'), '비동을 끝까지 탐험했다');
-      setText($('cave-note'), '');
-      setHidden($('cave-meter'), true);
-      setText(button, '탐험');
-      button.disabled = true;
-      return;
+    if (relic) {
+      setText($('cave-depth'), `비동 ${s.relics + 1}층`);
+      setText($('cave-relic'), `${relic.name} · ${relicEffect(relic)}`);
+    } else {
+      setText($('cave-depth'), '비동 심층');
+      setText($('cave-relic'), `영천수 한 병 · 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
     }
-    setText($('cave-depth'), `비동 ${s.relics + 1}층`);
-    setText($('cave-relic'), `${next.name} · ${relicEffect(next)}`);
     setHidden($('cave-meter'), !s.exploring);
     const have = G.totalDisciples(s);
     if (s.exploring) {
@@ -913,6 +986,49 @@ export function createUi(
       setText($('cave-note'), `탐험에 ${formatDuration(next.seconds)}. 자리를 비워도 이어진다`);
       setText(button, '탐험대 보내기');
       button.disabled = false;
+    }
+  }
+
+  /** 문파 대전. 다음 맞수 하나와 우리 전력, 지금까지 복속시킨 문파를 보여 준다 */
+  function updateWar(s: G.GameState): void {
+    if (!G.warUnlocked(s)) return;
+    reveal($('auto-war-box'), !G.autoWarUnlocked(s));
+    $<HTMLInputElement>('auto-war').checked = s.autoWar;
+    setText(
+      $('war-power'),
+      `문파 전력 ${formatNumber(G.sectPower(s))} · 제자 ${formatNumber(G.disciplePower(s))} × 위명 ${G.renownMult(s).toFixed(2)}배`,
+    );
+    setText($('war-count'), `복속 ${s.rivals}/${B.RIVALS.length}곳`);
+    reveal($('tribute-names'), s.rivals <= 0);
+    setText($('tribute-names'), B.RIVALS.slice(0, s.rivals).map((rival) => rival.name).join(' · '));
+    setHidden($('tribute-empty'), s.rivals > 0);
+    reveal($('tribute-row'), s.rivals <= 0);
+    setText($('tribute-effect'), `은자 수입 ${multText(G.tributeSilverMult(s))} · 내공 생산 ${multText(G.tributeQiMult(s))}`);
+
+    const rival = G.nextRival(s);
+    const button = $<HTMLButtonElement>('march');
+    if (!rival) {
+      setText($('war-rival'), '천하에 맞수가 없다');
+      setText($('war-effect'), '맞수 문파를 모두 복속시켰다');
+      setText($('war-note'), '');
+      setHidden($('war-meter'), true);
+      setText(button, '출정');
+      button.disabled = true;
+      return;
+    }
+    setText($('war-rival'), rival.name);
+    setText($('war-effect'), `병력 ${formatNumber(rival.strength)} · 복속시키면 ${TRIBUTE_TEXT}`);
+    setHidden($('war-meter'), !s.warring);
+    const left = formatDuration(Math.ceil(G.warSecondsLeft(s)));
+    if (s.warring) {
+      setMeter($('war-bar'), s.warProgress / rival.strength);
+      setText($('war-note'), `남은 병력 ${formatNumber(rival.strength - s.warProgress)} · 지금 전력으로 ${left}`);
+      setText(button, '공략하는 중');
+      button.disabled = true;
+    } else {
+      setText($('war-note'), `지금 전력으로 ${left}. 전력이 클수록 빨리 끝나고, 자리를 비워도 이어진다`);
+      setText(button, '출정');
+      button.disabled = !G.canMarch(s);
     }
   }
 
@@ -948,6 +1064,7 @@ export function createUi(
       sect: G.sectUnlocked(s),
       halls: G.weaponUnlocked(s),
       cave: G.caveUnlocked(s),
+      war: G.warUnlocked(s),
     };
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
@@ -958,6 +1075,7 @@ export function createUi(
         open.halls &&
         (G.canForge(s) || G.canTakeElixir(s) || G.canStudy(s) || B.HALL_ORDER.some((id) => G.canUpgradeHall(s, id))),
       cave: G.canExplore(s),
+      war: G.canMarch(s),
     };
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
@@ -1006,6 +1124,8 @@ export function createUi(
   }
 
   function updateRealm(s: G.GameState): void {
+    reveal($('auto-break-box'), !G.automationUnlocked(s));
+    $<HTMLInputElement>('auto-break').checked = s.autoBreak;
     const sub = B.SUBSTAGE_NAMES.length;
     setText($('realm-name'), B.REALM_NAMES[Math.floor(s.stage / sub)]);
     setText($('realm-sub'), B.SUBSTAGE_NAMES[s.stage % sub]);
@@ -1054,6 +1174,7 @@ export function createUi(
     updateHalls(s);
     updateLibrary(s);
     updateCave(s);
+    updateWar(s);
     updateRebirth(s, now);
     updateMeridian(s);
     updateFortune(s);
@@ -1088,6 +1209,8 @@ export function createUi(
       if (report.foes > 0) parts.push(`꺾은 상대 ${report.foes}명`);
       if (report.manuals > 0) parts.push(`해독한 비급 ${report.manuals}권`);
       if (report.relics > 0) parts.push(`가져온 유물 ${report.relics}점`);
+      if (report.springs > 0) parts.push(`길어 온 영천수 ${report.springs}병`);
+      if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));
       $('seclusion').hidden = false;

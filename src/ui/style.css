@@ -1108,3 +1108,19 @@ button.active:hover {
 .tab-panel[data-panel='duel'] > .entry {
   margin-top: 0.625rem;
 }
+
+/* ---------------------------------------------------------------- 문파 대전 */
+
+/* 복속한 문파의 이름을 장부에 이어 적는다 */
+.tribute-names {
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* 경지 줄의 자동 돌파 칸은 줄바꿈되지 않게 한다 */
+.sheet .toggle {
+  white-space: nowrap;
+}

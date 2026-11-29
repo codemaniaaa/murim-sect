@@ -49,7 +49,7 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138'];
 
 type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
 const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
@@ -84,6 +84,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
+/** 이 경지(현경)부터는 좌선할 때 몸이 뜬다 */
+const HOVER_REALM = 6;
 /** 절초의 붓 자국이 무대에 남는 시간 */
 const ULT_STROKE_MS = 560;
 
@@ -294,7 +296,9 @@ export class Stage {
         this.ult = { born: now, damage: e.damage, struck: false };
       } else if (e.type === 'tourStart') {
         this.rings.push({ born: now, reach: 150, life: 700, aura: true });
-      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual' || e.type === 'relic') {
+      } else if (e.type === 'conquest') {
+        for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
+      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring') {
         this.rings.push({ born: now });
       }
     }
@@ -390,8 +394,11 @@ export class Stage {
       foeStruck = now - this.foeFlash < 110;
     }
 
+    // 현경부터는 좌선할 때 몸이 허공에 뜬다
+    const hover = realm >= HOVER_REALM && pose === 'meditate' ? (18 + (this.calm ? 0 : Math.sin(t * 1.3) * 4)) * fit : 0;
+
     // 주인공의 기운
-    const auraY = ground - (pose === 'meditate' ? 46 : 78) * fit;
+    const auraY = ground - hover - (pose === 'meditate' ? 46 : 78) * fit;
     const breath = G.breathActive(s);
     const pulse = 0.5 + 0.5 * Math.sin(t * (breath ? 6 : 1.6));
     // 돌파 장면에서는 기운이 작게 뭉쳤다가 터지면서 크게 번진다
@@ -442,7 +449,9 @@ export class Stage {
     if (art) {
       ctx.fillStyle = 'rgba(38, 35, 31, 0.16)';
       ctx.beginPath();
-      ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit, 7 * fit, 0, 0, Math.PI * 2);
+      // 떠 있을 때는 그림자가 작고 옅다
+      const lifted = hover > 0 ? 0.72 : 1;
+      ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit * lifted, 7 * fit * lifted, 0, 0, Math.PI * 2);
       ctx.fill();
       if (duel) {
         ctx.beginPath();
@@ -458,7 +467,7 @@ export class Stage {
       const info = sprites.heroes[this.costume][pose];
       const image = this.hero.get(info.file)!;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit;
-      this.drawSprite(image, info, heroX + heroShift, ground, size, false, 1, COSTUME_UNIT[this.costume]);
+      this.drawSprite(image, info, heroX + heroShift, ground - hover, size, false, 1, COSTUME_UNIT[this.costume]);
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${AURA[realm]})`,

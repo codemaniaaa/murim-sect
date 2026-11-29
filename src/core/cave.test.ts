@@ -23,13 +23,10 @@ function gather(s: G.GameState, count: number): void {
 }
 
 describe('화경', () => {
-  it('화경은 여섯째 경지이고 표의 길이가 단계 수와 맞는다', () => {
+  it('화경은 여섯째 경지다', () => {
     expect(G.stageName(B.STAGE_CAVE)).toBe('화경 초입');
-    expect(G.stageName(B.STAGE_LAST)).toBe('화경 대성');
-    expect(B.STAGE_COUNT).toBe(18);
-    expect(B.REFERENCE_LEVELS.length).toBe(B.STAGE_COUNT);
-    expect(B.BREAK_RANK_TARGET.length).toBe(B.STAGE_COUNT - 1);
-    expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
+    expect(G.stageName(B.STAGE_TOURNAMENT)).toBe('화경 대성');
+    expect(B.STAGE_CAVE).toBe(5 * B.SUBSTAGE_NAMES.length);
   });
 
   it('화경의 소단계마다 비동 탐험, 절초, 무림대회가 차례로 열린다', () => {
@@ -44,9 +41,7 @@ describe('화경', () => {
     expect(G.caveUnlocked(s)).toBe(true);
     expect(next()).toContainEqual({ type: 'unlock', what: 'ultimate' });
     expect(G.ultUnlocked(s)).toBe(true);
-    const last = next();
-    expect(last).toContainEqual({ type: 'unlock', what: 'tournament' });
-    expect(last).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(next()).toContainEqual({ type: 'unlock', what: 'tournament' });
     expect(G.tourUnlocked(s)).toBe(true);
   });
 
@@ -116,12 +111,38 @@ describe('비동 탐험', () => {
     }
   });
 
-  it('모두 탐험하면 더 보낼 곳이 없다', () => {
+  it('층을 모두 탐험하면 심층으로 길이 난다', () => {
+    const s = at(B.STAGE_CAVE);
+    gather(s, 10_000);
+    expect(G.deepCaveOpen(s)).toBe(false);
+    s.relics = B.RELICS.length;
+    expect(G.nextRelic(s)).toBeNull();
+    expect(G.deepCaveOpen(s)).toBe(true);
+    expect(G.canExplore(s)).toBe(true);
+    expect(G.exploreSeconds(s)).toBe(B.DEEP_CAVE_SECONDS);
+    // 심층에 필요한 제자의 수는 마지막 층과 같다
+    expect(G.exploreDisciples(s)).toBe(B.RELICS[B.RELICS.length - 1].disciples);
+    gather(s, G.exploreDisciples(s) - 1);
+    expect(G.canExplore(s)).toBe(false);
+  });
+
+  it('심층에서는 영천수를 길어 오고, 몇 번이든 되풀이한다', () => {
     const s = at(B.STAGE_CAVE);
     gather(s, 10_000);
     s.relics = B.RELICS.length;
-    expect(G.nextRelic(s)).toBeNull();
-    expect(G.canExplore(s)).toBe(false);
+    const rate = G.steadyQiRate(s);
+    for (let i = 1; i <= 3; i++) {
+      expect(G.startExplore(s)).toEqual([{ type: 'exploreStart', depth: B.RELICS.length }]);
+      const seen: G.GameEvent[] = [];
+      G.advance(s, B.DEEP_CAVE_SECONDS, (e) => seen.push(e));
+      expect(seen).toContainEqual({ type: 'spring', count: i });
+      expect(s.exploring).toBe(false);
+    }
+    expect(s.relics).toBe(B.RELICS.length);
+    expect(s.springs).toBe(3);
+    // 영천수의 효과는 곱하지 않고 더한다
+    expect(G.springMult(s)).toBeCloseTo(1 + 3 * B.DEEP_CAVE_BONUS, 9);
+    expect(G.steadyQiRate(s) / rate).toBeCloseTo(G.springMult(s), 9);
   });
 
   it('탐험과 유물은 환골탈태해도 남는다', () => {

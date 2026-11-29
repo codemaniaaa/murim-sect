@@ -57,10 +57,10 @@ export const BREATH_MULT = 2;
 
 // ---------------------------------------------------------------- 경지
 
-export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경'];
+export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경', '현경'];
 export const SUBSTAGE_NAMES = ['초입', '숙련', '대성'];
 
-/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 17(화경 대성)까지다 */
+/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 20(현경 대성)까지다 */
 export const STAGE_COUNT = REALM_NAMES.length * SUBSTAGE_NAMES.length;
 
 /** 소단계 하나를 오를 때마다 전체 배수가 이만큼 곱해진다 */
@@ -84,6 +84,10 @@ export const BREAK_QI_GRAND_FROM = 13;
 export const BREAK_QI_GROWTH_GRAND = 100;
 /** 화경 숙련을 지나면 벽을 한 번 더 낮춘다. 근골 말고는 내공 생산을 불릴 수단이 거의 남지 않는다 */
 export const BREAK_QI_GROWTH_FINE = 30;
+/** 현경의 벽. 문파 대전의 조공과 비동 심층의 영천수가 근골을 거든다 */
+export const BREAK_QI_GROWTH_PROFOUND = 200;
+/** 현경 숙련에서 대성으로 가는 벽은 더 높다. 마지막 유물과 자동화가 그 무렵에 들어온다 */
+export const BREAK_QI_GROWTH_PROFOUND_LAST = 500;
 
 /**
  * 각 단계를 떠나는 데 드는 내공이 앞 단계의 몇 배인가. 위의 값들을 단계 순서대로 늘어놓은 표다.
@@ -96,10 +100,13 @@ export const BREAK_QI_STEPS: number[] = [
   BREAK_QI_GROWTH_GRAND,
   BREAK_QI_GROWTH_GRAND,
   BREAK_QI_GROWTH_FINE,
+  BREAK_QI_GROWTH_PROFOUND,
+  BREAK_QI_GROWTH_PROFOUND,
+  BREAK_QI_GROWTH_PROFOUND_LAST,
 ];
 
 /** 각 단계를 떠나 다음 단계로 오르는 데 필요한 명성. 그 수만큼의 상대를 처음 꺾었을 때 쌓이는 명성과 같다 */
-export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67];
+export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79];
 
 /** 신법이 열리는 단계(삼류 숙련) */
 export const STAGE_FOOTWORK = 1;
@@ -131,7 +138,13 @@ export const STAGE_CAVE = 15;
 export const STAGE_ULTIMATE = 16;
 /** 무림대회가 열리는 단계(화경 대성) */
 export const STAGE_TOURNAMENT = 17;
-/** 지금까지 만든 마지막 단계(화경 대성) */
+/** 문파 대전이 열리는 단계(현경 초입) */
+export const STAGE_WAR = 18;
+/** 자동 돌파와 자동 탐험이 열리는 단계(현경 숙련) */
+export const STAGE_AUTOMATION = 19;
+/** 자동 출정이 열리는 단계(현경 대성) */
+export const STAGE_AUTO_WAR = 20;
+/** 지금까지 만든 마지막 단계(현경 대성) */
 export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
@@ -189,6 +202,9 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 235, footwork: 235, bodyGuard: 235, weapon: 3 },
   { swordArt: 265, footwork: 265, bodyGuard: 265, weapon: 3 },
   { swordArt: 290, footwork: 290, bodyGuard: 290, weapon: 3 },
+  { swordArt: 325, footwork: 325, bodyGuard: 325, weapon: 3 },
+  { swordArt: 362, footwork: 362, bodyGuard: 362, weapon: 3 },
+  { swordArt: 405, footwork: 405, bodyGuard: 405, weapon: 3 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
@@ -236,16 +252,18 @@ export interface DiscipleTierDef {
   income: number;
   /** 한 명이 문파 배수에 더하는 값 */
   bonus: number;
+  /** 한 명이 문파 전력에 더하는 값. 문파 대전에서 쓴다 */
+  power: number;
   /** 바로 아래 계층의 제자가 이만큼 모이면 열린다 */
   unlockAt: number;
 }
 
 /** 제자의 네 계층. 계층마다 비용의 기준값이 12배다 */
 export const DISCIPLE_TIERS: DiscipleTierDef[] = [
-  { name: '삼대 제자', baseCost: 30, income: 1, bonus: 0.01, unlockAt: 0 },
-  { name: '이대 제자', baseCost: 360, income: 6, bonus: 0.03, unlockAt: 10 },
-  { name: '일대 제자', baseCost: 4_320, income: 30, bonus: 0.08, unlockAt: 15 },
-  { name: '장로', baseCost: 51_840, income: 150, bonus: 0.2, unlockAt: 20 },
+  { name: '삼대 제자', baseCost: 30, income: 1, bonus: 0.01, power: 1, unlockAt: 0 },
+  { name: '이대 제자', baseCost: 360, income: 6, bonus: 0.03, power: 3, unlockAt: 10 },
+  { name: '일대 제자', baseCost: 4_320, income: 30, bonus: 0.08, power: 10, unlockAt: 15 },
+  { name: '장로', baseCost: 51_840, income: 150, bonus: 0.2, power: 30, unlockAt: 20 },
 ];
 /** 같은 계층의 제자를 한 명 들일 때마다 비용이 늘어나는 비율 */
 export const DISCIPLE_COST_GROWTH = 1.15;
@@ -399,6 +417,14 @@ export const RELICS: RelicDef[] = [
   { name: '천년 영지', kind: 'qi', mult: 3, seconds: 7_200, disciples: 375 },
 ];
 
+/**
+ * 비동 심층. 층을 모두 탐험한 뒤로는 맨 아래의 영천에서 영천수를 길어 온다.
+ * 몇 번이든 되풀이할 수 있고, 필요한 제자의 수는 마지막 층과 같다.
+ */
+export const DEEP_CAVE_SECONDS = 1_800;
+/** 영천수 한 병이 내공 생산에 더하는 비율. 곱하지 않고 더한다 */
+export const DEEP_CAVE_BONUS = 0.03;
+
 // ---------------------------------------------------------------- 절초
 
 /** 절초 한 번이 주는 피해. 지금의 공격으로 이만큼(초) 때린 것과 같다 */
@@ -421,3 +447,29 @@ export const TOUR_COOLDOWN = 600;
 export const TOUR_PRIZE_SECONDS = 6;
 /** 최고 기록 한 판마다 내공 생산에 곱해지는 배수 */
 export const TOUR_RECORD_MULT = 1.02;
+
+// ---------------------------------------------------------------- 문파 대전
+
+export interface RivalDef {
+  name: string;
+  /** 병력. 우리 문파의 전력이 초마다 이만큼씩 깎는다 */
+  strength: number;
+}
+
+/** 무림대회의 최고 기록 한 판이 문파 전력에 더하는 비율. 장문인의 위명이다 */
+export const WAR_RENOWN_PER_WIN = 0.04;
+/** 맞수 문파 하나를 복속시킬 때마다 은자 수입에 곱해지는 배수. 조공이다 */
+export const WAR_SILVER_MULT = 2;
+/** 맞수 문파 하나를 복속시킬 때마다 내공 생산에 곱해지는 배수 */
+export const WAR_QI_MULT = 1.5;
+/** 첫 맞수의 병력 */
+export const RIVAL_STRENGTH_BASE = 60_000_000;
+/** 맞수마다 병력이 늘어나는 비율 */
+export const RIVAL_STRENGTH_GROWTH = 1.6;
+const RIVAL_NAMES = ['흑풍채', '청사방', '철기보', '혈랑곡', '만독문', '귀검장', '흑살문', '사혼궁', '혈교', '천마교'];
+
+/** 맞수 문파. 정해진 차례로 하나씩 공략한다 */
+export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
+  name,
+  strength: Math.round(RIVAL_STRENGTH_BASE * RIVAL_STRENGTH_GROWTH ** i),
+}));
