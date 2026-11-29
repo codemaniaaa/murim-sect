@@ -1327,14 +1327,19 @@ export function createUi(
     } else {
       const outcome = G.forecast(s, s.rank);
       nextOutcome = outcome;
+      // 선계에서는 공법의 이름으로 적는다
+      const defeated = s.ascended
+        ? '지금 겨루면 먼저 쓰러진다. 금신결로 버티거나 어검술과 둔술로 빨리 끝낸다'
+        : '지금 겨루면 먼저 쓰러진다. 호체공으로 버티거나 검법과 신법으로 빨리 끝낸다';
+      const slow = s.ascended ? '제한 시간 안에 쓰러뜨리지 못한다. 어검술과 둔술을 올린다' : '제한 시간 안에 쓰러뜨리지 못한다. 검법과 신법을 올린다';
       const text =
         outcome === 'win'
           ? '지금 겨루면 이긴다'
           : outcome === 'defeated'
             ? G.autoDuelUnlocked(s) || s.skills.bodyGuard > 0
-              ? '지금 겨루면 먼저 쓰러진다. 호체공으로 버티거나 검법과 신법으로 빨리 끝낸다'
+              ? defeated
               : '지금 겨루면 먼저 쓰러진다. 검법을 더 올린다'
-            : '제한 시간 안에 쓰러뜨리지 못한다. 검법과 신법을 올린다';
+            : slow;
       setText(node, text);
       node.classList.toggle('good', outcome === 'win');
     }
