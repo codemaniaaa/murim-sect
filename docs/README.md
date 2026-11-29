@@ -27,6 +27,7 @@
 | [design/player-journey.md](design/player-journey.md) | 시점별 플레이 경험 | 초안 |
 | [design/ui.md](design/ui.md) | 화면 구성과 목업 | 초안 |
 | [design/art.md](design/art.md) | 그림체, 연출, 리소스 목록 | 초안 |
+| [design/art-guide.md](design/art-guide.md) | 그림 제작 안내. 규격, 프롬프트, 올리는 곳 | 초안 |
 | [tech/architecture.md](tech/architecture.md) | 기술 선택과 구조 원칙 | 초안 |
 | [reference/research.md](reference/research.md) | 기존 게임 조사와 출처 | 참고 |
 | [reference/design-principles.md](reference/design-principles.md) | 조사에서 뽑은 설계 원리와 기본 수식 | 참고 |
