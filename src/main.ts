@@ -56,6 +56,7 @@ const ui = createUi(
     saveState();
   },
   (events) => stage?.onEvents(events, performance.now()),
+  () => stage?.pulse(performance.now()),
 );
 stage = new Stage(ui.canvas);
 
