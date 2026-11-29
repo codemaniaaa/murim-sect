@@ -8,6 +8,7 @@ import { formatDuration, formatNumber } from '../core/format';
 import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
+import { createGuide } from './guide';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import sprites from '../stage/sprites.json';
 
@@ -459,7 +460,7 @@ const TEMPLATE = `
           </div>
         </div>
       </div>
-      <div class="panel">
+      <div class="panel" data-id="next-panel">
         <h2>다음 해금</h2>
         <div class="next-name" data-id="next-name"></div>
         <div class="next-cond" data-id="next-cond"></div>
@@ -491,11 +492,12 @@ const TEMPLATE = `
   </footer>`;
 
 /** 설정창의 책갈피 */
-export type SettingsTab = 'view' | 'sound' | 'save' | 'credits';
+export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: 'view', label: '화면' },
   { id: 'sound', label: '소리' },
   { id: 'save', label: '저장' },
+  { id: 'help', label: '도움말' },
   { id: 'credits', label: '만든 이들' },
 ];
 
@@ -562,6 +564,24 @@ const SETTINGS_TEMPLATE = `
             <div class="set-hint">진행을 모두 지우고 삼류 초입에서 다시 시작한다. 지우기 직전의 진행은 한 번 되돌릴 수 있다</div>
           </div>
           <button data-id="reset">처음부터</button>
+        </div>
+      </div>
+      <div class="set-panel help" data-set-panel="help" hidden>
+        <dl class="credits-list help-list">
+          <div><dt>하는 일</dt><dd>장문인 한 사람을 키운다. 내공을 쌓아 무공을 올리고, 비무로 명성을 얻고, 둘이 차면 돌파한다. 이 셋을 되풀이하면 새 기능이 하나씩 열린다.</dd></div>
+          <div><dt>화면</dt><dd>왼쪽은 주인공의 몸이다. 무대, 돌파, 무공이 있다. 오른쪽은 몸 밖의 일이고 책갈피로 나뉜다. 책갈피의 붉은 점은 그 안에 지금 살 수 있는 것이 있다는 표시다.</dd></div>
+          <div><dt>다음 해금</dt><dd>오른쪽 아래에 다음에 열릴 것과 그 조건이 늘 적혀 있다. 무엇을 할지 모르겠으면 여기를 본다.</dd></div>
+          <div><dt>누르는 것</dt><dd>강화는 1레벨, 10레벨, 최대 가운데 골라 누른다. 호흡 가속은 잠깐 내공을 두 배로 쌓는다. 무대에 금빛 도장이 뜨면 기연이다. 사라지기 전에 누른다.</dd></div>
+          <div><dt>두 번 누르기</dt><dd>환골탈태, 등선, 천겁, 처음부터처럼 되돌릴 수 없는 일은 단추를 두 번 눌러야 한다.</dd></div>
+          <div><dt>비무에서 지면</dt><dd>비무 책갈피에 진 까닭이 적힌다. 먼저 쓰러지면 호체공을, 시간 안에 못 쓰러뜨리면 검법과 신법을 올린다.</dd></div>
+          <div><dt>자리를 비우면</dt><dd>창을 닫아도 수련은 이어진다. 폐관 수련이라고 한다. 돌아오면 그동안 쌓인 것을 알려 준다. 진행은 10초마다 이 브라우저에 저장한다.</dd></div>
+        </dl>
+        <div class="set-danger help-again">
+          <div>
+            <div class="set-name">길잡이</div>
+            <div class="set-hint">처음에 보았던 쪽지 여섯 장을 차례로 다시 본다</div>
+          </div>
+          <button data-id="guide-again">다시 본다</button>
         </div>
       </div>
       <div class="set-panel credits" data-set-panel="credits" hidden>
@@ -956,6 +976,12 @@ export function createUi(
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSettings();
   });
+  // 길잡이. 갓 시작한 진행에서만 저절로 뜬다. 도움말에서 다시 볼 수 있다
+  const guide = createGuide(root, (id) => root.querySelector<HTMLElement>(`[data-id="${id}"]`), getState());
+  $('guide-again').addEventListener('click', () => {
+    closeSettings();
+    guide.start(true);
+  });
   // 연출. 기기가 움직임을 줄이도록 설정돼 있으면 여기서 고르지 않아도 줄인다
   const calmSelect = $<HTMLSelectElement>('calm');
   const showCalm = () => {
@@ -1057,6 +1083,8 @@ export function createUi(
       logLines.length = 0;
       onReset();
       closeSettings();
+      // 처음부터 시작했으니 길잡이도 처음부터 본다
+      guide.start(false);
     } else {
       resetArmedUntil = now + 3000;
     }
@@ -2307,6 +2335,7 @@ export function createUi(
     updateMeridian(s);
     updateAscension(s, now);
     updateAnnals(s);
+    guide.update(s);
     updateImmortal(s);
     updateFortune(s);
     updateTabs(s);
