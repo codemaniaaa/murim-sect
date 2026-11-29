@@ -68,6 +68,17 @@ interface SpriteInfo {
 
 /** 상대의 그림은 주인공과 같은 배율로 그린다. 발밑 그림자의 너비만 유형마다 다르다 */
 const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
+/**
+ * 천하오절의 그림은 다섯을 한 장에서 잘라 내서 원본의 크기가 다르다. 도왕의 키가 175픽셀쯤 되게 맞춘다.
+ * 창을 세워 든 창성이 가장 높아서 200픽셀을 조금 넘는다.
+ */
+const FINAL_UNIT = 175 / sprites.finalFoes[0].sourceHeight;
+const FINAL_SHADOW = 52;
+
+/** 등선의 문이 하늘에 떠 있는 자리. x는 무대 너비, bottom은 무대 높이에 대한 비율이고 height는 픽셀이다 */
+const GATE = { x: 0.865, bottom: 0.43, height: 104 };
+/** 천하제일이 된 뒤 문이 드러나는 데 걸리는 시간(밀리초) */
+const GATE_FADE_MS = 3200;
 
 type HallKey = keyof typeof sprites.hall;
 type DiscipleKey = keyof typeof sprites.disciple;
@@ -323,6 +334,11 @@ export class Stage {
   /** 지금 그리는 복장의 번호 */
   private costume = 0;
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
+  private readonly finals: ({ image: HTMLImageElement; struck: HTMLCanvasElement } | null)[] = sprites.finalFoes.map(() => null);
+  private gate: HTMLImageElement | null = null;
+  /** 등선의 문이 드러나기 시작한 때. 이미 천하제일인 채로 켰으면 처음부터 다 보인다 */
+  private gateBorn = -Infinity;
   /** 전각의 그림. 파일 이름이 열쇠다 */
   private readonly props = new Map<string, HTMLImageElement>();
   /** 앞마당에 세울 제자의 그림. 작게 줄이고 빛깔을 가라앉힌 것이다 */
@@ -364,6 +380,20 @@ export class Stage {
         this.foes.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.foe[kind].file);
+    }
+    sprites.finalFoes.forEach((info, index) => {
+      const image = new Image();
+      image.onload = () => {
+        this.finals[index] = { image, struck: silhouette(image, WARN) };
+      };
+      image.src = assetUrl(info.file);
+    });
+    {
+      const image = new Image();
+      image.onload = () => {
+        this.gate = image;
+      };
+      image.src = assetUrl(sprites.gate.file);
     }
     for (const info of Object.values(sprites.hall)) {
       const image = new Image();
@@ -431,6 +461,8 @@ export class Stage {
         // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
         else this.scene = { born: now, kind: e.type === 'breakthrough' ? 'breakthrough' : 'rebirth', burst: false };
+        // 화면을 덮은 빛이 걷히면서 하늘에 문이 드러난다
+        if (e.type === 'summit') this.gateBorn = this.calm ? -Infinity : now + BREAK_GATHER_MS + 250;
       } else if (e.type === 'unlock') {
         // 새로 선 전각은 올라오는 장면을 그린다
         const risen: HallKey[] =
@@ -514,6 +546,7 @@ export class Stage {
     }
 
     this.drawBackground(w, ground, backgroundFor(s.peak), now);
+    if (G.summitReached(s)) this.drawGate(w, now);
     this.drawMist(w, backgroundFor(s.peak), now);
     this.drawSect(w, ground, s, now);
 
@@ -670,7 +703,8 @@ export class Stage {
       }
       if (duel) {
         ctx.beginPath();
-        ctx.ellipse(foeX - foeShift, ground + 2, FOE_SHADOW[G.foeKind(duel.foe)] * fit, 7 * fit, 0, 0, Math.PI * 2);
+        const shadow = G.isFinalFoe(duel.foe) ? FINAL_SHADOW : FOE_SHADOW[G.foeKind(duel.foe)];
+        ctx.ellipse(foeX - foeShift, ground + 2, shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -719,7 +753,14 @@ export class Stage {
     if (duel || (G.duelUnlocked(s) && !G.allFoesBeaten(s))) {
       const foe = duel ? duel.foe : s.rank;
       const kind = G.foeKind(foe);
-      if (art) {
+      // 서열 5위부터 1위는 저마다의 그림이 있다. 무림대회에서 만날 때도 같다
+      const final = G.isFinalFoe(foe) ? foe - B.LADDER_FOE_COUNT : -1;
+      const finalArt = final >= 0 ? this.finals[final] : null;
+      if (art && finalArt) {
+        const info = sprites.finalFoes[final];
+        this.drawSprite(finalArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, FINAL_UNIT);
+        if (foeStruck) this.drawSprite(finalArt.struck, info, foeX - foeShift, ground, fit, true, 0.35, FINAL_UNIT);
+      } else if (art) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다. 겨루기 전에는 옅게 보인다
         const foeArt = this.foes.get(kind)!;
         const info = sprites.foe[kind];
@@ -1049,6 +1090,41 @@ export class Stage {
     const away = s.warring || this.marches.length > 0;
     this.drawCrowd(w, ground, away ? crowd - marchers : crowd, fit, now);
     this.drawMarch(w, ground, marchers, fit, now);
+  }
+
+  /**
+   * 등선의 문. 천하제일이 된 뒤로 오른쪽 하늘, 해가 뜨는 자리에 떠 있다.
+   * 문 안의 빛이 숨 쉬듯 밝아졌다 가라앉고, 문은 아주 천천히 오르내린다. 안개보다 먼저 그려서 구름이 문 앞을 지나간다.
+   */
+  private drawGate(w: number, now: number): void {
+    const image = this.gate;
+    if (!image) return;
+    const ctx = this.ctx;
+    const fade = Math.min(1, Math.max(0, (now - this.gateBorn) / GATE_FADE_MS));
+    if (fade <= 0) return;
+    const fit = Math.max(0.6, Math.min(1, w / 760));
+    const info = sprites.gate;
+    const height = GATE.height * fit;
+    const width = (height * info.width) / info.height;
+    const sway = this.calm ? 0 : Math.sin(now / 2600) * 1.6 * fit;
+    const x = w * GATE.x - width / 2;
+    const y = HEIGHT * GATE.bottom - height + sway;
+    const breathe = this.calm ? 0.5 : 0.5 + 0.5 * Math.sin(now / 1900);
+
+    // 문에서 번지는 빛. 문보다 먼저 그려서 기둥과 지붕 뒤로 퍼진다
+    const cx = x + width / 2;
+    const cy = y + height * 0.42;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, height * 0.95);
+    glow.addColorStop(0, `rgba(255, 244, 208, ${(0.5 + 0.2 * breathe) * fade})`);
+    glow.addColorStop(0.45, `rgba(255, 240, 200, ${(0.16 + 0.08 * breathe) * fade})`);
+    glow.addColorStop(1, 'rgba(255, 240, 200, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - height, cy - height, height * 2, height * 2);
+
+    // 드러날 때는 아래에서 조금 떠오른다
+    ctx.globalAlpha = fade;
+    ctx.drawImage(image, x, y + (1 - fade) * 10 * fit, width, height);
+    ctx.globalAlpha = 1;
   }
 
   /** 산허리를 흐르는 안개. 움직임을 줄인 기기에서는 제자리에 멈춰 있다 */
