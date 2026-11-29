@@ -6,8 +6,10 @@ import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage } from './stage/stage';
+import { Stage, backgroundUrl } from './stage/stage';
 import * as Store from './storage';
+import { formatDuration } from './core/format';
+import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
 
 /** 자리를 비운 시간이 이보다 길면(초) 폐관 수련으로 셈하고 돌아왔을 때 알린다 */
@@ -20,6 +22,8 @@ const SAVE_EVERY = 10_000;
 const params = new URLSearchParams(window.location.search);
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
+/** 표지를 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
+const skipTitle = params.has('notitle');
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app');
@@ -36,6 +40,22 @@ async function boot(): Promise<void> {
   // 탭이 가려져 있던 시간도 재려고 벽시계를 쓴다
   let last = Date.now();
   let carry = 0;
+  /** 저장한 때. 그 뒤로 지난 시간이 폐관 수련이 된다. 진행을 통째로 바꾸면 셈하지 않는다 */
+  let awaySince = loaded?.savedAt ?? 0;
+  /** 떠 있는 표지. 들어간 뒤에는 null이다 */
+  let title: TitleHandle | null = null;
+  const awaySeconds = () => (awaySince > 0 ? (Date.now() - awaySince) / 1000 : 0);
+  const titleInfo = (fresh: boolean): TitleInfo => {
+    const away = awaySeconds();
+    return {
+      fresh,
+      stage: G.stageName(state.stage),
+      played: formatDuration(state.time),
+      away: away >= SECLUSION_MIN ? formatDuration(away) : null,
+      art: backgroundUrl(state),
+      version: __APP_VERSION__,
+    };
+  };
 
   function saveState(): void {
     const now = Date.now();
@@ -49,7 +69,10 @@ async function boot(): Promise<void> {
     // 가져온 저장이 오래된 것이어도 그사이의 시간을 폐관으로 셈하지 않는다
     last = Date.now();
     carry = 0;
+    awaySince = 0;
     saveState();
+    // 표지에서 설정을 열어 바꿨으면 표지의 글도 따라 바뀐다
+    title?.refresh(titleInfo(state.time === 0));
   }
 
   const ui = createUi(
@@ -111,10 +134,27 @@ async function boot(): Promise<void> {
     saveState();
   }
 
+  // 표지. 누르기 전에는 게임을 돌리지도 저장하지도 않는다. 표지에 머문 시간은 자리를 비운 시간에 든다
+  ui.update();
+  stage.draw(state, performance.now());
+  if (!skipTitle) {
+    title = showTitle(titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
+    // 표지에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
+    const idle = () => {
+      if (!title) return;
+      ui.update();
+      requestAnimationFrame(idle);
+    };
+    requestAnimationFrame(idle);
+    await title.entered;
+    title = null;
+    sound.play('pluck');
+  }
+
   if (loaded?.from === 'backup') ui.notify('저장을 읽을 수 없어서 예비본에서 이어 간다');
   // 저장한 뒤로 지난 시간은 폐관 수련이 된다
-  if (loaded?.savedAt) {
-    const away = (Date.now() - loaded.savedAt) / 1000;
+  if (awaySince > 0) {
+    const away = awaySeconds();
     if (away >= SECLUSION_MIN) seclude(away);
   }
   last = Date.now();

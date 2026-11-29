@@ -1011,7 +1011,7 @@ button.active:hover {
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: baseline;
-  gap: 0.375rem 0.625rem;
+  gap: 0.375rem 0.875rem;
   margin-top: 0.75rem;
   color: #a9a498;
 }
@@ -1020,26 +1020,8 @@ button.active:hover {
   color: inherit;
 }
 
-.scale-pick {
-  display: flex;
-  align-items: baseline;
-  gap: 0.375rem;
-  margin-right: auto;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
 .foot .ghost {
   white-space: nowrap;
-}
-
-.scale-pick select {
-  font: inherit;
-  color: inherit;
-  background: var(--slab);
-  border: 1px solid #6b6f6e;
-  border-radius: 2px;
-  padding: 0.125rem 0.25rem;
 }
 
 /* ---------------------------------------------------------------- 기연 */
@@ -1250,6 +1232,20 @@ button.active:hover {
   .banner.show {
     animation-name: banner-plain;
   }
+}
+
+/* 설정에서 연출을 줄였을 때. 기기의 설정과 같은 것을 멈춘다 */
+.calm .appear,
+.calm .stage-seal.stamp,
+.calm .fortune-body,
+.calm .fortune-glow,
+.calm .fortune.arrive .fortune-mark,
+.calm .fortune.arrive .fortune-ring {
+  animation: none;
+}
+
+.calm .banner.show {
+  animation-name: banner-plain;
 }
 
 @keyframes banner-plain {
@@ -1501,12 +1497,16 @@ button.active:hover {
   }
 }
 
-/* ---------------------------------------------------------------- 저장 관리 */
-
-.save-panel {
-  margin-top: 0.75rem;
-  align-items: flex-start;
+.calm .return.show .return-scroll {
+  animation: none;
 }
+
+.calm .return-lines li {
+  animation: none;
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- 저장 관리 */
 
 .save-body {
   flex: 1 1 20rem;
@@ -1580,74 +1580,6 @@ button.active:hover {
   height: 1.1875rem;
   font-size: 0.75rem;
   flex: none;
-}
-
-/* 화면 크기 옆의 소리 설정과 음량. 왼쪽으로 붙이고, 음량 뒤에서 나머지를 오른쪽으로 민다 */
-.foot .scale-pick {
-  margin-right: 0;
-}
-
-.foot .volume-pick {
-  align-items: center;
-  margin-right: auto;
-}
-
-/* 음량 막대. 가는 줄 위에 네모난 손잡이 하나 */
-.volume-pick input[type='range'] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 6rem;
-  height: 1rem;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.volume-pick input[type='range']::-webkit-slider-runnable-track {
-  height: 2px;
-  background: #6b6f6e;
-}
-
-.volume-pick input[type='range']::-moz-range-track {
-  height: 2px;
-  background: #6b6f6e;
-}
-
-.volume-pick input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 0.5rem;
-  height: 0.875rem;
-  margin-top: calc(1px - 0.4375rem);
-  border: 0;
-  border-radius: 1px;
-  background: #d8d2c4;
-}
-
-.volume-pick input[type='range']::-moz-range-thumb {
-  width: 0.5rem;
-  height: 0.875rem;
-  border: 0;
-  border-radius: 1px;
-  background: #d8d2c4;
-}
-
-.volume-pick input[type='range']:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.volume-text {
-  min-width: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* 소리를 꺼 두면 음량은 흐리게 보이고 움직이지 않는다 */
-.volume-pick.off {
-  opacity: 0.4;
-}
-
-.volume-pick.off input[type='range'] {
-  cursor: default;
 }
 
 /* ---------------------------------------------------------------- 강호 기록 */
@@ -1736,5 +1668,261 @@ button.active:hover {
 @container app (max-width: 38rem) {
   .annals-list {
     columns: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 설정창 */
+
+/* 화면 전체를 덮는 어두운 자리. 종이 한 장이 그 위에 놓인다 */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  /* 책갈피마다 키가 달라도 윗변이 움직이지 않게 위쪽에 맞춘다 */
+  place-items: start center;
+  padding: max(1rem, 11vh) 1rem 1rem;
+  font-size: 0.875rem;
+  background: rgba(22, 24, 23, 0.66);
+  overflow-y: auto;
+}
+
+.modal-sheet {
+  width: min(100%, 35rem);
+  background: var(--grain), var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 0.1875rem var(--paper),
+    inset 0 0 0 0.25rem var(--line),
+    0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+  padding: 0.375rem;
+}
+
+.modal-sheet:focus {
+  outline: none;
+}
+
+.modal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.75rem 0.875rem 0.375rem;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: 1.375rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.modal-head .ghost {
+  color: var(--ink-soft);
+}
+
+.set-tabs {
+  margin: 0.25rem 0.5rem 0;
+}
+
+.set-panel {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem 1rem;
+  /* 책갈피를 바꿔도 창의 키가 덜 흔들리게 한다 */
+  min-height: 15rem;
+  align-content: start;
+}
+
+/* 설정 한 줄. 이름, 고르는 칸, 그 아래의 풀이 */
+.set-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.125rem 0.75rem;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.set-name {
+  font-family: var(--font-print);
+  font-size: 1rem;
+}
+
+.set-hint {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.set-row .set-hint {
+  grid-column: 2;
+}
+
+.set-row select {
+  justify-self: start;
+  min-width: 9rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.3125rem 0.5rem;
+}
+
+.set-row select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.set-range {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* 음량 막대. 먹줄 위에 네모난 손잡이 하나 */
+.set-range input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: min(100%, 14rem);
+  height: 1.25rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.set-range input[type='range']::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.set-range input[type='range']::-moz-range-track {
+  height: 2px;
+  background: var(--ink);
+}
+
+.set-range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.625rem;
+  height: 1.125rem;
+  margin-top: calc(1px - 0.5625rem);
+  border: 0;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.set-range input[type='range']::-moz-range-thumb {
+  width: 0.625rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: 1px;
+  background: var(--ink);
+}
+
+.volume-text {
+  min-width: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 소리를 꺼 두면 음량은 흐리게 보이고 움직이지 않는다 */
+.set-row.off .set-range {
+  opacity: 0.4;
+}
+
+.set-row.off input[type='range'] {
+  cursor: default;
+}
+
+/* 처음부터. 되돌리기 어려운 일이라 저장과 떨어뜨려 맨 아래에 둔다 */
+.set-danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+}
+
+.set-danger .set-hint {
+  margin-top: 0.125rem;
+}
+
+.set-danger button {
+  flex: none;
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.set-danger button:hover:not(:disabled) {
+  background: var(--warn);
+  color: var(--paper);
+}
+
+/* 만든 이들 */
+.credits-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-bottom: 0.5rem;
+}
+
+.credits-title b {
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+.credits-title .set-hint {
+  margin-left: auto;
+}
+
+.credits-list {
+  margin: 0;
+  display: grid;
+}
+
+.credits-list div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.4375rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+
+.credits-list dt {
+  color: var(--ink-soft);
+}
+
+.credits-list dd {
+  margin: 0;
+}
+
+.credits-list a {
+  color: var(--accent);
+  text-underline-offset: 0.1875rem;
+}
+
+.credits p {
+  margin: 0.5rem 0 0;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 30rem) {
+  .set-row,
+  .credits-list div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .set-row .set-hint {
+    grid-column: 1;
+  }
+
+  .set-danger {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

@@ -5,7 +5,7 @@ import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
-import { BREAK_GATHER_MS, prefersCalm, KALPA_MS } from '../timing';
+import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
@@ -470,21 +470,6 @@ const TEMPLATE = `
       </div>
     </aside>
   </main>
-  <div class="row sheet save-panel" data-id="save-panel" hidden>
-    <div class="row-title">저장</div>
-    <div class="save-body">
-      <div class="hint" data-id="save-hint"></div>
-      <textarea data-id="save-text" rows="3" spellcheck="false" aria-label="저장한 진행"></textarea>
-      <div class="save-actions">
-        <button data-id="save-copy">복사</button>
-        <button data-id="save-file">파일로 받기</button>
-        <label class="file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일 고르기</label>
-        <button data-id="save-import">불러오기</button>
-        <button data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
-        <button class="ghost" data-id="save-close">닫기</button>
-      </div>
-    </div>
-  </div>
   <div class="row sheet annals-panel" data-id="annals-panel" hidden>
     <div class="row-title">강호 기록</div>
     <div class="annals-body">
@@ -499,22 +484,101 @@ const TEMPLATE = `
     </div>
   </div>
   <footer class="foot">
-    <label class="scale-pick">화면 크기
-      <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
-    </label>
-    <label class="scale-pick sound-pick">소리
-      <select data-id="sound-level">${SOUND_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
-    </label>
-    <label class="scale-pick volume-pick" data-id="sound-volume-box">음량
-      <input type="range" data-id="sound-volume" min="0" max="100" step="5" />
-      <span class="volume-text" data-id="sound-volume-text"></span>
-    </label>
     <span class="res-sub" data-id="clock"></span>
     <span class="res-sub" data-id="save-status"></span>
     <button class="ghost" data-id="annals-open">강호 기록</button>
-    <button class="ghost" data-id="save-open">저장 관리</button>
-    <button class="ghost" data-id="reset">처음부터</button>
+    <button class="ghost" data-id="settings-open">설정</button>
   </footer>`;
+
+/** 설정창의 책갈피 */
+export type SettingsTab = 'view' | 'sound' | 'save' | 'credits';
+const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'view', label: '화면' },
+  { id: 'sound', label: '소리' },
+  { id: 'save', label: '저장' },
+  { id: 'credits', label: '만든 이들' },
+];
+
+/**
+ * 설정창. 화면 틀(#app) 밖, 문서의 몸통에 따로 붙인다.
+ * 틀은 너비를 재는 그릇이라서 그 안에서는 화면 전체를 덮는 자리를 잡을 수 없다.
+ */
+const SETTINGS_TEMPLATE = `
+  <div class="modal" data-id="settings" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="설정" tabindex="-1" data-id="settings-sheet">
+      <div class="modal-head">
+        <h2>설정</h2>
+        <button class="ghost" data-id="settings-close">닫기</button>
+      </div>
+      <div class="tabs set-tabs" data-id="set-tabs">
+        ${SETTINGS_TABS.map((t) => `<button data-set="${t.id}">${t.label}</button>`).join('')}
+      </div>
+      <div class="set-panel" data-set-panel="view">
+        <label class="set-row">
+          <span class="set-name">화면 크기</span>
+          <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
+          <span class="set-hint">자동이면 창의 크기에 맞춰 화면 전체를 키운다</span>
+        </label>
+        <label class="set-row">
+          <span class="set-name">연출</span>
+          <select data-id="calm">
+            <option value="0">모두 보인다</option>
+            <option value="1">줄인다</option>
+          </select>
+          <span class="set-hint" data-id="calm-hint"></span>
+        </label>
+      </div>
+      <div class="set-panel" data-set-panel="sound" hidden>
+        <label class="set-row">
+          <span class="set-name">소리</span>
+          <select data-id="sound-level">${SOUND_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
+          <span class="set-hint">'큰 순간만'은 돌파와 환골탈태 같은 때에만 울린다</span>
+        </label>
+        <label class="set-row" data-id="sound-volume-box">
+          <span class="set-name">음량</span>
+          <span class="set-range">
+            <input type="range" data-id="sound-volume" min="0" max="100" step="5" />
+            <span class="volume-text" data-id="sound-volume-text"></span>
+          </span>
+          <span class="set-hint">손을 떼면 그 크기로 한 번 들려준다</span>
+        </label>
+      </div>
+      <div class="set-panel" data-set-panel="save" hidden>
+        <div class="save-body">
+          <div class="set-hint" data-id="save-state"></div>
+          <div class="hint" data-id="save-hint"></div>
+          <textarea data-id="save-text" rows="3" spellcheck="false" aria-label="저장한 진행"></textarea>
+          <div class="save-actions">
+            <button data-id="save-copy">복사</button>
+            <button data-id="save-file">파일로 받기</button>
+            <label class="file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일 고르기</label>
+            <button data-id="save-import">불러오기</button>
+            <button data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
+          </div>
+        </div>
+        <div class="set-danger">
+          <div>
+            <div class="set-name">처음부터</div>
+            <div class="set-hint">진행을 모두 지우고 삼류 초입에서 다시 시작한다. 지우기 직전의 진행은 한 번 되돌릴 수 있다</div>
+          </div>
+          <button data-id="reset">처음부터</button>
+        </div>
+      </div>
+      <div class="set-panel credits" data-set-panel="credits" hidden>
+        <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><b>무림 문파</b><span class="set-hint">${__APP_VERSION__}판</span></div>
+        <dl class="credits-list">
+          <div><dt>기획 · 개발</dt><dd>codemaniaaa</dd></div>
+          <div><dt>개발 도움</dt><dd>Claude (Anthropic)</dd></div>
+          <div><dt>그림</dt><dd>ChatGPT로 그린 수묵 담채풍의 배경, 인물, 전각, 물건</dd></div>
+          <div><dt>효과음</dt><dd>AI 도구로 만든 열한 가지 소리</dd></div>
+          <div><dt>글꼴</dt><dd>송명 (The Song Myung Project Authors) · 고운돋움 (The Gowun Dodum Project Authors) · East Sea Dokdo (YoonDesign Inc.)<br />세 글꼴 모두 SIL Open Font License 1.1</dd></div>
+          <div><dt>만든 도구</dt><dd>TypeScript · Vite · Vitest · sharp</dd></div>
+          <div><dt>저장소</dt><dd><a href="https://github.com/codemaniaaa/murim-sect" target="_blank" rel="noopener">github.com/codemaniaaa/murim-sect</a></dd></div>
+        </dl>
+        <p class="set-hint">어디에도 출시하지 않은, 혼자 즐기려고 만든 게임이다.</p>
+      </div>
+    </div>
+  </div>`;
 
 type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
 const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
@@ -553,6 +617,8 @@ export interface UiHandle {
   onSeclusion(report: G.SeclusionReport): boolean;
   /** 무대 아래에 한 줄로 알린다 */
   notify(text: string): void;
+  /** 설정창을 연다. 책갈피를 정하지 않으면 마지막에 보던 것이 열린다 */
+  openSettings(tab?: SettingsTab): void;
 }
 
 /** 저장을 내보내고 가져오는 일. 브라우저의 저장소를 다루는 쪽(main)이 넘겨준다 */
@@ -589,7 +655,14 @@ export function createUi(
   sound: { level(): SoundLevel; setLevel(level: SoundLevel): void; volume(): number; setVolume(volume: number, preview: boolean): void },
 ): UiHandle {
   root.innerHTML = TEMPLATE;
-  const $ = <T extends HTMLElement = HTMLElement>(id: string) => el<T>(root, id);
+  // 설정창은 틀 밖에 붙인다. 다시 만들어질 때를 대비해 전에 붙인 것은 떼어 낸다
+  document.querySelector('.modal-host')?.remove();
+  const modalHost = document.createElement('div');
+  modalHost.className = 'modal-host';
+  modalHost.innerHTML = SETTINGS_TEMPLATE;
+  document.body.appendChild(modalHost);
+  const $ = <T extends HTMLElement = HTMLElement>(id: string): T =>
+    root.querySelector<T>(`[data-id="${id}"]`) ?? el<T>(modalHost, id);
 
   let amount: BuyAmount = 1;
   let bannerUntil = 0;
@@ -842,18 +915,63 @@ export function createUi(
     importArmed = null;
     setText($('save-hint'), SAVE_HINT);
     saveText.value = saves.exportText();
-    $('save-panel').hidden = false;
-    saveText.focus();
-    saveText.select();
     // 떠 둔 직전 진행이 있으면 되돌리는 버튼을 보인다
     void saves.before().then((before) => setHidden($('save-undo'), before === null));
   };
-  $('save-open').addEventListener('click', () => {
-    if ($('save-panel').hidden) openSaves();
-    else $('save-panel').hidden = true;
+
+  // ---------------------------------------------------------------- 설정창
+
+  let settingsTab: SettingsTab = 'view';
+  /** 설정창을 열기 전에 눌려 있던 것. 닫으면 거기로 돌아간다 */
+  let settingsReturn: HTMLElement | null = null;
+  const showSettingsTab = (tab: SettingsTab) => {
+    settingsTab = tab;
+    for (const button of modalHost.querySelectorAll<HTMLElement>('[data-set]')) button.classList.toggle('on', button.dataset.set === tab);
+    for (const panel of modalHost.querySelectorAll<HTMLElement>('[data-set-panel]')) panel.hidden = panel.dataset.setPanel !== tab;
+    if (tab === 'save') openSaves();
+  };
+  const openSettings = (tab: SettingsTab = settingsTab) => {
+    settingsReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    $('settings').hidden = false;
+    showSettingsTab(tab);
+    $('settings-sheet').focus();
+  };
+  const closeSettings = () => {
+    if ($('settings').hidden) return;
+    $('settings').hidden = true;
+    importArmed = null;
+    settingsReturn?.focus();
+    settingsReturn = null;
+  };
+  $('settings-open').addEventListener('click', () => openSettings());
+  $('settings-close').addEventListener('click', closeSettings);
+  $('set-tabs').addEventListener('click', (e) => {
+    const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-set]')?.dataset.set as SettingsTab | undefined;
+    if (tab) showSettingsTab(tab);
   });
-  $('save-close').addEventListener('click', () => {
-    $('save-panel').hidden = true;
+  // 종이 밖의 어두운 자리를 누르거나 Esc를 누르면 닫는다
+  $('settings').addEventListener('pointerdown', (e) => {
+    if (e.target === e.currentTarget) closeSettings();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSettings();
+  });
+  // 연출. 기기가 움직임을 줄이도록 설정돼 있으면 여기서 고르지 않아도 줄인다
+  const calmSelect = $<HTMLSelectElement>('calm');
+  const showCalm = () => {
+    calmSelect.value = calmChoice() ? '1' : '0';
+    setText(
+      $('calm-hint'),
+      deviceCalm()
+        ? '기기가 움직임을 줄이도록 설정돼 있어서 줄인 채로 보인다'
+        : '줄이면 화면을 덮는 빛과 번개, 흔들림을 빼고 고리만 퍼진다',
+    );
+  };
+  applyCalm();
+  showCalm();
+  calmSelect.addEventListener('change', () => {
+    setCalmChoice(calmSelect.value === '1');
+    showCalm();
   });
   $('save-copy').addEventListener('click', () => {
     const text = saves.exportText();
@@ -938,6 +1056,7 @@ export function createUi(
       resetArmedUntil = 0;
       logLines.length = 0;
       onReset();
+      closeSettings();
     } else {
       resetArmedUntil = now + 3000;
     }
@@ -2203,6 +2322,7 @@ export function createUi(
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
     const saved = saves.savedAt();
     setText($('save-status'), saved > 0 ? `저장함 · ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '');
+    if (!$('settings').hidden) setText($('save-state'), saved > 0 ? `10초마다 이 브라우저에 저장한다 · 마지막 저장 ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '10초마다 이 브라우저에 저장한다');
     setText($('save-import'), importArmed?.button === 'save-import' && now < importArmed.until ? '한 번 더 누르면 불러온다' : '불러오기');
     setText($('save-undo'), importArmed?.button === 'save-undo' && now < importArmed.until ? '한 번 더 누르면 되돌린다' : '직전 진행으로 되돌리기');
     if (bannerUntil > 0 && now > bannerUntil) {
@@ -2218,6 +2338,7 @@ export function createUi(
     onEvents(events) {
       if (events.length > 0) pending.push(...events);
     },
+    openSettings,
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);

@@ -373,6 +373,11 @@ function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
 }
 
+/** 지금 진행에 맞는 배경 그림의 주소. 표지의 둥근 창에 쓴다 */
+export function backgroundUrl(s: G.GameState): string {
+  return assetUrl(sprites.backgrounds[backgroundFor(s)].file);
+}
+
 /** 그림을 한 색으로 칠한 그림자를 만든다 */
 function silhouette(image: HTMLImageElement, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -418,7 +423,10 @@ export class Stage {
   /** 화면 크기의 배율. 무대도 화면과 같은 비율로 커진다 */
   private scale = 1;
   private clientWidth = 0;
-  private readonly calm = prefersCalm();
+  /** 연출을 줄이는가. 설정에서 바꾸면 바로 따라오게 그릴 때마다 묻는다 */
+  private get calm(): boolean {
+    return prefersCalm();
+  }
 
   /** 주인공의 그림. 파일 이름이 열쇠다 */
   private readonly hero = new Map<string, HTMLImageElement>();
