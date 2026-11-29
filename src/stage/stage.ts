@@ -200,7 +200,7 @@ function mistArt(tint: string): HTMLCanvasElement {
 const FORGE_CHIMNEY = 0.26;
 /** 연기 한 줄기가 올라가 사라지기까지의 시간(밀리초)과 한꺼번에 떠 있는 줄기의 수 */
 const SMOKE_MS = 4200;
-const SMOKE_PUFFS = 4;
+const SMOKE_PUFFS = 6;
 
 /** 출정하는 제자의 수와 행렬이 마당과 무대 끝 사이를 오가는 시간(밀리초) */
 const MARCH_SIZE = 8;
@@ -1083,10 +1083,10 @@ export class Stage {
     for (let i = 0; i < SMOKE_PUFFS; i++) {
       const p = ((now / SMOKE_MS + i / SMOKE_PUFFS) % 1 + 1) % 1;
       const sway = Math.sin(p * 5 + i * 2.1) * 3 * fit - p * 7 * fit;
-      const size = (8 + p * 18) * fit;
-      // 막 나올 때와 사라질 때 옅다. 덩이의 가장자리가 넓게 풀어져 있어서 짙게 그려야 보인다
-      ctx.globalAlpha = Math.sin(Math.min(1, p * 5) * Math.PI * 0.5) * (1 - p) ** 1.2;
-      ctx.drawImage(this.smoke, x + sway - size, y - p * 38 * fit - size * 0.6, size * 2, size * 1.2);
+      const size = (4.5 + p * 10) * fit;
+      // 막 나올 때와 사라질 때 옅다. 덩이가 옆으로 넓적해서 세로로 늘여 둥글게 그린다
+      ctx.globalAlpha = 0.85 * Math.sin(Math.min(1, p * 5) * Math.PI * 0.5) * (1 - p) ** 1.3;
+      ctx.drawImage(this.smoke, x + sway - size, y - p * 36 * fit - size * 1.2, size * 2, size * 2.4);
     }
     ctx.globalAlpha = 1;
   }
