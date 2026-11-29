@@ -345,6 +345,30 @@ interface Ring {
   aura?: boolean;
 }
 
+/** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
+const STROKES = ['stroke-bar', 'stroke-ring', 'splat-burst', 'splat-streak'] as const;
+type StrokeName = (typeof STROKES)[number];
+
+/** 무대에 찍혔다가 마르며 사라지는 붓 자국 하나 */
+interface Stamp {
+  name: StrokeName;
+  x: number;
+  y: number;
+  /** 그림의 가로 크기(픽셀) */
+  size: number;
+  angle: number;
+  /** 좌우를 뒤집는가 */
+  flip: boolean;
+  color: string;
+  alpha: number;
+  born: number;
+  life: number;
+  /** 사라질 때까지 이만큼 더 커진다. 0.2면 1.2배가 된다 */
+  grow: number;
+  /** 터지는 빛보다 위에 그리는가. 돌파의 일원상이 그렇다 */
+  over: boolean;
+}
+
 /** 튀는 먹물 한 방울 */
 interface Drop {
   x: number;
@@ -373,14 +397,14 @@ function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
 }
 
-/** 지금 진행에 맞는 배경 그림의 주소. 타이틀 화면에 가득 깐다 */
-export function backgroundUrl(s: G.GameState): string {
-  return assetUrl(sprites.backgrounds[backgroundFor(s)].file);
+/** 타이틀 화면에 가득 까는 그림. 진행과 상관없이 한 장이다 */
+export function titleArtUrl(): string {
+  return assetUrl('title.jpg');
 }
 
-/** 끝맺음 장면에 쓰는 그림. 겁운이 걷힌 선계의 하늘과 선계의 문이다 */
-export function endingArt(): { sky: string; gate: string } {
-  return { sky: assetUrl(sprites.backgrounds[BACKGROUND_IMMORTAL].file), gate: assetUrl(sprites.gateTrue.file) };
+/** 끝맺음 장면에 가득 까는 그림. 열린 선계의 문 앞에 주인공이 서 있다 */
+export function endingArtUrl(): string {
+  return assetUrl('ending.jpg');
 }
 
 /** 그림을 한 색으로 칠한 그림자를 만든다 */
@@ -407,6 +431,10 @@ export class Stage {
   private foeFlash = 0;
   private heroFlash = 0;
   private drops: Drop[] = [];
+  private stamps: Stamp[] = [];
+  /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
+  private strokes = new Map<StrokeName, HTMLImageElement>();
+  private tinted = new Map<string, HTMLCanvasElement>();
   private scene: Scene | null = null;
   private shakeUntil = 0;
   /** 검이 닿는 순간마다 부른다. 소리를 내는 쪽이 건다 */
@@ -525,6 +553,13 @@ export class Stage {
         this.treasures.set(info.file, image);
       };
       image.src = assetUrl(info.file);
+    }
+    for (const name of STROKES) {
+      const image = new Image();
+      image.onload = () => {
+        this.strokes.set(name, image);
+      };
+      image.src = assetUrl(`${name}.webp`);
     }
     sprites.finalFoes.forEach((info, index) => {
       const image = new Image();
@@ -862,6 +897,8 @@ export class Stage {
       scene.burst = true;
       for (let i = 0; i < 3; i++) this.rings.push({ born: now + i * 140 });
       this.burst(heroX, auraY, 34, now);
+      // 기운이 터지는 자리에 일원상 하나가 찍혔다가 마른다
+      this.stamp('stroke-ring', heroX, auraY, 250 * fit, { color: `rgb(${auraOf(realm)})`, alpha: 0.8, life: 900, grow: 0.14, angle: Math.random() * Math.PI * 2, over: true }, now);
       this.shakeUntil = now + 320;
     }
 
@@ -1107,20 +1144,43 @@ export class Stage {
         const y1 = ground - 84 * fit;
         const mid = (x0 + x1) / 2;
         const thick = (16 + s.weapon * 3) * fit;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
-        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(${auraOf(realm)}, ${0.78 * fade})`;
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick * 0.25, x1, y1);
-        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick * 0.25, x0, y0);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(250, 247, 238, ${0.7 * fade})`;
-        ctx.fill();
+        const brush = this.ink('stroke-bar', `rgb(${auraOf(realm)})`);
+        if (brush) {
+          // 받은 붓 자국을 주인공에게서 상대까지 늘여 긋는다. 붓이 지나간 데까지만 보인다
+          const length = foeX + 70 * fit - x0;
+          const height = thick * 3.4;
+          ctx.save();
+          ctx.translate(x0 - 18 * fit, y0 + 6 * fit);
+          ctx.rotate(Math.atan2(y1 - y0, length) - 0.1);
+          ctx.beginPath();
+          ctx.rect(0, -height, (length + 18 * fit) * reach, height * 2);
+          ctx.clip();
+          ctx.globalAlpha = 0.86 * fade;
+          ctx.drawImage(brush, 0, -height / 2, length + 18 * fit, height);
+          // 가운데에 흰 먹을 한 번 더 얹어 날이 선 것처럼 보이게 한다
+          const core = this.ink('stroke-bar', 'rgb(250, 247, 238)');
+          if (core) {
+            ctx.globalAlpha = 0.42 * fade;
+            ctx.drawImage(core, length * 0.05, -height * 0.11, (length + 18 * fit) * 0.92, height * 0.22);
+          }
+          ctx.restore();
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
+          ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(${auraOf(realm)}, ${0.78 * fade})`;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick * 0.25, x1, y1);
+          ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick * 0.25, x0, y0);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(250, 247, 238, ${0.7 * fade})`;
+          ctx.fill();
+        }
       }
     }
 
@@ -1175,6 +1235,7 @@ export class Stage {
       this.floaters.push({ text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 46 });
     }
 
+    this.drawStamps(now, false);
     this.drawDrops(now, dt);
     this.drawRings(heroX, auraY, now, realm);
     this.drawFloaters(now);
@@ -1190,12 +1251,23 @@ export class Stage {
       ctx.fillStyle = glare;
       ctx.fillRect(-10, -10, w + 20, HEIGHT + 20);
     }
+    this.drawStamps(now, true);
     ctx.restore();
   }
 
   /** 맞은 자리에서 먹물이 튄다. dir은 튀는 쪽(오른쪽이 1) */
   private splash(x: number, y: number, dir: 1 | -1, count: number, fit: number, now: number): void {
     if (this.calm) return;
+    // 맞은 자리에 먹물 자국 하나가 찍힌다. 절초처럼 세게 맞으면 크게 터진 자국이다
+    const heavy = count >= 20;
+    this.stamp(
+      heavy ? 'splat-burst' : 'splat-streak',
+      x + dir * (heavy ? 6 : 22) * fit,
+      y + (Math.random() - 0.5) * 26 * fit,
+      (heavy ? 150 : 62 + Math.random() * 18) * fit,
+      { alpha: heavy ? 0.62 : 0.42, life: heavy ? 620 : 340, grow: heavy ? 0.16 : 0.1, angle: (Math.random() - 0.5) * 0.7, flip: dir < 0 },
+      now,
+    );
     for (let i = 0; i < count; i++) {
       const angle = -0.9 + Math.random() * 1.5;
       const speed = (60 + Math.random() * 150) * fit;
@@ -1227,6 +1299,66 @@ export class Stage {
         life: 500 + Math.random() * 500,
       });
     }
+  }
+
+  /** 색을 입힌 붓 자국. 그림이 아직 오지 않았으면 null */
+  private ink(name: StrokeName, color: string): HTMLCanvasElement | null {
+    const key = `${name}|${color}`;
+    const made = this.tinted.get(key);
+    if (made) return made;
+    const image = this.strokes.get(name);
+    if (!image) return null;
+    const canvas = silhouette(image, color);
+    this.tinted.set(key, canvas);
+    return canvas;
+  }
+
+  /** 붓 자국 하나를 무대에 찍는다 */
+  private stamp(
+    name: StrokeName,
+    x: number,
+    y: number,
+    size: number,
+    how: { color?: string; alpha?: number; life?: number; grow?: number; angle?: number; flip?: boolean; over?: boolean },
+    now: number,
+  ): void {
+    this.stamps.push({
+      name,
+      x,
+      y,
+      size,
+      angle: how.angle ?? 0,
+      flip: how.flip ?? false,
+      color: how.color ?? INK,
+      alpha: how.alpha ?? 0.5,
+      born: now,
+      life: how.life ?? 400,
+      grow: how.grow ?? 0,
+      over: how.over ?? false,
+    });
+    if (this.stamps.length > 24) this.stamps.splice(0, this.stamps.length - 24);
+  }
+
+  private drawStamps(now: number, over: boolean): void {
+    const ctx = this.ctx;
+    if (!over) this.stamps = this.stamps.filter((m) => now - m.born < m.life);
+    for (const m of this.stamps) {
+      if (m.over !== over) continue;
+      const image = this.ink(m.name, m.color);
+      if (!image) continue;
+      const p = (now - m.born) / m.life;
+      // 찍히는 순간에 가장 짙고, 마르면서 옅어진다
+      const width = m.size * (1 + m.grow * p);
+      const height = (width * image.height) / image.width;
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.angle);
+      if (m.flip) ctx.scale(-1, 1);
+      ctx.globalAlpha = m.alpha * (1 - p * p);
+      ctx.drawImage(image, -width / 2, -height / 2, width, height);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawDrops(now: number, dt: number): void {

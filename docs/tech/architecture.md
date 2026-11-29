@@ -56,9 +56,10 @@ src/
     record.ts  지나온 길, 지금까지의 셈, 만든 이들. 강호 기록과 끝맺음 장면이 함께 쓴다
     guide.ts   길잡이
     scale.ts   화면 크기
+    textures/  스타일이 끌어다 쓰는 한지의 결과 붓 자국. 그림 가공 스크립트가 만든다
 tools/
   sim/         밸런스 봇
-  art/         그림 가공 스크립트
+  art/         그림 가공 스크립트. process.ts는 인물과 배경, textures.ts는 가득 까는 그림과 한지, 붓 자국
   sfx/         효과음 가공 스크립트
   brand/       아이콘과 공유 그림을 만드는 스크립트. glyphs.json은 글꼴에서 뽑아 둔 글자의 윤곽선이다
 art/raw/       그림 원본

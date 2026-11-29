@@ -1,6 +1,7 @@
 /*
- * 타이틀 화면. 지금의 무대 배경을 화면 가득 깔고 그 위에 제목을 붓글씨로 올린다.
- * 진행에 따라 뒤뜰에서 선계까지 그림이 바뀐다. 차림은 아래쪽 가운데에 둔다.
+ * 타이틀 화면. 따로 받은 그림 한 장을 화면 가득 깔고 그 위에 제목을 붓글씨로 올린다.
+ * 그림은 위쪽 하늘과 아래쪽 돌바닥을 비워 두고 그렸다. 제목은 하늘에, 차림은 돌바닥에 놓는다.
+ * 가운데에는 문파를 바라보는 무인이 서 있어서 그 자리는 가리지 않는다.
  */
 .title {
   position: fixed;
@@ -17,7 +18,8 @@
   position: absolute;
   inset: -2%;
   background-size: cover;
-  background-position: center;
+  /* 넓은 창에서는 위쪽 하늘을 잘라 낸다. 무인이 선 바위와 돌바닥은 늘 남는다 */
+  background-position: 50% 100%;
   animation: title-drift 80s ease-in-out infinite alternate;
 }
 
@@ -30,17 +32,11 @@
   }
 }
 
-/* 위와 아래를 먹으로 눌러서 제목과 차림이 그림에 묻히지 않게 한다 */
+/* 하늘은 그림에서 이미 어둡다. 차림이 놓이는 아래쪽만 먹으로 조금 누른다 */
 .title-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(14, 18, 26, 0.5) 0,
-    rgba(14, 18, 26, 0.08) 36%,
-    rgba(14, 18, 26, 0) 55%,
-    rgba(14, 18, 26, 0.8) 100%
-  );
+  background: linear-gradient(180deg, rgba(14, 18, 26, 0.16) 0, rgba(14, 18, 26, 0) 30%, rgba(14, 18, 26, 0) 74%, rgba(14, 18, 26, 0.62) 100%);
 }
 
 /* 내용은 글꼴이 준비된 뒤에 떠오른다. 붓글씨가 다른 글꼴로 먼저 보이지 않게 한다 */
@@ -123,15 +119,26 @@
 
 /* ---------------------------------------------------------------- 차림 */
 
+/* 무인의 발밑, 돌바닥에 한 줄로 놓는다. 가운데에 '이어 하기', 양옆에 설정과 만든 이들 */
 .title-menu {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 9%;
+  bottom: 3%;
   display: grid;
-  justify-items: center;
-  gap: 0.625rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: 1.75rem;
+  row-gap: 0.375rem;
   padding: 0 1rem;
+}
+
+.title-menu .title-link:first-child {
+  justify-self: end;
+}
+
+.title-menu .title-link {
+  justify-self: start;
 }
 
 .title-enter {
@@ -140,7 +147,7 @@
   min-width: 17.5rem;
   padding: 0.75rem 1.75rem 0.6875rem;
   color: var(--ink);
-  background: var(--grain), rgba(242, 237, 224, 0.95);
+  background: var(--grain) 0 0 / var(--grain-size), rgba(242, 237, 224, 0.95);
   border: 2px solid var(--ink);
   border-radius: 2px;
   box-shadow: 0.125rem 0.25rem 1rem rgba(6, 8, 14, 0.5);
@@ -168,12 +175,14 @@
 }
 
 .title-enter:focus-visible,
-.title-links button:focus-visible {
+.title-link:focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 3px;
 }
 
 .title-away {
+  grid-column: 1 / -1;
+  justify-self: center;
   margin: 0;
   min-height: 1.25em;
   font-size: 0.8125rem;
@@ -181,12 +190,7 @@
   text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.8);
 }
 
-.title-links {
-  display: flex;
-  gap: 1.25rem;
-}
-
-.title-links button {
+.title-link {
   border-color: transparent;
   padding: 0.25rem 0.5rem;
   color: #e4dfd0;
@@ -199,7 +203,7 @@
   text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.8);
 }
 
-.title-links button:hover:not(:disabled) {
+.title-link:hover:not(:disabled) {
   background: transparent;
   color: #fff;
   text-decoration-color: currentColor;
@@ -267,9 +271,42 @@
     font-size: 0.8125rem;
   }
 
+  /* 단추를 한 줄에, 설정과 만든 이들을 그 아래 줄에 둔다 */
+  .title-menu {
+    bottom: 2%;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.25rem;
+    row-gap: 0.25rem;
+  }
+
   .title-enter {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
     min-width: 0;
-    width: min(100%, 20rem);
+    width: min(100%, 18rem);
+    padding-top: 0.375rem;
+    padding-bottom: 0.3125rem;
+  }
+
+  /* 무인의 발을 가리지 않게 단추를 낮춘다 */
+  .title-enter b {
+    font-size: 1.1875rem;
+  }
+
+  .title-enter span {
+    font-size: 0.75rem;
+  }
+
+  .title-link {
+    padding-top: 0.125rem;
+    padding-bottom: 0.125rem;
+    font-size: 0.9375rem;
+  }
+
+  .title-away {
+    grid-row: 3;
+    min-height: 0;
   }
 
   .title-edition {
@@ -294,11 +331,33 @@
   }
 
   .title-menu {
-    bottom: 5%;
-    gap: 0.25rem;
+    bottom: 3%;
+    row-gap: 0.125rem;
+  }
+
+  .title-enter {
+    padding-top: 0.3125rem;
+    padding-bottom: 0.25rem;
+  }
+
+  /* 낮은 화면에서는 단추에 한 줄만 적는다. 두 줄이면 무인의 다리를 가린다 */
+  .title-enter span,
+  .title-away {
+    display: none;
   }
 
   .title-edition {
+    display: none;
+  }
+}
+
+/* 아주 넓은 창에서는 하늘이 많이 잘려 제목 밑의 한자가 문파의 지붕에 닿는다. 제목을 올리고 한자를 뺀다 */
+@media (min-aspect-ratio: 21 / 10) and (min-height: 30rem) {
+  .title-head {
+    top: 5%;
+  }
+
+  .title-hanja {
     display: none;
   }
 }

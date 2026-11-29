@@ -1,0 +1,206 @@
+/**
+ * 화면 전체에 깔거나 겹쳐 쓰는 그림을 가공한다. 인물과 배경은 process.ts가 맡는다.
+ * - title.png, ending.png: 타이틀 화면과 끝맺음 장면에 가득 까는 그림. 줄이지 않고 JPEG로만 바꾼다
+ * - paper.png: 한지. 밝기를 고르게 펴고 이어 붙여도 이음매가 보이지 않게 한 뒤, 결만 남긴 투명한 그림으로 만든다
+ * - strokes-sheet.png: 붓 자국 여섯 가지. 칸마다 잘라 먹의 짙기를 투명도로 바꾼다. 색은 쓰는 쪽에서 입힌다
+ * 실행: npm run art
+ */
+import { mkdirSync } from 'node:fs';
+import sharp from 'sharp';
+
+const RAW = 'art/raw';
+/** 무대(캔버스)와 화면이 주소로 읽는 그림 */
+const OUT = 'public/assets';
+/** 스타일이 직접 끌어다 쓰는 그림. 빌드할 때 스타일과 함께 묶인다 */
+const CSS_OUT = 'src/ui/textures';
+
+// ---------------------------------------------------------------- 가득 까는 그림
+
+async function scene(name: string): Promise<void> {
+  const info = await sharp(`${RAW}/${name}.png`).jpeg({ quality: 86, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`);
+  console.log(`${name}.jpg ${info.width}×${info.height} ${Math.round(info.size / 1024)}KB`);
+}
+
+// ---------------------------------------------------------------- 한지
+
+/** 이어 붙이는 한 장의 크기(픽셀). 화면에서는 이 절반 크기로 깐다 */
+const PAPER_TILE = 512;
+/** 밝기를 펼 때 고르게 보는 넓이(픽셀). 이보다 넓은 얼룩은 지워지고 섬유는 남는다 */
+const PAPER_FLATTEN = 40;
+/** 가장자리에서 이음매를 섞는 너비. 한 장의 크기에 대한 비율 */
+const PAPER_BLEND = 0.22;
+/** 결의 세기. 밝기가 1% 어긋날 때의 불투명도 */
+const PAPER_GAIN = 0.05;
+/** 이만큼(%)까지의 어긋남은 종이의 고른 바탕으로 보고 지운다. 잔 티끌이 빠지고 섬유만 남아 파일이 작아진다 */
+const PAPER_QUIET = 0.45;
+/** 결의 빛깔. 어두운 섬유는 먹빛 갈색, 밝은 자리는 흰색이다 */
+const PAPER_DARK = [72, 58, 40];
+const PAPER_LIGHT = [255, 252, 244];
+
+/** 0에서 1로 부드럽게 오른다 */
+const smooth = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+/** 한 방향으로 절반을 밀어 겹쳐서 그 방향의 이음매를 없앤다 */
+function seamless(src: Float32Array, n: number, vertical: boolean): Float32Array {
+  const out = new Float32Array(n * n);
+  const band = n * PAPER_BLEND;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const along = vertical ? y : x;
+      // 가장자리에 가까울수록 밀어 둔 쪽을 쓴다. 밀어 둔 쪽은 가장자리에서 이어져 있다
+      const own = smooth(Math.min(along, n - 1 - along) / band);
+      const sx = vertical ? x : (x + n / 2) % n;
+      const sy = vertical ? (y + n / 2) % n : y;
+      out[y * n + x] = own * src[y * n + x] + (1 - own) * src[sy * n + sx];
+    }
+  }
+  return out;
+}
+
+async function paper(): Promise<void> {
+  const n = PAPER_TILE;
+  const base = sharp(`${RAW}/paper.png`).resize(n, n, { kernel: 'lanczos3' }).greyscale();
+  // 아주 조금 흐려서 낱알 같은 티를 누그러뜨린다
+  const sharpPixels = await base.clone().blur(0.7).raw().toBuffer();
+  const blurPixels = await base.clone().blur(PAPER_FLATTEN).raw().toBuffer();
+  // 넓게 흐린 것으로 나눠서 얼룩을 편다. 1이 종이의 바탕이다
+  const flat = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) flat[i] = sharpPixels[i] / Math.max(1, blurPixels[i]);
+  const detail = seamless(seamless(flat, n, false), n, true);
+
+  const rgba = Buffer.alloc(n * n * 4);
+  let covered = 0;
+  for (let i = 0; i < n * n; i++) {
+    const off = (detail[i] - 1) * 100;
+    const color = off < 0 ? PAPER_DARK : PAPER_LIGHT;
+    const alpha = Math.min(0.5, Math.max(0, Math.abs(off) - PAPER_QUIET) * PAPER_GAIN);
+    rgba[i * 4] = color[0];
+    rgba[i * 4 + 1] = color[1];
+    rgba[i * 4 + 2] = color[2];
+    rgba[i * 4 + 3] = Math.round(alpha * 255);
+    covered += alpha;
+  }
+  const info = await sharp(rgba, { raw: { width: n, height: n, channels: 4 } })
+    .webp({ quality: 60, alphaQuality: 60, effort: 6 })
+    .toFile(`${CSS_OUT}/paper.webp`);
+  console.log(`paper.webp ${n}×${n} ${Math.round(info.size / 1024)}KB, 평균 불투명도 ${((covered / (n * n)) * 100).toFixed(1)}%`);
+}
+
+// ---------------------------------------------------------------- 붓 자국
+
+/** 이보다 밝으면 바탕으로 본다(0\~255) */
+const INK_WHITE = 236;
+/** 이보다 어두우면 온전한 먹으로 본다 */
+const INK_BLACK = 70;
+/** 칸을 나눌 때 먹이 있다고 보는 불투명도 */
+const INK_SEEN = 40;
+/** 잘라 낸 둘레에 남기는 여백(픽셀) */
+const INK_PAD = 6;
+
+/** 윗줄 왼쪽부터의 차례. 가는 가로 획, 굵은 가로 획, 사선 획, 일원상, 먹물 튄 자국 둘 */
+const STROKE_NAMES = [
+  ['stroke-line', 'stroke-bar', 'stroke-slash'],
+  ['stroke-ring', 'splat-burst', 'splat-streak'],
+];
+/** 스타일에서도 쓰는 것. 제목 밑의 줄이다 */
+const STROKES_FOR_CSS = ['stroke-line'];
+
+/** 먹이 없는 가장 긴 틈의 한가운데를 찾는다. near 가까이의 틈만 본다 */
+function gap(filled: boolean[], near: number, reach: number): number {
+  let best = near;
+  let bestLength = -1;
+  let start = -1;
+  for (let i = Math.max(0, near - reach); i <= Math.min(filled.length - 1, near + reach); i++) {
+    if (!filled[i]) {
+      if (start < 0) start = i;
+      const length = i - start + 1;
+      if (length > bestLength) {
+        bestLength = length;
+        best = Math.round((start + i) / 2);
+      }
+    } else start = -1;
+  }
+  return best;
+}
+
+async function strokes(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/strokes-sheet.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  // 먹의 짙기가 불투명도다
+  const alpha = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    alpha[i] = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - data[i]) / (INK_WHITE - INK_BLACK))));
+  }
+  const rowFilled: boolean[] = [];
+  for (let y = 0; y < height; y++) {
+    let any = false;
+    for (let x = 0; x < width && !any; x++) any = alpha[y * width + x] > INK_SEEN;
+    rowFilled.push(any);
+  }
+  const middle = gap(rowFilled, Math.round(height / 2), Math.round(height / 6));
+  const rows = [
+    [0, middle],
+    [middle, height],
+  ];
+  for (let r = 0; r < rows.length; r++) {
+    const [y0, y1] = rows[r];
+    const colFilled: boolean[] = [];
+    for (let x = 0; x < width; x++) {
+      let any = false;
+      for (let y = y0; y < y1 && !any; y++) any = alpha[y * width + x] > INK_SEEN;
+      colFilled.push(any);
+    }
+    const cut1 = gap(colFilled, Math.round(width / 3), Math.round(width / 8));
+    const cut2 = gap(colFilled, Math.round((width * 2) / 3), Math.round(width / 8));
+    const cols = [
+      [0, cut1],
+      [cut1, cut2],
+      [cut2, width],
+    ];
+    for (let c = 0; c < cols.length; c++) {
+      const [x0, x1] = cols[c];
+      // 먹이 있는 자리만 남기고 여백을 잘라 낸다
+      let left = x1;
+      let right = x0;
+      let top = y1;
+      let bottom = y0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          if (alpha[y * width + x] <= INK_SEEN) continue;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+        }
+      }
+      left = Math.max(x0, left - INK_PAD);
+      right = Math.min(x1 - 1, right + INK_PAD);
+      top = Math.max(y0, top - INK_PAD);
+      bottom = Math.min(y1 - 1, bottom + INK_PAD);
+      const w = right - left + 1;
+      const h = bottom - top + 1;
+      const rgba = Buffer.alloc(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) rgba[(y * w + x) * 4 + 3] = alpha[(top + y) * width + left + x];
+      }
+      const name = STROKE_NAMES[r][c];
+      const image = sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 88, effort: 6 });
+      const out = await image.clone().toFile(`${OUT}/${name}.webp`);
+      if (STROKES_FOR_CSS.includes(name)) await image.clone().toFile(`${CSS_OUT}/${name}.webp`);
+      console.log(`${name}.webp ${w}×${h} ${Math.round(out.size / 1024)}KB`);
+    }
+  }
+}
+
+async function main(): Promise<void> {
+  mkdirSync(CSS_OUT, { recursive: true });
+  await scene('title');
+  await scene('ending');
+  await paper();
+  await strokes();
+}
+
+void main();
