@@ -16,7 +16,10 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   footwork: '신법이 열렸다',
   bodyGuard: '호체공이 열렸다',
   autoDuel: '비무 자동 진행이 열렸다',
-  prototypeEnd: '프로토타입 범위의 끝에 닿았다',
+  fortune: '기연이 열렸다',
+  sect: '첫 제자가 찾아왔다',
+  weapon: '대장간이 섰다',
+  contentEnd: '지금까지 만든 범위의 끝에 닿았다',
 };
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
@@ -56,10 +59,24 @@ function skillCard(id: SkillId): string {
     </div>`;
 }
 
+function tierCard(tier: B.DiscipleTierDef, index: number): string {
+  return `
+    <div class="card" data-id="tier-${index}" hidden>
+      <div class="card-head">
+        <span class="card-name">${tier.name}</span>
+        <span class="card-level" data-id="tier-count-${index}"></span>
+      </div>
+      <div class="card-effect" data-id="tier-effect-${index}"></div>
+      <div class="card-milestone"><span data-id="tier-note-${index}"></span></div>
+      <button class="buy" data-id="recruit-${index}"></button>
+    </div>`;
+}
+
 const TEMPLATE = `
   <header class="top">
     <div class="res"><span class="res-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
     <div class="res" data-id="fame-box" hidden><span class="res-label">명성</span><b data-id="fame"></b></div>
+    <div class="res" data-id="silver-box" hidden><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
     <div class="res grow"><span class="res-label">경지</span><b data-id="realm"></b></div>
     <div class="res-sub" data-id="clock"></div>
     <button class="ghost" data-id="reset">처음부터</button>
@@ -68,6 +85,7 @@ const TEMPLATE = `
     <section class="left">
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
+        <button class="fortune" data-id="fortune" hidden>기연</button>
         <div class="banner" data-id="banner" hidden>
           <div class="banner-title" data-id="banner-title"></div>
           <div class="banner-sub" data-id="banner-sub"></div>
@@ -96,6 +114,21 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
+      <div data-id="sect" hidden>
+        <div class="row skills-head">
+          <span>문파 <span class="hint" data-id="sect-mult"></span></span>
+          <label class="toggle"><input type="checkbox" data-id="auto-upgrade" /> 대리 강화 (제자가 싼 무공을 대신 올린다)</label>
+        </div>
+        <div class="skills">
+          ${B.DISCIPLE_TIERS.map(tierCard).join('')}
+          <div class="card" data-id="weapon-card" hidden>
+            <div class="card-head"><span class="card-name">병기</span><span class="card-role">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
+            <div class="card-effect" data-id="weapon-effect"></div>
+            <div class="card-milestone"><span data-id="weapon-next"></span></div>
+            <button class="buy" data-id="forge"></button>
+          </div>
+        </div>
+      </div>
     </section>
     <aside class="right">
       <div class="panel">
@@ -169,6 +202,16 @@ export function createUi(
       act(G.buySkill(getState(), id, amount === 'max' ? Infinity : amount));
     });
   }
+  $('fortune').addEventListener('click', () => act(G.takeFortune(getState())));
+  $<HTMLInputElement>('auto-upgrade').addEventListener('change', (e) => {
+    G.setAutoUpgrade(getState(), (e.target as HTMLInputElement).checked);
+  });
+  B.DISCIPLE_TIERS.forEach((_, tier) => {
+    $(`recruit-${tier}`).addEventListener('click', () => {
+      act(G.recruit(getState(), tier, amount === 'max' ? Infinity : amount));
+    });
+  });
+  $('forge').addEventListener('click', () => act(G.forgeWeapon(getState())));
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).dataset.amount;
     if (value === '1') amount = 1;
@@ -223,6 +266,15 @@ export function createUi(
         if (!title && e.what === 'duel') title = '검법';
       } else if (e.type === 'milestone') {
         log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 효과가 두 배가 됐다`);
+      } else if (e.type === 'fortune') {
+        if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
+        else if (e.phase === 'taken') log(`기연을 잡았다. 내공 +${formatNumber(e.qi)}`);
+        else log('기연이 사라졌다');
+      } else if (e.type === 'tierUnlock') {
+        log(`${josa(B.DISCIPLE_TIERS[e.tier].name, '을', '를')} 들일 수 있게 됐다`);
+      } else if (e.type === 'forge') {
+        const w = B.WEAPONS[e.weapon];
+        log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
       } else if (e.type === 'duelEnd' && !e.repeat) {
         if (e.won) log(`${josa(foeLabel(e.foe), '을', '를')} 꺾었다. 명성 +${formatNumber(e.fame)}`);
         else if (e.reason === 'defeated') log(`${foeLabel(e.foe)}에게 졌다. 먼저 쓰러졌다`);
@@ -246,13 +298,15 @@ export function createUi(
     if (s.stage < B.STAGE_AUTO_DUEL) {
       return { name: '비무 자동 진행', cond: `${G.stageName(B.STAGE_AUTO_DUEL)}에 오르면 열린다` };
     }
-    if (s.stage < B.STAGE_PROTOTYPE_END) {
-      return {
-        name: '일류',
-        cond: '프로토타입의 마지막 경지다. 병기와 제자는 다음 단계에서 만든다',
-      };
+    if (s.stage < B.STAGE_FORTUNE) return { name: '기연', cond: `${G.stageName(B.STAGE_FORTUNE)}에 오르면 열린다` };
+    if (s.stage < B.STAGE_SECT) {
+      return { name: '첫 제자와 은자', cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다` };
     }
-    return { name: '프로토타입 범위 끝', cond: `${G.stageName(B.STAGE_COUNT - 1)}까지 계속할 수 있다` };
+    if (s.stage < B.STAGE_WEAPON) return { name: '병기', cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다` };
+    if (s.stage < B.STAGE_LAST) {
+      return { name: G.stageName(B.STAGE_LAST), cond: '지금까지 만든 마지막 경지다' };
+    }
+    return { name: '여기까지 만들었다', cond: '약방과 연무장, 절정은 다음 작업에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -324,7 +378,7 @@ export function createUi(
     setText($('duel-hint'), hint);
 
     const kind = B.FOE_KINDS[G.foeKind(foe)];
-    setText($('foe-name'), done ? '프로토타입의 상대를 모두 꺾었다' : `${foeLabel(foe)} · ${kind.label}`);
+    setText($('foe-name'), done ? '지금까지 만든 상대를 모두 꺾었다' : `${foeLabel(foe)} · ${kind.label}`);
     const hero = G.heroStats(s);
     const f = G.foeStats(foe);
     setText($('my-atk'), formatNumber(hero.atk));
@@ -352,12 +406,85 @@ export function createUi(
     }
   }
 
+  function updateSect(s: G.GameState): void {
+    const unlocked = G.sectUnlocked(s);
+    setHidden($('sect'), !unlocked);
+    setHidden($('silver-box'), !unlocked);
+    if (!unlocked) return;
+
+    setText($('silver'), formatNumber(s.silver));
+    setText($('silver-rate'), `초당 +${formatNumber(G.silverRate(s))}`);
+    setText($('sect-mult'), `제자 ${G.totalDisciples(s)}명 · 내공 생산 ${G.sectMult(s).toFixed(2)}배`);
+    $<HTMLInputElement>('auto-upgrade').checked = s.autoUpgrade;
+
+    const limit = amount === 'max' ? Infinity : amount;
+    B.DISCIPLE_TIERS.forEach((tier, index) => {
+      const open = G.tierUnlocked(s, index);
+      // 열린 계층과 바로 다음 계층만 보여 준다
+      const visible = open || G.tierUnlocked(s, index - 1);
+      setHidden($(`tier-${index}`), !visible);
+      if (!visible) return;
+      const have = s.disciples[index];
+      setText($(`tier-count-${index}`), `${have}명`);
+      setText($(`tier-effect-${index}`), `한 명당 초당 은자 ${formatNumber(tier.income)}`);
+      const button = $<HTMLButtonElement>(`recruit-${index}`);
+      if (!open) {
+        const below = B.DISCIPLE_TIERS[index - 1];
+        setText($(`tier-note-${index}`), `${below.name} ${B.DISCIPLE_TIER_UNLOCK}명이 모이면 열린다`);
+        setText(button, '잠김');
+        button.disabled = true;
+        return;
+      }
+      setText($(`tier-note-${index}`), `한 명당 내공 생산 +${Math.round(tier.bonus * 100)}%`);
+      const { count, cost } = G.affordableDisciples(s, index, limit);
+      if (count > 0) {
+        setText(button, count > 1 ? `영입 +${count} · 은자 ${formatNumber(cost)}` : `영입 · 은자 ${formatNumber(cost)}`);
+        button.disabled = false;
+      } else {
+        setText(button, `영입 · 은자 ${formatNumber(G.discipleCost(index, have))}`);
+        button.disabled = true;
+      }
+    });
+
+    const weaponOpen = G.weaponUnlocked(s);
+    setHidden($('weapon-card'), !weaponOpen);
+    if (weaponOpen) {
+      const current = B.WEAPONS[s.weapon];
+      const next = G.nextWeapon(s);
+      setText($('weapon-name'), current.name);
+      setText($('weapon-effect'), `공격 ${current.mult}배`);
+      const forge = $<HTMLButtonElement>('forge');
+      if (next) {
+        setText($('weapon-next'), `다음: ${next.name} (공격 ${next.mult}배)`);
+        setText(forge, `벼리기 · 은자 ${formatNumber(next.cost)}`);
+        forge.disabled = !G.canForge(s);
+      } else {
+        setText($('weapon-next'), '가장 높은 등급이다');
+        setText(forge, '벼리기');
+        forge.disabled = true;
+      }
+    }
+  }
+
+  function updateFortune(s: G.GameState): void {
+    const node = $('fortune');
+    const show = G.fortuneUnlocked(s) && s.fortuneActive;
+    setHidden(node, !show);
+    if (!show) return;
+    // 자리는 코어가 정한 값 하나에서 가로와 세로를 뽑는다
+    const left = `${10 + s.fortuneSpot * 72}%`;
+    const top = `${12 + ((s.fortuneSpot * 7) % 1) * 38}%`;
+    if (node.style.left !== left) node.style.left = left;
+    if (node.style.top !== top) node.style.top = top;
+    setText(node, `기연 ${Math.ceil(s.fortuneTimer)}`);
+  }
+
   function updateRealm(s: G.GameState): void {
     setText($('realm'), G.stageName(s.stage));
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
-      setText($('realm-goal'), '프로토타입의 마지막 경지다');
+      setText($('realm-goal'), '지금까지 만든 마지막 경지다');
       setText($('break-qi'), '');
       setText($('break-fame'), '');
       setMeter($('break-qi-bar'), 1);
@@ -395,6 +522,8 @@ export function createUi(
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
     updateDuel(s);
     updateRealm(s);
+    updateSect(s);
+    updateFortune(s);
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));

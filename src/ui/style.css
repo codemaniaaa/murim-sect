@@ -202,6 +202,7 @@ button.active {
 }
 
 .toggle {
+  font-weight: 400;
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -334,6 +335,7 @@ button.active {
 }
 
 .card-level {
+  margin-left: auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -443,4 +445,29 @@ button.active {
 
 .log li:first-child {
   color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- 기연 */
+
+.fortune {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background: #fffdf6;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 0 rgba(44, 104, 196, 0.5);
+  animation: fortune 1.4s ease-out infinite;
+}
+
+@keyframes fortune {
+  0% {
+    box-shadow: 0 0 0 0 rgba(44, 104, 196, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(44, 104, 196, 0);
+  }
 }

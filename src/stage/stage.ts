@@ -88,7 +88,7 @@ export class Stage {
 
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, w, HEIGHT);
-    this.drawBackground(w, ground);
+    this.drawBackground(w, ground, s);
 
     const heroX = w * 0.32;
     const foeX = w * 0.68;
@@ -131,6 +131,7 @@ export class Stage {
       seated,
       facing: 1,
       sword: G.duelUnlocked(s),
+      weapon: s.weapon,
       build: 'hero',
       flash: now - this.heroFlash < 90 && !!duel,
     });
@@ -144,6 +145,7 @@ export class Stage {
         seated: false,
         facing: -1,
         sword: true,
+        weapon: 0,
         build: G.foeKind(foe),
         flash: now - this.foeFlash < 90 && !!duel,
       });
@@ -170,7 +172,7 @@ export class Stage {
     this.drawFloaters(now);
   }
 
-  private drawBackground(w: number, ground: number): void {
+  private drawBackground(w: number, ground: number, s: G.GameState): void {
     const ctx = this.ctx;
     // 먼 산
     ctx.beginPath();
@@ -186,7 +188,7 @@ export class Stage {
     ctx.stroke();
 
     // 초가 한 채
-    const hx = w * 0.12;
+    const hx = w * 0.08;
     ctx.strokeStyle = INK_SOFT;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(hx - 26, ground - 34, 52, 34);
@@ -196,6 +198,38 @@ export class Stage {
     ctx.lineTo(hx + 38, ground - 34);
     ctx.closePath();
     ctx.stroke();
+
+    // 대장간. 병기가 열리면 초가 옆에 선다
+    if (G.weaponUnlocked(s)) {
+      const fx = w * 0.9;
+      ctx.strokeRect(fx - 24, ground - 30, 48, 30);
+      ctx.beginPath();
+      ctx.moveTo(fx - 32, ground - 30);
+      ctx.lineTo(fx - 32, ground - 42);
+      ctx.lineTo(fx + 32, ground - 42);
+      ctx.lineTo(fx + 32, ground - 30);
+      ctx.stroke();
+      // 굴뚝
+      ctx.strokeRect(fx + 10, ground - 58, 10, 16);
+    }
+
+    // 뒤뜰에서 수련하는 제자들. 수가 늘면 줄이 길어진다
+    const shown = Math.min(10, G.totalDisciples(s));
+    for (let i = 0; i < shown; i++) {
+      const row = i % 2;
+      const dx = hx + 50 + Math.floor(i / 2) * 13 + row * 6;
+      const dy = ground - 3 - row * 11;
+      ctx.beginPath();
+      ctx.moveTo(dx - 5, dy);
+      ctx.lineTo(dx - 2, dy - 12);
+      ctx.lineTo(dx + 2, dy - 12);
+      ctx.lineTo(dx + 5, dy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(dx, dy - 15, 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // 땅
     ctx.beginPath();
@@ -209,7 +243,7 @@ export class Stage {
   private drawFigure(
     x: number,
     ground: number,
-    o: { color: string; seated: boolean; facing: 1 | -1; sword: boolean; build: 'hero' | FoeKind; flash: boolean },
+    o: { color: string; seated: boolean; facing: 1 | -1; sword: boolean; weapon: number; build: 'hero' | FoeKind; flash: boolean },
   ): void {
     const ctx = this.ctx;
     const scale = o.build === 'tough' ? 1.25 : o.build === 'heavy' ? 1.1 : 1;
@@ -237,8 +271,8 @@ export class Stage {
     ctx.stroke();
 
     if (o.sword) {
-      const len = o.build === 'heavy' ? 46 : 34;
-      ctx.lineWidth = o.build === 'heavy' ? 4 : 2;
+      const len = (o.build === 'heavy' ? 46 : 34) + o.weapon * 5;
+      ctx.lineWidth = (o.build === 'heavy' ? 4 : 2) + o.weapon;
       ctx.beginPath();
       if (o.seated) {
         // 좌선할 때는 검을 무릎에 눕힌다

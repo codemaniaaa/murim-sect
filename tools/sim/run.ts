@@ -41,10 +41,52 @@ function bestCombatSkill(s: G.GameState, allowed: SkillId[]): SkillId | null {
   return best;
 }
 
+/** 은자를 쓴다. 병기를 벼릴 수 있으면 벼리고, 아니면 수입 대비 가장 싼 제자를 들인다 */
+function spendSilver(s: G.GameState): G.GameEvent[] {
+  const events: G.GameEvent[] = [];
+  if (!G.sectUnlocked(s)) return events;
+  for (let guard = 0; guard < 200; guard++) {
+    if (G.canForge(s)) {
+      events.push(...G.forgeWeapon(s));
+      continue;
+    }
+    let best = -1;
+    let bestPayback = Infinity;
+    for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
+      if (!G.tierUnlocked(s, t)) continue;
+      const payback = G.discipleCost(t, s.disciples[t]) / B.DISCIPLE_TIERS[t].income;
+      if (payback < bestPayback) {
+        bestPayback = payback;
+        best = t;
+      }
+    }
+    if (best < 0) break;
+    const cost = G.discipleCost(best, s.disciples[best]);
+    if (cost > s.silver) break;
+    // 병기가 코앞이면 은자를 아낀다
+    const next = G.weaponUnlocked(s) ? G.nextWeapon(s) : null;
+    if (next) {
+      const rate = G.silverRate(s);
+      const rateAfter = rate + B.DISCIPLE_TIERS[best].income;
+      const missing = next.cost - s.silver;
+      if ((missing + cost) / rateAfter >= missing / rate) break;
+    }
+    events.push(...G.recruit(s, best));
+  }
+  return events;
+}
+
 /** 조작 한 번. 할 수 있는 일을 더 없을 때까지 한다 */
 function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
   const events: G.GameEvent[] = [];
   if (opt.breath) G.boostBreath(s);
+  // 봇은 무공을 직접 사므로 대리 강화는 꺼 둔다
+  s.autoUpgrade = false;
+  if (s.fortuneActive) {
+    stats.fortunes++;
+    events.push(...G.takeFortune(s));
+  }
+  events.push(...spendSilver(s));
   for (let guard = 0; guard < 500; guard++) {
     const req = G.breakRequirement(s.stage);
     if (!req) break;
@@ -103,13 +145,18 @@ function describe(e: G.GameEvent, s: G.GameState): string | null {
     const k = s.skills;
     return `돌파: ${G.stageName(e.stage)}  [심 ${k.mentalArt} 검 ${k.swordArt} 신 ${k.footwork} 호 ${k.bodyGuard}, 초당 ${formatNumber(G.qiRate(s))}, 서열 ${G.foeRank(s.rank)}위]`;
   }
+  if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
+  if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
   if (e.type === 'unlock') {
     return {
       duel: '해금: 검법과 비무',
       footwork: '해금: 신법',
       bodyGuard: '해금: 호체공',
       autoDuel: '해금: 비무 자동 진행',
-      prototypeEnd: '프로토타입 범위 끝',
+      fortune: '해금: 기연',
+      sect: '해금: 제자와 은자, 대리 강화',
+      weapon: '해금: 병기',
+      contentEnd: '지금까지 만든 범위의 끝',
     }[e.what];
   }
   return null;
@@ -121,11 +168,13 @@ interface Stats {
   spentMental: number;
   spentCombat: number;
   spentBreak: number;
+  /** 잡은 기연의 수 */
+  fortunes: number;
 }
 
 function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.GameState; stats: Stats } {
   const s = G.createState();
-  const stats: Stats = { fameWait: 0, spentMental: 0, spentCombat: 0, spentBreak: 0 };
+  const stats: Stats = { fameWait: 0, spentMental: 0, spentCombat: 0, spentBreak: 0, fortunes: 0 };
   const marks: Mark[] = [];
   const note = (events: G.GameEvent[]) => {
     for (const e of events) {
@@ -144,7 +193,7 @@ function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.G
     const req = G.breakRequirement(s.stage);
     if (req && s.qi >= req.qi && s.fame < req.fame) stats.fameWait += B.TICK;
     sinceAct += B.TICK;
-    if (s.stage >= B.STAGE_COUNT - 1) break;
+    if (s.stage >= B.STAGE_LAST) break;
   }
   return { marks, state: s, stats };
 }
@@ -169,6 +218,7 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   const total = stats.spentMental + stats.spentCombat + stats.spentBreak;
   const pct = (v: number) => `${Math.round((v / total) * 100)}%`;
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}`);
+  console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 잡은 기연 ${stats.fortunes}`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
@@ -180,8 +230,9 @@ const mental = report({ name: '심법을 넉넉히 올리는 봇 (본전 회수 
 const single = report({ name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'], payback: 120 }, 6 * HOUR);
 
 const timeOf = (marks: Mark[], label: string) => marks.find((m) => m.label.startsWith(label))?.time ?? Infinity;
-const END = '프로토타입 범위 끝';
+const END = '돌파: 일류 초입';
 console.log('\n== 검사 ==');
-console.log(`능동과 느긋한 봇의 속도 비 (일류 도달): ${(timeOf(casual, END) / timeOf(active, END)).toFixed(2)}배`);
-console.log(`심법을 넉넉히 올리는 봇의 일류 도달: ${formatDuration(timeOf(mental, END))}`);
+const LAST = '돌파: 일류 대성';
+console.log(`능동과 느긋한 봇의 속도 비: 일류 초입 ${(timeOf(casual, END) / timeOf(active, END)).toFixed(2)}배, 일류 대성 ${(timeOf(casual, LAST) / timeOf(active, LAST)).toFixed(2)}배`);
+console.log(`심법을 넉넉히 올리는 봇의 일류 대성 도달: ${formatDuration(timeOf(mental, LAST))}`);
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, END) > timeOf(active, END) ? '예' : '아니오'}`);

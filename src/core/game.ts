@@ -33,10 +33,33 @@ export interface GameState {
   autoDuel: boolean;
   /** 호흡 가속이 남은 시간 */
   breath: number;
+  /** 은자. 문파의 재화다 */
+  silver: number;
+  /** 계층별 제자의 수 */
+  disciples: number[];
+  /** 병기의 등급. 0은 목검 */
+  weapon: number;
+  /** 대리 강화를 켰는가 */
+  autoUpgrade: boolean;
+  /** 대리 강화가 마지막으로 살핀 뒤 지난 시간 */
+  autoUpgradeTimer: number;
+  /** 기연이 지금 화면에 나타나 있는가 */
+  fortuneActive: boolean;
+  /** 기연이 나타나기까지, 또는 나타난 기연이 사라지기까지 남은 시간 */
+  fortuneTimer: number;
+  /** 기연이 나타난 자리. 0과 1 사이의 값이고 화면이 위치로 바꿔 쓴다 */
+  fortuneSpot: number;
+  /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
+  seed: number;
 }
 
 export type GameEvent =
-  | { type: 'unlock'; what: 'duel' | 'footwork' | 'bodyGuard' | 'autoDuel' | 'prototypeEnd' }
+  | { type: 'unlock'; what: 'duel' | 'footwork' | 'bodyGuard' | 'autoDuel' | 'fortune' | 'sect' | 'weapon' | 'contentEnd' }
+  | { type: 'fortune'; phase: 'appear' | 'gone' }
+  | { type: 'fortune'; phase: 'taken'; qi: number }
+  | { type: 'recruit'; tier: number; count: number }
+  | { type: 'tierUnlock'; tier: number }
+  | { type: 'forge'; weapon: number }
   | { type: 'milestone'; skill: SkillId; level: number }
   | { type: 'breakthrough'; stage: number }
   | { type: 'duelStart'; foe: number; repeat: boolean }
@@ -57,6 +80,15 @@ export function createState(): GameState {
     rest: 0,
     autoDuel: false,
     breath: 0,
+    silver: 0,
+    disciples: B.DISCIPLE_TIERS.map(() => 0),
+    weapon: 0,
+    autoUpgrade: false,
+    autoUpgradeTimer: 0,
+    fortuneActive: false,
+    fortuneTimer: 0,
+    fortuneSpot: 0.5,
+    seed: 0x9e3779b9,
   };
 }
 
@@ -163,7 +195,19 @@ export function breakthrough(s: GameState): GameEvent[] {
     s.autoDuel = true;
     events.push({ type: 'unlock', what: 'autoDuel' });
   }
-  if (s.stage === B.STAGE_PROTOTYPE_END) events.push({ type: 'unlock', what: 'prototypeEnd' });
+  if (s.stage === B.STAGE_FORTUNE) {
+    s.fortuneActive = false;
+    s.fortuneTimer = B.FORTUNE_FIRST_DELAY;
+    events.push({ type: 'unlock', what: 'fortune' });
+  }
+  if (s.stage === B.STAGE_SECT) {
+    // 첫 제자는 제 발로 찾아온다
+    s.disciples[0] = Math.max(1, s.disciples[0]);
+    s.autoUpgrade = true;
+    events.push({ type: 'unlock', what: 'sect' });
+  }
+  if (s.stage === B.STAGE_WEAPON) events.push({ type: 'unlock', what: 'weapon' });
+  if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
 
@@ -173,9 +217,14 @@ export function breathActive(s: GameState): boolean {
   return s.breath > 0;
 }
 
+/** 호흡 가속을 뺀 초당 내공 생산 */
+export function baseQiRate(s: GameState): number {
+  return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * sectMult(s);
+}
+
 /** 초당 내공 생산 */
 export function qiRate(s: GameState): number {
-  const base = B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage);
+  const base = baseQiRate(s);
   return breathActive(s) ? base * B.BREATH_MULT : base;
 }
 
@@ -191,17 +240,17 @@ export interface Fighter {
   spd: number;
 }
 
-function statsFor(swordArt: number, footwork: number, bodyGuard: number, stage: number): Fighter {
+function statsFor(swordArt: number, footwork: number, bodyGuard: number, stage: number, weapon: number): Fighter {
   const m = realmMult(stage);
   return {
-    atk: B.ATK_PER_EFFECT * skillEffect(swordArt) * m,
+    atk: B.ATK_PER_EFFECT * skillEffect(swordArt) * m * B.WEAPONS[weapon].mult,
     spd: 1 + B.SPD_PER_EFFECT * skillEffect(footwork),
     hp: (B.HP_BASE + B.HP_PER_EFFECT * skillEffect(bodyGuard)) * m,
   };
 }
 
 export function heroStats(s: GameState): Fighter {
-  return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage);
+  return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon);
 }
 
 export function foeKind(foe: number): FoeKind {
@@ -216,7 +265,7 @@ export function foeStage(foe: number): number {
 /** 기준 성장의 주인공이 그 소단계에서 갖는 능력치 */
 export function referenceStats(stage: number): Fighter {
   const ref = B.REFERENCE_LEVELS[stage];
-  return statsFor(ref.swordArt, ref.footwork, ref.bodyGuard, stage);
+  return statsFor(ref.swordArt, ref.footwork, ref.bodyGuard, stage, ref.weapon ?? 0);
 }
 
 export function foeStats(foe: number): Fighter {
@@ -279,7 +328,7 @@ export function canBeat(s: GameState, foe: number): boolean {
   return forecast(s, foe) === 'win';
 }
 
-/** 프로토타입에 들어 있는 상대를 모두 꺾었는가 */
+/** 지금까지 만든 상대를 모두 꺾었는가 */
 export function allFoesBeaten(s: GameState): boolean {
   return s.rank >= B.FOE_COUNT;
 }
@@ -322,6 +371,163 @@ function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
   return { type: 'duelEnd', foe: d.foe, won, repeat: d.repeat, fame, reason };
 }
 
+// ---------------------------------------------------------------- 문파
+
+export function sectUnlocked(s: GameState): boolean {
+  return s.stage >= B.STAGE_SECT;
+}
+
+/** 그 계층의 제자를 들일 수 있는가. 아래 계층이 충분히 모여야 열린다 */
+export function tierUnlocked(s: GameState, tier: number): boolean {
+  if (!sectUnlocked(s)) return false;
+  return tier === 0 || s.disciples[tier - 1] >= B.DISCIPLE_TIER_UNLOCK;
+}
+
+/** 지금 인원에서 한 명을 더 들이는 비용 */
+export function discipleCost(tier: number, count: number): number {
+  return Math.ceil(B.DISCIPLE_TIERS[tier].baseCost * B.DISCIPLE_COST_GROWTH ** count);
+}
+
+/** 지금 가진 은자로 들일 수 있는 인원(최대 limit)과 그 비용 */
+export function affordableDisciples(s: GameState, tier: number, limit = Infinity): { count: number; cost: number } {
+  if (!tierUnlocked(s, tier)) return { count: 0, cost: 0 };
+  let have = s.disciples[tier];
+  let count = 0;
+  let cost = 0;
+  while (count < limit) {
+    const c = discipleCost(tier, have);
+    if (cost + c > s.silver) break;
+    cost += c;
+    have++;
+    count++;
+  }
+  return { count, cost };
+}
+
+export function recruit(s: GameState, tier: number, limit = 1): GameEvent[] {
+  const { count, cost } = affordableDisciples(s, tier, limit);
+  if (count === 0) return [];
+  const events: GameEvent[] = [{ type: 'recruit', tier, count }];
+  const before = s.disciples[tier];
+  s.silver -= cost;
+  s.disciples[tier] = before + count;
+  const next = tier + 1;
+  if (next < B.DISCIPLE_TIERS.length && before < B.DISCIPLE_TIER_UNLOCK && s.disciples[tier] >= B.DISCIPLE_TIER_UNLOCK) {
+    events.push({ type: 'tierUnlock', tier: next });
+  }
+  return events;
+}
+
+/** 초당 은자 수입 */
+export function silverRate(s: GameState): number {
+  let rate = 0;
+  for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) rate += s.disciples[t] * B.DISCIPLE_TIERS[t].income;
+  return rate;
+}
+
+/** 문파가 내공 생산에 주는 배수 */
+export function sectMult(s: GameState): number {
+  let mult = 1;
+  for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) mult += s.disciples[t] * B.DISCIPLE_TIERS[t].bonus;
+  return mult;
+}
+
+export function totalDisciples(s: GameState): number {
+  return s.disciples.reduce((a, b) => a + b, 0);
+}
+
+export function setAutoUpgrade(s: GameState, on: boolean): void {
+  if (sectUnlocked(s)) s.autoUpgrade = on;
+}
+
+/** 대리 강화. 가장 싼 무공이 충분히 싸면 한 레벨 올린다 */
+function autoUpgradeStep(s: GameState): GameEvent[] {
+  let best: SkillId | null = null;
+  let bestCost = Infinity;
+  for (const id of B.SKILL_ORDER) {
+    const level = s.skills[id];
+    if (level <= 0) continue;
+    const cost = skillCost(id, level);
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = id;
+    }
+  }
+  if (best === null || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) return [];
+  return buySkill(s, best, 1);
+}
+
+// ---------------------------------------------------------------- 병기
+
+export function weaponUnlocked(s: GameState): boolean {
+  return s.stage >= B.STAGE_WEAPON;
+}
+
+/** 다음 등급의 병기. 더 없으면 null */
+export function nextWeapon(s: GameState): B.WeaponDef | null {
+  return s.weapon + 1 < B.WEAPONS.length ? B.WEAPONS[s.weapon + 1] : null;
+}
+
+export function canForge(s: GameState): boolean {
+  const next = nextWeapon(s);
+  return weaponUnlocked(s) && next !== null && s.silver >= next.cost;
+}
+
+export function forgeWeapon(s: GameState): GameEvent[] {
+  const next = nextWeapon(s);
+  if (!next || !canForge(s)) return [];
+  s.silver -= next.cost;
+  s.weapon++;
+  return [{ type: 'forge', weapon: s.weapon }];
+}
+
+// ---------------------------------------------------------------- 기연
+
+export function fortuneUnlocked(s: GameState): boolean {
+  return s.stage >= B.STAGE_FORTUNE;
+}
+
+/** 0 이상 1 미만의 난수. 씨앗이 상태 안에 있어서 결과가 재현된다 */
+function nextRandom(s: GameState): number {
+  s.seed = (s.seed + 0x6d2b79f5) >>> 0;
+  let t = s.seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function scheduleFortune(s: GameState): void {
+  s.fortuneActive = false;
+  s.fortuneTimer = B.FORTUNE_INTERVAL_MIN + nextRandom(s) * (B.FORTUNE_INTERVAL_MAX - B.FORTUNE_INTERVAL_MIN);
+}
+
+/** 기연을 잡았을 때 받는 내공 */
+export function fortuneReward(s: GameState): number {
+  return baseQiRate(s) * B.FORTUNE_REWARD_SECONDS;
+}
+
+/** 나타나 있는 기연을 잡는다 */
+export function takeFortune(s: GameState): GameEvent[] {
+  if (!fortuneUnlocked(s) || !s.fortuneActive) return [];
+  const qi = fortuneReward(s);
+  s.qi += qi;
+  scheduleFortune(s);
+  return [{ type: 'fortune', phase: 'taken', qi }];
+}
+
+function fortuneStep(s: GameState, dt: number): GameEvent[] {
+  s.fortuneTimer -= dt;
+  if (s.fortuneTimer > 0) return [];
+  if (s.fortuneActive) {
+    scheduleFortune(s);
+    return [{ type: 'fortune', phase: 'gone' }];
+  }
+  s.fortuneActive = true;
+  s.fortuneTimer = B.FORTUNE_STAY;
+  s.fortuneSpot = nextRandom(s);
+  return [{ type: 'fortune', phase: 'appear' }];
+}
+
 // ---------------------------------------------------------------- 틱
 
 /** 한 틱(TICK초)을 진행한다 */
@@ -331,6 +537,18 @@ export function tick(s: GameState): GameEvent[] {
   s.time += dt;
   s.qi += qiRate(s) * dt;
   if (s.breath > 0) s.breath = Math.max(0, s.breath - dt);
+
+  if (sectUnlocked(s)) {
+    s.silver += silverRate(s) * dt;
+    if (s.autoUpgrade) {
+      s.autoUpgradeTimer += dt;
+      if (s.autoUpgradeTimer >= B.AUTO_UPGRADE_INTERVAL) {
+        s.autoUpgradeTimer = 0;
+        events.push(...autoUpgradeStep(s));
+      }
+    }
+  }
+  if (fortuneUnlocked(s)) events.push(...fortuneStep(s, dt));
 
   if (s.duel) {
     const d = s.duel;
