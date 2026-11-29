@@ -44,7 +44,7 @@ describe('무공', () => {
     const events = G.buySkill(s, 'mentalArt', B.SWORD_UNLOCK_LEVEL - 1);
     expect(s.skills.swordArt).toBe(1);
     expect(events).toContainEqual({ type: 'unlock', what: 'duel' });
-    expect(events).toContainEqual({ type: 'milestone', skill: 'mentalArt', level: 10 });
+    expect(events).toContainEqual({ type: 'milestone', skill: 'mentalArt', level: 10, form: B.FORMS.mentalArt[0], first: true });
   });
 });
 

@@ -6,6 +6,7 @@ import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
 import { BREAK_GATHER_MS, prefersCalm } from '../timing';
+import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 
 const LOG_LIMIT = 9;
@@ -76,7 +77,7 @@ function skillCard(id: SkillId): string {
           <span class="card-level" data-id="level-${id}"></span>
         </div>
         <div class="card-effect" data-id="effect-${id}"></div>
-        <div class="card-milestone">
+        <div class="card-milestone" title="다음 초식을 깨치면 이 무공의 효과가 2배가 된다">
           <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
           <span data-id="ms-${id}"></span>
         </div>
@@ -85,11 +86,19 @@ function skillCard(id: SkillId): string {
     </div>`;
 }
 
+/** 책갈피 안의 항목 앞에 찍는 한자. 재화 옆의 것과 같은 먹 도장이다 */
+function mark(hanja: string): string {
+  return `<span class="glyph" aria-hidden="true">${hanja}</span>`;
+}
+
+const HALL_MARK: Record<B.HallId, string> = { trainingGround: '武', escortAgency: '鏢', seclusionRoom: '關' };
+const TIER_MARK = ['三', '二', '一', '老'];
+
 function hallCard(id: B.HallId): string {
   const def = B.HALLS[id];
   return `
     <div class="entry" data-id="hall-${id}" hidden>
-      <div class="card-head"><span class="card-name">${def.name}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
+      <div class="card-head">${mark(HALL_MARK[id])}<span class="card-name">${def.name}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
       <div class="card-effect" data-id="hall-effect-${id}"></div>
       <div class="card-milestone"><span data-id="hall-note-${id}"></span></div>
       <button class="buy" data-id="hall-buy-${id}"></button>
@@ -100,6 +109,7 @@ function tierCard(tier: B.DiscipleTierDef, index: number): string {
   return `
     <div class="entry" data-id="tier-${index}" hidden>
       <div class="card-head">
+        ${mark(TIER_MARK[index])}
         <span class="card-name">${tier.name}</span>
         <span class="card-level" data-id="tier-count-${index}"></span>
       </div>
@@ -223,7 +233,7 @@ const TEMPLATE = `
           </table>
           <div class="forecast" data-id="forecast"></div>
           <div class="entry" data-id="tour-card" hidden>
-            <div class="card-head"><span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
+            <div class="card-head">${mark('會')}<span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
             <div class="card-effect" data-id="tour-effect"></div>
             <div class="card-milestone"><span data-id="tour-note"></span></div>
             <label class="toggle" data-id="auto-tour-box" hidden><input type="checkbox" data-id="auto-tour" /> 자동 출전</label>
@@ -236,20 +246,20 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel" data-panel="halls" hidden>
           <div class="entry" data-id="weapon-card" hidden>
-            <div class="card-head"><span class="card-name">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
+            <div class="card-head">${mark('鍛')}<span class="card-name">대장간</span><span class="card-level" data-id="weapon-name"></span></div>
             <div class="card-effect" data-id="weapon-effect"></div>
             <div class="card-milestone"><span data-id="weapon-next"></span></div>
             <button class="buy" data-id="forge"></button>
           </div>
           <div class="entry" data-id="elixir-card" hidden>
-            <div class="card-head"><span class="card-name">약방</span><span class="card-level" data-id="elixir-state"></span></div>
+            <div class="card-head">${mark('藥')}<span class="card-name">약방</span><span class="card-level" data-id="elixir-state"></span></div>
             <div class="card-effect" data-id="elixir-effect"></div>
             <div class="card-milestone"><span data-id="elixir-note"></span></div>
             <button class="buy" data-id="elixir"></button>
           </div>
           ${B.HALL_ORDER.map(hallCard).join('')}
           <div class="entry" data-id="library-card" hidden>
-            <div class="card-head"><span class="card-name">장경각</span><span class="card-level" data-id="library-count"></span></div>
+            <div class="card-head">${mark('經')}<span class="card-name">장경각</span><span class="card-level" data-id="library-count"></span></div>
             <div class="card-effect" data-id="library-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="library-meter"><div class="meter-fill" data-id="library-bar"></div></div>
@@ -264,7 +274,7 @@ const TEMPLATE = `
             <label class="toggle"><input type="checkbox" data-id="auto-explore" /> 자동 탐험</label>
           </div>
           <div class="entry" data-id="cave-entry">
-            <div class="card-head"><span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
+            <div class="card-head">${mark('洞')}<span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
             <div class="card-effect" data-id="cave-relic"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="cave-meter"><div class="meter-fill" data-id="cave-bar"></div></div>
@@ -285,7 +295,7 @@ const TEMPLATE = `
             <label class="toggle" data-id="auto-war-box" hidden><input type="checkbox" data-id="auto-war" /> 자동 출정</label>
           </div>
           <div class="entry" data-id="war-entry">
-            <div class="card-head"><span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
+            <div class="card-head">${mark('戰')}<span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
             <div class="card-effect" data-id="war-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="war-meter"><div class="meter-fill ink" data-id="war-bar"></div></div>
@@ -330,6 +340,9 @@ const TEMPLATE = `
   <footer class="foot">
     <label class="scale-pick">화면 크기
       <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
+    </label>
+    <label class="scale-pick sound-pick">소리
+      <select data-id="sound-level">${SOUND_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
     </label>
     <span class="res-sub" data-id="clock"></span>
     <span class="res-sub" data-id="save-status"></span>
@@ -398,6 +411,8 @@ export function createUi(
   /** 무공을 직접 강화했을 때 무대가 답하게 한다 */
   onUpgrade: () => void,
   saves: SaveActions,
+  /** 소리의 설정. 0은 끔, 1은 큰 순간만, 2는 모두 */
+  sound: { level(): SoundLevel; setLevel(level: SoundLevel): void },
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => el<T>(root, id);
@@ -531,6 +546,12 @@ export function createUi(
   });
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
+  });
+  const soundSelect = $<HTMLSelectElement>('sound-level');
+  soundSelect.value = String(sound.level());
+  soundSelect.addEventListener('change', () => {
+    const picked = Number(soundSelect.value);
+    sound.setLevel(picked === 0 ? 0 : picked === 2 ? 2 : 1);
   });
 
   // ---------------------------------------------------------------- 저장 관리
@@ -697,7 +718,8 @@ export function createUi(
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
       } else if (e.type === 'milestone') {
-        log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 효과가 두 배가 됐다`);
+        // 환골탈태한 뒤 다시 오르는 길의 마일스톤은 적지 않는다. 생마다 스물네 줄이 쌓인다
+        if (e.first) log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 초식 ${josa(e.form, '을', '를')} 깨쳤다. 효과가 두 배가 됐다`);
       } else if (e.type === 'fortune') {
         if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
         else if (e.phase === 'taken') log(`기연을 잡았다. 내공 +${formatNumber(e.qi)}`);
@@ -891,7 +913,8 @@ export function createUi(
     } else {
       const index = B.MILESTONES.indexOf(next);
       const prev = index > 0 ? B.MILESTONES[index - 1] : 0;
-      setText($(`ms-${id}`), `${next}레벨에 효과 2배`);
+      // 초식을 깨칠 때마다 효과가 2배가 된다. 자리가 좁아서 이름과 레벨만 적고 나머지는 풍선말에 둔다
+      setText($(`ms-${id}`), `${next}레벨 ${G.nextForm(id, level)}`);
       setMeter($(`msbar-${id}`), (level - prev) / (next - prev));
     }
 

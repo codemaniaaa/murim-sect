@@ -111,6 +111,8 @@ export interface GameState {
   autoTour: boolean;
   /** 천하제일이 된 때의 누적 플레이 시간(초). 0이면 아직이다 */
   summitAt: number;
+  /** 무공마다 깨친 초식의 수. 환골탈태해도 남아서, 다시 오르는 길에는 초식을 새로 깨쳤다고 알리지 않는다 */
+  forms: Record<SkillId, number>;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -162,7 +164,7 @@ export type GameEvent =
   | { type: 'recruit'; tier: number; count: number }
   | { type: 'tierUnlock'; tier: number }
   | { type: 'forge'; weapon: number }
-  | { type: 'milestone'; skill: SkillId; level: number }
+  | { type: 'milestone'; skill: SkillId; level: number; form: string; first: boolean }
   | { type: 'breakthrough'; stage: number }
   | { type: 'duelStart'; foe: number; repeat: boolean }
   | { type: 'duelEnd'; foe: number; won: boolean; repeat: boolean; fame: number; reason: DuelOutcome };
@@ -220,6 +222,7 @@ export function createState(): GameState {
     autoMeridian: false,
     autoTour: false,
     summitAt: 0,
+    forms: { mentalArt: 0, swordArt: 0, footwork: 0, bodyGuard: 0 },
     seed: 0x9e3779b9,
   };
 }
@@ -237,6 +240,12 @@ export function milestoneCount(level: number): number {
 export function nextMilestone(level: number): number | null {
   for (const m of B.MILESTONES) if (level < m) return m;
   return null;
+}
+
+/** 그 레벨 다음의 마일스톤에서 깨칠 초식의 이름. 더 없으면 null */
+export function nextForm(id: SkillId, level: number): string | null {
+  const count = milestoneCount(level);
+  return count < B.MILESTONES.length ? B.FORMS[id][count] : null;
 }
 
 /** 무공의 효과. 레벨에 비례하고 마일스톤마다 2배가 된다 */
@@ -272,9 +281,13 @@ export function buySkill(s: GameState, id: SkillId, limit = 1): GameEvent[] {
   const before = s.skills[id];
   s.qi -= cost;
   s.skills[id] = before + count;
-  for (const m of B.MILESTONES) {
-    if (before < m && s.skills[id] >= m) events.push({ type: 'milestone', skill: id, level: m });
-  }
+  B.MILESTONES.forEach((m, index) => {
+    if (!(before < m && s.skills[id] >= m)) return;
+    // 그 초식을 처음 깨쳤는가. 환골탈태한 뒤 다시 오르는 길에서는 처음이 아니다
+    const first = index >= s.forms[id];
+    if (first) s.forms[id] = index + 1;
+    events.push({ type: 'milestone', skill: id, level: m, form: B.FORMS[id][index], first });
+  });
   if (id === 'mentalArt' && s.skills.swordArt === 0 && s.skills.mentalArt >= B.SWORD_UNLOCK_LEVEL) {
     s.skills.swordArt = 1;
     events.push({ type: 'unlock', what: 'duel' });
