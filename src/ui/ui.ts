@@ -2322,6 +2322,8 @@ export function createUi(
     setText($('breath-emb'), s.ascended ? '靈' : '氣');
     setText($('breath-sub'), breathing ? `${Math.ceil(s.breath)}초 남았다` : `${B.BREATH_DURATION}초 동안 ${qiName(s)} ${B.BREATH_MULT}배`);
     breath.classList.toggle('active', breathing);
+    // 두 배가 된 것은 재화 줄의 초당 숫자다. 켜져 있는 동안 그 숫자도 쪽빛으로 둔다
+    $('rate').classList.toggle('boosted', breathing);
     breath.style.setProperty('--left', (breathing ? s.breath / B.BREATH_DURATION : 0).toFixed(3));
 
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
