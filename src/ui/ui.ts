@@ -171,6 +171,7 @@ const TEMPLATE = `
         </button>
         <div class="fortune-gain" data-id="fortune-gain" hidden></div>
         <div class="banner" data-id="banner" hidden>
+          <img class="banner-item" data-id="banner-item" alt="" hidden />
           <div class="banner-title" data-id="banner-title"></div>
           <div class="banner-sub" data-id="banner-sub"></div>
         </div>
@@ -704,9 +705,13 @@ export function createUi(
     $('log').innerHTML = logLines.map((l) => `<li>${l}</li>`).join('');
   }
 
-  function banner(title: string, sub: string): void {
+  function banner(title: string, sub: string, picture: ItemKey | null = null): void {
     setText($('banner-title'), title);
     setText($('banner-sub'), sub);
+    // 물건을 얻은 알림에는 그 물건의 그림을 이름 위에 놓는다
+    const image = $<HTMLImageElement>('banner-item');
+    if (picture) setItem(image, picture);
+    setHidden(image, !picture);
     const node = $('banner');
     node.hidden = false;
     node.classList.remove('show');
@@ -728,6 +733,8 @@ export function createUi(
     let title = '';
     // 경지가 바뀌었는가. 그러면 무대에서 기운이 터지는 때에 맞춰 이름과 낙관을 찍는다
     let turned = false;
+    // 알림의 제목이 물건의 이름일 때 함께 보일 그림. 제목이 다른 것으로 바뀌면 쓰지 않는다
+    let picture: { title: string; item: ItemKey } | null = null;
     const subs: string[] = [];
     for (const e of events) {
       if (e.type === 'breakthrough') {
@@ -788,7 +795,10 @@ export function createUi(
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
         const m = B.MANUALS[e.manual];
-        if (!title) title = m.name;
+        if (!title) {
+          title = m.name;
+          picture = { title, item: 'item-manual' };
+        }
         subs.push(`${B.SKILLS[m.skill].name}의 효과 ${m.mult}배`);
         log(`${josa(m.name, '을', '를')} 해독했다. ${B.SKILLS[m.skill].name}의 효과가 ${m.mult}배가 됐다`);
       } else if (e.type === 'exploreStart') {
@@ -798,7 +808,10 @@ export function createUi(
       } else if (e.type === 'spring') {
         const mult = (1 + B.DEEP_CAVE_BONUS * e.count).toFixed(2);
         if (e.count === 1) {
-          if (!title) title = '영천수';
+          if (!title) {
+            title = '영천수';
+            picture = { title, item: 'item-spring' };
+          }
           subs.push(`비동 심층의 샘물 · 한 병마다 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
         }
         log(`탐험대가 영천수를 길어 왔다. 모두 ${e.count}병, 내공 생산 ${mult}배`);
@@ -817,7 +830,10 @@ export function createUi(
         log(`${josa(rival.name, '을', '를')} 복속시켰다. ${TRIBUTE_TEXT}`);
       } else if (e.type === 'relic') {
         const relic = B.RELICS[e.relic];
-        if (!title) title = relic.name;
+        if (!title) {
+          title = relic.name;
+          picture = { title, item: `item-relic-${e.relic}` as ItemKey };
+        }
         subs.push(relicEffect(relic));
         log(`탐험대가 ${josa(relic.name, '을', '를')} 가지고 돌아왔다. ${relicEffect(relic)}`);
       } else if (e.type === 'ultimate') {
@@ -837,6 +853,11 @@ export function createUi(
         );
       } else if (e.type === 'forge') {
         const w = B.WEAPONS[e.weapon];
+        if (!title) {
+          title = w.name;
+          picture = { title, item: `item-weapon-${e.weapon}` as ItemKey };
+          subs.push(`병기의 공격 ${w.mult}배`);
+        }
         log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
       } else if (e.type === 'duelEnd' && !e.repeat) {
         if (e.won) log(`${josa(foeLabel(e.foe), '을', '를')} 꺾었다. 명성 +${formatNumber(e.fame)}`);
@@ -846,14 +867,15 @@ export function createUi(
     }
     if (!title || returning) return;
     const sub = subs.join(' · ');
+    const shown = picture && picture.title === title ? picture.item : null;
     if (turned && !prefersCalm()) {
       window.setTimeout(() => {
         stamp();
-        banner(title, sub);
+        banner(title, sub, shown);
       }, BREAK_GATHER_MS);
     } else {
       if (turned) stamp();
-      banner(title, sub);
+      banner(title, sub, shown);
     }
   }
 
@@ -1408,6 +1430,9 @@ export function createUi(
   }
 
   function updateRealm(s: G.GameState): void {
+    // 브라우저 탭의 제목에 지금 경지를 적는다. 다른 탭을 보다가도 어디까지 왔는지 보인다
+    const tab = `${G.stageName(s.stage)} · 무림 문파`;
+    if (document.title !== tab) document.title = tab;
     reveal($('auto-break-box'), !G.automationUnlocked(s));
     $<HTMLInputElement>('auto-break').checked = s.autoBreak;
     const sub = B.SUBSTAGE_NAMES.length;

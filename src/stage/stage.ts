@@ -136,6 +136,76 @@ function muted(image: HTMLImageElement): HTMLCanvasElement {
   return canvas;
 }
 
+/**
+ * 배경 위를 흐르는 안개. 그림은 멈춰 있으므로 산허리의 안개만 천천히 오른쪽으로 흘려 화면이 살아 있게 한다.
+ * y는 무대 높이에 대한 비율, width와 height는 픽셀, speed는 1초에 가는 픽셀, alpha는 짙기, seed는 처음 자리다.
+ */
+interface Mist {
+  y: number;
+  width: number;
+  height: number;
+  speed: number;
+  alpha: number;
+  seed: number;
+}
+const MIST: Mist[] = [
+  { y: 0.44, width: 420, height: 64, speed: 4.8, alpha: 0.58, seed: 0.08 },
+  { y: 0.56, width: 520, height: 78, speed: 8.1, alpha: 0.71, seed: 0.55 },
+  { y: 0.63, width: 360, height: 56, speed: 11.4, alpha: 0.61, seed: 0.83 },
+  { y: 0.5, width: 300, height: 50, speed: 6.4, alpha: 0.51, seed: 0.31 },
+];
+/** 구름 위의 대문파(배경 4)에서는 구름바다가 더 짙고 높은 데에도 구름이 지난다 */
+const MIST_CLOUDS: Mist[] = [
+  { y: 0.3, width: 380, height: 46, speed: 6.3, alpha: 0.51, seed: 0.62 },
+  { y: 0.47, width: 560, height: 84, speed: 5.4, alpha: 0.78, seed: 0.12 },
+  { y: 0.58, width: 480, height: 80, speed: 9.3, alpha: 0.85, seed: 0.47 },
+  { y: 0.66, width: 400, height: 60, speed: 12.6, alpha: 0.71, seed: 0.9 },
+  { y: 0.53, width: 320, height: 54, speed: 7.6, alpha: 0.61, seed: 0.74 },
+];
+/** 안개는 왼쪽의 건물을 가리지 않는다. 이 자리(무대 너비의 비율)부터 서서히 드러난다 */
+const MIST_FROM = 0.26;
+const MIST_FULL = 0.46;
+
+/** 가장자리가 풀어진 안개 한 덩이. 한 번 그려 두고 늘여서 쓴다. tint는 빛깔이다 */
+function mistArt(tint: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  // 크기가 다른 덩이 몇 개를 겹쳐서 모양이 고르지 않게 한다
+  for (const [cx, cy, rx, ry, a] of [
+    [128, 52, 120, 34, 0.5],
+    [84, 44, 70, 28, 0.45],
+    [176, 50, 78, 30, 0.45],
+    [130, 38, 56, 22, 0.35],
+  ]) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    glow.addColorStop(0, `rgba(${tint}, ${a})`);
+    glow.addColorStop(0.6, `rgba(${tint}, ${a * 0.45})`);
+    glow.addColorStop(1, `rgba(${tint}, 0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  return canvas;
+}
+
+/** 대장간 굴뚝의 자리. 그림의 왼쪽 끝에서 너비의 이만큼 떨어진 꼭대기다 */
+const FORGE_CHIMNEY = 0.26;
+/** 연기 한 줄기가 올라가 사라지기까지의 시간(밀리초)과 한꺼번에 떠 있는 줄기의 수 */
+const SMOKE_MS = 4200;
+const SMOKE_PUFFS = 6;
+
+/** 출정하는 제자의 수와 행렬이 마당과 무대 끝 사이를 오가는 시간(밀리초) */
+const MARCH_SIZE = 8;
+const MARCH_MS = 6000;
+
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
 /** 기연의 금빛 */
@@ -257,6 +327,11 @@ export class Stage {
   private readonly props = new Map<string, HTMLImageElement>();
   /** 앞마당에 세울 제자의 그림. 작게 줄이고 빛깔을 가라앉힌 것이다 */
   private readonly crowd = new Map<DiscipleKey, HTMLCanvasElement>();
+  private readonly mist = mistArt('250, 248, 242');
+  /** 굴뚝의 연기. 안개와 같은 덩이를 먹빛으로 그린 것이다 */
+  private readonly smoke = mistArt('58, 54, 50');
+  /** 문파 대전의 행렬. 나가는 것과 돌아오는 것이 차례로 지나간다. born은 걷기 시작한 때이고 아직이면 음수다 */
+  private readonly marches: { out: boolean; born: number }[] = [];
   /** 전각이 선 때. 막 선 전각은 올라오는 장면을 그린다 */
   private readonly hallBorn = new Map<HallKey, number>();
 
@@ -373,6 +448,13 @@ export class Stage {
                       ? ['hall-vault']
                       : [];
         for (const key of risen) this.hallBorn.set(key, now);
+      } else if (e.type === 'warStart' || e.type === 'conquest') {
+        // 출정하면 행렬이 깃발을 들고 나가고, 복속시키면 돌아온다. 몰려서 일어나면 마지막 둘만 보인다
+        if (!this.calm) {
+          if (this.marches.length >= 2) this.marches.pop();
+          this.marches.push({ out: e.type === 'warStart', born: -1 });
+        }
+        if (e.type === 'conquest') for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'fortune' && e.phase === 'taken') {
         this.fortuneTaken = now;
       } else if (e.type === 'forge') {
@@ -388,8 +470,6 @@ export class Stage {
         this.ult = { born: now, damage: e.damage, struck: false };
       } else if (e.type === 'tourStart') {
         this.rings.push({ born: now, reach: 150, life: 700, aura: true });
-      } else if (e.type === 'conquest') {
-        for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'milestone') {
         this.rings.push({ born: now });
         // 처음 깨친 초식은 이름이 붓글씨로 뜬다. 한꺼번에 여럿이면 차례로 띄운다
@@ -434,6 +514,7 @@ export class Stage {
     }
 
     this.drawBackground(w, ground, backgroundFor(s.peak), now);
+    this.drawMist(w, backgroundFor(s.peak), now);
     this.drawSect(w, ground, s, now);
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다
@@ -960,7 +1041,114 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
 
-    this.drawCrowd(w, ground, crowdSize(G.totalDisciples(s)), fit, now);
+    if (G.weaponUnlocked(s)) this.drawSmoke(w, ground, fit, now);
+
+    // 출정한 동안에는 마당의 제자가 그만큼 준다
+    const crowd = crowdSize(G.totalDisciples(s));
+    const marchers = Math.min(MARCH_SIZE, Math.floor(crowd / 2));
+    const away = s.warring || this.marches.length > 0;
+    this.drawCrowd(w, ground, away ? crowd - marchers : crowd, fit, now);
+    this.drawMarch(w, ground, marchers, fit, now);
+  }
+
+  /** 산허리를 흐르는 안개. 움직임을 줄인 기기에서는 제자리에 멈춰 있다 */
+  private drawMist(w: number, background: number, now: number): void {
+    const ctx = this.ctx;
+    const seconds = this.calm ? 0 : now / 1000;
+    for (const m of background >= 3 ? MIST_CLOUDS : MIST) {
+      const lane = w + m.width;
+      const x = ((m.seed * lane + seconds * m.speed) % lane) - m.width;
+      const centre = (x + m.width / 2) / w;
+      // 왼쪽의 건물 앞에서는 보이지 않다가 서서히 드러난다
+      const reveal = Math.min(1, Math.max(0, (centre - MIST_FROM) / (MIST_FULL - MIST_FROM)));
+      if (reveal <= 0) continue;
+      ctx.globalAlpha = m.alpha * reveal;
+      ctx.drawImage(this.mist, x, HEIGHT * m.y - m.height / 2, m.width, m.height);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** 대장간 굴뚝의 연기. 작은 덩이가 차례로 올라가며 퍼지고 옅어진다 */
+  private drawSmoke(w: number, ground: number, fit: number, now: number): void {
+    if (this.calm) return;
+    const spot = HALL_SPOTS.find((s) => s.key === 'hall-forge')!;
+    const info = sprites.hall[spot.key];
+    const born = this.hallBorn.get(spot.key);
+    if (!this.props.get(info.file) || (born !== undefined && now - born < HALL_RISE_MS)) return;
+    const ctx = this.ctx;
+    const height = spot.height * fit;
+    const width = (height * info.width) / info.height;
+    const x = w * spot.x - width * info.anchorX + width * FORGE_CHIMNEY;
+    const y = ground - spot.lift * fit - height + 2 * fit;
+    for (let i = 0; i < SMOKE_PUFFS; i++) {
+      const p = ((now / SMOKE_MS + i / SMOKE_PUFFS) % 1 + 1) % 1;
+      const sway = Math.sin(p * 5 + i * 2.1) * 3 * fit - p * 7 * fit;
+      const size = (4.5 + p * 10) * fit;
+      // 막 나올 때와 사라질 때 옅다. 덩이가 옆으로 넓적해서 세로로 늘여 둥글게 그린다
+      ctx.globalAlpha = 0.85 * Math.sin(Math.min(1, p * 5) * Math.PI * 0.5) * (1 - p) ** 1.3;
+      ctx.drawImage(this.smoke, x + sway - size, y - p * 36 * fit - size * 1.2, size * 2, size * 2.4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 문파 대전의 행렬. 출정하면 제자 몇이 깃발을 들고 마당에서 오른쪽 끝으로 걸어 나가고,
+   * 복속시키면 오른쪽 끝에서 걸어 돌아온다.
+   */
+  private drawMarch(w: number, ground: number, count: number, fit: number, now: number): void {
+    const march = this.marches[0];
+    if (!march) return;
+    if (march.born < 0) march.born = now;
+    const p = (now - march.born) / MARCH_MS;
+    if (p >= 1 || count <= 0) {
+      this.marches.shift();
+      return;
+    }
+    const art = this.crowd.get('disciple-train');
+    if (!art) return;
+    const ctx = this.ctx;
+    const height = CROWD_STAND * fit;
+    const width = (height * art.width) / art.height;
+    const anchor = sprites.disciple['disciple-train'].anchorX;
+    const home = w * (CROWD_LEFT + CROWD_SPAN * 0.5);
+    const gate = w + 30 * fit;
+    const gap = 8.5 * fit;
+    // 나갈 때는 마당에서 끝으로, 돌아올 때는 끝에서 마당으로. 처음과 끝은 천천히 걷는다
+    const eased = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+    const head = march.out ? home + (gate + count * gap - home) * eased : gate + (home - count * gap - gate) * eased;
+    const facing = march.out ? 1 : -1;
+    const base = ground - 3 * fit;
+    // 마당에서 떠날 때와 마당에 닿을 때는 무리에 섞이듯 옅어진다
+    const fade = Math.min(1, (march.out ? p : 1 - p) * 8);
+    for (let i = count - 1; i >= 0; i--) {
+      const x = head - facing * i * gap;
+      const y = base - Math.abs(Math.sin(now / 150 + i * 1.3)) * 1.1 * fit;
+      ctx.globalAlpha = 0.92 * fade;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing, 1);
+      ctx.drawImage(art, -width * anchor, -height, width, height);
+      ctx.restore();
+      // 앞장선 제자와 맨 뒤의 제자가 깃발을 든다
+      if (i === 0 || i === count - 1) {
+        const top = y - 30 * fit;
+        const wave = Math.sin(now / 210 + i) * 1.6 * fit;
+        ctx.strokeStyle = `rgba(38, 35, 31, ${0.8 * fade})`;
+        ctx.lineWidth = Math.max(0.8, fit);
+        ctx.beginPath();
+        ctx.moveTo(x, y - height * 0.5);
+        ctx.lineTo(x, top);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(179, 38, 30, ${0.88 * fade})`;
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x - facing * 11 * fit, top + 3 * fit + wave);
+        ctx.lineTo(x, top + 7.5 * fit);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /**
