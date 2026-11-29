@@ -257,6 +257,13 @@
     "sourceHeight": 1006,
     "anchorX": 0.498
   },
+  "gateTrue": {
+    "file": "gate-2.webp",
+    "width": 531,
+    "height": 407,
+    "sourceHeight": 1017,
+    "anchorX": 0.496
+  },
   "hall": {
     "hall-forge": {
       "file": "hall-forge.webp",

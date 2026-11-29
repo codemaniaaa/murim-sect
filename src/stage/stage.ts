@@ -164,6 +164,8 @@ const BOLT_JOINTS = 9;
 
 /** 등선의 문이 하늘에 떠 있는 자리. x는 무대 너비, bottom은 무대 높이에 대한 비율이고 height는 픽셀이다 */
 const GATE = { x: 0.865, bottom: 0.43, height: 104 };
+/** 선계의 문. 등선의 문과 같은 자리에 조금 더 크게 뜬다. light는 문 안의 빛이 놓인 높이(그림 높이에 대한 비율)다 */
+const GATE_TRUE = { height: 122, light: 0.5 };
 /** 천하제일이 된 뒤 문이 드러나는 데 걸리는 시간(밀리초) */
 const GATE_FADE_MS = 3200;
 
@@ -436,6 +438,7 @@ export class Stage {
   /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
   private readonly finals: ({ image: HTMLImageElement; struck: HTMLCanvasElement } | null)[] = sprites.finalFoes.map(() => null);
   private gate: HTMLImageElement | null = null;
+  private gateTrue: HTMLImageElement | null = null;
   /** 등선의 문이 드러나기 시작한 때. 이미 천하제일인 채로 켰으면 처음부터 다 보인다 */
   private gateBorn = -Infinity;
   /** 천겁의 번개. born은 떨어지는 때, seed는 꺾이는 모양을 정하는 값이다 */
@@ -523,6 +526,13 @@ export class Stage {
         this.gate = image;
       };
       image.src = assetUrl(sprites.gate.file);
+    }
+    {
+      const image = new Image();
+      image.onload = () => {
+        this.gateTrue = image;
+      };
+      image.src = assetUrl(sprites.gateTrue.file);
     }
     for (const info of Object.values(sprites.hall)) {
       const image = new Image();
@@ -691,7 +701,7 @@ export class Stage {
     this.drawBackground(w, ground, backgroundFor(s), now);
     // 문을 넘은 뒤에는 문이 보이지 않는다
     // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
-    if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now);
+    if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now, s.ascended);
     // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
     if (s.ascended) {
       this.marches.length = 0;
@@ -1368,15 +1378,17 @@ export class Stage {
    * 등선의 문. 천하제일이 된 뒤로 오른쪽 하늘, 해가 뜨는 자리에 떠 있다.
    * 문 안의 빛이 숨 쉬듯 밝아졌다 가라앉고, 문은 아주 천천히 오르내린다. 안개보다 먼저 그려서 구름이 문 앞을 지나간다.
    */
-  private drawGate(w: number, now: number): void {
-    const image = this.gate;
+  private drawGate(w: number, now: number, immortal: boolean): void {
+    // 선계의 문은 그림이 아직 오지 않았으면 등선의 문으로 그린다
+    const own = immortal && this.gateTrue !== null;
+    const image = own ? this.gateTrue : this.gate;
     if (!image) return;
     const ctx = this.ctx;
     const fade = Math.min(1, Math.max(0, (now - this.gateBorn) / GATE_FADE_MS));
     if (fade <= 0) return;
     const fit = Math.max(0.6, Math.min(1, w / 760));
-    const info = sprites.gate;
-    const height = GATE.height * fit;
+    const info = own ? sprites.gateTrue : sprites.gate;
+    const height = (own ? GATE_TRUE.height : GATE.height) * fit;
     const width = (height * info.width) / info.height;
     const sway = this.calm ? 0 : Math.sin(now / 2600) * 1.6 * fit;
     const x = w * GATE.x - width / 2;
@@ -1385,7 +1397,7 @@ export class Stage {
 
     // 문에서 번지는 빛. 문보다 먼저 그려서 기둥과 지붕 뒤로 퍼진다
     const cx = x + width / 2;
-    const cy = y + height * 0.42;
+    const cy = y + height * (own ? GATE_TRUE.light : 0.42);
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, height * 0.95);
     glow.addColorStop(0, `rgba(255, 244, 208, ${(0.5 + 0.2 * breathe) * fade})`);
     glow.addColorStop(0.45, `rgba(255, 240, 200, ${(0.16 + 0.08 * breathe) * fade})`);
