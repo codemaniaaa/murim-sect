@@ -824,6 +824,40 @@ button.active:hover {
   min-width: 7.75rem;
 }
 
+/* 비고. 가져온 유물의 이름과 효과를 장부처럼 적는다 */
+.vault {
+  margin-top: 0.25rem;
+  padding-top: 0.625rem;
+  border-top: 2px solid var(--ink);
+}
+
+.vault-title {
+  font-family: var(--font-print);
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.relic {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+
+.relic-name {
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.relic-effect {
+  color: var(--ink-soft);
+  text-align: right;
+}
+
 .panel {
   padding: 0.6875rem 0.875rem 0.75rem;
   background: var(--paper);

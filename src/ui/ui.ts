@@ -27,6 +27,7 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   rebirth: '환골탈태가 열렸다',
   library: '장경각이 섰다',
   seclusion: '폐관실이 섰다',
+  cave: '비동 탐험이 열렸다',
   contentEnd: '지금까지 만든 범위의 끝에 닿았다',
 };
 
@@ -179,6 +180,7 @@ const TEMPLATE = `
           <button data-tab="duel">비무<i class="dot" hidden></i></button>
           <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
           <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
+          <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel" data-panel="duel">
           <div class="foe-name" data-id="foe-name"></div>
@@ -218,6 +220,22 @@ const TEMPLATE = `
             <button class="buy" data-id="study"></button>
           </div>
         </div>
+        <div class="tab-panel" data-panel="cave" hidden>
+          <div class="entry" data-id="cave-entry">
+            <div class="card-head"><span class="card-name" data-id="cave-depth"></span><span class="card-level" data-id="cave-count"></span></div>
+            <div class="card-effect" data-id="cave-relic"></div>
+            <div class="card-milestone">
+              <div class="meter small" data-id="cave-meter"><div class="meter-fill" data-id="cave-bar"></div></div>
+              <span data-id="cave-note"></span>
+            </div>
+            <button class="buy" data-id="explore"></button>
+          </div>
+          <div class="vault">
+            <div class="vault-title">비고</div>
+            <div class="hint" data-id="vault-empty">아직 가져온 유물이 없다</div>
+            ${B.RELICS.map((relic, i) => `<div class="relic" data-relic="${i}" hidden><span class="relic-name">${relic.name}</span><span class="relic-effect">${relicEffect(relic)}</span></div>`).join('')}
+          </div>
+        </div>
       </div>
       <div class="panel">
         <h2>다음 해금</h2>
@@ -238,8 +256,23 @@ const TEMPLATE = `
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
 
-type TabId = 'duel' | 'sect' | 'halls';
-const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls'];
+type TabId = 'duel' | 'sect' | 'halls' | 'cave';
+const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave'];
+
+/** 유물이 올려 주는 것을 한 줄로 적는다 */
+function relicEffect(relic: B.RelicDef): string {
+  const what =
+    relic.kind === 'qi'
+      ? '내공 생산'
+      : relic.kind === 'silver'
+        ? '은자 수입'
+        : relic.kind === 'elixirTime'
+          ? '영약의 효과 시간'
+          : relic.kind === 'bone'
+            ? '환골탈태로 얻는 근골'
+            : `${B.SKILLS[relic.kind].name}의 효과`;
+  return `${what} ${relic.mult}배`;
+}
 
 export interface UiHandle {
   canvas: HTMLCanvasElement;
@@ -338,6 +371,7 @@ export function createUi(
     $(`hall-buy-${id}`).addEventListener('click', () => act(G.upgradeHall(getState(), id)));
   }
   $('study').addEventListener('click', () => act(G.startStudy(getState())));
+  $('explore').addEventListener('click', () => act(G.startExplore(getState())));
   $('seclusion-close').addEventListener('click', () => {
     $('seclusion').hidden = true;
   });
@@ -436,6 +470,7 @@ export function createUi(
         if (e.what === 'duel') activeTab = 'duel';
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
+        else if (e.what === 'cave') activeTab = 'cave';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -450,7 +485,7 @@ export function createUi(
       } else if (e.type === 'hall') {
         log(`${josa(B.HALLS[e.hall].name, '을', '를')} ${e.level}레벨로 올렸다`);
       } else if (e.type === 'elixir') {
-        log(`영약을 먹었다. ${formatDuration(B.ELIXIR_DURATION)} 동안 내공 생산이 ${B.ELIXIR_MULT}배다`);
+        log(`영약을 먹었다. ${formatDuration(G.elixirDuration(getState()))} 동안 내공 생산이 ${B.ELIXIR_MULT}배다`);
       } else if (e.type === 'meridian') {
         log(`${josa(B.MERIDIANS[e.index], '을', '를')} 뚫었다. 내공 생산이 ${B.MERIDIAN_MULT}배가 됐다`);
       } else if (e.type === 'rebirth') {
@@ -465,6 +500,14 @@ export function createUi(
         if (!title) title = m.name;
         subs.push(`${B.SKILLS[m.skill].name}의 효과 ${m.mult}배`);
         log(`${josa(m.name, '을', '를')} 해독했다. ${B.SKILLS[m.skill].name}의 효과가 ${m.mult}배가 됐다`);
+      } else if (e.type === 'exploreStart') {
+        const relic = B.RELICS[e.depth];
+        log(`탐험대가 비동 ${e.depth + 1}층으로 떠났다. ${josa(formatDuration(relic.seconds), '이', '가')} 걸린다`);
+      } else if (e.type === 'relic') {
+        const relic = B.RELICS[e.relic];
+        if (!title) title = relic.name;
+        subs.push(relicEffect(relic));
+        log(`탐험대가 ${josa(relic.name, '을', '를')} 가지고 돌아왔다. ${relicEffect(relic)}`);
       } else if (e.type === 'forge') {
         const w = B.WEAPONS[e.weapon];
         log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
@@ -519,7 +562,13 @@ export function createUi(
     const wall = '초절정의 벽은 한 생으로 넘기 어렵다. 환골탈태로 근골을 쌓으며 오른다';
     if (peak < B.STAGE_LIBRARY) return { name: '장경각', cond: `${G.stageName(B.STAGE_LIBRARY)}에 오르면 선다. ${wall}` };
     if (peak < B.STAGE_SECLUSION) return { name: '폐관실', cond: `${G.stageName(B.STAGE_SECLUSION)}에 오르면 선다. ${wall}` };
-    return { name: '여기까지 만들었다', cond: '화경과 비동 탐험은 다음 작업에서 이어진다' };
+    if (peak < B.STAGE_CAVE) {
+      return { name: '비동 탐험', cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다` };
+    }
+    if (peak < B.STAGE_LAST) {
+      return { name: G.stageName(B.STAGE_LAST), cond: '지금까지 만든 마지막 경지다. 비동의 유물이 벽을 넘게 도와준다' };
+    }
+    return { name: '여기까지 만들었다', cond: '절초와 무림대회는 다음 작업에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -692,7 +741,7 @@ export function createUi(
       const active = G.elixirActive(s);
       setText($('elixir-state'), active ? '복용 중' : '');
       setText($('elixir-effect'), `영약을 먹으면 내공 생산 ${B.ELIXIR_MULT}배`);
-      setText($('elixir-note'), active ? `남은 시간 ${formatDuration(s.elixir)}` : `${formatDuration(B.ELIXIR_DURATION)} 동안 이어진다`);
+      setText($('elixir-note'), active ? `남은 시간 ${formatDuration(s.elixir)}` : `${formatDuration(G.elixirDuration(s))} 동안 이어진다`);
       const button = $<HTMLButtonElement>('elixir');
       setText(button, `복용 · 은자 ${formatNumber(B.ELIXIR_COST)}`);
       button.disabled = !G.canTakeElixir(s);
@@ -752,6 +801,46 @@ export function createUi(
     }
   }
 
+  /** 비동 탐험과 비고. 다음 층 하나와 지금까지 가져온 유물을 보여 준다 */
+  function updateCave(s: G.GameState): void {
+    if (!G.caveUnlocked(s)) return;
+    setText($('cave-count'), `유물 ${s.relics}/${B.RELICS.length}점`);
+    for (const row of root.querySelectorAll<HTMLElement>('[data-relic]')) {
+      reveal(row, Number(row.dataset.relic) >= s.relics);
+    }
+    setHidden($('vault-empty'), s.relics > 0);
+
+    const next = G.nextRelic(s);
+    const button = $<HTMLButtonElement>('explore');
+    if (!next) {
+      setText($('cave-depth'), '비동');
+      setText($('cave-relic'), '비동을 끝까지 탐험했다');
+      setText($('cave-note'), '');
+      setHidden($('cave-meter'), true);
+      setText(button, '탐험');
+      button.disabled = true;
+      return;
+    }
+    setText($('cave-depth'), `비동 ${s.relics + 1}층`);
+    setText($('cave-relic'), `${next.name} · ${relicEffect(next)}`);
+    setHidden($('cave-meter'), !s.exploring);
+    const have = G.totalDisciples(s);
+    if (s.exploring) {
+      setMeter($('cave-bar'), 1 - s.exploreLeft / next.seconds);
+      setText($('cave-note'), `돌아오기까지 ${formatDuration(s.exploreLeft)}`);
+      setText(button, '탐험하는 중');
+      button.disabled = true;
+    } else if (have < next.disciples) {
+      setText($('cave-note'), `제자가 ${next.disciples}명은 있어야 보낼 수 있다. 지금 ${have}명`);
+      setText(button, `제자 ${next.disciples}명 필요`);
+      button.disabled = true;
+    } else {
+      setText($('cave-note'), `탐험에 ${formatDuration(next.seconds)}. 자리를 비워도 이어진다`);
+      setText(button, '탐험대 보내기');
+      button.disabled = false;
+    }
+  }
+
   function updateRebirth(s: G.GameState, now: number): void {
     const open = G.rebirthUnlocked(s);
     reveal($('rebirth-row'), !open);
@@ -783,6 +872,7 @@ export function createUi(
       duel: G.duelUnlocked(s),
       sect: G.sectUnlocked(s),
       halls: G.weaponUnlocked(s),
+      cave: G.caveUnlocked(s),
     };
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
@@ -792,6 +882,7 @@ export function createUi(
       halls:
         open.halls &&
         (G.canForge(s) || G.canTakeElixir(s) || G.canStudy(s) || B.HALL_ORDER.some((id) => G.canUpgradeHall(s, id))),
+      cave: G.canExplore(s),
     };
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
@@ -887,6 +978,7 @@ export function createUi(
     updateSect(s);
     updateHalls(s);
     updateLibrary(s);
+    updateCave(s);
     updateRebirth(s, now);
     updateMeridian(s);
     updateFortune(s);
@@ -920,6 +1012,7 @@ export function createUi(
       if (report.silver > 0) parts.push(`은자 +${formatNumber(report.silver)}`);
       if (report.foes > 0) parts.push(`꺾은 상대 ${report.foes}명`);
       if (report.manuals > 0) parts.push(`해독한 비급 ${report.manuals}권`);
+      if (report.relics > 0) parts.push(`가져온 유물 ${report.relics}점`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));
       $('seclusion').hidden = false;

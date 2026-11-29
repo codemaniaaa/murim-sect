@@ -57,11 +57,11 @@ export const BREATH_MULT = 2;
 
 // ---------------------------------------------------------------- 경지
 
-export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정'];
+export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정', '화경'];
 export const SUBSTAGE_NAMES = ['초입', '숙련', '대성'];
 
-/** 소단계의 총 개수. 단계 번호는 0(삼류 초입)부터 14(초절정 대성)까지다 */
-export const STAGE_COUNT = REALM_NAMES.length * SUBSTAGE_NAMES.length;
+/** 지금까지 만든 소단계의 수. 단계 번호는 0(삼류 초입)부터 16(화경 숙련)까지다. 화경 대성은 아직 만들지 않았다 */
+export const STAGE_COUNT = 17;
 
 /** 소단계 하나를 오를 때마다 전체 배수가 이만큼 곱해진다 */
 export const STAGE_MULT = 2;
@@ -76,9 +76,15 @@ export const BREAK_QI_GROWTH_LATE = 6;
 /** 이 단계(절정 대성)를 지나면 한 생으로는 넘기 어려운 벽이 된다. 환골탈태로 얻는 근골을 전제로 한다 */
 export const BREAK_QI_PEAK_FROM = 11;
 export const BREAK_QI_GROWTH_PEAK = 5000;
+/**
+ * 이 단계(초절정 숙련)를 지나면 벽이 다시 낮아진다.
+ * 경맥을 다 뚫은 뒤로는 한 생 안에서 내공 생산을 불릴 수단이 줄어서, 같은 5,000배가 훨씬 높은 벽이 된다.
+ */
+export const BREAK_QI_GRAND_FROM = 13;
+export const BREAK_QI_GROWTH_GRAND = 100;
 
 /** 각 단계를 떠나 다음 단계로 오르는 데 필요한 명성. 그 수만큼의 상대를 처음 꺾었을 때 쌓이는 명성과 같다 */
-export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55];
+export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63];
 
 /** 신법이 열리는 단계(삼류 숙련) */
 export const STAGE_FOOTWORK = 1;
@@ -104,7 +110,9 @@ export const STAGE_REBIRTH = 12;
 export const STAGE_LIBRARY = 13;
 /** 폐관실이 서는 단계(초절정 대성) */
 export const STAGE_SECLUSION = 14;
-/** 지금까지 만든 마지막 단계(초절정 대성) */
+/** 비동 탐험이 열리는 단계(화경 초입) */
+export const STAGE_CAVE = 15;
+/** 지금까지 만든 마지막 단계(화경 숙련) */
 export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
@@ -159,6 +167,8 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 135, footwork: 135, bodyGuard: 135, weapon: 3 },
   { swordArt: 185, footwork: 185, bodyGuard: 185, weapon: 3 },
   { swordArt: 210, footwork: 210, bodyGuard: 210, weapon: 3 },
+  { swordArt: 235, footwork: 235, bodyGuard: 235, weapon: 3 },
+  { swordArt: 265, footwork: 265, bodyGuard: 265, weapon: 3 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
@@ -337,3 +347,34 @@ export const SECLUSION_SIM_LIMIT = 3_600;
 export const SECLUSION_DEEP_AFTER = 600;
 /** 폐관실 한 레벨이 깊은 폐관의 내공에 더하는 비율 */
 export const SECLUSION_BONUS_PER_LEVEL = 0.25;
+
+// ---------------------------------------------------------------- 비동 탐험
+
+/** 유물이 올려 주는 것 */
+export type RelicKind = 'qi' | 'silver' | 'elixirTime' | 'bone' | SkillId;
+
+export interface RelicDef {
+  name: string;
+  /** 무엇을 올리는가 */
+  kind: RelicKind;
+  mult: number;
+  /** 그 층을 탐험하는 데 걸리는 시간(초) */
+  seconds: number;
+  /** 탐험대를 보내려면 제자가 이만큼 있어야 한다 */
+  disciples: number;
+}
+
+/**
+ * 비동의 층과 그 층에서 나오는 유물. 얕은 층부터 차례로 탐험한다.
+ * 탐험은 은자가 들지 않는 대신 문파가 그만큼 커야 보낼 수 있다. 유물은 환골탈태해도 남는다.
+ */
+export const RELICS: RelicDef[] = [
+  { name: '야명주', kind: 'silver', mult: 2, seconds: 300, disciples: 200 },
+  { name: '한옥 방석', kind: 'qi', mult: 2, seconds: 600, disciples: 225 },
+  { name: '청동 향로', kind: 'elixirTime', mult: 2, seconds: 1_200, disciples: 250 },
+  { name: '현철 숫돌', kind: 'swordArt', mult: 1.5, seconds: 1_800, disciples: 275 },
+  { name: '용골 조각', kind: 'bone', mult: 1.5, seconds: 2_700, disciples: 300 },
+  { name: '금사 조끼', kind: 'bodyGuard', mult: 1.5, seconds: 3_600, disciples: 325 },
+  { name: '풍령', kind: 'footwork', mult: 1.5, seconds: 5_400, disciples: 350 },
+  { name: '천년 영지', kind: 'qi', mult: 3, seconds: 7_200, disciples: 375 },
+];

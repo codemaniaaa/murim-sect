@@ -3,7 +3,7 @@
  * 난수가 없고 고정 틱으로 돌기 때문에 같은 입력이면 같은 결과가 나온다.
  */
 import * as B from './balance';
-import type { FoeKind, HallId, SkillId } from './balance';
+import type { FoeKind, HallId, RelicKind, SkillId } from './balance';
 
 export interface DuelState {
   /** 상대 번호. 0이 서열 100위다 */
@@ -73,6 +73,12 @@ export interface GameState {
   studying: boolean;
   /** 해독이 끝나기까지 남은 시간(초) */
   studyLeft: number;
+  /** 비동에서 가져온 유물의 수. 다음에 탐험할 층의 번호이기도 하다 */
+  relics: number;
+  /** 탐험대가 비동에 들어가 있는가 */
+  exploring: boolean;
+  /** 탐험이 끝나기까지 남은 시간(초) */
+  exploreLeft: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -94,11 +100,14 @@ export type GameEvent =
         | 'rebirth'
         | 'library'
         | 'seclusion'
+        | 'cave'
         | 'contentEnd';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
+  | { type: 'exploreStart'; depth: number }
+  | { type: 'relic'; relic: number }
   | { type: 'hall'; hall: HallId; level: number }
   | { type: 'elixir' }
   | { type: 'meridian'; index: number }
@@ -147,6 +156,9 @@ export function createState(): GameState {
     manuals: 0,
     studying: false,
     studyLeft: 0,
+    relics: 0,
+    exploring: false,
+    exploreLeft: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -226,9 +238,15 @@ export function breakRequirement(stage: number): { qi: number; fame: number } | 
   if (stage >= B.STAGE_COUNT - 1) return null;
   const early = Math.min(stage, B.BREAK_QI_LATE_FROM);
   const late = Math.max(0, Math.min(stage, B.BREAK_QI_PEAK_FROM) - B.BREAK_QI_LATE_FROM);
-  const peak = Math.max(0, stage - B.BREAK_QI_PEAK_FROM);
+  const peak = Math.max(0, Math.min(stage, B.BREAK_QI_GRAND_FROM) - B.BREAK_QI_PEAK_FROM);
+  const grand = Math.max(0, stage - B.BREAK_QI_GRAND_FROM);
   return {
-    qi: B.BREAK_QI_BASE * B.BREAK_QI_GROWTH ** early * B.BREAK_QI_GROWTH_LATE ** late * B.BREAK_QI_GROWTH_PEAK ** peak,
+    qi:
+      B.BREAK_QI_BASE *
+      B.BREAK_QI_GROWTH ** early *
+      B.BREAK_QI_GROWTH_LATE ** late *
+      B.BREAK_QI_GROWTH_PEAK ** peak *
+      B.BREAK_QI_GROWTH_GRAND ** grand,
     fame: fameUpTo(B.BREAK_RANK_TARGET[stage]),
   };
 }
@@ -278,6 +296,7 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (s.stage === B.STAGE_REBIRTH) events.push({ type: 'unlock', what: 'rebirth' });
   if (s.stage === B.STAGE_LIBRARY) events.push({ type: 'unlock', what: 'library' });
   if (s.stage === B.STAGE_SECLUSION) events.push({ type: 'unlock', what: 'seclusion' });
+  if (s.stage === B.STAGE_CAVE) events.push({ type: 'unlock', what: 'cave' });
   if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
@@ -297,7 +316,8 @@ export function steadyQiRate(s: GameState): number {
     realmMult(s.stage) *
     sectMult(s) *
     meridianMult(s) *
-    boneMult(s)
+    boneMult(s) *
+    relicMult(s, 'qi')
   );
 }
 
@@ -349,9 +369,9 @@ function statsFor(
 
 export function heroStats(s: GameState): Fighter {
   return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
-    swordArt: manualMult(s, 'swordArt'),
-    footwork: manualMult(s, 'footwork'),
-    bodyGuard: manualMult(s, 'bodyGuard'),
+    swordArt: manualMult(s, 'swordArt') * relicMult(s, 'swordArt'),
+    footwork: manualMult(s, 'footwork') * relicMult(s, 'footwork'),
+    bodyGuard: manualMult(s, 'bodyGuard') * relicMult(s, 'bodyGuard'),
   });
 }
 
@@ -525,7 +545,7 @@ export function recruit(s: GameState, tier: number, limit = 1): GameEvent[] {
 export function silverRate(s: GameState): number {
   let rate = 0;
   for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) rate += s.disciples[t] * B.DISCIPLE_TIERS[t].income;
-  return rate * trainingMult(s) + escortIncome(s);
+  return (rate * trainingMult(s) + escortIncome(s)) * relicMult(s, 'silver');
 }
 
 /** 문파가 내공 생산에 주는 배수 */
@@ -607,6 +627,11 @@ export function elixirActive(s: GameState): boolean {
   return s.elixir > 0;
 }
 
+/** 영약의 효과가 이어지는 시간. 유물이 늘려 준다 */
+export function elixirDuration(s: GameState): number {
+  return B.ELIXIR_DURATION * relicMult(s, 'elixirTime');
+}
+
 export function elixirMult(s: GameState): number {
   return elixirActive(s) ? B.ELIXIR_MULT : 1;
 }
@@ -619,7 +644,7 @@ export function canTakeElixir(s: GameState): boolean {
 export function takeElixir(s: GameState): GameEvent[] {
   if (!canTakeElixir(s)) return [];
   s.silver -= B.ELIXIR_COST;
-  s.elixir = B.ELIXIR_DURATION;
+  s.elixir = elixirDuration(s);
   return [{ type: 'elixir' }];
 }
 
@@ -730,14 +755,14 @@ export function rebirthUnlocked(s: GameState): boolean {
   return s.peak >= B.STAGE_REBIRTH;
 }
 
-/** 지금까지의 모든 생에 쌓은 내공으로 셈한 근골 */
-function boneFor(totalQi: number): number {
-  return Math.floor(Math.sqrt(totalQi / B.BONE_QI_UNIT));
+/** 지금까지의 모든 생에 쌓은 내공으로 셈한 근골. 유물이 있으면 그만큼 더 얻는다 */
+function boneFor(s: GameState, totalQi: number): number {
+  return Math.floor(Math.sqrt(totalQi / B.BONE_QI_UNIT) * relicMult(s, 'bone'));
 }
 
 /** 지금 환골탈태하면 얻는 근골 */
 export function rebirthGain(s: GameState): number {
-  return Math.max(0, boneFor(s.pastQi + s.lifeQi) - s.bone);
+  return Math.max(0, boneFor(s, s.pastQi + s.lifeQi) - s.bone);
 }
 
 /** 근골이 내공 생산에 주는 배수 */
@@ -836,6 +861,52 @@ function studyStep(s: GameState, dt: number): GameEvent[] {
   return [{ type: 'manual', manual: s.manuals - 1 }];
 }
 
+// ---------------------------------------------------------------- 비동 탐험
+
+export function caveUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_CAVE;
+}
+
+/** 다음에 탐험할 층과 거기서 나올 유물. 모두 탐험했으면 null */
+export function nextRelic(s: GameState): B.RelicDef | null {
+  return s.relics < B.RELICS.length ? B.RELICS[s.relics] : null;
+}
+
+/** 가진 유물이 그 항목에 주는 배수 */
+export function relicMult(s: GameState, kind: RelicKind): number {
+  let mult = 1;
+  for (let i = 0; i < s.relics && i < B.RELICS.length; i++) {
+    if (B.RELICS[i].kind === kind) mult *= B.RELICS[i].mult;
+  }
+  return mult;
+}
+
+/** 탐험대를 보낼 수 있는가. 문파가 충분히 커야 하고, 한 번에 한 층만 탐험한다 */
+export function canExplore(s: GameState): boolean {
+  const next = nextRelic(s);
+  return caveUnlocked(s) && !s.exploring && next !== null && totalDisciples(s) >= next.disciples;
+}
+
+/** 다음 층으로 탐험대를 보낸다 */
+export function startExplore(s: GameState): GameEvent[] {
+  const next = nextRelic(s);
+  if (!next || !canExplore(s)) return [];
+  s.exploring = true;
+  s.exploreLeft = next.seconds;
+  return [{ type: 'exploreStart', depth: s.relics }];
+}
+
+/** 탐험을 dt초만큼 진행한다. 돌아왔으면 유물을 얻는다 */
+function exploreStep(s: GameState, dt: number): GameEvent[] {
+  if (!s.exploring) return [];
+  s.exploreLeft -= dt;
+  if (s.exploreLeft > 1e-9) return [];
+  s.exploring = false;
+  s.exploreLeft = 0;
+  s.relics++;
+  return [{ type: 'relic', relic: s.relics - 1 }];
+}
+
 // ---------------------------------------------------------------- 폐관 수련
 
 /** 폐관실이 깊은 폐관의 내공에 더하는 비율 */
@@ -854,6 +925,8 @@ export interface SeclusionReport {
   foes: number;
   /** 해독을 마친 비급의 수 */
   manuals: number;
+  /** 가져온 유물의 수 */
+  relics: number;
 }
 
 /**
@@ -863,7 +936,7 @@ export interface SeclusionReport {
  * 폐관실이 있으면 깊은 폐관에 들어간 뒤의 시간에 덤이 붙는다.
  */
 export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) => void): SeclusionReport {
-  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals };
+  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals, relics: s.relics };
   const simulated = Math.min(seconds, B.SECLUSION_SIM_LIMIT);
   advance(s, simulated, onEvent);
 
@@ -880,7 +953,7 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     if (sectUnlocked(s)) s.silver += silverRate(s) * rest;
     s.time += rest;
     s.lifeTime += rest;
-    const done = studyStep(s, rest);
+    const done = [...studyStep(s, rest), ...exploreStep(s, rest)];
     if (onEvent) for (const e of done) onEvent(e);
   }
 
@@ -897,6 +970,7 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     silver: s.silver - before.silver,
     foes: Math.max(0, s.rank - before.rank),
     manuals: s.manuals - before.manuals,
+    relics: s.relics - before.relics,
   };
 }
 
@@ -924,6 +998,7 @@ export function tick(s: GameState): GameEvent[] {
   }
   if (fortuneUnlocked(s)) events.push(...fortuneStep(s, dt));
   events.push(...studyStep(s, dt));
+  events.push(...exploreStep(s, dt));
 
   if (s.duel) {
     const d = s.duel;

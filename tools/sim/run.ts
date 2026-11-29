@@ -60,6 +60,28 @@ function spendSilver(s: G.GameState): G.GameEvent[] {
       events.push(...G.startStudy(s));
       continue;
     }
+    if (G.canExplore(s)) {
+      events.push(...G.startExplore(s));
+      continue;
+    }
+    // 탐험대를 보낼 만큼 제자가 모자라면 가장 싼 제자부터 들인다
+    const relic = G.caveUnlocked(s) && !s.exploring ? G.nextRelic(s) : null;
+    if (relic && G.totalDisciples(s) < relic.disciples) {
+      let cheapest = -1;
+      let cheapestCost = Infinity;
+      for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
+        if (!G.tierUnlocked(s, t)) continue;
+        const cost = G.discipleCost(t, s.disciples[t]);
+        if (cost < cheapestCost) {
+          cheapestCost = cost;
+          cheapest = t;
+        }
+      }
+      if (cheapest >= 0 && cheapestCost <= s.silver) {
+        events.push(...G.recruit(s, cheapest));
+        continue;
+      }
+    }
     // 후보마다 비용과 늘어나는 수입을 구해 본전 회수가 가장 빠른 것을 고른다
     let bestBuy: (() => G.GameEvent[]) | null = null;
     let bestCost = 0;
@@ -198,6 +220,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
     return `환골탈태 ${e.count}회: 근골 +${e.gained} (합 ${e.bone}, 내공 생산 ${G.boneMult(s).toFixed(1)}배)`;
   }
   if (e.type === 'manual') return `비급 해독: ${B.MANUALS[e.manual].name}`;
+  if (e.type === 'relic') return `유물: ${B.RELICS[e.relic].name} (제자 ${G.totalDisciples(s)}명)`;
   if (e.type === 'breakthrough') {
     // 환골탈태한 뒤에 다시 오르는 길은 초절정 초입에 돌아온 때만 적는다
     if (!firstTime) {
@@ -224,6 +247,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       rebirth: '해금: 환골탈태',
       library: '해금: 장경각',
       seclusion: '해금: 폐관실',
+      cave: '해금: 비동 탐험',
       contentEnd: '지금까지 만든 범위의 끝',
     }[e.what];
   }
@@ -291,14 +315,14 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   const total = stats.spentMental + stats.spentCombat + stats.spentBreak + stats.spentMeridian;
   const pct = (v: number) => `${Math.round((v / total) * 100)}%`;
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
-  console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권`);
+  console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권, 유물 ${state.relics}점`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
 
 const HOUR = 3600;
-const LIMIT = 16 * HOUR;
+const LIMIT = 24 * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
@@ -312,11 +336,13 @@ const when = (time: number) => (Number.isFinite(time) ? formatDuration(time) : '
 const PEAK = '돌파: 절정 초입';
 const REBIRTH = '돌파: 초절정 초입';
 const LIBRARY = '돌파: 초절정 숙련';
-const LAST = '돌파: 초절정 대성';
+const SECLUSION = '돌파: 초절정 대성';
+const CAVE = '돌파: 화경 초입';
+const LAST = '돌파: 화경 숙련';
 console.log('\n== 검사 ==');
 const ratio = (label: string) => (timeOf(casual, label) / timeOf(active, label)).toFixed(2);
-console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(LAST)}배`);
+console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(SECLUSION)}배, 화경 숙련 ${ratio(LAST)}배`);
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['검법만', single], ['서두르는', eager], ['미루는', patient]] as const) {
-  console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, LAST))}`);
+  console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, SECLUSION))}, 비동 ${when(timeOf(marks, CAVE))}, 화경 숙련 ${when(timeOf(marks, LAST))}`);
 }
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);
