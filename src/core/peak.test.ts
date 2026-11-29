@@ -19,9 +19,9 @@ function at(stage: number): G.GameState {
 }
 
 describe('절정', () => {
-  it('경지가 넷이고 마지막은 절정 대성이다', () => {
-    expect(B.STAGE_COUNT).toBe(12);
-    expect(G.stageName(B.STAGE_LAST)).toBe('절정 대성');
+  it('절정은 넷째 경지이고 표의 길이가 단계 수와 맞는다', () => {
+    expect(G.stageName(B.STAGE_MERIDIAN)).toBe('절정 초입');
+    expect(G.stageName(B.STAGE_REBIRTH - 1)).toBe('절정 대성');
     expect(B.REFERENCE_LEVELS.length).toBe(B.STAGE_COUNT);
     expect(B.BREAK_RANK_TARGET.length).toBe(B.STAGE_COUNT - 1);
   });
@@ -43,7 +43,7 @@ describe('절정', () => {
     expect(next()).toContainEqual({ type: 'unlock', what: 'halls' });
     expect(next()).toContainEqual({ type: 'unlock', what: 'meridian' });
     expect(next()).toContainEqual({ type: 'unlock', what: 'escort' });
-    expect(next()).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(next()).toEqual([{ type: 'breakthrough', stage: B.STAGE_REBIRTH - 1 }]);
   });
 });
 
@@ -119,7 +119,7 @@ describe('저장과 표기', () => {
     delete old.elixir;
     delete old.meridians;
     const s = deserialize(JSON.stringify({ version: 2, state: old }))!;
-    expect(s.halls).toEqual({ trainingGround: 0, escortAgency: 0 });
+    expect(s.halls).toEqual({ trainingGround: 0, escortAgency: 0, seclusionRoom: 0 });
     expect(s.elixir).toBe(0);
     expect(s.meridians).toBe(0);
   });

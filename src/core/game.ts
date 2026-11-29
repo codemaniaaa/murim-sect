@@ -22,6 +22,8 @@ export interface GameState {
   fame: number;
   /** 소단계 번호. 0은 삼류 초입, 8은 일류 대성 */
   stage: number;
+  /** 지금까지 올라 본 가장 높은 소단계. 한 번 열린 기능은 환골탈태해도 닫히지 않는다 */
+  peak: number;
   /** 무공 레벨. 0은 아직 열리지 않은 것 */
   skills: Record<SkillId, number>;
   /** 꺾은 상대의 수. 다음에 도전할 상대의 번호이기도 하다 */
@@ -55,6 +57,22 @@ export interface GameState {
   fortuneTimer: number;
   /** 기연이 나타난 자리. 0과 1 사이의 값이고 화면이 위치로 바꿔 쓴다 */
   fortuneSpot: number;
+  /** 근골. 환골탈태로 얻고 내공 생산을 늘린다 */
+  bone: number;
+  /** 환골탈태한 횟수 */
+  rebirths: number;
+  /** 이번 생에 쌓은 내공. 쓴 것도 포함한다 */
+  lifeQi: number;
+  /** 지난 생들에 쌓은 내공 */
+  pastQi: number;
+  /** 이번 생이 시작되고 지난 시간(초) */
+  lifeTime: number;
+  /** 해독을 마친 비급의 수. 다음에 해독할 비급의 번호이기도 하다 */
+  manuals: number;
+  /** 비급을 해독하는 중인가 */
+  studying: boolean;
+  /** 해독이 끝나기까지 남은 시간(초) */
+  studyLeft: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -62,8 +80,25 @@ export interface GameState {
 export type GameEvent =
   | {
       type: 'unlock';
-      what: 'duel' | 'footwork' | 'bodyGuard' | 'autoDuel' | 'fortune' | 'sect' | 'weapon' | 'halls' | 'meridian' | 'escort' | 'contentEnd';
+      what:
+        | 'duel'
+        | 'footwork'
+        | 'bodyGuard'
+        | 'autoDuel'
+        | 'fortune'
+        | 'sect'
+        | 'weapon'
+        | 'halls'
+        | 'meridian'
+        | 'escort'
+        | 'rebirth'
+        | 'library'
+        | 'seclusion'
+        | 'contentEnd';
     }
+  | { type: 'rebirth'; gained: number; bone: number; count: number }
+  | { type: 'studyStart'; manual: number }
+  | { type: 'manual'; manual: number }
   | { type: 'hall'; hall: HallId; level: number }
   | { type: 'elixir' }
   | { type: 'meridian'; index: number }
@@ -86,6 +121,7 @@ export function createState(): GameState {
     qi: 0,
     fame: 0,
     stage: 0,
+    peak: 0,
     skills: { mentalArt: 1, swordArt: 0, footwork: 0, bodyGuard: 0 },
     rank: 0,
     duel: null,
@@ -95,7 +131,7 @@ export function createState(): GameState {
     silver: 0,
     disciples: B.DISCIPLE_TIERS.map(() => 0),
     weapon: 0,
-    halls: { trainingGround: 0, escortAgency: 0 },
+    halls: { trainingGround: 0, escortAgency: 0, seclusionRoom: 0 },
     elixir: 0,
     meridians: 0,
     autoUpgrade: false,
@@ -103,6 +139,14 @@ export function createState(): GameState {
     fortuneActive: false,
     fortuneTimer: 0,
     fortuneSpot: 0.5,
+    bone: 0,
+    rebirths: 0,
+    lifeQi: 0,
+    pastQi: 0,
+    lifeTime: 0,
+    manuals: 0,
+    studying: false,
+    studyLeft: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -181,9 +225,10 @@ export function stageName(stage: number): string {
 export function breakRequirement(stage: number): { qi: number; fame: number } | null {
   if (stage >= B.STAGE_COUNT - 1) return null;
   const early = Math.min(stage, B.BREAK_QI_LATE_FROM);
-  const late = Math.max(0, stage - B.BREAK_QI_LATE_FROM);
+  const late = Math.max(0, Math.min(stage, B.BREAK_QI_PEAK_FROM) - B.BREAK_QI_LATE_FROM);
+  const peak = Math.max(0, stage - B.BREAK_QI_PEAK_FROM);
   return {
-    qi: B.BREAK_QI_BASE * B.BREAK_QI_GROWTH ** early * B.BREAK_QI_GROWTH_LATE ** late,
+    qi: B.BREAK_QI_BASE * B.BREAK_QI_GROWTH ** early * B.BREAK_QI_GROWTH_LATE ** late * B.BREAK_QI_GROWTH_PEAK ** peak,
     fame: fameUpTo(B.BREAK_RANK_TARGET[stage]),
   };
 }
@@ -200,6 +245,9 @@ export function breakthrough(s: GameState): GameEvent[] {
   s.qi -= req.qi;
   s.stage++;
   events.push({ type: 'breakthrough', stage: s.stage });
+  // 기능은 그 단계에 처음 올랐을 때만 열린다. 환골탈태한 뒤 다시 오를 때는 이미 열려 있다
+  if (s.stage <= s.peak) return events;
+  s.peak = s.stage;
   if (s.stage === B.STAGE_FOOTWORK) {
     s.skills.footwork = 1;
     events.push({ type: 'unlock', what: 'footwork' });
@@ -227,6 +275,9 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (s.stage === B.STAGE_HALLS) events.push({ type: 'unlock', what: 'halls' });
   if (s.stage === B.STAGE_MERIDIAN) events.push({ type: 'unlock', what: 'meridian' });
   if (s.stage === B.STAGE_ESCORT) events.push({ type: 'unlock', what: 'escort' });
+  if (s.stage === B.STAGE_REBIRTH) events.push({ type: 'unlock', what: 'rebirth' });
+  if (s.stage === B.STAGE_LIBRARY) events.push({ type: 'unlock', what: 'library' });
+  if (s.stage === B.STAGE_SECLUSION) events.push({ type: 'unlock', what: 'seclusion' });
   if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
@@ -237,9 +288,28 @@ export function breathActive(s: GameState): boolean {
   return s.breath > 0;
 }
 
+/** 영약과 호흡 가속을 뺀 초당 내공 생산. 오래 이어지는 배수만 곱한 값이다 */
+export function steadyQiRate(s: GameState): number {
+  return (
+    B.QI_PER_LEVEL *
+    skillEffect(s.skills.mentalArt) *
+    manualMult(s, 'mentalArt') *
+    realmMult(s.stage) *
+    sectMult(s) *
+    meridianMult(s) *
+    boneMult(s)
+  );
+}
+
 /** 호흡 가속을 뺀 초당 내공 생산 */
 export function baseQiRate(s: GameState): number {
-  return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * sectMult(s) * meridianMult(s) * elixirMult(s);
+  return steadyQiRate(s) * elixirMult(s);
+}
+
+/** 내공을 얻는다. 이번 생에 쌓은 양에도 더한다 */
+function gainQi(s: GameState, amount: number): void {
+  s.qi += amount;
+  s.lifeQi += amount;
 }
 
 /** 초당 내공 생산 */
@@ -260,17 +330,29 @@ export interface Fighter {
   spd: number;
 }
 
-function statsFor(swordArt: number, footwork: number, bodyGuard: number, stage: number, weapon: number): Fighter {
+/** arts는 해독한 비급이 검법, 신법, 호체공의 효과에 주는 배수다 */
+function statsFor(
+  swordArt: number,
+  footwork: number,
+  bodyGuard: number,
+  stage: number,
+  weapon: number,
+  arts: { swordArt: number; footwork: number; bodyGuard: number } = { swordArt: 1, footwork: 1, bodyGuard: 1 },
+): Fighter {
   const m = realmMult(stage);
   return {
-    atk: B.ATK_PER_EFFECT * skillEffect(swordArt) * m * B.WEAPONS[weapon].mult,
-    spd: 1 + B.SPD_PER_EFFECT * skillEffect(footwork),
-    hp: (B.HP_BASE + B.HP_PER_EFFECT * skillEffect(bodyGuard)) * m,
+    atk: B.ATK_PER_EFFECT * skillEffect(swordArt) * arts.swordArt * m * B.WEAPONS[weapon].mult,
+    spd: 1 + B.SPD_PER_EFFECT * skillEffect(footwork) * arts.footwork,
+    hp: (B.HP_BASE + B.HP_PER_EFFECT * skillEffect(bodyGuard) * arts.bodyGuard) * m,
   };
 }
 
 export function heroStats(s: GameState): Fighter {
-  return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon);
+  return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
+    swordArt: manualMult(s, 'swordArt'),
+    footwork: manualMult(s, 'footwork'),
+    bodyGuard: manualMult(s, 'bodyGuard'),
+  });
 }
 
 export function foeKind(foe: number): FoeKind {
@@ -358,7 +440,7 @@ export function duelUnlocked(s: GameState): boolean {
 }
 
 export function autoDuelUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_AUTO_DUEL;
+  return s.peak >= B.STAGE_AUTO_DUEL;
 }
 
 function startDuel(s: GameState, foe: number, repeat: boolean): GameEvent[] {
@@ -394,7 +476,7 @@ function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
 // ---------------------------------------------------------------- 문파
 
 export function sectUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_SECT;
+  return s.peak >= B.STAGE_SECT;
 }
 
 /** 그 계층의 제자를 들일 수 있는가. 아래 계층이 충분히 모여야 열린다 */
@@ -461,27 +543,31 @@ export function setAutoUpgrade(s: GameState, on: boolean): void {
   if (sectUnlocked(s)) s.autoUpgrade = on;
 }
 
-/** 대리 강화. 가장 싼 무공이 충분히 싸면 한 레벨 올린다 */
+/** 대리 강화. 가장 싼 무공이 충분히 싸면 올린다. 싼 것이 여럿이면 한 번에 여러 레벨을 올린다 */
 function autoUpgradeStep(s: GameState): GameEvent[] {
-  let best: SkillId | null = null;
-  let bestCost = Infinity;
-  for (const id of B.SKILL_ORDER) {
-    const level = s.skills[id];
-    if (level <= 0) continue;
-    const cost = skillCost(id, level);
-    if (cost < bestCost) {
-      bestCost = cost;
-      best = id;
+  const events: GameEvent[] = [];
+  for (let bought = 0; bought < B.AUTO_UPGRADE_MAX_LEVELS; bought++) {
+    let best: SkillId | null = null;
+    let bestCost = Infinity;
+    for (const id of B.SKILL_ORDER) {
+      const level = s.skills[id];
+      if (level <= 0) continue;
+      const cost = skillCost(id, level);
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = id;
+      }
     }
+    if (best === null || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) break;
+    events.push(...buySkill(s, best, 1));
   }
-  if (best === null || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) return [];
-  return buySkill(s, best, 1);
+  return events;
 }
 
 // ---------------------------------------------------------------- 전각
 
 export function hallUnlocked(s: GameState, id: HallId): boolean {
-  return s.stage >= (id === 'trainingGround' ? B.STAGE_HALLS : B.STAGE_ESCORT);
+  return s.peak >= B.HALLS[id].stage;
 }
 
 /** 지금 레벨에서 한 번 더 증축하는 비용 */
@@ -514,7 +600,7 @@ export function escortIncome(s: GameState): number {
 // ---------------------------------------------------------------- 약방
 
 export function elixirUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_HALLS;
+  return s.peak >= B.STAGE_HALLS;
 }
 
 export function elixirActive(s: GameState): boolean {
@@ -540,7 +626,7 @@ export function takeElixir(s: GameState): GameEvent[] {
 // ---------------------------------------------------------------- 경맥
 
 export function meridianUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_MERIDIAN;
+  return s.peak >= B.STAGE_MERIDIAN;
 }
 
 /** 다음 경맥을 뚫는 데 드는 내공. 모두 뚫었으면 null */
@@ -570,7 +656,7 @@ export function meridianMult(s: GameState): number {
 // ---------------------------------------------------------------- 병기
 
 export function weaponUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_WEAPON;
+  return s.peak >= B.STAGE_WEAPON;
 }
 
 /** 다음 등급의 병기. 더 없으면 null */
@@ -594,7 +680,7 @@ export function forgeWeapon(s: GameState): GameEvent[] {
 // ---------------------------------------------------------------- 기연
 
 export function fortuneUnlocked(s: GameState): boolean {
-  return s.stage >= B.STAGE_FORTUNE;
+  return s.peak >= B.STAGE_FORTUNE;
 }
 
 /** 0 이상 1 미만의 난수. 씨앗이 상태 안에 있어서 결과가 재현된다 */
@@ -620,7 +706,7 @@ export function fortuneReward(s: GameState): number {
 export function takeFortune(s: GameState): GameEvent[] {
   if (!fortuneUnlocked(s) || !s.fortuneActive) return [];
   const qi = fortuneReward(s);
-  s.qi += qi;
+  gainQi(s, qi);
   scheduleFortune(s);
   return [{ type: 'fortune', phase: 'taken', qi }];
 }
@@ -638,6 +724,182 @@ function fortuneStep(s: GameState, dt: number): GameEvent[] {
   return [{ type: 'fortune', phase: 'appear' }];
 }
 
+// ---------------------------------------------------------------- 환골탈태
+
+export function rebirthUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_REBIRTH;
+}
+
+/** 지금까지의 모든 생에 쌓은 내공으로 셈한 근골 */
+function boneFor(totalQi: number): number {
+  return Math.floor(Math.sqrt(totalQi / B.BONE_QI_UNIT));
+}
+
+/** 지금 환골탈태하면 얻는 근골 */
+export function rebirthGain(s: GameState): number {
+  return Math.max(0, boneFor(s.pastQi + s.lifeQi) - s.bone);
+}
+
+/** 근골이 내공 생산에 주는 배수 */
+export function boneMult(s: GameState): number {
+  return 1 + B.BONE_BONUS * s.bone;
+}
+
+/** 지금 환골탈태한 뒤의 근골 배수 */
+export function boneMultAfter(s: GameState): number {
+  return 1 + B.BONE_BONUS * (s.bone + rebirthGain(s));
+}
+
+/** 환골탈태는 초절정 이상에서, 얻을 근골이 있을 때 할 수 있다 */
+export function canRebirth(s: GameState): boolean {
+  return rebirthUnlocked(s) && s.stage >= B.STAGE_REBIRTH && rebirthGain(s) >= 1;
+}
+
+/**
+ * 환골탈태. 몸을 새로 짓는다.
+ * 내공, 무공 레벨, 경지, 경맥, 강호 서열과 명성이 처음으로 돌아가고 근골을 얻는다.
+ * 문파, 은자, 병기, 해독한 비급, 열린 기능은 그대로 남는다.
+ */
+export function rebirth(s: GameState): GameEvent[] {
+  if (!canRebirth(s)) return [];
+  const gained = rebirthGain(s);
+  s.bone += gained;
+  s.rebirths++;
+  s.pastQi += s.lifeQi;
+  s.lifeQi = 0;
+  s.lifeTime = 0;
+  s.qi = 0;
+  s.fame = 0;
+  s.stage = 0;
+  // 열려 있던 무공은 1레벨부터 다시 올린다
+  s.skills = { mentalArt: 1, swordArt: 1, footwork: 1, bodyGuard: 1 };
+  s.rank = 0;
+  s.duel = null;
+  s.rest = 0;
+  s.breath = 0;
+  s.meridians = 0;
+  return [{ type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
+}
+
+// ---------------------------------------------------------------- 장경각
+
+export function libraryUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_LIBRARY;
+}
+
+/** 다음에 해독할 비급. 모두 해독했으면 null */
+export function nextManual(s: GameState): B.ManualDef | null {
+  return s.manuals < B.MANUALS.length ? B.MANUALS[s.manuals] : null;
+}
+
+/** 해독한 비급이 그 무공의 효과에 주는 배수 */
+export function manualMult(s: GameState, id: SkillId): number {
+  let mult = 1;
+  for (let i = 0; i < s.manuals && i < B.MANUALS.length; i++) {
+    if (B.MANUALS[i].skill === id) mult *= B.MANUALS[i].mult;
+  }
+  return mult;
+}
+
+/** 그 무공에서 가장 나중에 해독한 비급의 이름. 없으면 null */
+export function artName(s: GameState, id: SkillId): string | null {
+  let name: string | null = null;
+  for (let i = 0; i < s.manuals && i < B.MANUALS.length; i++) {
+    if (B.MANUALS[i].skill === id) name = B.MANUALS[i].name;
+  }
+  return name;
+}
+
+export function canStudy(s: GameState): boolean {
+  const next = nextManual(s);
+  return libraryUnlocked(s) && !s.studying && next !== null && s.silver >= next.cost;
+}
+
+/** 다음 비급의 해독을 시작한다. 한 번에 하나만 해독한다 */
+export function startStudy(s: GameState): GameEvent[] {
+  const next = nextManual(s);
+  if (!next || !canStudy(s)) return [];
+  s.silver -= next.cost;
+  s.studying = true;
+  s.studyLeft = next.seconds;
+  return [{ type: 'studyStart', manual: s.manuals }];
+}
+
+/** 해독을 dt초만큼 진행한다. 끝났으면 사건을 돌려준다 */
+function studyStep(s: GameState, dt: number): GameEvent[] {
+  if (!s.studying) return [];
+  s.studyLeft -= dt;
+  if (s.studyLeft > 1e-9) return [];
+  s.studying = false;
+  s.studyLeft = 0;
+  s.manuals++;
+  return [{ type: 'manual', manual: s.manuals - 1 }];
+}
+
+// ---------------------------------------------------------------- 폐관 수련
+
+/** 폐관실이 깊은 폐관의 내공에 더하는 비율 */
+export function seclusionBonus(s: GameState): number {
+  return B.SECLUSION_BONUS_PER_LEVEL * s.halls.seclusionRoom;
+}
+
+export interface SeclusionReport {
+  seconds: number;
+  /** 폐관하는 동안 쌓인 내공. 폐관실의 덤을 포함한다 */
+  qi: number;
+  /** 그 가운데 폐관실이 더해 준 몫 */
+  bonusQi: number;
+  silver: number;
+  /** 새로 꺾은 상대의 수 */
+  foes: number;
+  /** 해독을 마친 비급의 수 */
+  manuals: number;
+}
+
+/**
+ * 폐관 수련. 자리를 비운 시간을 한꺼번에 진행한다.
+ * 앞부분은 틱으로 똑같이 돌려서 비무와 대리 강화가 그대로 이어진다.
+ * 그 뒤는 생산량에 시간을 곱해 내공과 은자를 더한다. 비무는 멈춘다.
+ * 폐관실이 있으면 깊은 폐관에 들어간 뒤의 시간에 덤이 붙는다.
+ */
+export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) => void): SeclusionReport {
+  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals };
+  const simulated = Math.min(seconds, B.SECLUSION_SIM_LIMIT);
+  advance(s, simulated, onEvent);
+
+  const rest = seconds - simulated;
+  if (rest > 0) {
+    s.duel = null;
+    s.rest = 0;
+    s.breath = 0;
+    const steady = steadyQiRate(s);
+    // 영약은 남은 시간만큼만 듣는다
+    const dosed = Math.min(rest, s.elixir);
+    gainQi(s, steady * (rest + dosed * (B.ELIXIR_MULT - 1)));
+    s.elixir -= dosed;
+    if (sectUnlocked(s)) s.silver += silverRate(s) * rest;
+    s.time += rest;
+    s.lifeTime += rest;
+    const done = studyStep(s, rest);
+    if (onEvent) for (const e of done) onEvent(e);
+  }
+
+  let bonusQi = 0;
+  const deep = seconds - B.SECLUSION_DEEP_AFTER;
+  if (deep > 0 && seclusionBonus(s) > 0) {
+    bonusQi = steadyQiRate(s) * deep * seclusionBonus(s);
+    gainQi(s, bonusQi);
+  }
+  return {
+    seconds,
+    qi: s.lifeQi - before.qi,
+    bonusQi,
+    silver: s.silver - before.silver,
+    foes: Math.max(0, s.rank - before.rank),
+    manuals: s.manuals - before.manuals,
+  };
+}
+
 // ---------------------------------------------------------------- 틱
 
 /** 한 틱(TICK초)을 진행한다 */
@@ -645,7 +907,8 @@ export function tick(s: GameState): GameEvent[] {
   const dt = B.TICK;
   const events: GameEvent[] = [];
   s.time += dt;
-  s.qi += qiRate(s) * dt;
+  s.lifeTime += dt;
+  gainQi(s, qiRate(s) * dt);
   if (s.breath > 0) s.breath = Math.max(0, s.breath - dt);
   if (s.elixir > 0) s.elixir = Math.max(0, s.elixir - dt);
 
@@ -660,6 +923,7 @@ export function tick(s: GameState): GameEvent[] {
     }
   }
   if (fortuneUnlocked(s)) events.push(...fortuneStep(s, dt));
+  events.push(...studyStep(s, dt));
 
   if (s.duel) {
     const d = s.duel;

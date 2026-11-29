@@ -499,3 +499,21 @@ button.active {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* 폐관 수련 알림과 환골탈태 줄 */
+.notice {
+  padding: 10px 14px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  gap: 16px;
+}
+
+.notice-body {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

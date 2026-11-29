@@ -17,6 +17,8 @@ interface BotOptions {
   combatSkills: SkillId[];
   /** 심법을 올릴 때 받아들이는 본전 회수 시간(초) */
   payback: number;
+  /** 환골탈태로 근골 배수가 이만큼 늘 때 환골탈태한다 */
+  rebirthRatio: number;
 }
 
 const COMBAT: SkillId[] = ['swordArt', 'footwork', 'bodyGuard'];
@@ -41,7 +43,7 @@ function bestCombatSkill(s: G.GameState, allowed: SkillId[]): SkillId | null {
   return best;
 }
 
-/** 은자를 쓴다. 병기와 영약을 먼저 사고, 남으면 본전을 가장 빨리 뽑는 제자나 전각에 쓴다 */
+/** 은자를 쓴다. 병기와 영약, 비급 해독을 먼저 하고, 남으면 본전을 가장 빨리 뽑는 제자나 전각에 쓴다 */
 function spendSilver(s: G.GameState): G.GameEvent[] {
   const events: G.GameEvent[] = [];
   if (!G.sectUnlocked(s)) return events;
@@ -52,6 +54,10 @@ function spendSilver(s: G.GameState): G.GameEvent[] {
     }
     if (G.canTakeElixir(s)) {
       events.push(...G.takeElixir(s));
+      continue;
+    }
+    if (G.canStudy(s)) {
+      events.push(...G.startStudy(s));
       continue;
     }
     // 후보마다 비용과 늘어나는 수입을 구해 본전 회수가 가장 빠른 것을 고른다
@@ -83,11 +89,13 @@ function spendSilver(s: G.GameState): G.GameEvent[] {
     }
     const buy = bestBuy as (() => G.GameEvent[]) | null;
     if (!buy || bestCost > s.silver) break;
-    // 병기가 코앞이면 은자를 아낀다
-    const next = G.weaponUnlocked(s) ? G.nextWeapon(s) : null;
-    if (next) {
+    // 병기나 비급이 코앞이면 은자를 아낀다. 둘 다 기다리고 있으면 싼 쪽을 본다
+    const weapon = G.weaponUnlocked(s) ? G.nextWeapon(s) : null;
+    const manual = G.libraryUnlocked(s) && !s.studying ? G.nextManual(s) : null;
+    const target = Math.min(weapon ? weapon.cost : Infinity, manual ? manual.cost : Infinity);
+    if (Number.isFinite(target)) {
       const rate = G.silverRate(s);
-      const missing = next.cost - s.silver;
+      const missing = target - s.silver;
       if ((missing + bestCost) / (rate + bestGain) >= missing / rate) break;
     }
     events.push(...buy());
@@ -99,13 +107,25 @@ function spendSilver(s: G.GameState): G.GameEvent[] {
 function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
   const events: G.GameEvent[] = [];
   if (opt.breath) G.boostBreath(s);
-  // 봇은 무공을 직접 사므로 대리 강화는 꺼 둔다
-  s.autoUpgrade = false;
+  // 첫 생에는 봇이 무공을 직접 사므로 대리 강화를 꺼 둔다. 환골탈태한 뒤에는 켜서 빨리 따라잡는다
+  s.autoUpgrade = s.rebirths > 0;
   if (s.fortuneActive) {
     stats.fortunes++;
     events.push(...G.takeFortune(s));
   }
   events.push(...spendSilver(s));
+
+  // 환골탈태. 근골 배수가 충분히 늘고, 다음 돌파가 금방 오지 않을 때 한다
+  if (G.canRebirth(s)) {
+    const ratio = G.boneMultAfter(s) / G.boneMult(s);
+    const req = G.breakRequirement(s.stage);
+    const soon = req !== null && s.fame >= req.fame && (req.qi - s.qi) / G.qiRate(s) < 300;
+    if (ratio >= opt.rebirthRatio && !soon) {
+      events.push(...G.rebirth(s));
+      return events;
+    }
+  }
+
   for (let guard = 0; guard < 500; guard++) {
     const req = G.breakRequirement(s.stage);
     if (!req) break;
@@ -173,13 +193,21 @@ interface Mark {
   label: string;
 }
 
-function describe(e: G.GameEvent, s: G.GameState): string | null {
+function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | null {
+  if (e.type === 'rebirth') {
+    return `환골탈태 ${e.count}회: 근골 +${e.gained} (합 ${e.bone}, 내공 생산 ${G.boneMult(s).toFixed(1)}배)`;
+  }
+  if (e.type === 'manual') return `비급 해독: ${B.MANUALS[e.manual].name}`;
   if (e.type === 'breakthrough') {
+    // 환골탈태한 뒤에 다시 오르는 길은 초절정 초입에 돌아온 때만 적는다
+    if (!firstTime) {
+      return e.stage === B.STAGE_REBIRTH ? `초절정 초입에 다시 올랐다 (이번 생 ${formatDuration(s.lifeTime)})` : null;
+    }
     const k = s.skills;
     return `돌파: ${G.stageName(e.stage)}  [심 ${k.mentalArt} 검 ${k.swordArt} 신 ${k.footwork} 호 ${k.bodyGuard}, 초당 ${formatNumber(G.qiRate(s))}, 서열 ${G.foeRank(s.rank)}위]`;
   }
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
-  if (e.type === 'meridian') return `경맥: ${B.MERIDIANS[e.index]}`;
+  if (e.type === 'meridian') return s.rebirths === 0 ? `경맥: ${B.MERIDIANS[e.index]}` : null;
   if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
   if (e.type === 'unlock') {
     return {
@@ -193,6 +221,9 @@ function describe(e: G.GameEvent, s: G.GameState): string | null {
       halls: '해금: 약방과 연무장',
       meridian: '해금: 경맥 타통',
       escort: '해금: 표국',
+      rebirth: '해금: 환골탈태',
+      library: '해금: 장경각',
+      seclusion: '해금: 폐관실',
       contentEnd: '지금까지 만든 범위의 끝',
     }[e.what];
   }
@@ -214,9 +245,13 @@ function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.G
   const s = G.createState();
   const stats: Stats = { fameWait: 0, spentMental: 0, spentCombat: 0, spentBreak: 0, spentMeridian: 0, fortunes: 0 };
   const marks: Mark[] = [];
+  // 처음 오르는 경지인지 알려고 돌파 사건을 보기 전의 최고 경지를 기억한다
+  let peakSeen = 0;
   const note = (events: G.GameEvent[]) => {
     for (const e of events) {
-      const label = describe(e, s);
+      const firstTime = e.type === 'breakthrough' && e.stage > peakSeen;
+      if (firstTime && e.type === 'breakthrough') peakSeen = e.stage;
+      const label = describe(e, s, firstTime);
       if (label) marks.push({ time: s.time, label });
     }
   };
@@ -256,21 +291,32 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   const total = stats.spentMental + stats.spentCombat + stats.spentBreak + stats.spentMeridian;
   const pct = (v: number) => `${Math.round((v / total) * 100)}%`;
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
+  console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
 
 const HOUR = 3600;
-const active = report({ name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1, combatSkills: COMBAT, payback: 120 }, 6 * HOUR);
-const casual = report({ name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30, combatSkills: COMBAT, payback: 120 }, 6 * HOUR);
-const mental = report({ name: '심법을 넉넉히 올리는 봇 (본전 회수 10분까지)', breath: true, actEvery: 1, combatSkills: COMBAT, payback: 600 }, 6 * HOUR);
-const single = report({ name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'], payback: 120 }, 6 * HOUR);
+const LIMIT = 16 * HOUR;
+const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
+const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
+const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
+const mental = report({ ...base, name: '심법을 넉넉히 올리는 봇 (본전 회수 10분까지)', breath: true, actEvery: 1, payback: 600 }, LIMIT);
+const single = report({ ...base, name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'] }, LIMIT);
+const eager = report({ ...base, name: '환골탈태를 서두르는 봇 (근골 배수 1.2배마다)', breath: true, actEvery: 1, rebirthRatio: 1.2 }, LIMIT);
+const patient = report({ ...base, name: '환골탈태를 미루는 봇 (근골 배수 3배마다)', breath: true, actEvery: 1, rebirthRatio: 3 }, LIMIT);
 
 const timeOf = (marks: Mark[], label: string) => marks.find((m) => m.label.startsWith(label))?.time ?? Infinity;
-const END = '돌파: 절정 초입';
+const when = (time: number) => (Number.isFinite(time) ? formatDuration(time) : '닿지 못함');
+const PEAK = '돌파: 절정 초입';
+const REBIRTH = '돌파: 초절정 초입';
+const LIBRARY = '돌파: 초절정 숙련';
+const LAST = '돌파: 초절정 대성';
 console.log('\n== 검사 ==');
-const LAST = '돌파: 절정 대성';
-console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${(timeOf(casual, END) / timeOf(active, END)).toFixed(2)}배, 절정 대성 ${(timeOf(casual, LAST) / timeOf(active, LAST)).toFixed(2)}배`);
-console.log(`심법을 넉넉히 올리는 봇의 절정 대성 도달: ${formatDuration(timeOf(mental, LAST))}`);
-console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, END) > timeOf(active, END) ? '예' : '아니오'}`);
+const ratio = (label: string) => (timeOf(casual, label) / timeOf(active, label)).toFixed(2);
+console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(LAST)}배`);
+for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['검법만', single], ['서두르는', eager], ['미루는', patient]] as const) {
+  console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, LAST))}`);
+}
+console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);

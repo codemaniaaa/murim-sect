@@ -1,5 +1,5 @@
 /**
- * 프로토타입의 수치 표.
+ * 수치와 콘텐츠의 표.
  * 이 파일이 수치의 원본이다. 의도와 목표 범위는 docs/design/balance.md에 있다.
  */
 
@@ -57,10 +57,10 @@ export const BREATH_MULT = 2;
 
 // ---------------------------------------------------------------- 경지
 
-export const REALM_NAMES = ['삼류', '이류', '일류', '절정'];
+export const REALM_NAMES = ['삼류', '이류', '일류', '절정', '초절정'];
 export const SUBSTAGE_NAMES = ['초입', '숙련', '대성'];
 
-/** 소단계의 총 개수. 단계 번호는 0(삼류 초입)부터 11(절정 대성)까지다 */
+/** 소단계의 총 개수. 단계 번호는 0(삼류 초입)부터 14(초절정 대성)까지다 */
 export const STAGE_COUNT = REALM_NAMES.length * SUBSTAGE_NAMES.length;
 
 /** 소단계 하나를 오를 때마다 전체 배수가 이만큼 곱해진다 */
@@ -73,9 +73,12 @@ export const BREAK_QI_GROWTH = 2.6;
 /** 이 단계부터는 필요한 내공이 더 가파르게 는다. 배수를 주는 기능이 늘어나기 때문이다 */
 export const BREAK_QI_LATE_FROM = 8;
 export const BREAK_QI_GROWTH_LATE = 6;
+/** 이 단계(절정 대성)를 지나면 한 생으로는 넘기 어려운 벽이 된다. 환골탈태로 얻는 근골을 전제로 한다 */
+export const BREAK_QI_PEAK_FROM = 11;
+export const BREAK_QI_GROWTH_PEAK = 5000;
 
 /** 각 단계를 떠나 다음 단계로 오르는 데 필요한 명성. 그 수만큼의 상대를 처음 꺾었을 때 쌓이는 명성과 같다 */
-export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43];
+export const BREAK_RANK_TARGET = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55];
 
 /** 신법이 열리는 단계(삼류 숙련) */
 export const STAGE_FOOTWORK = 1;
@@ -95,7 +98,13 @@ export const STAGE_HALLS = 8;
 export const STAGE_MERIDIAN = 9;
 /** 표국이 서는 단계(절정 숙련) */
 export const STAGE_ESCORT = 10;
-/** 지금까지 만든 마지막 단계(절정 대성) */
+/** 환골탈태가 열리는 단계(초절정 초입) */
+export const STAGE_REBIRTH = 12;
+/** 장경각이 서는 단계(초절정 숙련) */
+export const STAGE_LIBRARY = 13;
+/** 폐관실이 서는 단계(초절정 대성) */
+export const STAGE_SECLUSION = 14;
+/** 지금까지 만든 마지막 단계(초절정 대성) */
 export const STAGE_LAST = STAGE_COUNT - 1;
 
 // ---------------------------------------------------------------- 비무
@@ -147,6 +156,9 @@ export const REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: 
   { swordArt: 84, footwork: 84, bodyGuard: 84, weapon: 2 },
   { swordArt: 96, footwork: 96, bodyGuard: 96, weapon: 3 },
   { swordArt: 106, footwork: 106, bodyGuard: 106, weapon: 3 },
+  { swordArt: 135, footwork: 135, bodyGuard: 135, weapon: 3 },
+  { swordArt: 185, footwork: 185, bodyGuard: 185, weapon: 3 },
+  { swordArt: 210, footwork: 210, bodyGuard: 210, weapon: 3 },
 ];
 
 /** 한 소단계에 배정된 상대의 수 */
@@ -212,6 +224,8 @@ export const DISCIPLE_COST_GROWTH = 1.15;
 export const AUTO_UPGRADE_INTERVAL = 1;
 /** 대리 강화는 비용이 가진 내공의 이 비율 이하인 무공만 올린다 */
 export const AUTO_UPGRADE_QI_RATIO = 0.01;
+/** 대리 강화가 한 번 살필 때 올리는 레벨의 상한. 환골탈태한 뒤에 빨리 따라잡게 해 준다 */
+export const AUTO_UPGRADE_MAX_LEVELS = 10;
 
 // ---------------------------------------------------------------- 병기
 
@@ -232,23 +246,26 @@ export const WEAPONS: WeaponDef[] = [
 
 // ---------------------------------------------------------------- 전각
 
-export type HallId = 'trainingGround' | 'escortAgency';
+export type HallId = 'trainingGround' | 'escortAgency' | 'seclusionRoom';
 
 export interface HallDef {
   id: HallId;
   name: string;
   role: string;
+  /** 이 단계에 처음 오르면 선다 */
+  stage: number;
   /** 첫 증축에 드는 은자 */
   baseCost: number;
   /** 레벨마다 비용이 늘어나는 비율 */
   costGrowth: number;
 }
 
-export const HALL_ORDER: HallId[] = ['trainingGround', 'escortAgency'];
+export const HALL_ORDER: HallId[] = ['trainingGround', 'escortAgency', 'seclusionRoom'];
 
 export const HALLS: Record<HallId, HallDef> = {
-  trainingGround: { id: 'trainingGround', name: '연무장', role: '제자의 수입', baseCost: 5_000, costGrowth: 2.5 },
-  escortAgency: { id: 'escortAgency', name: '표국', role: '은자 수입', baseCost: 20_000, costGrowth: 1.8 },
+  trainingGround: { id: 'trainingGround', name: '연무장', role: '제자의 수입', stage: STAGE_HALLS, baseCost: 5_000, costGrowth: 2.5 },
+  escortAgency: { id: 'escortAgency', name: '표국', role: '은자 수입', stage: STAGE_ESCORT, baseCost: 20_000, costGrowth: 1.8 },
+  seclusionRoom: { id: 'seclusionRoom', name: '폐관실', role: '폐관 수련', stage: STAGE_SECLUSION, baseCost: 2_000_000, costGrowth: 2 },
 };
 
 /** 연무장 한 레벨이 제자의 은자 수입에 더하는 비율 */
@@ -275,3 +292,48 @@ export const MERIDIAN_COST_BASE = 1e9;
 export const MERIDIAN_COST_GROWTH = 10;
 /** 경맥 하나가 내공 생산에 곱하는 배수 */
 export const MERIDIAN_MULT = 1.5;
+
+// ---------------------------------------------------------------- 환골탈태
+
+/**
+ * 근골 하나에 해당하는 내공. 근골은 지금까지의 모든 생에 쌓은 내공을 이 값으로 나눈 것의 제곱근이다.
+ * 제곱근이라서 같은 자리에서 거듭 환골탈태하면 얻는 것이 줄어든다.
+ */
+export const BONE_QI_UNIT = 2e8;
+/** 근골 하나가 내공 생산에 더하는 비율 */
+export const BONE_BONUS = 0.1;
+
+// ---------------------------------------------------------------- 장경각
+
+export interface ManualDef {
+  /** 비급의 이름. 해독하면 그 무공의 이름이 된다 */
+  name: string;
+  skill: SkillId;
+  /** 해독하면 그 무공의 효과에 곱해지는 배수 */
+  mult: number;
+  /** 해독에 걸리는 시간(초) */
+  seconds: number;
+  /** 해독을 시작하는 데 드는 은자 */
+  cost: number;
+}
+
+/** 비급. 이 순서대로 하나씩 해독한다. 해독한 비급은 환골탈태해도 남는다 */
+export const MANUALS: ManualDef[] = [
+  { name: '청풍심법', skill: 'mentalArt', mult: 2, seconds: 600, cost: 300_000 },
+  { name: '낙화검법', skill: 'swordArt', mult: 1.5, seconds: 1_200, cost: 600_000 },
+  { name: '유운보', skill: 'footwork', mult: 1.5, seconds: 1_800, cost: 1_200_000 },
+  { name: '철포삼', skill: 'bodyGuard', mult: 1.5, seconds: 2_700, cost: 2_400_000 },
+  { name: '현천심공', skill: 'mentalArt', mult: 2, seconds: 3_600, cost: 5_000_000 },
+  { name: '무영검', skill: 'swordArt', mult: 1.5, seconds: 5_400, cost: 10_000_000 },
+  { name: '답설무흔', skill: 'footwork', mult: 1.5, seconds: 7_200, cost: 20_000_000 },
+  { name: '금강불괴', skill: 'bodyGuard', mult: 1.5, seconds: 10_800, cost: 40_000_000 },
+];
+
+// ---------------------------------------------------------------- 폐관 수련
+
+/** 자리를 비운 시간 가운데 이만큼(초)은 틱으로 똑같이 돌린다. 그 뒤는 생산량에 시간을 곱해 셈한다 */
+export const SECLUSION_SIM_LIMIT = 3_600;
+/** 폐관이 이 시간(초)을 넘기면 깊은 폐관이 된다. 폐관실의 덤은 그 뒤의 시간에 붙는다 */
+export const SECLUSION_DEEP_AFTER = 600;
+/** 폐관실 한 레벨이 깊은 폐관의 내공에 더하는 비율 */
+export const SECLUSION_BONUS_PER_LEVEL = 0.25;
