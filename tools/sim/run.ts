@@ -415,7 +415,8 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
 }
 
 const HOUR = 3600;
-const LIMIT = 420 * HOUR;
+// HOURS=60처럼 주면 그 시간까지만 돌린다. 무협편만 빨리 볼 때 쓴다
+const LIMIT = Number(process.env.HOURS ?? 420) * HOUR;
 const base = { combatSkills: COMBAT, payback: 120, rebirthRatio: 1.5 };
 const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초마다 조작)', breath: true, actEvery: 1 }, LIMIT);
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);

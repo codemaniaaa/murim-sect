@@ -31,12 +31,24 @@ export const SKILLS: Record<SkillId, SkillDef> = {
 /** 레벨마다 비용이 늘어나는 비율 */
 export const COST_GROWTH = 1.15;
 
-/** 이 레벨에 닿을 때마다 무공의 효과가 2배가 된다 */
-export const MILESTONES = [10, 25, 50, 100, 200, 400];
+/** 초식을 하나씩 깨치는 레벨. 무공마다 여섯이다 */
+export const FORM_MILESTONES = [10, 25, 50, 100, 200, 400];
+/** 마지막 초식을 깨친 뒤로는 이만큼 오를 때마다 그 초식의 성(成)이 하나씩 오른다 */
+export const MASTERY_STEP = 50;
+/** 성의 끝. 마지막 초식을 깨친 것이 일성이고 십이성이 끝이다 */
+export const MASTERY_MAX = 12;
+/**
+ * 이 레벨에 닿을 때마다 무공의 효과가 2배가 된다.
+ * 앞의 여섯은 초식을 깨치는 자리이고, 그 뒤로는 50레벨마다 마지막 초식의 성이 오르는 자리다(450레벨에 이성, 950레벨에 십이성).
+ */
+export const MILESTONES = [
+  ...FORM_MILESTONES,
+  ...Array.from({ length: MASTERY_MAX - 1 }, (_, i) => FORM_MILESTONES[FORM_MILESTONES.length - 1] + MASTERY_STEP * (i + 1)),
+];
 
 /**
- * 초식. 마일스톤마다 무공에 새 초식 하나가 붙는다. 이름뿐이고 효과는 마일스톤의 2배가 전부다.
- * 무공마다 마일스톤의 수만큼 있다.
+ * 초식. 앞의 여섯 마일스톤마다 무공에 새 초식 하나가 붙는다. 이름뿐이고 효과는 마일스톤의 2배가 전부다.
+ * 그 뒤의 마일스톤은 마지막 초식의 성이 오르는 자리라서 이름이 따로 없다('반박귀진 2성').
  */
 export const FORMS: Record<SkillId, string[]> = {
   mentalArt: ['토납법', '소주천', '대주천', '삼화취정', '오기조원', '반박귀진'],
@@ -100,10 +112,11 @@ export const BREAK_QI_GROWTH_PROFOUND = 200;
 /** 현경 숙련에서 대성으로 가는 벽은 더 높다. 마지막 유물과 자동화가 그 무렵에 들어온다 */
 export const BREAK_QI_GROWTH_PROFOUND_LAST = 500;
 /**
- * 생사경의 벽 셋. 하계에서 얻을 배수가 바닥나는 곳이라 뒤로 갈수록 낮다.
- * 첫 벽은 남은 맞수와 영천수로, 둘째는 생사현관으로 넘고, 셋째는 근골만으로 넘는다.
+ * 생사경의 벽 셋. 첫 벽은 남은 맞수와 영천수로, 둘째는 생사현관으로 넘고, 셋째는 근골만으로 넘는다.
+ * 400레벨 뒤로 50레벨마다 초식의 성이 올라 심법이 이 구간에서 두세 번 두 배가 된다.
+ * 그만큼 벽을 높였다(성이 오르기 전에는 200, 200, 20이었다). 걸리는 시간은 그때와 같게 맞췄다.
  */
-export const BREAK_QI_GROWTH_LIFEDEATH = [200, 200, 20];
+export const BREAK_QI_GROWTH_LIFEDEATH = [600, 1000, 30];
 
 /**
  * 각 단계를 떠나는 데 드는 내공이 앞 단계의 몇 배인가. 위의 값들을 단계 순서대로 늘어놓은 표다.

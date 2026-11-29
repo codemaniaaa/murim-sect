@@ -2,13 +2,16 @@ import '@fontsource/gowun-dodum/400.css';
 import '@fontsource/song-myung/400.css';
 import '@fontsource/east-sea-dokdo/400.css';
 import './ui/style.css';
+import * as B from './core/balance';
 import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage, backgroundUrl } from './stage/stage';
+import { Stage, backgroundUrl, endingArt } from './stage/stage';
 import * as Store from './storage';
 import { formatDuration } from './core/format';
+import { showEnding } from './ui/ending';
+import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
 
@@ -18,12 +21,20 @@ const SECLUSION_MIN = 60;
 const RETURN_REST = 2.4;
 /** 저장하는 간격(밀리초). 탭을 떠날 때에도 저장한다 */
 const SAVE_EVERY = 10_000;
+/** 끝맺음 장면을 보았는지를 적는 자리. 진행과 따로 둔다 */
+const ENDING_KEY = 'murim-sect-ending';
+/** 선계의 문이 방금 열렸을 때 끝맺음 장면까지 두는 틈(밀리초). 하늘에 문이 드러나는 것을 먼저 본다 */
+const ENDING_AFTER_GATE_MS = 3200;
+/** 문이 이미 열린 진행을 열었을 때 끝맺음 장면까지 두는 틈(밀리초) */
+const ENDING_AFTER_LOAD_MS = 1200;
 
 const params = new URLSearchParams(window.location.search);
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
 const skipTitle = params.has('notitle');
+/** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
+const previewEnding = params.has('ending');
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app');
@@ -56,6 +67,47 @@ async function boot(): Promise<void> {
       version: __APP_VERSION__,
     };
   };
+
+  /** 끝맺음 장면이 떠 있는가 */
+  let endingUp = false;
+  /** 끝맺음 장면을 띄울 때(밀리초). 0이면 아직 정하지 않았다 */
+  let endingDue = 0;
+  /** 끝맺음 장면을 보았는가. 문을 연 때를 적어 두어서, 처음부터 다시 해 문을 또 열면 다시 보인다 */
+  const endingSeen = (): boolean => {
+    try {
+      return window.localStorage.getItem(ENDING_KEY) === String(state.trueAt);
+    } catch {
+      return true;
+    }
+  };
+  /** 끝맺음 장면을 띄운다. 게임은 그 밑에서 계속 돈다 */
+  function openEnding(preview = false): void {
+    if (endingUp || (!preview && !G.trueSummitReached(state))) return;
+    endingUp = true;
+    // 미리 보는 것은 본 것으로 적지 않는다
+    if (!preview) {
+      try {
+        window.localStorage.setItem(ENDING_KEY, String(state.trueAt));
+      } catch {
+        // 저장소를 쓸 수 없으면 이번에만 보인다
+      }
+    }
+    sound.play('chime');
+    const handle = showEnding({
+      played: formatDuration(state.trueAt > 0 ? state.trueAt : state.time),
+      journey: journeyLines(state),
+      tally: tallyLines(state),
+      credits: CREDITS,
+      fonts: FONTS,
+      ...endingArt(),
+      version: __APP_VERSION__,
+      sealsLeft: G.sealUnlocked(state) ? B.SEALS.length - state.seals : 0,
+    });
+    void handle.closed.then(() => {
+      endingUp = false;
+      sound.play('pluck');
+    });
+  }
 
   function saveState(): void {
     const now = Date.now();
@@ -100,6 +152,7 @@ async function boot(): Promise<void> {
       volume: () => sound.getVolume(),
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
     },
+    () => openEnding(),
   );
   stage = new Stage(ui.canvas);
   // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다
@@ -158,6 +211,7 @@ async function boot(): Promise<void> {
     if (away >= SECLUSION_MIN) seclude(away);
   }
   last = Date.now();
+  if (previewEnding) window.setTimeout(() => openEnding(true), ENDING_AFTER_LOAD_MS);
 
   function frame(now: number): void {
     const wall = Date.now();
@@ -179,6 +233,15 @@ async function boot(): Promise<void> {
     sound.onEvents(events, state);
     ui.update();
     stage?.draw(state, now);
+    // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
+    // 방금 열렸으면 하늘에 문이 드러나는 것을 먼저 보이고, 이미 열려 있었으면 화면이 자리를 잡은 뒤에 띄운다
+    if (!endingUp && G.trueSummitReached(state) && !endingSeen()) {
+      if (endingDue === 0) endingDue = now + (events.some((e) => e.type === 'trueSummit') ? ENDING_AFTER_GATE_MS : ENDING_AFTER_LOAD_MS);
+      else if (now >= endingDue && !ui.busy()) {
+        endingDue = 0;
+        openEnding();
+      }
+    } else endingDue = 0;
     requestAnimationFrame(frame);
   }
 

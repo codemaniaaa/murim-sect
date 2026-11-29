@@ -11,10 +11,11 @@ function rich(): G.GameState {
 }
 
 describe('초식', () => {
-  it('무공마다 마일스톤의 수만큼 있고 이름이 겹치지 않는다', () => {
+  it('무공마다 여섯이고 이름이 겹치지 않는다', () => {
     const names: string[] = [];
     for (const id of B.SKILL_ORDER) {
-      expect(B.FORMS[id].length).toBe(B.MILESTONES.length);
+      expect(B.FORMS[id].length).toBe(B.FORM_MILESTONES.length);
+      expect(B.IMMORTAL_FORMS[id].length).toBe(B.FORM_MILESTONES.length);
       names.push(...B.FORMS[id]);
     }
     expect(new Set(names).size).toBe(names.length);
@@ -38,6 +39,23 @@ describe('초식', () => {
     expect(G.nextForm('footwork', 1)).toBe(B.FORMS.footwork[0]);
     expect(G.nextForm('footwork', B.MILESTONES[0])).toBe(B.FORMS.footwork[1]);
     expect(G.nextForm('footwork', B.MILESTONES[B.MILESTONES.length - 1])).toBeNull();
+  });
+
+  it('마지막 초식을 깨친 뒤로는 50레벨마다 그 초식의 성이 오른다', () => {
+    const last = B.FORM_MILESTONES[B.FORM_MILESTONES.length - 1];
+    expect(B.MILESTONES.slice(B.FORM_MILESTONES.length, B.FORM_MILESTONES.length + 3)).toEqual([last + 50, last + 100, last + 150]);
+    expect(B.MILESTONES[B.MILESTONES.length - 1]).toBe(last + B.MASTERY_STEP * (B.MASTERY_MAX - 1));
+    expect(G.nextForm('swordArt', last)).toBe(`${B.FORMS.swordArt[5]} 2성`);
+    expect(G.nextForm('swordArt', last + 50)).toBe(`${B.FORMS.swordArt[5]} 3성`);
+    expect(G.nextForm('swordArt', last, true)).toBe(`${B.IMMORTAL_FORMS.swordArt[5]} 2성`);
+    expect(G.formName('mentalArt', B.MILESTONES.length - 1)).toBe(`${B.FORMS.mentalArt[5]} ${B.MASTERY_MAX}성`);
+    // 성이 오를 때도 효과가 두 배가 된다
+    expect(G.skillEffect(last + 50) / G.skillEffect(last + 49)).toBeCloseTo((2 * (last + 50)) / (last + 49));
+
+    const s = rich();
+    const seen = G.buySkill(s, 'swordArt', last + 49).filter((e) => e.type === 'milestone');
+    expect(seen[seen.length - 1]).toEqual({ type: 'milestone', skill: 'swordArt', level: last + 50, form: `${B.FORMS.swordArt[5]} 2성`, first: true });
+    expect(s.forms.swordArt).toBe(B.FORM_MILESTONES.length + 1);
   });
 
   it('환골탈태한 뒤 다시 오르는 길에서는 새로 깨쳤다고 알리지 않는다', () => {

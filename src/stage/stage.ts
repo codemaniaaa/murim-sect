@@ -378,6 +378,11 @@ export function backgroundUrl(s: G.GameState): string {
   return assetUrl(sprites.backgrounds[backgroundFor(s)].file);
 }
 
+/** 끝맺음 장면에 쓰는 그림. 겁운이 걷힌 선계의 하늘과 선계의 문이다 */
+export function endingArt(): { sky: string; gate: string } {
+  return { sky: assetUrl(sprites.backgrounds[BACKGROUND_IMMORTAL].file), gate: assetUrl(sprites.gateTrue.file) };
+}
+
 /** 그림을 한 색으로 칠한 그림자를 만든다 */
 function silhouette(image: HTMLImageElement, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -477,7 +482,7 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
-    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
     void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
