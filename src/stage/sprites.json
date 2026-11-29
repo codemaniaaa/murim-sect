@@ -1,0 +1,37 @@
+{
+  "hero": {
+    "meditate": {
+      "file": "hero-1-meditate.webp",
+      "width": 396,
+      "height": 443,
+      "sourceHeight": 1108,
+      "anchorX": 0.486
+    },
+    "stance": {
+      "file": "hero-1-stance.webp",
+      "width": 395,
+      "height": 524,
+      "sourceHeight": 1310,
+      "anchorX": 0.285
+    },
+    "attack": {
+      "file": "hero-1-attack.webp",
+      "width": 401,
+      "height": 583,
+      "sourceHeight": 1458,
+      "anchorX": 0.477
+    },
+    "hit": {
+      "file": "hero-1-hit.webp",
+      "width": 365,
+      "height": 493,
+      "sourceHeight": 1233,
+      "anchorX": 0.583
+    }
+  },
+  "background": {
+    "file": "bg-1.jpg",
+    "width": 1920,
+    "height": 823
+  }
+}

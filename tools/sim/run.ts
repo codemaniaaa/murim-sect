@@ -41,37 +41,56 @@ function bestCombatSkill(s: G.GameState, allowed: SkillId[]): SkillId | null {
   return best;
 }
 
-/** 은자를 쓴다. 병기를 벼릴 수 있으면 벼리고, 아니면 수입 대비 가장 싼 제자를 들인다 */
+/** 은자를 쓴다. 병기와 영약을 먼저 사고, 남으면 본전을 가장 빨리 뽑는 제자나 전각에 쓴다 */
 function spendSilver(s: G.GameState): G.GameEvent[] {
   const events: G.GameEvent[] = [];
   if (!G.sectUnlocked(s)) return events;
-  for (let guard = 0; guard < 200; guard++) {
+  for (let guard = 0; guard < 300; guard++) {
     if (G.canForge(s)) {
       events.push(...G.forgeWeapon(s));
       continue;
     }
-    let best = -1;
+    if (G.canTakeElixir(s)) {
+      events.push(...G.takeElixir(s));
+      continue;
+    }
+    // 후보마다 비용과 늘어나는 수입을 구해 본전 회수가 가장 빠른 것을 고른다
+    let bestBuy: (() => G.GameEvent[]) | null = null;
+    let bestCost = 0;
+    let bestGain = 0;
     let bestPayback = Infinity;
-    for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
-      if (!G.tierUnlocked(s, t)) continue;
-      const payback = G.discipleCost(t, s.disciples[t]) / B.DISCIPLE_TIERS[t].income;
+    const consider = (cost: number, gain: number, buy: () => G.GameEvent[]) => {
+      if (gain <= 0) return;
+      const payback = cost / gain;
       if (payback < bestPayback) {
         bestPayback = payback;
-        best = t;
+        bestCost = cost;
+        bestGain = gain;
+        bestBuy = buy;
       }
+    };
+    for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
+      if (!G.tierUnlocked(s, t)) continue;
+      consider(G.discipleCost(t, s.disciples[t]), B.DISCIPLE_TIERS[t].income * G.trainingMult(s), () => G.recruit(s, t));
     }
-    if (best < 0) break;
-    const cost = G.discipleCost(best, s.disciples[best]);
-    if (cost > s.silver) break;
+    if (G.hallUnlocked(s, 'trainingGround')) {
+      const base = G.silverRate(s) - G.escortIncome(s);
+      const gain = (base / G.trainingMult(s)) * B.TRAINING_BONUS_PER_LEVEL;
+      consider(G.hallCost('trainingGround', s.halls.trainingGround), gain, () => G.upgradeHall(s, 'trainingGround'));
+    }
+    if (G.hallUnlocked(s, 'escortAgency')) {
+      consider(G.hallCost('escortAgency', s.halls.escortAgency), B.ESCORT_INCOME_PER_LEVEL, () => G.upgradeHall(s, 'escortAgency'));
+    }
+    const buy = bestBuy as (() => G.GameEvent[]) | null;
+    if (!buy || bestCost > s.silver) break;
     // 병기가 코앞이면 은자를 아낀다
     const next = G.weaponUnlocked(s) ? G.nextWeapon(s) : null;
     if (next) {
       const rate = G.silverRate(s);
-      const rateAfter = rate + B.DISCIPLE_TIERS[best].income;
       const missing = next.cost - s.silver;
-      if ((missing + cost) / rateAfter >= missing / rate) break;
+      if ((missing + bestCost) / (rate + bestGain) >= missing / rate) break;
     }
-    events.push(...G.recruit(s, best));
+    events.push(...buy());
   }
   return events;
 }
@@ -100,6 +119,20 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
     if (G.duelUnlocked(s) && !s.duel && !s.autoDuel && fameShort && G.canBeat(s, s.rank)) {
       events.push(...G.challenge(s));
       continue;
+    }
+
+    // 경맥은 본전을 10분 안에 뽑을 수 있으면 뚫는다. 3분 안에 모을 수 있으면 다른 데 쓰지 않고 모은다
+    const meridian = G.meridianUnlocked(s) ? G.meridianCost(s) : null;
+    if (meridian !== null) {
+      const rate = G.qiRate(s);
+      if (meridian / (rate * (B.MERIDIAN_MULT - 1)) < 600) {
+        if (G.canOpenMeridian(s)) {
+          stats.spentMeridian += meridian;
+          events.push(...G.openMeridian(s));
+          continue;
+        }
+        if ((meridian - s.qi) / rate < 180) break;
+      }
     }
 
     // 명성이 모자라고 다음 상대를 못 이기면 전투 무공을 올린다
@@ -146,6 +179,7 @@ function describe(e: G.GameEvent, s: G.GameState): string | null {
     return `돌파: ${G.stageName(e.stage)}  [심 ${k.mentalArt} 검 ${k.swordArt} 신 ${k.footwork} 호 ${k.bodyGuard}, 초당 ${formatNumber(G.qiRate(s))}, 서열 ${G.foeRank(s.rank)}위]`;
   }
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
+  if (e.type === 'meridian') return `경맥: ${B.MERIDIANS[e.index]}`;
   if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
   if (e.type === 'unlock') {
     return {
@@ -156,6 +190,9 @@ function describe(e: G.GameEvent, s: G.GameState): string | null {
       fortune: '해금: 기연',
       sect: '해금: 제자와 은자, 대리 강화',
       weapon: '해금: 병기',
+      halls: '해금: 약방과 연무장',
+      meridian: '해금: 경맥 타통',
+      escort: '해금: 표국',
       contentEnd: '지금까지 만든 범위의 끝',
     }[e.what];
   }
@@ -168,13 +205,14 @@ interface Stats {
   spentMental: number;
   spentCombat: number;
   spentBreak: number;
+  spentMeridian: number;
   /** 잡은 기연의 수 */
   fortunes: number;
 }
 
 function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.GameState; stats: Stats } {
   const s = G.createState();
-  const stats: Stats = { fameWait: 0, spentMental: 0, spentCombat: 0, spentBreak: 0, fortunes: 0 };
+  const stats: Stats = { fameWait: 0, spentMental: 0, spentCombat: 0, spentBreak: 0, spentMeridian: 0, fortunes: 0 };
   const marks: Mark[] = [];
   const note = (events: G.GameEvent[]) => {
     for (const e of events) {
@@ -215,10 +253,10 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
       `심법 ${sk.mentalArt} 검법 ${sk.swordArt} 신법 ${sk.footwork} 호체공 ${sk.bodyGuard}, ` +
       `초당 내공 ${formatNumber(G.qiRate(state))}`,
   );
-  const total = stats.spentMental + stats.spentCombat + stats.spentBreak;
+  const total = stats.spentMental + stats.spentCombat + stats.spentBreak + stats.spentMeridian;
   const pct = (v: number) => `${Math.round((v / total) * 100)}%`;
-  console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}`);
-  console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 잡은 기연 ${stats.fortunes}`);
+  console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
+  console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);
   return marks;
 }
@@ -230,9 +268,9 @@ const mental = report({ name: '심법을 넉넉히 올리는 봇 (본전 회수 
 const single = report({ name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'], payback: 120 }, 6 * HOUR);
 
 const timeOf = (marks: Mark[], label: string) => marks.find((m) => m.label.startsWith(label))?.time ?? Infinity;
-const END = '돌파: 일류 초입';
+const END = '돌파: 절정 초입';
 console.log('\n== 검사 ==');
-const LAST = '돌파: 일류 대성';
-console.log(`능동과 느긋한 봇의 속도 비: 일류 초입 ${(timeOf(casual, END) / timeOf(active, END)).toFixed(2)}배, 일류 대성 ${(timeOf(casual, LAST) / timeOf(active, LAST)).toFixed(2)}배`);
-console.log(`심법을 넉넉히 올리는 봇의 일류 대성 도달: ${formatDuration(timeOf(mental, LAST))}`);
+const LAST = '돌파: 절정 대성';
+console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${(timeOf(casual, END) / timeOf(active, END)).toFixed(2)}배, 절정 대성 ${(timeOf(casual, LAST) / timeOf(active, LAST)).toFixed(2)}배`);
+console.log(`심법을 넉넉히 올리는 봇의 절정 대성 도달: ${formatDuration(timeOf(mental, LAST))}`);
 console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, END) > timeOf(active, END) ? '예' : '아니오'}`);

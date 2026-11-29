@@ -1,5 +1,17 @@
 /** 큰 수를 만, 억, 조 같은 한국어 단위로 적는다 */
 const UNITS: [number, string][] = [
+  [1e68, '무량대수'],
+  [1e64, '불가사의'],
+  [1e60, '나유타'],
+  [1e56, '아승기'],
+  [1e52, '항하사'],
+  [1e48, '극'],
+  [1e44, '재'],
+  [1e40, '정'],
+  [1e36, '간'],
+  [1e32, '구'],
+  [1e28, '양'],
+  [1e24, '자'],
   [1e20, '해'],
   [1e16, '경'],
   [1e12, '조'],
@@ -17,9 +29,11 @@ export function formatNumber(value: number): string {
   for (const [size, unit] of UNITS) {
     if (n >= size) {
       const v = n / size;
-      if (v < 10) return `${(Math.floor(v * 100) / 100).toFixed(2)}${unit}`;
-      if (v < 100) return `${(Math.floor(v * 10) / 10).toFixed(1)}${unit}`;
-      return `${withCommas(Math.floor(v))}${unit}`;
+      // 나눗셈의 오차로 7.00이 6.99로 내려가지 않게 아주 작은 값을 더한다
+      const w = v * (1 + 1e-12);
+      if (w < 10) return `${(Math.floor(w * 100) / 100).toFixed(2)}${unit}`;
+      if (w < 100) return `${(Math.floor(w * 10) / 10).toFixed(1)}${unit}`;
+      return `${withCommas(Math.floor(w))}${unit}`;
     }
   }
   if (n < 100 && !Number.isInteger(n)) return (Math.floor(n * 10) / 10).toFixed(1);

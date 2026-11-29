@@ -3,7 +3,7 @@
  * 난수가 없고 고정 틱으로 돌기 때문에 같은 입력이면 같은 결과가 나온다.
  */
 import * as B from './balance';
-import type { FoeKind, SkillId } from './balance';
+import type { FoeKind, HallId, SkillId } from './balance';
 
 export interface DuelState {
   /** 상대 번호. 0이 서열 100위다 */
@@ -39,6 +39,12 @@ export interface GameState {
   disciples: number[];
   /** 병기의 등급. 0은 목검 */
   weapon: number;
+  /** 전각의 레벨. 0은 아직 증축하지 않은 것 */
+  halls: Record<HallId, number>;
+  /** 영약의 효과가 남은 시간 */
+  elixir: number;
+  /** 뚫은 경맥의 수 */
+  meridians: number;
   /** 대리 강화를 켰는가 */
   autoUpgrade: boolean;
   /** 대리 강화가 마지막으로 살핀 뒤 지난 시간 */
@@ -54,7 +60,13 @@ export interface GameState {
 }
 
 export type GameEvent =
-  | { type: 'unlock'; what: 'duel' | 'footwork' | 'bodyGuard' | 'autoDuel' | 'fortune' | 'sect' | 'weapon' | 'contentEnd' }
+  | {
+      type: 'unlock';
+      what: 'duel' | 'footwork' | 'bodyGuard' | 'autoDuel' | 'fortune' | 'sect' | 'weapon' | 'halls' | 'meridian' | 'escort' | 'contentEnd';
+    }
+  | { type: 'hall'; hall: HallId; level: number }
+  | { type: 'elixir' }
+  | { type: 'meridian'; index: number }
   | { type: 'fortune'; phase: 'appear' | 'gone' }
   | { type: 'fortune'; phase: 'taken'; qi: number }
   | { type: 'recruit'; tier: number; count: number }
@@ -83,6 +95,9 @@ export function createState(): GameState {
     silver: 0,
     disciples: B.DISCIPLE_TIERS.map(() => 0),
     weapon: 0,
+    halls: { trainingGround: 0, escortAgency: 0 },
+    elixir: 0,
+    meridians: 0,
     autoUpgrade: false,
     autoUpgradeTimer: 0,
     fortuneActive: false,
@@ -165,8 +180,10 @@ export function stageName(stage: number): string {
 /** 지금 단계에서 다음 단계로 오르는 데 필요한 내공과 명성. 마지막 단계면 null */
 export function breakRequirement(stage: number): { qi: number; fame: number } | null {
   if (stage >= B.STAGE_COUNT - 1) return null;
+  const early = Math.min(stage, B.BREAK_QI_LATE_FROM);
+  const late = Math.max(0, stage - B.BREAK_QI_LATE_FROM);
   return {
-    qi: B.BREAK_QI_BASE * B.BREAK_QI_GROWTH ** stage,
+    qi: B.BREAK_QI_BASE * B.BREAK_QI_GROWTH ** early * B.BREAK_QI_GROWTH_LATE ** late,
     fame: fameUpTo(B.BREAK_RANK_TARGET[stage]),
   };
 }
@@ -207,6 +224,9 @@ export function breakthrough(s: GameState): GameEvent[] {
     events.push({ type: 'unlock', what: 'sect' });
   }
   if (s.stage === B.STAGE_WEAPON) events.push({ type: 'unlock', what: 'weapon' });
+  if (s.stage === B.STAGE_HALLS) events.push({ type: 'unlock', what: 'halls' });
+  if (s.stage === B.STAGE_MERIDIAN) events.push({ type: 'unlock', what: 'meridian' });
+  if (s.stage === B.STAGE_ESCORT) events.push({ type: 'unlock', what: 'escort' });
   if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
@@ -219,7 +239,7 @@ export function breathActive(s: GameState): boolean {
 
 /** 호흡 가속을 뺀 초당 내공 생산 */
 export function baseQiRate(s: GameState): number {
-  return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * sectMult(s);
+  return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * sectMult(s) * meridianMult(s) * elixirMult(s);
 }
 
 /** 초당 내공 생산 */
@@ -380,7 +400,7 @@ export function sectUnlocked(s: GameState): boolean {
 /** 그 계층의 제자를 들일 수 있는가. 아래 계층이 충분히 모여야 열린다 */
 export function tierUnlocked(s: GameState, tier: number): boolean {
   if (!sectUnlocked(s)) return false;
-  return tier === 0 || s.disciples[tier - 1] >= B.DISCIPLE_TIER_UNLOCK;
+  return tier === 0 || s.disciples[tier - 1] >= B.DISCIPLE_TIERS[tier].unlockAt;
 }
 
 /** 지금 인원에서 한 명을 더 들이는 비용 */
@@ -412,17 +432,18 @@ export function recruit(s: GameState, tier: number, limit = 1): GameEvent[] {
   s.silver -= cost;
   s.disciples[tier] = before + count;
   const next = tier + 1;
-  if (next < B.DISCIPLE_TIERS.length && before < B.DISCIPLE_TIER_UNLOCK && s.disciples[tier] >= B.DISCIPLE_TIER_UNLOCK) {
+  const need = next < B.DISCIPLE_TIERS.length ? B.DISCIPLE_TIERS[next].unlockAt : Infinity;
+  if (before < need && s.disciples[tier] >= need) {
     events.push({ type: 'tierUnlock', tier: next });
   }
   return events;
 }
 
-/** 초당 은자 수입 */
+/** 초당 은자 수입. 제자가 버는 몫에는 연무장의 배수가 붙고, 표국이 버는 몫이 더해진다 */
 export function silverRate(s: GameState): number {
   let rate = 0;
   for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) rate += s.disciples[t] * B.DISCIPLE_TIERS[t].income;
-  return rate;
+  return rate * trainingMult(s) + escortIncome(s);
 }
 
 /** 문파가 내공 생산에 주는 배수 */
@@ -455,6 +476,95 @@ function autoUpgradeStep(s: GameState): GameEvent[] {
   }
   if (best === null || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) return [];
   return buySkill(s, best, 1);
+}
+
+// ---------------------------------------------------------------- 전각
+
+export function hallUnlocked(s: GameState, id: HallId): boolean {
+  return s.stage >= (id === 'trainingGround' ? B.STAGE_HALLS : B.STAGE_ESCORT);
+}
+
+/** 지금 레벨에서 한 번 더 증축하는 비용 */
+export function hallCost(id: HallId, level: number): number {
+  const def = B.HALLS[id];
+  return Math.ceil(def.baseCost * def.costGrowth ** level);
+}
+
+export function canUpgradeHall(s: GameState, id: HallId): boolean {
+  return hallUnlocked(s, id) && s.silver >= hallCost(id, s.halls[id]);
+}
+
+export function upgradeHall(s: GameState, id: HallId): GameEvent[] {
+  if (!canUpgradeHall(s, id)) return [];
+  s.silver -= hallCost(id, s.halls[id]);
+  s.halls[id]++;
+  return [{ type: 'hall', hall: id, level: s.halls[id] }];
+}
+
+/** 연무장이 제자의 은자 수입에 주는 배수 */
+export function trainingMult(s: GameState): number {
+  return 1 + B.TRAINING_BONUS_PER_LEVEL * s.halls.trainingGround;
+}
+
+/** 표국이 벌어 오는 초당 은자 */
+export function escortIncome(s: GameState): number {
+  return B.ESCORT_INCOME_PER_LEVEL * s.halls.escortAgency;
+}
+
+// ---------------------------------------------------------------- 약방
+
+export function elixirUnlocked(s: GameState): boolean {
+  return s.stage >= B.STAGE_HALLS;
+}
+
+export function elixirActive(s: GameState): boolean {
+  return s.elixir > 0;
+}
+
+export function elixirMult(s: GameState): number {
+  return elixirActive(s) ? B.ELIXIR_MULT : 1;
+}
+
+/** 영약을 먹을 수 있는가. 효과가 남아 있는 동안에는 더 먹지 않는다 */
+export function canTakeElixir(s: GameState): boolean {
+  return elixirUnlocked(s) && !elixirActive(s) && s.silver >= B.ELIXIR_COST;
+}
+
+export function takeElixir(s: GameState): GameEvent[] {
+  if (!canTakeElixir(s)) return [];
+  s.silver -= B.ELIXIR_COST;
+  s.elixir = B.ELIXIR_DURATION;
+  return [{ type: 'elixir' }];
+}
+
+// ---------------------------------------------------------------- 경맥
+
+export function meridianUnlocked(s: GameState): boolean {
+  return s.stage >= B.STAGE_MERIDIAN;
+}
+
+/** 다음 경맥을 뚫는 데 드는 내공. 모두 뚫었으면 null */
+export function meridianCost(s: GameState): number | null {
+  if (s.meridians >= B.MERIDIANS.length) return null;
+  return B.MERIDIAN_COST_BASE * B.MERIDIAN_COST_GROWTH ** s.meridians;
+}
+
+export function canOpenMeridian(s: GameState): boolean {
+  const cost = meridianCost(s);
+  return meridianUnlocked(s) && cost !== null && s.qi >= cost;
+}
+
+export function openMeridian(s: GameState): GameEvent[] {
+  const cost = meridianCost(s);
+  if (cost === null || !canOpenMeridian(s)) return [];
+  s.qi -= cost;
+  s.meridians++;
+  return [{ type: 'meridian', index: s.meridians - 1 }];
+}
+
+/** 경맥이 내공 생산에 주는 배수 */
+export function meridianMult(s: GameState): number {
+  return B.MERIDIAN_MULT ** s.meridians;
 }
 
 // ---------------------------------------------------------------- 병기
@@ -537,6 +647,7 @@ export function tick(s: GameState): GameEvent[] {
   s.time += dt;
   s.qi += qiRate(s) * dt;
   if (s.breath > 0) s.breath = Math.max(0, s.breath - dt);
+  if (s.elixir > 0) s.elixir = Math.max(0, s.elixir - dt);
 
   if (sectUnlocked(s)) {
     s.silver += silverRate(s) * dt;

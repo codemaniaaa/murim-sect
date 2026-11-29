@@ -92,7 +92,7 @@ describe('문파', () => {
     s.silver = 1e9;
     expect(G.tierUnlocked(s, 1)).toBe(false);
     expect(G.recruit(s, 1, 1)).toEqual([]);
-    const events = G.recruit(s, 0, B.DISCIPLE_TIER_UNLOCK - 1);
+    const events = G.recruit(s, 0, B.DISCIPLE_TIERS[1].unlockAt - 1);
     expect(events).toContainEqual({ type: 'tierUnlock', tier: 1 });
     expect(G.recruit(s, 1, 1)).toContainEqual({ type: 'recruit', tier: 1, count: 1 });
   });

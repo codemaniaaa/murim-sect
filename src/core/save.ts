@@ -22,6 +22,7 @@ export function deserialize(text: string | null): GameState | null {
     const saved = data.state;
     const state: GameState = { ...fresh, ...saved };
     state.skills = { ...fresh.skills, ...saved.skills };
+    state.halls = { ...fresh.halls, ...saved.halls };
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
     if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     return state;
