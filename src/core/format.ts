@@ -1,0 +1,37 @@
+/** 큰 수를 만, 억, 조 같은 한국어 단위로 적는다 */
+const UNITS: [number, string][] = [
+  [1e20, '해'],
+  [1e16, '경'],
+  [1e12, '조'],
+  [1e8, '억'],
+  [1e4, '만'],
+];
+
+function withCommas(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+export function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return '∞';
+  const n = Math.max(0, value);
+  for (const [size, unit] of UNITS) {
+    if (n >= size) {
+      const v = n / size;
+      if (v < 10) return `${(Math.floor(v * 100) / 100).toFixed(2)}${unit}`;
+      if (v < 100) return `${(Math.floor(v * 10) / 10).toFixed(1)}${unit}`;
+      return `${withCommas(Math.floor(v))}${unit}`;
+    }
+  }
+  if (n < 100 && !Number.isInteger(n)) return (Math.floor(n * 10) / 10).toFixed(1);
+  return withCommas(Math.floor(n));
+}
+
+/** 초를 '12분 30초'처럼 적는다 */
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  if (s < 60) return `${s}초`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}분 ${s % 60}초`;
+  const h = Math.floor(m / 60);
+  return `${h}시간 ${m % 60}분`;
+}
