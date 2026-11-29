@@ -23,6 +23,7 @@
 | [design/sect.md](design/sect.md) | 문파: 제자와 전각 | 초안 |
 | [design/prestige.md](design/prestige.md) | 환생: 환골탈태, 등선, 천겁 | 초안 |
 | [design/offline.md](design/offline.md) | 오프라인 성장: 폐관 수련 | 초안 |
+| [design/immortal.md](design/immortal.md) | 선협편. 등선한 뒤의 규칙과 만드는 순서 | 초안 |
 | [design/balance.md](design/balance.md) | 수치 출발점, 벽과 해법, 검증 | 초안 |
 | [design/player-journey.md](design/player-journey.md) | 시점별 플레이 경험 | 초안 |
 | [design/ui.md](design/ui.md) | 화면 구성과 목업 | 초안 |
