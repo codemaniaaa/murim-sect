@@ -9,7 +9,8 @@ import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCa
 import { SOUND_LEVELS, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
-import { CREDITS, FONTS, journeyLines, tallyLines } from './record';
+import { momentOf, type MomentId } from './moment';
+import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import sprites from '../stage/sprites.json';
 
@@ -676,6 +677,8 @@ export function createUi(
   sound: { level(): SoundLevel; setLevel(level: SoundLevel): void; volume(): number; setVolume(volume: number, preview: boolean): void },
   /** 끝맺음 장면을 다시 본다 */
   onEnding: () => void,
+  /** 큰 순간의 그림을 다시 본다 */
+  onMoment: (id: MomentId) => void,
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   // 설정창은 틀 밖에 붙인다. 다시 만들어질 때를 대비해 전에 붙인 것은 떼어 낸다
@@ -863,6 +866,11 @@ export function createUi(
       updateAnnals(getState());
       panel.scrollIntoView({ block: 'nearest' });
     }
+  });
+  // 그림이 있는 일은 그 줄의 단추로 그림을 다시 본다
+  $('annals-list').addEventListener('click', (e) => {
+    const id = momentOf((e.target as HTMLElement).closest<HTMLElement>('[data-moment]')?.dataset.moment ?? '')?.id;
+    if (id) onMoment(id);
   });
   $('annals-close').addEventListener('click', () => {
     $('annals-panel').hidden = true;
@@ -2013,8 +2021,12 @@ export function createUi(
   function updateAnnals(s: G.GameState): void {
     if ($('annals-panel').hidden) return;
     const done = G.annals(s);
-    const list = journeyLines(s)
-      .map((e) => `<li><span class="annal-at">${e.when}</span><span>${e.label}</span></li>`)
+    // 큰 순간(환골탈태, 천하제일, 등선, 천겁)의 줄에는 그림을 다시 보는 단추가 붙는다
+    const list = done
+      .map((e) => {
+        const art = momentOf(e.key) ? `<button class="ghost annal-art" data-moment="${e.key}" title="${e.label}의 그림을 다시 본다">그림</button>` : '';
+        return `<li><span class="annal-at">${whenText(e.at)}</span><span>${e.label}</span>${art}</li>`;
+      })
       .join('');
     const tally = tallyLines(s);
     const count = `적힌 일 ${done.length}/${G.annalTotal()}`;

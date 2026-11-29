@@ -1,0 +1,249 @@
+/*
+ * 큰 순간의 그림. 첫 환골탈태, 천하제일, 등선, 첫 천겁에 한 번씩 뜬다.
+ * 받은 그림 한 장을 화면 가득 깔고, 아래쪽에 흰 붓글씨 제목과 한 줄을 올린다. 타이틀, 끝맺음과 같은 차림이다.
+ * 네 장은 짜임이 같다. 중요한 것이 가운데 절반 너비 안에 있고 아래쪽은 글을 올릴 자리다.
+ */
+.moment {
+  position: fixed;
+  inset: 0;
+  z-index: 47;
+  overflow: hidden;
+  color: var(--paper);
+  background: #14171c;
+  cursor: pointer;
+  animation: moment-in 900ms ease both;
+  /* 작은 글에 쓰는 금빛. 끝맺음 장면의 것과 같다 */
+  --gold: #ecd9a0;
+}
+
+@keyframes moment-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.moment.closing {
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+
+/* 그림. 창이 그림보다 넓으면 위아래를, 좁으면 좌우를 잘라 낸다. 뜨면서 조금 물러난다 */
+.moment-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: 50% var(--focus, 100%);
+  transform-origin: 50% 60%;
+  animation: moment-settle 9s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+
+@keyframes moment-settle {
+  from {
+    transform: scale(1.07);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* 글이 놓이는 아래쪽을 먹으로 누른다. 밝은 그림(천하제일, 등선)의 돌바닥 위에서도 흰 글이 읽혀야 한다 */
+.moment-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(12, 14, 20, 0) 0, rgba(12, 14, 20, 0) 52%, rgba(12, 14, 20, 0.5) 72%, rgba(12, 14, 20, 0.86) 100%),
+    radial-gradient(120% 90% at 50% 45%, rgba(12, 14, 20, 0) 55%, rgba(12, 14, 20, 0.34) 100%);
+}
+
+.moment-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0 1.5rem max(3vh, 1.125rem);
+  text-align: center;
+}
+
+.moment-name {
+  margin: 0;
+  font-family: var(--font-brush);
+  font-weight: 400;
+  /* 인물의 발이 그림 높이의 열에 여덟쯤에 있다. 글이 그 아래에 다 들어가게 크기를 잡는다 */
+  font-size: clamp(3rem, min(9.5vh, 12vw), 7rem);
+  line-height: 0.95;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow:
+    0 0.25rem 1.5rem rgba(0, 0, 0, 0.7),
+    0 0 0.25rem rgba(0, 0, 0, 0.6);
+  opacity: 0;
+}
+
+/* 붓으로 긋듯이 왼쪽에서부터 드러난다 */
+.moment.ready .moment-name {
+  opacity: 1;
+  animation: moment-brush 1100ms cubic-bezier(0.3, 0, 0.2, 1) 500ms both;
+}
+
+@keyframes moment-brush {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% -10% -10% 0);
+  }
+}
+
+/* 제목 밑에 붓으로 한 줄을 긋고 그 아래에 글을 적는다 */
+.moment-line {
+  position: relative;
+  max-width: 34rem;
+  margin: 0.375rem 0 0;
+  padding-top: 0.875rem;
+  font-family: var(--font-print);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  word-break: keep-all;
+  text-wrap: balance;
+  text-shadow: 0 0.0625rem 0.5rem rgba(0, 0, 0, 0.8);
+  animation: moment-rise 900ms ease 1300ms both;
+}
+
+.moment-line::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(15rem, 60%);
+  height: 0.4375rem;
+  translate: -50% 0;
+  background: var(--gold);
+  opacity: 0.75;
+  -webkit-mask: var(--brush-line) center / 100% 100% no-repeat;
+  mask: var(--brush-line) center / 100% 100% no-repeat;
+}
+
+.moment-when {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0.0625rem 0.5rem rgba(0, 0, 0, 0.8);
+  animation: moment-rise 900ms ease 1500ms both;
+}
+
+@keyframes moment-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* 걷는 단추. 화면의 어디를 눌러도 걷히므로 구석에 글로만 둔다. 글 밑에 쌓으면 제목이 인물의 발을 가린다 */
+.moment-go {
+  position: absolute;
+  right: max(2vw, 1rem);
+  bottom: max(3vh, 1.125rem);
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  font-family: var(--font-print);
+  font-size: 0.875rem;
+  letter-spacing: 0.2em;
+  color: rgba(242, 237, 224, 0.72);
+  text-shadow: 0 0.0625rem 0.5rem rgba(0, 0, 0, 0.8);
+  animation: moment-rise 900ms ease 2200ms both;
+}
+
+.moment-go:hover:not(:disabled),
+.moment-go:focus-visible {
+  background: none;
+  color: #fff;
+}
+
+.moment-go:focus-visible {
+  outline: 1px solid rgba(242, 237, 224, 0.6);
+  outline-offset: 0.25rem;
+}
+
+.moment:focus {
+  outline: none;
+}
+
+/*
+ * 세로로 긴 화면. 그림을 가득 깔면 가운데의 좁은 띠만 남는다.
+ * 그림은 위쪽에만 깔아 가운데 절반이 다 보이게 하고, 글은 그 아래의 먹빛 자리에 적는다.
+ */
+@media (max-aspect-ratio: 4/5) {
+  .moment-art {
+    inset: 0 0 auto 0;
+    height: 60vh;
+    background-position: 50% 50%;
+    transform-origin: 50% 50%;
+  }
+
+  .moment-shade {
+    background: linear-gradient(180deg, rgba(20, 23, 28, 0) 0, rgba(20, 23, 28, 0) 38vh, rgba(20, 23, 28, 0.85) 54vh, #14171c 60vh, #14171c 100%);
+  }
+
+  /* 그림 밑의 먹빛 자리 한가운데에 글을 둔다. 걷는 단추는 그 밑 가운데로 온다 */
+  .moment-caption {
+    top: 60vh;
+    align-content: center;
+    padding-bottom: 4.5rem;
+  }
+
+  .moment-name {
+    font-size: clamp(3.5rem, 21vw, 6rem);
+  }
+
+  .moment-go {
+    right: 50%;
+    bottom: max(4vh, 1.5rem);
+    translate: 50% 0;
+  }
+
+  .moment-line {
+    font-size: 1rem;
+  }
+}
+
+/* 낮은 창. 제목이 그림을 다 덮지 않게 줄인다 */
+@media (max-height: 30rem) and (min-aspect-ratio: 4/5) {
+  .moment-name {
+    font-size: clamp(2.25rem, 13vh, 4rem);
+  }
+
+  .moment-line {
+    margin-top: 0.125rem;
+    padding-top: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment,
+  .moment-art,
+  .moment.ready .moment-name,
+  .moment-line,
+  .moment-when,
+  .moment-go {
+    animation: none;
+  }
+}
+
+.calm .moment,
+.calm .moment-art,
+.calm .moment.ready .moment-name,
+.calm .moment-line,
+.calm .moment-when,
+.calm .moment-go {
+  animation: none;
+}

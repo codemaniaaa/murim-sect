@@ -53,6 +53,7 @@ src/
     ui.ts      게임 화면과 설정창
     title.ts   타이틀 화면
     ending.ts  끝맺음 장면
+    moment.ts  큰 순간의 그림(첫 환골탈태, 천하제일, 등선, 첫 천겁)
     record.ts  지나온 길, 지금까지의 셈, 만든 이들. 강호 기록과 끝맺음 장면이 함께 쓴다
     guide.ts   길잡이
     scale.ts   화면 크기

@@ -407,6 +407,11 @@ export function endingArtUrl(): string {
   return assetUrl('ending.jpg');
 }
 
+/** 큰 순간에 가득 까는 그림. 파일의 이름은 화면 쪽(moment.ts)이 안다 */
+export function sceneArtUrl(file: string): string {
+  return assetUrl(file);
+}
+
 /** 그림을 한 색으로 칠한 그림자를 만든다 */
 function silhouette(image: HTMLImageElement, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
