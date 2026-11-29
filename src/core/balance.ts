@@ -546,8 +546,13 @@ export const IMMORTAL_BREAK_QI_STEPS = [8, 6];
 export const IMMORTAL_FOE = FOE_COUNT;
 export const IMMORTAL_RANK_BOTTOM = 108;
 export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_PER_STAGE;
-/** 선방의 상대. 요수와 선인이 섞여 있다 */
-export const IMMORTAL_FOE_TITLES = ['요호', '야차', '화령', '산소', '교룡', '뇌수', '귀선', '마수', '검선'];
+/**
+ * 선방의 상대. 요수와 선인이다. 그림이 체형마다 하나씩이라 부르는 이름도 체형을 따른다.
+ * 버티는 쪽이 야차, 날랜 쪽이 요호, 한 방이 무거운 쪽이 귀선이다.
+ */
+export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
+/** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
+export const IMMORTAL_FOE_AGES = ['', '백년', '천년'];
 /** 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨. 선방의 상대는 여기에 맞춘다 */
 export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number }[] = [
   { swordArt: 52, footwork: 52, bodyGuard: 52 },

@@ -599,13 +599,17 @@ export function foeRank(foe: number): number {
   return B.RANK_BOTTOM - foe;
 }
 
-/** 상대를 부르는 말. '서열 41위 고수', '선방 108위 요호' */
+/** 상대를 부르는 말. '서열 41위 고수', '선방 108위 요호', '선방 96위 백년 요호' */
 export function foeName(foe: number): string {
   return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
 
 export function foeTitle(foe: number): string {
-  if (immortalFoe(foe)) return B.IMMORTAL_FOE_TITLES[(foe - B.IMMORTAL_FOE) % B.IMMORTAL_FOE_TITLES.length];
+  if (immortalFoe(foe)) {
+    const realm = Math.floor((foeStage(foe) - B.IMMORTAL_STAGE) / B.SUBSTAGE_NAMES.length);
+    const age = B.IMMORTAL_FOE_AGES[Math.min(realm, B.IMMORTAL_FOE_AGES.length - 1)];
+    return `${age} ${B.IMMORTAL_FOE_TITLES[foeKind(foe)]}`.trim();
+  }
   if (isFinalFoe(foe)) return B.FINAL_FOE_TITLES[foe - B.LADDER_FOE_COUNT];
   return B.FOE_TITLES[foe % B.FOE_TITLES.length];
 }

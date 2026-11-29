@@ -119,6 +119,36 @@
         "sourceHeight": 587,
         "anchorX": 0.486
       }
+    },
+    {
+      "meditate": {
+        "file": "hero-5-meditate.webp",
+        "width": 326,
+        "height": 408,
+        "sourceHeight": 480,
+        "anchorX": 0.501
+      },
+      "stance": {
+        "file": "hero-5-stance.webp",
+        "width": 409,
+        "height": 562,
+        "sourceHeight": 661,
+        "anchorX": 0.402
+      },
+      "attack": {
+        "file": "hero-5-attack.webp",
+        "width": 526,
+        "height": 585,
+        "sourceHeight": 688,
+        "anchorX": 0.461
+      },
+      "hit": {
+        "file": "hero-5-hit.webp",
+        "width": 339,
+        "height": 502,
+        "sourceHeight": 590,
+        "anchorX": 0.52
+      }
     }
   ],
   "foe": {
@@ -181,6 +211,29 @@
       "anchorX": 0.508
     }
   ],
+  "immortalFoe": {
+    "tough": {
+      "file": "foe-immortal-tough.webp",
+      "width": 322,
+      "height": 530,
+      "sourceHeight": 855,
+      "anchorX": 0.476
+    },
+    "fast": {
+      "file": "foe-immortal-fast.webp",
+      "width": 386,
+      "height": 374,
+      "sourceHeight": 604,
+      "anchorX": 0.382
+    },
+    "heavy": {
+      "file": "foe-immortal-heavy.webp",
+      "width": 325,
+      "height": 583,
+      "sourceHeight": 941,
+      "anchorX": 0.482
+    }
+  },
   "gate": {
     "file": "gate.webp",
     "width": 556,
@@ -275,6 +328,11 @@
       "file": "bg-4.jpg",
       "width": 1920,
       "height": 825
+    },
+    {
+      "file": "bg-5.jpg",
+      "width": 1920,
+      "height": 823
     }
   ],
   "item": {

@@ -280,7 +280,7 @@ const ITEM_NAMES = [
 
 mkdirSync(OUT, { recursive: true });
 const sprites = {
-  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경의 차례다
+  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 선계의 차례다
   heroes: [
     {
       meditate: await figure('hero-1-meditate', true),
@@ -292,6 +292,8 @@ const sprites = {
     await costume('hero-3-sheet', 'hero-3'),
     // 넓은 소매와 긴 검 때문에 자세 사이가 15픽셀까지 좁다. 가까운 조각을 잇지 않는다
     await costume('hero-4-sheet', 'hero-4', 0),
+    // 선의. 등선한 뒤에 입는다
+    await costume('hero-5-sheet', 'hero-5', 0),
   ],
   foe: {
     tough: await figure('foe-tough', false),
@@ -302,6 +304,11 @@ const sprites = {
   finalFoes: Object.values(
     await sheet('foes-final-sheet', ['foe-final-0', 'foe-final-1', 'foe-final-2', 'foe-final-3', 'foe-final-4'], 0.62),
   ),
+  // 선방의 상대 셋을 한 장에 모아 받았다. 왼쪽부터 야차(버티는 쪽), 요호(날랜 쪽), 귀선(한 방이 무거운 쪽)이다
+  immortalFoe: await (async () => {
+    const cut = await sheet('foes-immortal-sheet', ['foe-immortal-tough', 'foe-immortal-fast', 'foe-immortal-heavy'], 0.62);
+    return { tough: cut['foe-immortal-tough'], fast: cut['foe-immortal-fast'], heavy: cut['foe-immortal-heavy'] };
+  })(),
   // 등선의 문. 구름의 옅은 가장자리를 살려야 해서 덩어리로 자르지 않고 여백만 잘라 낸다
   gate: await figure('gate', true),
   // 전각 여섯 채를 한 장에 모아 받았다. 윗줄 왼쪽부터 대장간, 약방, 연무장, 아랫줄은 표국, 장경각, 폐관실이다
@@ -312,8 +319,8 @@ const sprites = {
   },
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
   disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
-  // 문파가 자라는 차례대로의 배경
-  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4')],
+  // 문파가 자라는 차례대로의 배경. 마지막은 등선한 뒤의 선계다
+  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4'), await background('bg-5')],
   // 물건 열다섯 개를 한 장에 모아 받았다. 책갈피 안의 항목 앞에 작게 놓인다
   // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
   item: await sheet('items-sheet', ITEM_NAMES, 0.4),

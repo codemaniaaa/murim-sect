@@ -22,19 +22,25 @@ const COSTUME_UNIT = sprites.heroes.map((hero) => 165 / hero.stance.sourceHeight
  * 앉은 자세를 그리는 배율. 첫 복장은 좌선 그림만 크게 그려져 있어서 줄인다.
  * 그 뒤의 복장은 네 자세를 한 장에 받아서 크기가 맞는다.
  */
-const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96];
+const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96, 0.96];
 
-/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포다 */
+/** 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포, 선계에서는 선의다 */
 function costumeFor(stage: number): number {
+  if (stage >= B.IMMORTAL_STAGE) return 4;
   const realm = Math.floor(stage / B.SUBSTAGE_NAMES.length);
   return realm === 0 ? 0 : realm <= 2 ? 1 : realm <= 4 ? 2 : 3;
 }
 
+/** 선계의 배경 번호 */
+const BACKGROUND_IMMORTAL = 4;
+
 /**
  * 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라지고,
- * 화경에 오르면 구름 위의 대문파가 된다.
+ * 화경에 오르면 구름 위의 대문파가 된다. 등선한 뒤에는 선계다.
  */
-function backgroundFor(peak: number): number {
+function backgroundFor(s: G.GameState): number {
+  if (s.ascended) return BACKGROUND_IMMORTAL;
+  const peak = s.peak;
   return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : peak < B.STAGE_CAVE ? 2 : 3;
 }
 
@@ -81,6 +87,25 @@ const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
  */
 const FINAL_UNIT = 175 / sprites.finalFoes[0].sourceHeight;
 const FINAL_SHADOW = 52;
+/**
+ * 선방의 상대도 셋을 한 장에서 잘라 냈다. 야차의 키가 192픽셀쯤 되게 맞춘다.
+ * 몸을 낮춘 요호는 그보다 훨씬 낮고, 낫을 세워 든 귀선은 낫의 끝까지 210픽셀쯤이다.
+ */
+const IMMORTAL_FOE_UNIT = 192 / sprites.immortalFoe.tough.sourceHeight;
+const IMMORTAL_FOE_SHADOW: Record<FoeKind, number> = { tough: 60, fast: 56, heavy: 50 };
+
+/**
+ * 선계의 배경에서 수련대의 바닥이 끝나고 구름이 시작되는 높이. 배경 그림의 높이에 대한 비율이다.
+ * 향화의 연기가 이 선 너머에서 올라온다.
+ */
+const IMMORTAL_FLOOR_EDGE = 0.832;
+/** 향화의 연기가 올라오는 자리. 무대 너비에 대한 비율이다. 누각의 오른쪽, 인물들의 뒤다 */
+const INCENSE_SPOTS = [0.52, 0.63, 0.81, 0.91, 0.57];
+/** 연기 한 줄기가 올라가는 높이(픽셀)와 한 번 굽이치는 데 걸리는 시간(밀리초) */
+const INCENSE_RISE = 104;
+const INCENSE_MS = 6400;
+/** 한 줄기를 이루는 덩이의 수 */
+const INCENSE_PUFFS = 36;
 
 /** 등선의 문이 하늘에 떠 있는 자리. x는 무대 너비, bottom은 무대 높이에 대한 비율이고 height는 픽셀이다 */
 const GATE = { x: 0.865, bottom: 0.43, height: 104 };
@@ -341,6 +366,8 @@ export class Stage {
   /** 지금 그리는 복장의 번호 */
   private costume = 0;
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 선방의 상대 그림 */
+  private readonly immortals = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
   private readonly finals: ({ image: HTMLImageElement; struck: HTMLCanvasElement } | null)[] = sprites.finalFoes.map(() => null);
   private gate: HTMLImageElement | null = null;
@@ -353,6 +380,8 @@ export class Stage {
   private readonly mist = mistArt('250, 248, 242');
   /** 굴뚝의 연기. 안개와 같은 덩이를 먹빛으로 그린 것이다 */
   private readonly smoke = mistArt('58, 54, 50');
+  /** 향화의 연기. 밝은 선계의 하늘 위에서 보이게 옅은 잿빛으로 그린다 */
+  private readonly incense = mistArt('128, 120, 124');
   /** 문파 대전의 행렬. 나가는 것과 돌아오는 것이 차례로 지나간다. born은 걷기 시작한 때이고 아직이면 음수다 */
   private readonly marches: { out: boolean; born: number }[] = [];
   /** 전각이 선 때. 막 선 전각은 올라오는 장면을 그린다 */
@@ -367,7 +396,7 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -387,6 +416,13 @@ export class Stage {
         this.foes.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.foe[kind].file);
+    }
+    for (const kind of B.FOE_KIND_ORDER) {
+      const image = new Image();
+      image.onload = () => {
+        this.immortals.set(kind, { image, struck: silhouette(image, WARN) });
+      };
+      image.src = assetUrl(sprites.immortalFoe[kind].file);
     }
     sprites.finalFoes.forEach((info, index) => {
       const image = new Image();
@@ -552,11 +588,16 @@ export class Stage {
       ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
     }
 
-    this.drawBackground(w, ground, backgroundFor(s.peak), now);
+    this.drawBackground(w, ground, backgroundFor(s), now);
     // 문을 넘은 뒤에는 문이 보이지 않는다
     if (G.summitReached(s) && !s.ascended) this.drawGate(w, now);
-    this.drawMist(w, backgroundFor(s.peak), now);
-    this.drawSect(w, ground, s, now);
+    // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
+    if (s.ascended) {
+      this.marches.length = 0;
+      this.drawIncense(w, s, now);
+    }
+    this.drawMist(w, backgroundFor(s), now);
+    if (!s.ascended) this.drawSect(w, ground, s, now);
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다
     if (scene) {
@@ -711,7 +752,9 @@ export class Stage {
       }
       if (duel) {
         ctx.beginPath();
-        const shadow = G.isFinalFoe(duel.foe) ? FINAL_SHADOW : FOE_SHADOW[G.foeKind(duel.foe)];
+        const shadow = G.isFinalFoe(duel.foe)
+          ? FINAL_SHADOW
+          : (G.immortalFoe(duel.foe) ? IMMORTAL_FOE_SHADOW : FOE_SHADOW)[G.foeKind(duel.foe)];
         ctx.ellipse(foeX - foeShift, ground + 2, shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
       }
@@ -768,6 +811,12 @@ export class Stage {
         const info = sprites.finalFoes[final];
         this.drawSprite(finalArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, FINAL_UNIT);
         if (foeStruck) this.drawSprite(finalArt.struck, info, foeX - foeShift, ground, fit, true, 0.35, FINAL_UNIT);
+      } else if (art && G.immortalFoe(foe) && this.immortals.get(kind)) {
+        // 선방의 상대는 선계의 요수와 선인이다
+        const foeArt = this.immortals.get(kind)!;
+        const info = sprites.immortalFoe[kind];
+        this.drawSprite(foeArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, IMMORTAL_FOE_UNIT);
+        if (foeStruck) this.drawSprite(foeArt.struck, info, foeX - foeShift, ground, fit, true, 0.35, IMMORTAL_FOE_UNIT);
       } else if (art) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다. 겨루기 전에는 옅게 보인다
         const foeArt = this.foes.get(kind)!;
@@ -1001,7 +1050,8 @@ export class Stage {
         ctx.drawImage(bg, 0, bg.naturalHeight - sh, bg.naturalWidth, sh, 0, 0, w, HEIGHT);
       } else {
         const sw = bg.naturalHeight * stageAspect;
-        const sx = (bg.naturalWidth - sw) * 0.2;
+        // 좁은 화면에서는 가로를 잘라 낸다. 선계의 누각은 넓어서 더 오른쪽을 보여 준다
+        const sx = (bg.naturalWidth - sw) * (bg === this.backgrounds[BACKGROUND_IMMORTAL] ? 0.42 : 0.2);
         ctx.drawImage(bg, sx, 0, sw, bg.naturalHeight, 0, 0, w, HEIGHT);
       }
       ctx.globalAlpha = 1;
@@ -1132,6 +1182,40 @@ export class Stage {
     // 드러날 때는 아래에서 조금 떠오른다
     ctx.globalAlpha = fade;
     ctx.drawImage(image, x, y + (1 - fade) * 10 * fit, width, height);
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 향화의 연기. 하계의 문파가 올리는 향이 구름 너머에서 가는 줄기로 올라와 풀어진다.
+   * 쌓이는 향화가 많을수록 줄기가 는다. 움직임을 줄인 기기에서는 멈춰 있다.
+   */
+  private drawIncense(w: number, s: G.GameState, now: number): void {
+    const rate = G.incenseRate(s);
+    if (rate <= 0) return;
+    const ctx = this.ctx;
+    const info = sprites.backgrounds[BACKGROUND_IMMORTAL];
+    // 배경은 무대를 채우게 아래쪽을 남기고 잘라 그린다. 그 안에서 바닥이 끝나는 높이를 찾는다
+    const shown = Math.min(1, w / HEIGHT >= info.width / info.height ? info.width / (w / HEIGHT) / info.height : 1);
+    const base = HEIGHT * (1 - (1 - IMMORTAL_FLOOR_EDGE) / shown);
+    const fit = Math.max(0.6, Math.min(1, w / 760));
+    // 초당 하나에서 한 줄기, 열 배가 될 때마다 한 줄기씩 는다
+    const count = Math.min(INCENSE_SPOTS.length, 1 + Math.max(0, Math.floor(Math.log10(rate) + 1)));
+    const time = this.calm ? 0 : now / INCENSE_MS;
+    // 옅은 덩이를 촘촘히 겹쳐서 한 줄기로 보이게 한다. 아래는 가늘고 위로 갈수록 풀어진다
+    for (let i = 0; i < count; i++) {
+      const x0 = w * INCENSE_SPOTS[i];
+      const rise = INCENSE_RISE * fit * (0.8 + 0.1 * ((i * 7) % 5));
+      for (let step = 0; step < INCENSE_PUFFS; step++) {
+        // 가는 아래쪽에 덩이를 더 촘촘히 놓아서 끊겨 보이지 않게 한다
+        const t = ((step + 0.5) / INCENSE_PUFFS) ** 1.7;
+        // 올라갈수록 크게 굽이치고 오른쪽으로 조금 밀린다
+        const x = x0 + Math.sin(t * 4.6 - time * Math.PI * 2 + i * 1.9) * (1 + t * 10) * fit + t * t * 18 * fit;
+        const y = base - t * rise;
+        const size = (2.6 + t * t * 15) * fit;
+        ctx.globalAlpha = 0.34 * Math.sin(Math.min(1, t * 5) * Math.PI * 0.5) * (1 - t) ** 1.5;
+        ctx.drawImage(this.incense, x - size, y - size * 1.2, size * 2, size * 2.4);
+      }
+    }
     ctx.globalAlpha = 1;
   }
 
