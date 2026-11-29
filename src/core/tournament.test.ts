@@ -1,0 +1,252 @@
+import { describe, expect, it } from 'vitest';
+import * as B from './balance';
+import * as G from './game';
+
+/** 정해진 단계까지 올린 상태 */
+function at(stage: number): G.GameState {
+  const s = G.createState();
+  s.fame = 1e120;
+  while (s.stage < stage) {
+    s.qi = 1e120;
+    G.breakthrough(s);
+  }
+  s.qi = 0;
+  s.fame = 0;
+  s.autoUpgrade = false;
+  s.autoDuel = false;
+  return s;
+}
+
+/** 그 단계의 기준 성장만큼 무공을 올린 상태 */
+function trained(stage: number): G.GameState {
+  const s = at(stage);
+  const ref = B.REFERENCE_LEVELS[stage];
+  s.skills = { mentalArt: 100, swordArt: ref.swordArt, footwork: ref.footwork, bodyGuard: ref.bodyGuard };
+  s.weapon = ref.weapon ?? 0;
+  return s;
+}
+
+/** 그 단계의 마지막 상대. 기준 성장의 주인공과 맞먹는다 */
+function lastFoeOf(stage: number): number {
+  return (stage + 1) * B.FOES_PER_STAGE - 2;
+}
+
+describe('절초', () => {
+  it('화경 숙련에 열리고 자동 발동이 켜진다', () => {
+    const s = at(B.STAGE_ULTIMATE - 1);
+    expect(G.ultUnlocked(s)).toBe(false);
+    expect(G.useUltimate(s)).toEqual([]);
+    s.qi = 1e120;
+    s.fame = 1e120;
+    G.breakthrough(s);
+    expect(G.ultUnlocked(s)).toBe(true);
+    expect(s.autoUlt).toBe(true);
+  });
+
+  it('비무 중에만 쓸 수 있고, 지금의 공격으로 몇 초 때린 만큼의 피해를 준다', () => {
+    const s = trained(B.STAGE_ULTIMATE);
+    s.autoUlt = false;
+    expect(G.useUltimate(s)).toEqual([]);
+
+    s.rank = lastFoeOf(B.STAGE_ULTIMATE);
+    G.challenge(s);
+    const before = s.duel!.foeHp;
+    const h = G.heroStats(s);
+    const damage = h.atk * h.spd * B.ULT_SECONDS;
+    expect(G.useUltimate(s)).toEqual([{ type: 'ultimate', damage, auto: false }]);
+    expect(s.duel!.foeHp).toBeCloseTo(before - damage, 0);
+    expect(s.ultCooldown).toBe(B.ULT_COOLDOWN);
+  });
+
+  it('다시 쓰려면 기다려야 한다', () => {
+    const s = trained(B.STAGE_ULTIMATE);
+    s.autoUlt = false;
+    s.rank = lastFoeOf(B.STAGE_ULTIMATE);
+    G.challenge(s);
+    G.useUltimate(s);
+    expect(G.ultReady(s)).toBe(false);
+    expect(G.useUltimate(s)).toEqual([]);
+    s.duel = null;
+    G.advance(s, B.ULT_COOLDOWN);
+    expect(G.ultReady(s)).toBe(true);
+  });
+
+  it('자동 발동은 새 상대와 맞붙는 첫머리에 쓴다', () => {
+    const s = trained(B.STAGE_ULTIMATE);
+    s.rank = lastFoeOf(B.STAGE_ULTIMATE);
+    G.challenge(s);
+    const seen = G.tick(s);
+    expect(seen.some((e) => e.type === 'ultimate' && e.auto)).toBe(true);
+    expect(s.ultCooldown).toBeGreaterThan(B.ULT_COOLDOWN - 1);
+  });
+
+  it('자동 발동은 이미 꺾은 상대와 금방 쓰러질 상대에게는 쓰지 않는다', () => {
+    const repeat = trained(B.STAGE_ULTIMATE);
+    repeat.autoDuel = true;
+    // 다음 상대를 못 이기게 해서 이긴 상대를 반복하게 한다
+    repeat.rank = lastFoeOf(B.STAGE_ULTIMATE);
+    repeat.skills.swordArt = 1;
+    repeat.ultCooldown = 0;
+    const seen: G.GameEvent[] = [];
+    G.advance(repeat, 5, (e) => seen.push(e));
+    expect(seen.some((e) => e.type === 'duelStart' && e.repeat)).toBe(true);
+    expect(seen.some((e) => e.type === 'ultimate')).toBe(false);
+
+    const easy = trained(B.STAGE_ULTIMATE);
+    easy.rank = 0;
+    G.challenge(easy);
+    expect(G.tick(easy).some((e) => e.type === 'ultimate')).toBe(false);
+    expect(G.ultReady(easy)).toBe(true);
+  });
+
+  it('절초가 있어야 이기는 상대도 미리 알고 도전한다', () => {
+    const s = trained(B.STAGE_ULTIMATE);
+    const foe = lastFoeOf(B.STAGE_ULTIMATE);
+    // 절초 없이는 제한 시간 안에 못 끝내고, 절초가 있으면 끝내는 만큼만 검법을 낮춘다
+    let level = s.skills.swordArt;
+    for (; level > 1; level--) {
+      s.skills.swordArt = level;
+      s.autoUlt = false;
+      const without = G.canBeat(s, foe);
+      s.autoUlt = true;
+      const withUlt = G.canBeat(s, foe);
+      if (!without && withUlt) break;
+    }
+    expect(level).toBeGreaterThan(1);
+
+    s.autoUlt = true;
+    s.rank = foe;
+    s.autoDuel = true;
+    const seen: G.GameEvent[] = [];
+    G.advance(s, B.DUEL_TIME_LIMIT + 2, (e) => seen.push(e));
+    expect(seen).toContainEqual(expect.objectContaining({ type: 'duelEnd', foe, won: true, repeat: false }));
+
+    // 절초가 준비되지 않았으면 이길 수 없다고 본다
+    s.rank = foe;
+    s.ultCooldown = B.ULT_COOLDOWN;
+    expect(G.canBeat(s, foe)).toBe(false);
+  });
+});
+
+describe('무림대회', () => {
+  it('화경 대성에 열린다', () => {
+    const s = trained(B.STAGE_TOURNAMENT - 1);
+    expect(G.canEnterTour(s)).toBe(false);
+    expect(G.enterTour(s)).toEqual([]);
+    expect(G.canEnterTour(trained(B.STAGE_TOURNAMENT))).toBe(true);
+  });
+
+  it('나서면 하던 비무를 멈추고 서열 100위부터 겨룬다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    s.rank = 30;
+    G.challenge(s);
+    expect(G.enterTour(s)).toEqual([{ type: 'tourStart' }]);
+    expect(G.tourActive(s)).toBe(true);
+    expect(s.duel!.foe).toBe(0);
+    expect(s.tourWins).toBe(0);
+    // 대회는 서열을 바꾸지 않는다
+    G.advance(s, 3);
+    expect(s.rank).toBe(30);
+  });
+
+  it('체력은 판이 바뀌어도 회복되지 않고, 쓰러지면 끝난다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    const full = G.heroStats(s).hp;
+    G.enterTour(s);
+    const seen: G.GameEvent[] = [];
+    let lowest = full;
+    for (let i = 0; i < 3000 && G.tourActive(s); i++) {
+      for (const e of G.tick(s)) seen.push(e);
+      if (s.duel) {
+        expect(s.duel.heroHp).toBeLessThanOrEqual(lowest);
+        lowest = s.duel.heroHp;
+      }
+    }
+    expect(G.tourActive(s)).toBe(false);
+    const end = seen.find((e) => e.type === 'tourEnd');
+    expect(end).toBeDefined();
+    // 기준 성장의 주인공은 그 소단계의 상대 가까이까지 간다
+    expect(s.tourBest).toBeGreaterThan(lastFoeOf(B.STAGE_TOURNAMENT - 1));
+    expect(lowest).toBeLessThan(full * 0.6);
+  });
+
+  it('이긴 판만큼 상금을 받고, 기록이 내공 생산을 늘린다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    s.disciples = [50, 30, 20, 10];
+    const rate = G.silverRate(s);
+    const qi = G.qiRate(s);
+    G.enterTour(s);
+    let end: G.GameEvent | undefined;
+    for (let i = 0; i < 3000 && !end; i++) end = G.tick(s).find((e) => e.type === 'tourEnd');
+    if (!end || end.type !== 'tourEnd') throw new Error('대회가 끝나지 않았다');
+    expect(end.improved).toBe(true);
+    expect(end.best).toBe(end.wins);
+    expect(end.prize).toBeCloseTo(end.wins * B.TOUR_PRIZE_SECONDS * rate, 3);
+    expect(s.tourBest).toBe(end.wins);
+    expect(G.tourMult(s)).toBeCloseTo(B.TOUR_RECORD_MULT ** end.wins, 9);
+    expect(G.qiRate(s)).toBeCloseTo(qi * G.tourMult(s), -6);
+  });
+
+  it('끝나면 한동안 다시 나설 수 없다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    G.enterTour(s);
+    for (let i = 0; i < 3000 && G.tourActive(s); i++) G.tick(s);
+    expect(s.tourCooldown).toBeGreaterThan(B.TOUR_COOLDOWN - 1);
+    expect(G.canEnterTour(s)).toBe(false);
+    G.advance(s, B.TOUR_COOLDOWN);
+    expect(G.canEnterTour(s)).toBe(true);
+  });
+
+  it('약해져서 나서면 기록은 그대로다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    G.enterTour(s);
+    for (let i = 0; i < 3000 && G.tourActive(s); i++) G.tick(s);
+    const best = s.tourBest;
+    s.skills = { mentalArt: 1, swordArt: 1, footwork: 1, bodyGuard: 1 };
+    s.tourCooldown = 0;
+    G.enterTour(s);
+    let end: G.GameEvent | undefined;
+    for (let i = 0; i < 3000 && !end; i++) end = G.tick(s).find((e) => e.type === 'tourEnd');
+    if (!end || end.type !== 'tourEnd') throw new Error('대회가 끝나지 않았다');
+    expect(end.wins).toBeLessThan(best);
+    expect(end.improved).toBe(false);
+    expect(s.tourBest).toBe(best);
+  });
+
+  it('서열의 상대가 다 나온 뒤로는 판마다 더 강해진다', () => {
+    const last = G.tourFoeStats(B.FOE_COUNT - 1);
+    expect(last).toEqual(G.foeStats(B.FOE_COUNT - 1));
+    // 유형이 같은 상대끼리 견준다
+    const a = G.tourFoeStats(B.FOE_COUNT);
+    const b = G.tourFoeStats(B.FOE_COUNT + 3);
+    expect(b.hp / a.hp).toBeCloseTo(B.TOUR_GROWTH ** 3, 6);
+    expect((b.atk * b.spd) / (a.atk * a.spd)).toBeCloseTo(B.TOUR_GROWTH ** 3, 6);
+  });
+
+  it('기록은 환골탈태해도 남는다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    s.tourBest = 40;
+    s.lifeQi = 400 * B.BONE_QI_UNIT;
+    G.rebirth(s);
+    expect(s.tourBest).toBe(40);
+    expect(G.tourUnlocked(s)).toBe(true);
+  });
+
+  it('대회 중에 자리를 오래 비우면 그때까지 이긴 것으로 끝난다', () => {
+    const s = trained(B.STAGE_TOURNAMENT);
+    // 대회가 틱으로 돌리는 구간을 넘기도록 상대를 끝없이 버티게 만든다
+    s.skills.swordArt = 1;
+    s.skills.bodyGuard = 2000;
+    s.tourBest = 0;
+    G.enterTour(s);
+    s.tourWins = 5;
+    s.duel!.foe = 5;
+    s.duel!.foeHp = Infinity;
+    s.duel!.elapsed = -1e9;
+    const seen: G.GameEvent[] = [];
+    G.seclude(s, B.SECLUSION_SIM_LIMIT + 60, (e) => seen.push(e));
+    expect(G.tourActive(s)).toBe(false);
+    expect(seen).toContainEqual(expect.objectContaining({ type: 'tourEnd', wins: 5 }));
+    expect(s.tourBest).toBe(5);
+  });
+});

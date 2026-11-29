@@ -13,6 +13,8 @@ export interface DuelState {
   elapsed: number;
   /** 이미 꺾은 상대와 다시 겨루는 중인가 */
   repeat: boolean;
+  /** 무림대회의 한 판인가 */
+  tour?: boolean;
 }
 
 export interface GameState {
@@ -79,6 +81,16 @@ export interface GameState {
   exploring: boolean;
   /** 탐험이 끝나기까지 남은 시간(초) */
   exploreLeft: number;
+  /** 절초를 다시 쓰기까지 남은 시간(초). 0이면 쓸 수 있다 */
+  ultCooldown: number;
+  /** 절초 자동 발동을 켰는가 */
+  autoUlt: boolean;
+  /** 이번 무림대회에서 이긴 판의 수 */
+  tourWins: number;
+  /** 무림대회의 최고 기록 */
+  tourBest: number;
+  /** 무림대회에 다시 나설 수 있기까지 남은 시간(초) */
+  tourCooldown: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -101,6 +113,8 @@ export type GameEvent =
         | 'library'
         | 'seclusion'
         | 'cave'
+        | 'ultimate'
+        | 'tournament'
         | 'contentEnd';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
@@ -108,6 +122,9 @@ export type GameEvent =
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
   | { type: 'relic'; relic: number }
+  | { type: 'ultimate'; damage: number; auto: boolean }
+  | { type: 'tourStart' }
+  | { type: 'tourEnd'; wins: number; best: number; improved: boolean; prize: number }
   | { type: 'hall'; hall: HallId; level: number }
   | { type: 'elixir' }
   | { type: 'meridian'; index: number }
@@ -159,6 +176,11 @@ export function createState(): GameState {
     relics: 0,
     exploring: false,
     exploreLeft: 0,
+    ultCooldown: 0,
+    autoUlt: false,
+    tourWins: 0,
+    tourBest: 0,
+    tourCooldown: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -236,17 +258,10 @@ export function stageName(stage: number): string {
 /** 지금 단계에서 다음 단계로 오르는 데 필요한 내공과 명성. 마지막 단계면 null */
 export function breakRequirement(stage: number): { qi: number; fame: number } | null {
   if (stage >= B.STAGE_COUNT - 1) return null;
-  const early = Math.min(stage, B.BREAK_QI_LATE_FROM);
-  const late = Math.max(0, Math.min(stage, B.BREAK_QI_PEAK_FROM) - B.BREAK_QI_LATE_FROM);
-  const peak = Math.max(0, Math.min(stage, B.BREAK_QI_GRAND_FROM) - B.BREAK_QI_PEAK_FROM);
-  const grand = Math.max(0, stage - B.BREAK_QI_GRAND_FROM);
+  let qi = B.BREAK_QI_BASE;
+  for (let i = 0; i < stage; i++) qi *= B.BREAK_QI_STEPS[i];
   return {
-    qi:
-      B.BREAK_QI_BASE *
-      B.BREAK_QI_GROWTH ** early *
-      B.BREAK_QI_GROWTH_LATE ** late *
-      B.BREAK_QI_GROWTH_PEAK ** peak *
-      B.BREAK_QI_GROWTH_GRAND ** grand,
+    qi,
     fame: fameUpTo(B.BREAK_RANK_TARGET[stage]),
   };
 }
@@ -297,6 +312,11 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (s.stage === B.STAGE_LIBRARY) events.push({ type: 'unlock', what: 'library' });
   if (s.stage === B.STAGE_SECLUSION) events.push({ type: 'unlock', what: 'seclusion' });
   if (s.stage === B.STAGE_CAVE) events.push({ type: 'unlock', what: 'cave' });
+  if (s.stage === B.STAGE_ULTIMATE) {
+    s.autoUlt = true;
+    events.push({ type: 'unlock', what: 'ultimate' });
+  }
+  if (s.stage === B.STAGE_TOURNAMENT) events.push({ type: 'unlock', what: 'tournament' });
   if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
@@ -317,7 +337,8 @@ export function steadyQiRate(s: GameState): number {
     sectMult(s) *
     meridianMult(s) *
     boneMult(s) *
-    relicMult(s, 'qi')
+    relicMult(s, 'qi') *
+    tourMult(s)
   );
 }
 
@@ -390,14 +411,38 @@ export function referenceStats(stage: number): Fighter {
   return statsFor(ref.swordArt, ref.footwork, ref.bodyGuard, stage, ref.weapon ?? 0);
 }
 
-export function foeStats(foe: number): Fighter {
-  const stage = foeStage(foe);
-  const ref = referenceStats(stage);
-  const kind = B.FOE_KINDS[foeKind(foe)];
-  const w = B.FOE_STEP_WEIGHTS[(foe + 1) % B.FOES_PER_STAGE];
+/** 기준 성장의 주인공에 맞춰 상대의 능력치를 만든다. w는 그 기준에 대한 세기다 */
+function foeFrom(ref: Fighter, w: number, kind: B.FoeKindDef): Fighter {
   const hp = ref.atk * ref.spd * B.FOE_TIME_TO_KILL * w * kind.hp;
   const dps = (ref.hp / B.FOE_TIME_TO_DIE) * w * kind.atk * kind.spd;
   return { hp, atk: dps / kind.spd, spd: kind.spd };
+}
+
+export function foeStats(foe: number): Fighter {
+  const ref = referenceStats(foeStage(foe));
+  const w = B.FOE_STEP_WEIGHTS[(foe + 1) % B.FOES_PER_STAGE];
+  return foeFrom(ref, w, B.FOE_KINDS[foeKind(foe)]);
+}
+
+/**
+ * 무림대회의 판마다 나오는 상대. 강호 서열의 상대가 차례로 나오고,
+ * 그들이 다 나온 뒤로는 마지막 상대보다 판마다 일정한 비율로 강해진다.
+ */
+export function tourFoeStats(round: number): Fighter {
+  if (round < B.FOE_COUNT) return foeStats(round);
+  const ref = referenceStats(B.STAGE_COUNT - 1);
+  return foeFrom(ref, B.TOUR_GROWTH ** (round - B.FOE_COUNT + 1), B.FOE_KINDS[foeKind(round)]);
+}
+
+/** 무림대회의 그 판에 나오는 상대의 이름. 서열의 상대가 다 나온 뒤로는 강호에 이름을 숨긴 고수가 나온다 */
+export function tourFoeName(round: number): string {
+  if (round < B.FOE_COUNT) return `서열 ${foeRank(round)}위 ${foeTitle(round)}`;
+  return `은거 고수 ${round - B.FOE_COUNT + 1}`;
+}
+
+/** 지금 겨루는 상대의 능력치 */
+export function duelFoeStats(d: DuelState): Fighter {
+  return d.tour ? tourFoeStats(d.foe) : foeStats(d.foe);
 }
 
 export function foeRank(foe: number): number {
@@ -436,6 +481,8 @@ export function forecast(s: GameState, foe: number): DuelOutcome {
   let heroHp = h.hp;
   let foeHp = f.hp;
   let elapsed = 0;
+  // 자동 발동이 켜져 있고 절초가 준비돼 있으면 첫머리에 한 번 쓴다
+  if (autoUltWouldFire(s, h, f)) foeHp -= ultDamage(h);
   for (;;) {
     elapsed += B.TICK;
     foeHp -= h.atk * h.spd * B.TICK;
@@ -477,6 +524,98 @@ export function challenge(s: GameState): GameEvent[] {
 
 export function setAutoDuel(s: GameState, on: boolean): void {
   if (autoDuelUnlocked(s)) s.autoDuel = on;
+}
+
+// ---------------------------------------------------------------- 절초
+
+export function ultUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_ULTIMATE;
+}
+
+export function ultReady(s: GameState): boolean {
+  return ultUnlocked(s) && s.ultCooldown <= 0;
+}
+
+/** 절초 한 번의 피해 */
+function ultDamage(h: Fighter): number {
+  return h.atk * h.spd * B.ULT_SECONDS;
+}
+
+/** 자동 발동이 이 상대에게 절초를 쓰는가. 금방 쓰러질 상대에게는 아낀다 */
+function autoUltWouldFire(s: GameState, h: Fighter, f: Fighter): boolean {
+  return s.autoUlt && ultReady(s) && f.hp > h.atk * h.spd * B.ULT_SPARE_SECONDS;
+}
+
+/** 절초를 쓴다. 비무 중이고 준비돼 있어야 한다 */
+export function useUltimate(s: GameState): GameEvent[] {
+  if (!s.duel || !ultReady(s)) return [];
+  return [fireUltimate(s, false)];
+}
+
+function fireUltimate(s: GameState, auto: boolean): GameEvent {
+  const damage = ultDamage(heroStats(s));
+  s.duel!.foeHp -= damage;
+  s.ultCooldown = B.ULT_COOLDOWN;
+  return { type: 'ultimate', damage, auto };
+}
+
+export function setAutoUlt(s: GameState, on: boolean): void {
+  if (ultUnlocked(s)) s.autoUlt = on;
+}
+
+// ---------------------------------------------------------------- 무림대회
+
+export function tourUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_TOURNAMENT;
+}
+
+/** 무림대회가 열리고 있는가 */
+export function tourActive(s: GameState): boolean {
+  return s.duel !== null && s.duel.tour === true;
+}
+
+export function canEnterTour(s: GameState): boolean {
+  return tourUnlocked(s) && duelUnlocked(s) && !tourActive(s) && s.tourCooldown <= 0;
+}
+
+/** 최고 기록이 내공 생산에 주는 배수 */
+export function tourMult(s: GameState): number {
+  return B.TOUR_RECORD_MULT ** s.tourBest;
+}
+
+/**
+ * 무림대회에 나선다. 서열 100위부터 차례로 쉬지 않고 겨루고, 서열의 상대가 다 나온 뒤로도 더 강한 상대가 이어진다.
+ * 체력은 판이 바뀌어도 회복되지 않는다. 쓰러지거나 한 판을 제한 시간 안에 끝내지 못하면 대회가 끝난다.
+ */
+export function enterTour(s: GameState): GameEvent[] {
+  if (!canEnterTour(s)) return [];
+  s.tourWins = 0;
+  s.rest = 0;
+  s.duel = { foe: 0, heroHp: heroStats(s).hp, foeHp: tourFoeStats(0).hp, elapsed: 0, repeat: false, tour: true };
+  return [{ type: 'tourStart' }];
+}
+
+/** 한 판을 이겼다. 다음 상대가 바로 나온다 */
+function nextTourRound(s: GameState): GameEvent[] {
+  const d = s.duel!;
+  s.tourWins++;
+  d.foe = s.tourWins;
+  d.foeHp = tourFoeStats(d.foe).hp;
+  d.elapsed = 0;
+  return [];
+}
+
+/** 대회가 끝났다. 이긴 판만큼 상금을 받고 기록을 남긴다 */
+function endTour(s: GameState): GameEvent {
+  const wins = s.tourWins;
+  const prize = wins * B.TOUR_PRIZE_SECONDS * silverRate(s);
+  const improved = wins > s.tourBest;
+  if (improved) s.tourBest = wins;
+  s.silver += prize;
+  s.duel = null;
+  s.rest = B.DUEL_REST;
+  s.tourCooldown = B.TOUR_COOLDOWN;
+  return { type: 'tourEnd', wins, best: s.tourBest, improved, prize };
 }
 
 function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
@@ -942,9 +1081,16 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
 
   const rest = seconds - simulated;
   if (rest > 0) {
+    // 대회 중에 자리를 비웠으면 그때까지 이긴 것으로 끝낸다
+    if (tourActive(s)) {
+      const ended = endTour(s);
+      if (onEvent) onEvent(ended);
+    }
     s.duel = null;
     s.rest = 0;
     s.breath = 0;
+    s.ultCooldown = Math.max(0, s.ultCooldown - rest);
+    s.tourCooldown = Math.max(0, s.tourCooldown - rest);
     const steady = steadyQiRate(s);
     // 영약은 남은 시간만큼만 듣는다
     const dosed = Math.min(rest, s.elixir);
@@ -1000,14 +1146,22 @@ export function tick(s: GameState): GameEvent[] {
   events.push(...studyStep(s, dt));
   events.push(...exploreStep(s, dt));
 
+  if (s.ultCooldown > 0) s.ultCooldown = Math.max(0, s.ultCooldown - dt);
+  if (s.tourCooldown > 0) s.tourCooldown = Math.max(0, s.tourCooldown - dt);
+
   if (s.duel) {
     const d = s.duel;
     const h = heroStats(s);
-    const f = foeStats(d.foe);
+    const f = duelFoeStats(d);
+    // 새 상대와 맞붙는 첫머리에 절초를 자동으로 쓴다. 이미 꺾은 상대에게는 쓰지 않는다
+    if (d.elapsed === 0 && !d.repeat && autoUltWouldFire(s, h, f)) events.push(fireUltimate(s, true));
     d.elapsed += dt;
     d.foeHp -= h.atk * h.spd * dt;
     d.heroHp -= f.atk * f.spd * dt;
-    if (d.foeHp <= 0) events.push(endDuel(s, 'win'));
+    if (d.tour) {
+      if (d.foeHp <= 0) events.push(...nextTourRound(s));
+      else if (d.heroHp <= 0 || d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endTour(s));
+    } else if (d.foeHp <= 0) events.push(endDuel(s, 'win'));
     else if (d.heroHp <= 0) events.push(endDuel(s, 'defeated'));
     else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
   } else if (s.rest > 0) {

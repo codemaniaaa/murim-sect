@@ -23,16 +23,16 @@ function gather(s: G.GameState, count: number): void {
 }
 
 describe('화경', () => {
-  it('화경은 여섯째 경지이고 지금은 숙련까지 있다', () => {
+  it('화경은 여섯째 경지이고 표의 길이가 단계 수와 맞는다', () => {
     expect(G.stageName(B.STAGE_CAVE)).toBe('화경 초입');
-    expect(G.stageName(B.STAGE_LAST)).toBe('화경 숙련');
-    expect(B.STAGE_COUNT).toBe(17);
+    expect(G.stageName(B.STAGE_LAST)).toBe('화경 대성');
+    expect(B.STAGE_COUNT).toBe(18);
     expect(B.REFERENCE_LEVELS.length).toBe(B.STAGE_COUNT);
     expect(B.BREAK_RANK_TARGET.length).toBe(B.STAGE_COUNT - 1);
     expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
   });
 
-  it('화경 초입에 비동 탐험이 열리고 숙련이 지금의 끝이다', () => {
+  it('화경의 소단계마다 비동 탐험, 절초, 무림대회가 차례로 열린다', () => {
     const s = at(B.STAGE_CAVE - 1);
     const next = () => {
       s.qi = 1e120;
@@ -42,7 +42,12 @@ describe('화경', () => {
     expect(G.caveUnlocked(s)).toBe(false);
     expect(next()).toContainEqual({ type: 'unlock', what: 'cave' });
     expect(G.caveUnlocked(s)).toBe(true);
-    expect(next()).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(next()).toContainEqual({ type: 'unlock', what: 'ultimate' });
+    expect(G.ultUnlocked(s)).toBe(true);
+    const last = next();
+    expect(last).toContainEqual({ type: 'unlock', what: 'tournament' });
+    expect(last).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(G.tourUnlocked(s)).toBe(true);
   });
 
   it('상대의 능력치가 단계마다 강해진다', () => {

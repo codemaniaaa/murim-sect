@@ -28,6 +28,8 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   library: '장경각이 섰다',
   seclusion: '폐관실이 섰다',
   cave: '비동 탐험이 열렸다',
+  ultimate: '절초를 깨쳤다',
+  tournament: '무림대회의 초청장이 왔다',
   contentEnd: '지금까지 만든 범위의 끝에 닿았다',
 };
 
@@ -139,6 +141,8 @@ const TEMPLATE = `
         <button data-id="breath"></button>
         <button data-id="challenge" hidden></button>
         <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
+        <button data-id="ult" hidden></button>
+        <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
       <div class="row sheet" data-id="realm-row" hidden>
@@ -191,6 +195,12 @@ const TEMPLATE = `
             <tr><td>체력</td><td data-id="my-hp"></td><td data-id="foe-hp"></td></tr>
           </table>
           <div class="forecast" data-id="forecast"></div>
+          <div class="entry" data-id="tour-card" hidden>
+            <div class="card-head"><span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
+            <div class="card-effect" data-id="tour-effect"></div>
+            <div class="card-milestone"><span data-id="tour-note"></span></div>
+            <button class="buy" data-id="tour-enter"></button>
+          </div>
         </div>
         <div class="tab-panel" data-panel="sect" hidden>
           <div class="tab-note"><span data-id="sect-mult"></span></div>
@@ -347,6 +357,11 @@ export function createUi(
     G.setAutoDuel(getState(), (e.target as HTMLInputElement).checked);
   });
   $('break').addEventListener('click', () => act(G.breakthrough(getState())));
+  $('ult').addEventListener('click', () => act(G.useUltimate(getState())));
+  $<HTMLInputElement>('auto-ult').addEventListener('change', (e) => {
+    G.setAutoUlt(getState(), (e.target as HTMLInputElement).checked);
+  });
+  $('tour-enter').addEventListener('click', () => act(G.enterTour(getState())));
   for (const id of B.SKILL_ORDER) {
     $(`buy-${id}`).addEventListener('click', () => {
       const s = getState();
@@ -467,7 +482,7 @@ export function createUi(
         log(`${G.stageName(e.stage)}에 올랐다. 전체 배수가 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
         // 새로 열린 기능이 있는 책갈피를 펼친다
-        if (e.what === 'duel') activeTab = 'duel';
+        if (e.what === 'duel' || e.what === 'tournament') activeTab = 'duel';
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
@@ -508,6 +523,21 @@ export function createUi(
         if (!title) title = relic.name;
         subs.push(relicEffect(relic));
         log(`탐험대가 ${josa(relic.name, '을', '를')} 가지고 돌아왔다. ${relicEffect(relic)}`);
+      } else if (e.type === 'ultimate') {
+        // 자동 발동은 자주 나와서 기록에 남기지 않는다. 무대에 보인다
+        if (!e.auto) log(`절초를 썼다. 피해 ${formatNumber(e.damage)}`);
+      } else if (e.type === 'tourStart') {
+        log('무림대회에 나섰다. 서열 100위부터 쉬지 않고 겨룬다');
+      } else if (e.type === 'tourEnd') {
+        title = `${e.wins}연승`;
+        subs.push(`상금 은자 +${formatNumber(e.prize)}`);
+        if (e.improved) subs.push(`최고 기록 · 내공 생산 ${(B.TOUR_RECORD_MULT ** e.best).toFixed(2)}배`);
+        else subs.push(`최고 기록 ${e.best}연승`);
+        log(
+          e.improved
+            ? `무림대회를 ${e.wins}연승으로 마쳤다. 최고 기록이다. 은자 +${formatNumber(e.prize)}`
+            : `무림대회를 ${e.wins}연승으로 마쳤다. 은자 +${formatNumber(e.prize)}`,
+        );
       } else if (e.type === 'forge') {
         const w = B.WEAPONS[e.weapon];
         log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
@@ -565,10 +595,13 @@ export function createUi(
     if (peak < B.STAGE_CAVE) {
       return { name: '비동 탐험', cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다` };
     }
-    if (peak < B.STAGE_LAST) {
-      return { name: G.stageName(B.STAGE_LAST), cond: '지금까지 만든 마지막 경지다. 비동의 유물이 벽을 넘게 도와준다' };
+    if (peak < B.STAGE_ULTIMATE) {
+      return { name: '절초', cond: `${G.stageName(B.STAGE_ULTIMATE)}에 오르면 깨친다. 비무에서 큰 피해를 한 번에 준다` };
     }
-    return { name: '여기까지 만들었다', cond: '절초와 무림대회는 다음 작업에서 이어진다' };
+    if (peak < B.STAGE_TOURNAMENT) {
+      return { name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 몇 연승까지 가는지 본다` };
+    }
+    return { name: '여기까지 만들었다', cond: '현경과 문파 대전은 다음 작업에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -638,8 +671,12 @@ export function createUi(
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
 
+    updateUltimate(s);
+    updateTour(s);
+
     let hint = '';
-    if (s.duel) hint = `${josa(foeLabel(s.duel.foe), '과', '와')} ${s.duel.repeat ? '다시 겨루는 중' : '겨루는 중'}`;
+    if (s.duel?.tour) hint = `무림대회 ${s.duel.foe + 1}번째 판 · ${G.tourFoeName(s.duel.foe)}`;
+    else if (s.duel) hint = `${josa(foeLabel(s.duel.foe), '과', '와')} ${s.duel.repeat ? '다시 겨루는 중' : '겨루는 중'}`;
     else if (!G.autoDuelUnlocked(s)) hint = '도전을 눌러 다음 상대와 겨룬다';
     setText($('duel-hint'), hint);
 
@@ -671,6 +708,44 @@ export function createUi(
             : '제한 시간 안에 쓰러뜨리지 못한다. 검법과 신법을 올린다';
       setText(node, text);
       node.classList.toggle('good', outcome === 'win');
+    }
+  }
+
+  /** 절초. 준비되면 비무 중에 누르고, 자동 발동을 켜 두면 새 상대와 맞붙는 첫머리에 알아서 쓴다 */
+  function updateUltimate(s: G.GameState): void {
+    const open = G.ultUnlocked(s);
+    reveal($('ult'), !open);
+    reveal($('auto-ult-box'), !open);
+    if (!open) return;
+    const button = $<HTMLButtonElement>('ult');
+    const ready = G.ultReady(s);
+    setText(button, ready ? '절초' : `절초 · ${Math.ceil(s.ultCooldown)}초`);
+    button.disabled = !ready || !s.duel;
+    button.title = `지금의 공격으로 ${B.ULT_SECONDS}초 동안 때린 만큼을 한 번에 준다. 다시 쓰기까지 ${B.ULT_COOLDOWN}초`;
+    button.classList.toggle('charged', ready);
+    $<HTMLInputElement>('auto-ult').checked = s.autoUlt;
+  }
+
+  /** 무림대회. 최고 기록과 그 효과, 다음 대회까지 남은 시간을 보여 준다 */
+  function updateTour(s: G.GameState): void {
+    const open = G.tourUnlocked(s);
+    reveal($('tour-card'), !open);
+    if (!open) return;
+    setText($('tour-best'), s.tourBest > 0 ? `최고 ${s.tourBest}연승` : '기록 없음');
+    setText($('tour-effect'), `연승 기록마다 내공 생산 ${B.TOUR_RECORD_MULT}배 · 지금 ${G.tourMult(s).toFixed(2)}배`);
+    const button = $<HTMLButtonElement>('tour-enter');
+    if (G.tourActive(s)) {
+      setText($('tour-note'), `${s.tourWins}연승 중. 체력은 판이 바뀌어도 회복되지 않는다`);
+      setText(button, '겨루는 중');
+      button.disabled = true;
+    } else if (s.tourCooldown > 0) {
+      setText($('tour-note'), `다음 대회까지 ${formatDuration(Math.ceil(s.tourCooldown))}`);
+      setText(button, '대회 준비 중');
+      button.disabled = true;
+    } else {
+      setText($('tour-note'), `서열 100위부터 쉬지 않고 겨룬다. 이긴 판마다 은자 ${formatNumber(B.TOUR_PRIZE_SECONDS * G.silverRate(s))}`);
+      setText(button, '출전');
+      button.disabled = !G.canEnterTour(s);
     }
   }
 
@@ -877,7 +952,7 @@ export function createUi(
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
       // 직접 도전해야 하는 때에만 알린다
-      duel: nextOutcome === 'win' && !s.duel && !(s.autoDuel && G.autoDuelUnlocked(s)),
+      duel: (nextOutcome === 'win' && !s.duel && !(s.autoDuel && G.autoDuelUnlocked(s))) || G.canEnterTour(s),
       sect: open.sect && B.DISCIPLE_TIERS.some((_, tier) => G.affordableDisciples(s, tier, 1).count > 0),
       halls:
         open.halls &&
