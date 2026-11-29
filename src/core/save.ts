@@ -1,15 +1,33 @@
 /**
- * 상태를 글자로 바꾸고 되돌린다. 브라우저 저장소에 넣는 일은 화면 쪽에서 한다.
- * 임시 저장이다. 형식이 바뀌면 이전 저장을 옮기지 않고 버린다.
+ * 상태를 글자로 바꾸고 되돌린다. 브라우저 저장소에 넣는 일은 화면 쪽(src/storage.ts)에서 한다.
+ * 정식 저장이다. 형식이 바뀌어도 이전 저장을 버리지 않고 차례로 옮긴다.
  */
 import { createState, type GameState } from './game';
 
-/** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올린다 */
-export const SAVE_VERSION = 2;
+/** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올리고, 옮기는 함수를 MIGRATIONS에 더한다 */
+export const SAVE_VERSION = 3;
+/** 읽을 수 있는 가장 오래된 버전. 이보다 앞선 것은 프로토타입 때의 임시 저장이라 옮기지 않는다 */
+export const SAVE_VERSION_MIN = 2;
+/** 저장이 이 게임의 것인지 알아보는 표시 */
+export const SAVE_APP = 'murim-sect';
+/** 내보낸 글자의 머리말. 붙여 넣은 것이 저장인지 알아보는 데 쓴다 */
+export const EXPORT_PREFIX = 'MURIM-';
+
+type RawState = Record<string, unknown>;
+
+/**
+ * 버전을 하나씩 올리는 함수. 열쇠가 옮기기 전의 버전이다.
+ * 새 값이 생기기만 한 변화는 여기에 적지 않는다. 읽을 때 새 상태 위에 덮어써서 기본값으로 채워진다.
+ * 이름이 바뀌었거나 뜻이 달라진 값만 여기서 옮긴다.
+ */
+const MIGRATIONS: Record<number, (state: RawState) => RawState> = {
+  // 2 → 3: 상태의 모양은 같다. 이때부터 저장에 게임의 표시를 붙이고, 형식이 바뀌어도 옮긴다
+  2: (state) => state,
+};
 
 /** savedAt은 저장한 때의 시각(밀리초)이다. 다시 열었을 때 자리를 비운 시간을 셈하는 데 쓴다 */
 export function serialize(s: GameState, savedAt = 0): string {
-  return JSON.stringify({ version: SAVE_VERSION, savedAt, state: s });
+  return JSON.stringify({ app: SAVE_APP, version: SAVE_VERSION, savedAt, state: s });
 }
 
 /** 저장한 때의 시각. 적혀 있지 않으면 null */
@@ -23,15 +41,21 @@ export function savedAtOf(text: string | null): number | null {
   }
 }
 
-/** 저장된 글자를 상태로 되돌린다. 읽을 수 없거나 버전이 다르면 null */
+/** 저장된 글자를 상태로 되돌린다. 읽을 수 없거나 옮길 수 없는 버전이면 null */
 export function deserialize(text: string | null): GameState | null {
   if (!text) return null;
   try {
-    const data = JSON.parse(text) as { version?: number; state?: Partial<GameState> };
-    if (data.version !== SAVE_VERSION || !data.state || typeof data.state !== 'object') return null;
+    const data = JSON.parse(text) as { version?: unknown; state?: unknown };
+    const version = data.version;
+    if (typeof version !== 'number' || !Number.isInteger(version)) return null;
+    if (version < SAVE_VERSION_MIN || version > SAVE_VERSION) return null;
+    if (!data.state || typeof data.state !== 'object') return null;
+    let raw = data.state as RawState;
+    for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v](raw);
+
     // 새로 생긴 값이 빠져 있어도 기본값으로 채워지게 새 상태 위에 덮어쓴다
     const fresh = createState();
-    const saved = data.state;
+    const saved = raw as Partial<GameState>;
     const state: GameState = { ...fresh, ...saved };
     state.skills = { ...fresh.skills, ...saved.skills };
     state.halls = { ...fresh.halls, ...saved.halls };
@@ -45,4 +69,44 @@ export function deserialize(text: string | null): GameState | null {
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------- 내보내기와 가져오기
+
+function toBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function fromBase64(encoded: string): string {
+  const binary = atob(encoded);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * 저장을 다른 곳으로 옮길 수 있는 글자 한 줄로 만든다.
+ * 머리말 뒤에 저장한 글자를 그대로 base64로 적는다. 숨기려는 것이 아니라 복사하다 깨지지 않게 하려는 것이다.
+ */
+export function exportSave(s: GameState, savedAt = 0): string {
+  return EXPORT_PREFIX + toBase64(serialize(s, savedAt));
+}
+
+/**
+ * 내보낸 글자를 상태로 되돌린다. 앞뒤의 빈칸과 줄바꿈은 무시한다.
+ * 머리말이 없는 저장 글자(JSON)도 받는다. 읽을 수 없으면 null
+ */
+export function importSave(text: string): GameState | null {
+  const trimmed = text.replace(/\s+/g, '');
+  if (!trimmed) return null;
+  if (trimmed.startsWith(EXPORT_PREFIX)) {
+    try {
+      return deserialize(fromBase64(trimmed.slice(EXPORT_PREFIX.length)));
+    } catch {
+      return null;
+    }
+  }
+  return deserialize(text.trim());
 }

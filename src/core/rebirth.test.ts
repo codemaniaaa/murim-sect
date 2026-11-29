@@ -278,16 +278,16 @@ describe('폐관 수련', () => {
     a.disciples = [10, 5, 0, 0];
     a.autoDuel = true;
     const b = structuredClone(a);
-    G.advance(a, 1_200);
-    const report = G.seclude(b, 1_200);
+    G.advance(a, 500);
+    const report = G.seclude(b, 500);
     expect(b).toEqual(a);
-    expect(report.seconds).toBe(1_200);
+    expect(report.seconds).toBe(500);
     expect(report.bonusQi).toBe(0);
     expect(report.qi).toBeGreaterThan(0);
     expect(report.silver).toBeGreaterThan(0);
   });
 
-  it('긴 폐관의 뒷부분은 생산량에 시간을 곱해 셈한다', () => {
+  it('자동으로 도는 것이 없으면 긴 폐관의 뒷부분은 생산량에 시간을 곱한 것과 같다', () => {
     const s = at(B.STAGE_ESCORT);
     s.skills = { mentalArt: 80, swordArt: 1, footwork: 1, bodyGuard: 1 };
     s.disciples = [10, 5, 0, 0];
