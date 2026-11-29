@@ -4,7 +4,39 @@
 
 ## 현재 상태
 
-기획을 마쳤고 구현은 시작하지 않았다. 다음 단계는 [프로토타입](docs/roadmap.md#프로토타입-범위)이다.
+[프로토타입](docs/roadmap.md#프로토타입-범위)을 만들었다. 운기조식, 무공 4종, 자동 비무, 경지 3개(삼류에서 일류)가 들어 있고, 그림 없이 도형과 숫자로 돌아간다. 다음 할 일은 직접 해 보고 첫 30분이 재미있는지 판단하는 것이다.
+
+![프로토타입 화면. 가운데 무대에서 주인공과 상대가 겨루고, 아래에 무공 네 가지가 있다](docs/images/prototype.png)
+
+## 실행
+
+Node.js 22 이상이 필요하다.
+
+```sh
+npm install
+npm run dev      # 개발 서버. 터미널에 나오는 주소를 브라우저로 연다
+npm test         # 코어 테스트
+npm run sim      # 밸런스 봇. 해금 시점과 벽의 길이를 출력한다
+npm run build    # dist/에 배포용 파일을 만든다
+```
+
+주소 뒤에 `?speed=10`을 붙이면 10배속으로 돈다. 밸런스를 빨리 볼 때 쓴다.
+
+## 배포
+
+`main`에 푸시하면 GitHub Actions가 테스트와 빌드를 돌리고 GitHub Pages에 올린다. 처음 한 번은 저장소의 Settings → Pages에서 Source를 "GitHub Actions"로 바꿔야 한다. 주소는 `https://codemaniaaa.github.io/murim-sect/`가 된다.
+
+## 구조
+
+```text
+src/core/     시뮬레이션 코어. 화면과 브라우저 API를 쓰지 않는다
+  balance.ts  수치 표. 수치의 원본이다
+  game.ts     상태, 행동, 틱
+src/stage/    무대. 도형으로 주인공과 상대를 그린다
+src/ui/       숫자, 버튼, 패널
+tools/sim/    밸런스 봇
+docs/         기획, 디자인, 기술 문서
+```
 
 ## 문서
 
@@ -14,7 +46,7 @@
 | [핵심 루프](docs/design/core-loop.md) | 짧은 루프, 중간 루프, 긴 루프와 목표 |
 | [경지 사다리](docs/design/realms.md) | 무협 8경지와 선협 9경지 |
 | [해금과 자동화](docs/design/unlocks.md) | 기능이 열리는 순서와 목표 시점 |
-| [밸런스](docs/design/balance.md) | 수치 출발점, 벽과 해법, 검증 방법 |
+| [밸런스](docs/design/balance.md) | 수치 출발점, 벽과 해법, 검증 방법, 프로토타입 봇 결과 |
 | [개발 순서](docs/roadmap.md) | 단계별 범위와 통과 기준 |
 | [결정 기록](docs/decisions.md) | 무엇을 왜 정했는지, 아직 정하지 않은 것 |
 
