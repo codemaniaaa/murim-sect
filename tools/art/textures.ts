@@ -29,8 +29,10 @@ const PAPER_TILE = 512;
 const PAPER_FLATTEN = 40;
 /** 가장자리에서 이음매를 섞는 너비. 한 장의 크기에 대한 비율 */
 const PAPER_BLEND = 0.22;
-/** 결의 세기. 밝기가 1% 어긋날 때의 불투명도 */
-const PAPER_GAIN = 0.05;
+/** 결의 세기. 밝기가 1% 어긋날 때의 불투명도. 처음에는 0.05였는데 섬유가 눈에 띈다고 해서 낮췄다 */
+const PAPER_GAIN = 0.022;
+/** 가장 짙은 섬유의 불투명도. 굵은 섬유 몇 가닥만 도드라지지 않게 누른다 */
+const PAPER_MAX = 0.1;
 /** 이만큼(%)까지의 어긋남은 종이의 고른 바탕으로 보고 지운다. 잔 티끌이 빠지고 섬유만 남아 파일이 작아진다 */
 const PAPER_QUIET = 0.45;
 /** 결의 빛깔. 어두운 섬유는 먹빛 갈색, 밝은 자리는 흰색이다 */
@@ -76,7 +78,7 @@ async function paper(): Promise<void> {
   for (let i = 0; i < n * n; i++) {
     const off = (detail[i] - 1) * 100;
     const color = off < 0 ? PAPER_DARK : PAPER_LIGHT;
-    const alpha = Math.min(0.5, Math.max(0, Math.abs(off) - PAPER_QUIET) * PAPER_GAIN);
+    const alpha = Math.min(PAPER_MAX, Math.max(0, Math.abs(off) - PAPER_QUIET) * PAPER_GAIN);
     rgba[i * 4] = color[0];
     rgba[i * 4 + 1] = color[1];
     rgba[i * 4 + 2] = color[2];
