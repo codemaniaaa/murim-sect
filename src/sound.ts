@@ -446,6 +446,8 @@ export class Sound {
         case 'rebirth':
         case 'summit':
         case 'ascend':
+        case 'tribulation':
+        case 'trueSummit':
           this.play('bigGong');
           break;
         case 'root':

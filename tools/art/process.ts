@@ -335,8 +335,8 @@ const sprites = {
   },
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
   disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
-  // 문파가 자라는 차례대로의 배경. 마지막은 등선한 뒤의 선계다
-  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4'), await background('bg-5')],
+  // 문파가 자라는 차례대로의 배경. 다섯째는 등선한 뒤의 선계, 여섯째는 대승에 오른 뒤의 천겁이 다가오는 하늘이다
+  backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4'), await background('bg-5'), await background('bg-6')],
   // 물건 열다섯 개를 한 장에 모아 받았다. 책갈피 안의 항목 앞에 작게 놓인다
   // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
   // 법보와 단약, 연단로 여덟 개도 한 장에 모아 받았다. 윗줄은 청홍검, 취령주, 파사인, 혼원번이고 아랫줄은 건곤권, 호심경, 단약, 연단로다

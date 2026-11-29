@@ -182,6 +182,19 @@ button.active:hover {
   box-shadow: inset 0 0 0 0.1875rem var(--paper), inset 0 0 0 0.25rem var(--line);
 }
 
+/* 선골이 생기면 재화가 여섯 칸이다. 사이를 좁혀 한 줄에 놓는다 */
+.top.crowded {
+  column-gap: 0.875rem;
+}
+
+.top.crowded .res {
+  gap: 0.3125rem;
+}
+
+.top.crowded .brand {
+  margin-right: 0;
+}
+
 .brand {
   display: flex;
   align-items: center;

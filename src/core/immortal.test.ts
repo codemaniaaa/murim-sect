@@ -196,7 +196,7 @@ describe('선방', () => {
   it('지금 만든 끝에서는 더 돌파하지 못한다', () => {
     expect(B.IMMORTAL_STAGE_END).toBeGreaterThan(B.STAGE_FURNACE);
     expect(B.IMMORTAL_BREAK_QI_STEPS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE - 1);
-    expect(B.IMMORTAL_REFERENCE_LEVELS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE);
+    expect(B.IMMORTAL_REFERENCE_LEVELS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE + 1);
     expect(G.breakRequirement(B.IMMORTAL_STAGE_END)).toBeNull();
     expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
   });

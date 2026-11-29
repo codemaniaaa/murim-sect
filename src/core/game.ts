@@ -147,6 +147,14 @@ export interface GameState {
   buildProgress: number;
   /** 호신 법보를 벼렸는가 */
   guard: boolean;
+  /** 선골. 천겁을 넘겨 얻고 영력 생산을 늘린다 */
+  sbone: number;
+  /** 천겁을 넘긴 횟수 */
+  kalpas: number;
+  /** 천겁을 저절로 넘게 켜 두었는가 */
+  autoKalpa: boolean;
+  /** 선방 1위를 꺾어 선계의 문이 열린 때의 누적 플레이 시간(초). 0이면 아직이다 */
+  trueAt: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -182,7 +190,9 @@ export type GameEvent =
         | 'beast'
         | 'avatar'
         | 'branch'
-        | 'kalpa';
+        | 'kalpa'
+        | 'tribulation'
+        | 'autoKalpa';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
@@ -194,6 +204,8 @@ export type GameEvent =
   | { type: 'branchStart'; branch: number }
   | { type: 'branch'; branch: number }
   | { type: 'guard' }
+  | { type: 'tribulation'; gained: number; sbone: number; count: number }
+  | { type: 'trueSummit'; time: number }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
@@ -289,6 +301,10 @@ export function createState(): GameState {
     building: false,
     buildProgress: 0,
     guard: false,
+    sbone: 0,
+    kalpas: 0,
+    autoKalpa: false,
+    trueAt: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -494,6 +510,9 @@ export function breakthrough(s: GameState): GameEvent[] {
   }
   if (s.stage === B.STAGE_BRANCH) events.push({ type: 'unlock', what: 'branch' });
   if (s.stage === B.STAGE_KALPA) events.push({ type: 'unlock', what: 'kalpa' });
+  if (s.stage === B.STAGE_TRIBULATION) events.push({ type: 'unlock', what: 'tribulation' });
+  // 천겁을 저절로 넘는 것은 꺼진 채로 열린다. 진선의 벽을 넘으려는 때에 연기로 돌아가면 곤란하다
+  if (s.stage === B.STAGE_TRUE) events.push({ type: 'unlock', what: 'autoKalpa' });
   return events;
 }
 
@@ -513,7 +532,8 @@ export function steadyQiRate(s: GameState): number {
       realmMult(s.stage) *
       rootMult(s) *
       artifactMult(s, 'qi') *
-      pillMult(s)
+      pillMult(s) *
+      sboneMult(s)
     );
   }
   return (
@@ -1309,6 +1329,10 @@ export function ascend(s: GameState): GameEvent[] {
   s.building = false;
   s.buildProgress = 0;
   s.guard = false;
+  s.sbone = 0;
+  s.kalpas = 0;
+  s.autoKalpa = false;
+  s.trueAt = 0;
   s.bone = 0;
   s.pastQi = 0;
   s.lifeQi = 0;
@@ -1646,9 +1670,14 @@ export function forgeGuard(s: GameState): GameEvent[] {
   return [{ type: 'guard' }];
 }
 
-/** 첫 천겁의 번개 아홉 줄기가 주는 피해. 차례대로다. 호신 법보를 갖춘 도겁 초입의 기준 성장에 맞춰 정한다 */
+/**
+ * 천겁의 번개 아홉 줄기가 주는 피해. 차례대로다. 몇 번을 넘겨도 같다.
+ * 대승 대성의 기준 성장이 호신 법보를 갖추고 도겁 초입에 막 올랐을 때의 체력에 맞춰 정한다.
+ */
 export function kalpaBolts(): number[] {
-  const total = referenceStats(B.STAGE_TRIBULATION).hp * B.KALPA_HP_RATIO;
+  const levels = B.IMMORTAL_REFERENCE_LEVELS[B.STAGE_TRIBULATION - B.IMMORTAL_STAGE - 1];
+  const hp = statsFor(levels.swordArt, levels.footwork, levels.bodyGuard, B.STAGE_TRIBULATION, 0).hp * B.GUARD.mult;
+  const total = hp * B.KALPA_HP_RATIO;
   let weight = 0;
   for (let j = 0; j < B.KALPA_BOLTS; j++) weight += B.KALPA_BOLT_GROWTH ** j;
   return Array.from({ length: B.KALPA_BOLTS }, (_, j) => (total * B.KALPA_BOLT_GROWTH ** j) / weight);
@@ -1671,6 +1700,95 @@ export function kalpaForecast(s: GameState): { withstood: number; total: number;
     else fallen = true;
   }
   return { withstood, total, hp };
+}
+
+// ---------------------------------------------------------------- 천겁
+
+/** 천겁을 넘을 수 있게 됐는가. 도겁에 오르면 열린다 */
+export function tribulationUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_TRIBULATION;
+}
+
+function sboneFor(totalQi: number): number {
+  return Math.floor(Math.sqrt(totalQi / B.SBONE_QI_UNIT));
+}
+
+/** 지금 천겁을 넘기면 얻는 선골. 선계에서 쌓은 영력 전부로 셈한다 */
+export function tribulationGain(s: GameState): number {
+  return Math.max(0, sboneFor(s.pastQi + s.lifeQi) - s.sbone);
+}
+
+/** 선골이 영력 생산에 주는 배수 */
+export function sboneMult(s: GameState): number {
+  return 1 + B.SBONE_BONUS * s.sbone;
+}
+
+/** 지금 천겁을 넘긴 뒤의 선골 배수 */
+export function sboneMultAfter(s: GameState): number {
+  return 1 + B.SBONE_BONUS * (s.sbone + tribulationGain(s));
+}
+
+/** 번개 아홉 줄기를 지금의 체력으로 다 버티는가 */
+export function withstandsKalpa(s: GameState): boolean {
+  return kalpaForecast(s).withstood >= B.KALPA_BOLTS;
+}
+
+/** 천겁은 도겁 이상에서, 번개를 다 버틸 수 있고 얻을 선골이 있을 때 넘는다 */
+export function canTribulate(s: GameState): boolean {
+  return tribulationUnlocked(s) && s.stage >= B.STAGE_TRIBULATION && tribulationGain(s) >= 1 && withstandsKalpa(s);
+}
+
+/**
+ * 천겁을 넘긴다. 선계의 환생이다.
+ * 영력, 공법 레벨, 선계의 경지, 선방의 서열과 명성이 처음으로 돌아가고 선골을 얻는다.
+ * 법보, 호신 법보, 단약, 영수, 영근, 향화, 하계의 모든 것은 그대로 남는다.
+ */
+export function tribulate(s: GameState): GameEvent[] {
+  if (!canTribulate(s)) return [];
+  const gained = tribulationGain(s);
+  s.sbone += gained;
+  s.kalpas++;
+  s.pastQi += s.lifeQi;
+  s.lifeQi = 0;
+  s.lifeTime = 0;
+  s.qi = 0;
+  s.fame = 0;
+  s.stage = B.IMMORTAL_STAGE;
+  s.skills = { mentalArt: 1, swordArt: 1, footwork: 1, bodyGuard: 1 };
+  s.rank = B.IMMORTAL_FOE;
+  s.duel = null;
+  s.rest = 0;
+  s.breath = 0;
+  s.ultCooldown = 0;
+  return [{ type: 'tribulation', gained, sbone: s.sbone, count: s.kalpas }];
+}
+
+/** 천겁을 저절로 넘게 켜 둘 수 있는가. 진선에 오르면 열린다 */
+export function autoKalpaUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_TRUE;
+}
+
+export function setAutoKalpa(s: GameState, on: boolean): void {
+  s.autoKalpa = on;
+}
+
+/** 켜 두었으면, 선골 배수가 넉넉히 늘 때 천겁을 넘긴다 */
+function autoKalpaStep(s: GameState): GameEvent[] {
+  if (!(s.autoKalpa && autoKalpaUnlocked(s) && canTribulate(s))) return [];
+  if (sboneMultAfter(s) < sboneMult(s) * B.AUTO_KALPA_RATIO) return [];
+  return tribulate(s);
+}
+
+/** 선계의 문이 열렸는가. 선방 1위를 꺾으면 열린다. 선협편의 끝이다 */
+export function trueSummitReached(s: GameState): boolean {
+  return s.trueAt > 0;
+}
+
+/** 방금 선방 1위를 처음 꺾었으면 그때를 적는다 */
+function trueSummitStep(s: GameState): GameEvent[] {
+  if (!s.ascended || trueSummitReached(s) || s.rank < B.IMMORTAL_FOE + B.IMMORTAL_RANK_BOTTOM) return [];
+  s.trueAt = s.time;
+  return [{ type: 'trueSummit', time: s.time }];
 }
 
 // ---------------------------------------------------------------- 장경각
@@ -1933,6 +2051,7 @@ function automationStep(s: GameState): GameEvent[] {
   if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
   if (s.autoBake && canBake(s)) events.push(...startBake(s));
   if (autoBuilding(s) && canBuild(s)) events.push(...startBranch(s));
+  events.push(...autoKalpaStep(s));
   return events;
 }
 
@@ -2003,6 +2122,8 @@ export interface SeclusionReport {
   disciples: number;
   /** 세운 하계 분파의 수 */
   branches: number;
+  /** 넘긴 천겁의 수 */
+  kalpas: number;
   /** 복속시킨 맞수 문파의 수 */
   rivals: number;
   /** 무림대회의 기록. 그동안 늘었으면 둘이 다르다 */
@@ -2054,6 +2175,7 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
     left -= spent;
     events.push({ type: 'duelEnd', foe, won: true, repeat: false, fame, reason: 'win' });
     events.push(...summitStep(s));
+    events.push(...trueSummitStep(s));
     // 명성이 차서 경지를 넘으면 다음 상대를 보는 눈이 달라진다
     events.push(...idleGrowth(s));
   }
@@ -2114,6 +2236,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   events.push(...idleGrowth(s));
   events.push(...idleDuels(s, seconds));
   events.push(...idleTours(s, seconds));
+  events.push(...autoKalpaStep(s));
   return events;
 }
 
@@ -2131,7 +2254,8 @@ export function seclude(
   ticked = B.SECLUSION_SIM_LIMIT,
 ): SeclusionReport {
   const before = {
-    qi: s.lifeQi,
+    // 그사이에 천겁을 넘기면 이번 생의 영력이 0으로 돌아간다. 지난 생의 것까지 합쳐서 잰다
+    qi: s.pastQi + s.lifeQi,
     silver: s.silver,
     rank: s.rank,
     stage: s.stage,
@@ -2142,6 +2266,7 @@ export function seclude(
     pills: s.pills,
     disciples: totalDisciples(s),
     branches: s.branches,
+    kalpas: s.kalpas,
     rivals: s.rivals,
     tour: s.tourBest,
   };
@@ -2149,7 +2274,7 @@ export function seclude(
   const simulated = Math.min(seconds, ticked);
   const shallow = Math.min(simulated, B.SECLUSION_DEEP_AFTER);
   advance(s, shallow, onEvent);
-  const deepFrom = s.lifeQi;
+  const deepFrom = s.pastQi + s.lifeQi;
   advance(s, simulated - shallow, onEvent);
 
   const rest = seconds - simulated;
@@ -2171,12 +2296,12 @@ export function seclude(
 
   let bonusQi = 0;
   if (seconds > B.SECLUSION_DEEP_AFTER && seclusionBonus(s) > 0) {
-    bonusQi = (s.lifeQi - deepFrom) * seclusionBonus(s);
+    bonusQi = (s.pastQi + s.lifeQi - deepFrom) * seclusionBonus(s);
     gainQi(s, bonusQi);
   }
   return {
     seconds,
-    qi: s.lifeQi - before.qi,
+    qi: s.pastQi + s.lifeQi - before.qi,
     bonusQi,
     silver: s.silver - before.silver,
     foes: Math.max(0, s.rank - before.rank),
@@ -2191,6 +2316,7 @@ export function seclude(
     pills: s.pills - before.pills,
     disciples: totalDisciples(s) - before.disciples,
     branches: s.branches - before.branches,
+    kalpas: s.kalpas - before.kalpas,
     rivals: s.rivals - before.rivals,
     tourBefore: before.tour,
     tourAfter: s.tourBest,
@@ -2253,6 +2379,7 @@ export function tick(s: GameState): GameEvent[] {
     } else if (d.foeHp <= 0) {
       events.push(endDuel(s, 'win'));
       events.push(...summitStep(s));
+      events.push(...trueSummitStep(s));
     }
     else if (d.heroHp <= 0) events.push(endDuel(s, 'defeated'));
     else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
