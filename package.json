@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sim": "tsx tools/sim/run.ts",
-    "art": "tsx tools/art/process.ts"
+    "art": "tsx tools/art/process.ts",
+    "sfx": "tsx tools/sfx/process.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

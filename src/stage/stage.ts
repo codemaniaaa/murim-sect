@@ -88,6 +88,54 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
   { key: 'hall-forge', x: 0.948, lift: 5, height: 86, open: (s) => G.weaponUnlocked(s) },
 ];
 
+/**
+ * 앞마당의 제자. 전각과 같은 축척으로 작게 그린다. 주인공과 같은 땅에 서 있지만 멀리 있는 사람들이다.
+ * 한 줄에 열 명씩 서고, 줄이 둘을 넘으면 맨 앞줄은 앉아서 좌선한다.
+ */
+const CROWD_MAX = 30;
+const CROWD_ROW = 10;
+/** 제자가 서는 자리의 왼쪽 끝과 너비. 무대 너비에 대한 비율이다. 약방과 연무장의 앞이다 */
+const CROWD_LEFT = 0.47;
+const CROWD_SPAN = 0.19;
+/** 선 제자와 앉은 제자의 키(픽셀) */
+const CROWD_STAND = 19;
+const CROWD_SIT = 12;
+/** 수련하는 줄이 한 번 내지르고 다음에 내지르기까지의 시간(밀리초) */
+const CROWD_BEAT_MS = 1700;
+/** 작게 줄여 그릴 때 자글거리지 않게 미리 줄여 두는 크기(픽셀) */
+const CROWD_ART = 84;
+
+/** 화면에 보이는 제자의 수. 여덟까지는 한 명씩 늘고, 그 뒤로는 열 배가 될 때마다 열네 명쯤 는다 */
+function crowdSize(disciples: number): number {
+  if (disciples <= 8) return Math.max(0, disciples);
+  return Math.min(CROWD_MAX, Math.round(8 + 14 * Math.log10(disciples / 8)));
+}
+
+/**
+ * 제자의 그림을 작게 줄이고 빛깔을 가라앉힌다. 원본의 보랏빛은 수묵 배경에서 혼자 튄다.
+ */
+function muted(image: HTMLImageElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  const scale = CROWD_ART / image.naturalHeight;
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = CROWD_ART;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const grey = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+    // 잿빛 쪽으로 반 넘게 당기고 조금 어둡게 한다
+    d[i] = (d[i] * 0.42 + grey * 0.58) * 0.9;
+    d[i + 1] = (d[i + 1] * 0.42 + grey * 0.58) * 0.9;
+    d[i + 2] = (d[i + 2] * 0.42 + grey * 0.58) * 0.92;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
 /** 기연의 금빛 */
@@ -205,8 +253,10 @@ export class Stage {
   /** 지금 그리는 복장의 번호 */
   private costume = 0;
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
-  /** 전각과 제자의 그림. 파일 이름이 열쇠다 */
+  /** 전각의 그림. 파일 이름이 열쇠다 */
   private readonly props = new Map<string, HTMLImageElement>();
+  /** 앞마당에 세울 제자의 그림. 작게 줄이고 빛깔을 가라앉힌 것이다 */
+  private readonly crowd = new Map<DiscipleKey, HTMLCanvasElement>();
   /** 전각이 선 때. 막 선 전각은 올라오는 장면을 그린다 */
   private readonly hallBorn = new Map<HallKey, number>();
 
@@ -219,7 +269,7 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}`);
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -240,12 +290,19 @@ export class Stage {
       };
       image.src = assetUrl(sprites.foe[kind].file);
     }
-    for (const info of [...Object.values(sprites.hall), ...Object.values(sprites.disciple)]) {
+    for (const info of Object.values(sprites.hall)) {
       const image = new Image();
       image.onload = () => {
         this.props.set(info.file, image);
       };
       image.src = assetUrl(info.file);
+    }
+    for (const key of Object.keys(sprites.disciple) as DiscipleKey[]) {
+      const image = new Image();
+      image.onload = () => {
+        this.crowd.set(key, muted(image));
+      };
+      image.src = assetUrl(sprites.disciple[key].file);
     }
     sprites.backgrounds.forEach((info, index) => {
       const image = new Image();
@@ -601,7 +658,10 @@ export class Stage {
         });
         ctx.globalAlpha = 1;
       }
-      const name = duel?.tour ? `${foe + 1}번째 판 · ${G.tourFoeName(foe)}` : `서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}`;
+      // 이미 꺾은 상대와 되풀이해 겨룰 때는 그렇다고 적는다. 행동 줄에 적던 것을 여기로 옮겼다
+      const name = duel?.tour
+        ? `${foe + 1}번째 판 · ${G.tourFoeName(foe)}`
+        : `서열 ${G.foeRank(foe)}위 ${G.foeTitle(foe)}${duel?.repeat ? ' · 다시 겨루는 중' : ''}`;
       this.drawLabel(name, foeX, top - 8, duel ? 1 : 0.6);
     }
 
@@ -900,28 +960,52 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
 
-    // 뒤뜰의 제자들. 뒷줄은 서서 검을 휘두르고 앞줄은 앉아서 좌선한다. 수가 늘면 줄이 길어진다
-    const shown = Math.min(10, G.totalDisciples(s));
-    const start = w * 0.115;
-    for (let pass = 1; pass >= 0; pass--) {
-      for (let i = 0; i < shown; i++) {
-        const row = i % 2;
-        if (row !== pass) continue;
-        const key: DiscipleKey = row === 1 ? 'disciple-train' : 'disciple-sit';
-        const info = sprites.disciple[key];
-        const image = this.props.get(info.file);
-        const dx = start + (Math.floor(i / 2) * 27 + row * 13) * fit;
-        const dy = ground - (4 + row * 14) * fit;
-        const height = (row === 1 ? 52 : 33) * fit;
-        if (!image) {
+    this.drawCrowd(w, ground, crowdSize(G.totalDisciples(s)), fit, now);
+  }
+
+  /**
+   * 앞마당의 제자들. 전각 앞에 줄을 지어 서고, 줄마다 박자를 조금씩 늦춰 가며 한 번씩 내지른다.
+   * 뒷줄부터 그려서 앞줄이 뒷줄의 발을 가린다.
+   */
+  private drawCrowd(w: number, ground: number, shown: number, fit: number, now: number): void {
+    if (shown <= 0) return;
+    const ctx = this.ctx;
+    const rows = Math.ceil(shown / CROWD_ROW);
+    const left = w * CROWD_LEFT;
+    const span = w * CROWD_SPAN;
+    for (let r = rows - 1; r >= 0; r--) {
+      const inRow = Math.min(CROWD_ROW, shown - r * CROWD_ROW);
+      // 줄이 둘을 넘으면 맨 앞줄은 좌선한다
+      const sit = r === 0 && rows > 1;
+      const key: DiscipleKey = sit ? 'disciple-sit' : 'disciple-train';
+      const art = this.crowd.get(key);
+      const height = (sit ? CROWD_SIT : CROWD_STAND) * fit;
+      const base = ground - (7 + r * 6.5) * fit;
+      // 내지르는 순간. 한 박자의 앞머리에만 몸이 앞으로 쏠렸다 돌아온다
+      const beat = ((now / CROWD_BEAT_MS + r * 0.22) % 1 + 1) % 1;
+      const lunge = sit || this.calm || beat > 0.2 ? 0 : Math.sin((beat / 0.2) * Math.PI);
+      for (let i = 0; i < inRow; i++) {
+        const x = left + ((i + 0.5 + (r % 2) * 0.5) / (CROWD_ROW + 0.5)) * span;
+        if (!art) {
           ctx.fillStyle = 'rgba(38, 35, 31, 0.35)';
-          ctx.fillRect(dx - 4 * fit, dy - height, 8 * fit, height);
+          ctx.fillRect(x - 1.5 * fit, base - height, 3 * fit, height);
           continue;
         }
-        const width = (height * info.width) / info.height;
-        ctx.drawImage(image, dx - width * info.anchorX, dy - height, width, height);
+        const width = (height * art.width) / art.height;
+        const anchor = sprites.disciple[key].anchorX;
+        ctx.globalAlpha = 0.92;
+        if (lunge > 0) {
+          ctx.save();
+          ctx.translate(x + lunge * 1.6 * fit, base);
+          ctx.rotate(lunge * 0.09);
+          ctx.drawImage(art, -width * anchor, -height, width, height);
+          ctx.restore();
+        } else {
+          ctx.drawImage(art, x - width * anchor, base - height, width, height);
+        }
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   /** 그림을 읽지 못했을 때 전각 자리에 그리는 집 모양 */

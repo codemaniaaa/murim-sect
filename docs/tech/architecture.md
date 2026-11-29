@@ -44,14 +44,17 @@ src/
     format.ts  만, 억, 조 표기
     save.ts    상태를 글자로 바꾸고 되돌린다. 버전을 옮기고, 내보내는 글자를 만든다
   storage.ts   저장을 브라우저(localStorage와 IndexedDB)에 넣고 꺼낸다
-  sound.ts     소리. 파일 없이 Web Audio로 만든다. 코어의 사건을 받아 고른다
+  sound.ts     소리. 효과음 파일을 틀고, 없는 소리는 Web Audio로 만든다. 코어의 사건을 받아 고른다
+  sfx.json     어떤 소리가 파일로 나는지. 효과음 가공 스크립트가 만든다
   stage/       무대 렌더링. sprites.json은 그림 가공 스크립트가 만든다
   ui/          숫자, 버튼, 패널 (DOM)
 tools/
   sim/         밸런스 봇
   art/         그림 가공 스크립트
+  sfx/         효과음 가공 스크립트
 art/raw/       그림 원본
-public/assets/ 가공한 그림. 게임이 읽는다
+audio/raw/     효과음 원본
+public/assets/ 가공한 그림과 효과음. 게임이 읽는다
 docs/          이 문서들
 ```
 
