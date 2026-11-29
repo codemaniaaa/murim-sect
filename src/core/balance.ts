@@ -549,6 +549,8 @@ export const STAGE_KALPA = IMMORTAL_STAGE + 18;
 export const STAGE_TRIBULATION = IMMORTAL_STAGE + 21;
 /** 진선 초입. 천겁을 저절로 넘게 켜 둘 수 있다 */
 export const STAGE_TRUE = IMMORTAL_STAGE + 24;
+/** 금제 수련이 열리는 소단계. 진선 숙련이다 */
+export const STAGE_SEAL = IMMORTAL_STAGE + 25;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
 export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
@@ -721,3 +723,28 @@ export const SBONE_QI_UNIT = 4e13;
 export const SBONE_BONUS = 0.1;
 /** 천겁을 저절로 넘게 켜 두면 선골 배수가 이만큼 늘 때 넘는다 */
 export const AUTO_KALPA_RATIO = 2;
+
+/** 금제가 봉하는 것. 선계에서 얻은 것 다섯 가운데 하나다 */
+export type SealKind = 'root' | 'pill' | 'beast' | 'artifact' | 'sbone';
+
+export interface SealDef {
+  name: string;
+  kind: SealKind;
+  /** 걸려 있는 동안 듣지 않는 것 */
+  rule: string;
+}
+
+/**
+ * 금제 수련. 진선 숙련에 오르면 열린다. 정해진 차례로 다섯이다.
+ * 선계에서 얻은 것 하나를 봉한 채로 천겁을 넘기고, 도겁 초입에 다시 오르면 풀리면서 넘긴 것이 된다.
+ * 가벼운 것부터 무거운 것으로 놓았다. 마지막의 선골은 영력 생산의 수백 배를 내려놓는다.
+ */
+export const SEALS: SealDef[] = [
+  { name: '봉수', kind: 'beast', rule: '영수가 싸우지 않는다' },
+  { name: '봉보', kind: 'artifact', rule: '법보 다섯 점이 듣지 않는다' },
+  { name: '봉단', kind: 'pill', rule: '단약이 듣지 않는다' },
+  { name: '봉근', kind: 'root', rule: '영근이 듣지 않는다' },
+  { name: '봉골', kind: 'sbone', rule: '선골이 듣지 않는다' },
+];
+/** 금제 하나를 넘길 때마다 영력 생산에 곱해지는 배수 */
+export const SEAL_MULT = 2;

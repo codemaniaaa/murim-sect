@@ -486,6 +486,14 @@ export class Sound {
         case 'guard':
           this.play('bell');
           break;
+        case 'seal':
+          // 금제를 넘겼다. 북과 종을 함께 울린다
+          this.play('drum');
+          this.play('bell');
+          break;
+        case 'sealLift':
+          this.play('tap');
+          break;
         case 'tourEnd':
           this.play('drum');
           if (e.improved) this.play('bell');

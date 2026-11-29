@@ -41,6 +41,7 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   finalFive: '천하오절이 모습을 드러냈다',
   tribulation: '천겁을 넘을 수 있게 됐다',
   autoKalpa: '천겁을 저절로 넘게 켜 둘 수 있다',
+  seal: '금제 수련을 할 수 있게 됐다',
   artifact: '법보를 벼릴 수 있게 됐다',
   furnace: '연단로에 불이 들어왔다',
   beast: `영수 ${B.BEAST_NAME}가 곁에 왔다`,
@@ -275,11 +276,20 @@ const TEMPLATE = `
         <label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 저절로 넘는다</label>
         <button class="primary" data-id="tribulate"></button>
       </div>
+      <div class="row sheet" data-id="seal-row" hidden>
+        <div class="row-title">금제</div>
+        <div class="notice-body">
+          <div data-id="seal-text"></div>
+          <div class="hint" data-id="seal-note"></div>
+        </div>
+        <button class="ghost" data-id="seal-lift" hidden></button>
+        <button class="primary" data-id="seal-start"></button>
+      </div>
       <div class="row sheet notice" data-id="true-row" hidden>
         <div class="row-title">선계의 문</div>
         <div class="notice-body">
           <div data-id="true-text"></div>
-          <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다</div>
+          <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
         </div>
       </div>
     </section>
@@ -475,6 +485,19 @@ const TEMPLATE = `
       </div>
     </div>
   </div>
+  <div class="row sheet annals-panel" data-id="annals-panel" hidden>
+    <div class="row-title">강호 기록</div>
+    <div class="annals-body">
+      <div class="annals-cols">
+        <ol class="annals-list" data-id="annals-list"></ol>
+        <dl class="annals-tally" data-id="annals-tally"></dl>
+      </div>
+      <div class="save-actions">
+        <span class="hint" data-id="annals-count"></span>
+        <button class="ghost" data-id="annals-close">닫기</button>
+      </div>
+    </div>
+  </div>
   <footer class="foot">
     <label class="scale-pick">화면 크기
       <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
@@ -488,6 +511,7 @@ const TEMPLATE = `
     </label>
     <span class="res-sub" data-id="clock"></span>
     <span class="res-sub" data-id="save-status"></span>
+    <button class="ghost" data-id="annals-open">강호 기록</button>
     <button class="ghost" data-id="save-open">저장 관리</button>
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
@@ -573,6 +597,11 @@ export function createUi(
   let rebirthArmedUntil = 0;
   let ascendArmedUntil = 0;
   let kalpaArmedUntil = 0;
+  /** 금제를 걸거나 푸는 단추를 한 번 누른 때. 둘 다 두 번 눌러야 한다 */
+  let sealArmedUntil = 0;
+  let liftArmedUntil = 0;
+  /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
+  let annalsDrawn = '';
   let activeTab: TabId = 'duel';
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
   let booted = false;
@@ -706,6 +735,40 @@ export function createUi(
   });
   $<HTMLInputElement>('auto-kalpa').addEventListener('change', (e) => {
     G.setAutoKalpa(getState(), (e.target as HTMLInputElement).checked);
+  });
+  // 금제는 천겁을 넘기면서 건다. 처음으로 돌아가는 일이라 두 번 눌러야 한다
+  $('seal-start').addEventListener('click', () => {
+    const now = performance.now();
+    if (!G.canStartSeal(getState())) return;
+    if (now < sealArmedUntil) {
+      sealArmedUntil = 0;
+      act(G.startSeal(getState()));
+    } else {
+      sealArmedUntil = now + 4000;
+    }
+  });
+  // 그만두면 넘긴 것으로 치지 않는다. 잘못 누르지 않게 두 번 눌러야 한다
+  $('seal-lift').addEventListener('click', () => {
+    const now = performance.now();
+    if (!getState().sealing) return;
+    if (now < liftArmedUntil) {
+      liftArmedUntil = 0;
+      act(G.liftSeal(getState()));
+    } else {
+      liftArmedUntil = now + 4000;
+    }
+  });
+  $('annals-open').addEventListener('click', () => {
+    const panel = $('annals-panel');
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) {
+      annalsDrawn = '';
+      updateAnnals(getState());
+      panel.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  $('annals-close').addEventListener('click', () => {
+    $('annals-panel').hidden = true;
   });
   $('artifact-forge').addEventListener('click', () => act(G.forgeArtifact(getState())));
   $('bake').addEventListener('click', () => act(G.startBake(getState())));
@@ -990,6 +1053,21 @@ export function createUi(
         subs.length = 0;
         subs.push(`선골 +${formatNumber(e.gained)} · 영력 생산 ${multText(1 + B.SBONE_BONUS * e.sbone)}`);
         log(`천겁을 넘겼다. 선골 +${formatNumber(e.gained)}. 연기 초입부터 다시 오른다`);
+      } else if (e.type === 'sealStart') {
+        // 금제는 천겁을 넘기면서 걸린다. 번개가 떨어진 뒤에 금제의 이름이 찍힌다
+        const seal = B.SEALS[e.index];
+        title = `${seal.name} 금제`;
+        subs.length = 0;
+        subs.push(`${seal.rule} · ${G.stageName(B.STAGE_TRIBULATION)}에 오르면 풀린다`);
+        log(`${seal.name} 금제를 걸었다. ${seal.rule}. ${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 풀린다`);
+      } else if (e.type === 'seal') {
+        const seal = B.SEALS[e.index];
+        title = `${seal.name} 금제`;
+        subs.length = 0;
+        subs.push(`넘겼다 · 영력 생산 ${multText(G.sealMult(getState()))}`);
+        log(`${seal.name} 금제를 넘겼다. ${formatDuration(e.seconds)} 걸렸다. 영력 생산이 ${B.SEAL_MULT}배가 됐다`);
+      } else if (e.type === 'sealLift') {
+        log(`${B.SEALS[e.index].name} 금제를 풀었다. 넘긴 것으로 치지 않는다`);
       } else if (e.type === 'trueSummit') {
         turned = true;
         title = '선계의 문';
@@ -1212,10 +1290,16 @@ export function createUi(
     if (peak < B.STAGE_TRUE) {
       return { name: '천겁 자동', cond: `${G.stageName(B.STAGE_TRUE)}에 오르면 열린다. ${kalpaWall}` };
     }
-    if (!G.trueSummitReached(s)) {
-      return { name: '선계의 문', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. ${kalpaWall}` };
+    if (peak < B.STAGE_SEAL) {
+      return { name: '금제 수련', cond: `${G.stageName(B.STAGE_SEAL)}에 오르면 열린다. 얻은 것 하나를 봉하고 다시 올라 영력 생산을 늘린다` };
     }
-    return { name: '선협편의 끝', cond: '선계의 문이 열렸다. 금제 수련과 강호 기록은 다음에 이어진다' };
+    if (!G.trueSummitReached(s)) {
+      return { name: '선계의 문', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 마지막 벽은 천겁으로 선골을 쌓거나 금제를 넘겨서 넘는다` };
+    }
+    if (s.seals < B.SEALS.length) {
+      return { name: '남은 금제', cond: `선계의 문이 열렸다. 금제가 ${B.SEALS.length - s.seals}개 남았다` };
+    }
+    return { name: '선협편의 끝', cond: '선계의 문을 열고 금제 다섯을 다 넘겼다. 문 너머는 아직 없다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -1684,10 +1768,10 @@ export function createUi(
     }
     setText($('root'), formatNumber(s.root));
     // 선골이 생기면 재화 줄이 좁다. 배수만 적는다
-    setText($('root-mult'), s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
+    setText($('root-mult'), G.sealed(s, 'root') ? '봉인' : s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
     setText($('incense'), formatNumber(s.incense));
     setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
-    setText($('root-text'), `영근 ${s.root} · 영력 생산 ${multText(G.rootMult(s))}`);
+    setText($('root-text'), G.sealed(s, 'root') ? `영근 ${s.root} · 금제로 봉해져 있다` : `영근 ${s.root} · 영력 생산 ${multText(G.rootMult(s))}`);
     setText($('root-note'), `향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자가 많을수록, 복속시킨 문파가 많을수록 많다`);
     const grow = $<HTMLButtonElement>('root-grow');
     setText(grow, `영근을 기른다 · 향화 ${formatNumber(G.rootCost(s))}`);
@@ -1706,7 +1790,7 @@ export function createUi(
     if (G.trueSummitReached(s)) setText($('true-text'), `선계의 문이 열렸다 · 플레이 ${formatDuration(s.trueAt)} 만에`);
     if (!open) return;
     setText($('sbone'), formatNumber(s.sbone));
-    setText($('sbone-mult'), multText(G.sboneMult(s)));
+    setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : multText(G.sboneMult(s)));
     reveal($('auto-kalpa-box'), !G.autoKalpaUnlocked(s));
     $<HTMLInputElement>('auto-kalpa').checked = s.autoKalpa;
     const gain = G.tribulationGain(s);
@@ -1727,6 +1811,74 @@ export function createUi(
     setText(button, armed ? '한 번 더 누르면 넘긴다' : '천겁을 넘긴다');
     button.disabled = !can;
     button.classList.toggle('ready', armed);
+    updateSeal(s, now);
+  }
+
+  /** 금제 수련. 진선 숙련에 오르면 천겁 아래에 줄이 생긴다 */
+  function updateSeal(s: G.GameState, now: number): void {
+    const open = G.sealUnlocked(s);
+    reveal($('seal-row'), !open);
+    if (!open) return;
+    const seal = G.nextSeal(s);
+    const start = $<HTMLButtonElement>('seal-start');
+    const lift = $<HTMLButtonElement>('seal-lift');
+    const goal = G.stageName(B.STAGE_TRIBULATION);
+    const done = `넘긴 금제 ${s.seals}/${B.SEALS.length}${s.seals > 0 ? ` · 영력 생산 ${multText(G.sealMult(s))}` : ''}`;
+    setHidden(start, s.sealing || !seal);
+    setHidden(lift, !s.sealing);
+    if (!seal) {
+      setText($('seal-text'), `금제 다섯을 다 넘겼다 · 영력 생산 ${multText(G.sealMult(s))}`);
+      setText($('seal-note'), '봉했던 것을 모두 되찾았다');
+      return;
+    }
+    if (s.sealing) {
+      setText($('seal-text'), `${seal.name} 금제 중 · ${seal.rule}`);
+      setText($('seal-note'), `${goal}에 오르면 풀리고 영력 생산이 ${B.SEAL_MULT}배가 된다 · 건 지 ${formatDuration(s.lifeTime)}`);
+      const armed = now < liftArmedUntil;
+      setText(lift, armed ? '한 번 더 누르면 푼다' : '금제를 푼다');
+      return;
+    }
+    const can = G.canStartSeal(s);
+    setText($('seal-text'), `${ORDINALS[s.seals]}째 금제 · ${seal.name}: ${seal.rule}`);
+    setText(
+      $('seal-note'),
+      s.stage < B.STAGE_TRIBULATION
+        ? `${goal}에 올라 있어야 건다 · ${done}`
+        : `건 채로 천겁을 넘기고 ${goal}에 다시 오르면 풀린다. 넘기면 영력 생산이 ${B.SEAL_MULT}배가 된다 · ${done}`,
+    );
+    const armed = can && now < sealArmedUntil;
+    setText(start, armed ? '한 번 더 누르면 건다' : '금제를 건다');
+    start.disabled = !can;
+    start.classList.toggle('ready', armed);
+  }
+
+  /** 강호 기록. 맨 아래 줄의 단추로 여는 판이다. 처음 이룬 일과 그때, 지금까지의 셈이 적힌다 */
+  function updateAnnals(s: G.GameState): void {
+    if ($('annals-panel').hidden) return;
+    const done = G.annals(s);
+    const list = done
+      .map((e) => `<li><span class="annal-at">${e.at < 0 ? '때를 적기 전' : e.at === 0 ? '처음' : formatDuration(e.at)}</span><span>${e.label}</span></li>`)
+      .join('');
+    const tally: [string, string][] = [['플레이', formatDuration(s.time)]];
+    if (s.rebirths > 0) tally.push(['환골탈태', `${formatNumber(s.rebirths)}번`]);
+    if (s.tourBest > 0) tally.push(['무림대회 최고', `${s.tourBest}연승`]);
+    if (G.sectUnlocked(s)) tally.push(['제자', `${formatNumber(G.totalDisciples(s))}명`]);
+    if (G.libraryUnlocked(s)) tally.push(['비급', `${s.manuals}/${B.MANUALS.length}권`]);
+    if (G.caveUnlocked(s)) tally.push(['유물', `${s.relics}/${B.RELICS.length}점`]);
+    if (s.springs > 0) tally.push(['영천수', `${formatNumber(s.springs)}병`]);
+    if (G.warUnlocked(s)) tally.push(['복속한 문파', `${s.rivals}/${B.RIVALS.length}곳`]);
+    if (G.artifactUnlocked(s)) tally.push(['법보', `${s.artifacts + (s.guard ? 1 : 0)}/${B.ARTIFACTS.length + 1}점`]);
+    if (G.furnaceUnlocked(s)) tally.push(['단약', `${formatNumber(s.pills)}알`]);
+    if (G.branchUnlocked(s)) tally.push(['하계 분파', `${s.branches}/${B.BRANCHES.length}곳`]);
+    if (s.kalpas > 0) tally.push(['천겁', `${formatNumber(s.kalpas)}번`]);
+    if (G.sealUnlocked(s)) tally.push(['금제', `${s.seals}/${B.SEALS.length}`]);
+    const count = `적힌 일 ${done.length}/${G.annalTotal()}`;
+    const drawn = list + tally.map((t) => t.join(':')).join('|') + count;
+    if (drawn === annalsDrawn) return;
+    annalsDrawn = drawn;
+    $('annals-list').innerHTML = list;
+    $('annals-tally').innerHTML = tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    setText($('annals-count'), count);
   }
 
   /** 영수와 분신. 선부의 아래쪽에 놓인다 */
@@ -1735,7 +1887,10 @@ export function createUi(
     reveal($('beast-entry'), !beast);
     if (beast) {
       setText($('beast-level'), `${s.beast}레벨`);
-      setText($('beast-effect'), `공격 +${formatNumber(G.beastAtk(s) * G.artifactMult(s, 'atk'))} · 함께 때린다`);
+      setText(
+        $('beast-effect'),
+        G.sealed(s, 'beast') ? '금제로 봉해져 있다 · 기르는 것은 이어진다' : `공격 +${formatNumber(G.beastAtk(s) * G.artifactMult(s, 'atk'))} · 함께 때린다`,
+      );
       const next = G.nextMilestone(s.beast);
       if (next === null) {
         setText($('beast-note'), '');
@@ -1813,7 +1968,10 @@ export function createUi(
     } else {
       setText($('artifact-name'), '법보');
       setText($('artifact-count'), `${B.ARTIFACTS.length}점을 모두 벼렸다`);
-      setText($('artifact-effect'), `공격 ${multText(G.artifactMult(s, 'atk'))} · 영력 생산 ${multText(G.artifactMult(s, 'qi'))}`);
+      setText(
+        $('artifact-effect'),
+        G.sealed(s, 'artifact') ? '금제로 봉해져 있다' : `공격 ${multText(G.artifactMult(s, 'atk'))} · 영력 생산 ${multText(G.artifactMult(s, 'qi'))}`,
+      );
       setText($('artifact-note'), '');
     }
     setHidden(forge, !next);
@@ -1825,7 +1983,10 @@ export function createUi(
     $<HTMLInputElement>('auto-bake').checked = s.autoBake;
     const stock = G.springStock(s);
     setText($('furnace-count'), `단약 ${s.pills}알`);
-    setText($('furnace-effect'), `영력 생산 ${G.pillMult(s).toFixed(2)}배 · 한 알마다 +${Math.round(B.PILL_BONUS * 100)}%`);
+    setText(
+      $('furnace-effect'),
+      G.sealed(s, 'pill') ? '금제로 봉해져 있다 · 굽는 것은 이어진다' : `영력 생산 ${G.pillMult(s).toFixed(2)}배 · 한 알마다 +${Math.round(B.PILL_BONUS * 100)}%`,
+    );
     setText($('furnace-stock'), `남은 영천수 ${stock}병`);
     setHidden($('furnace-meter'), !s.baking);
     const bake = $<HTMLButtonElement>('bake');
@@ -2026,6 +2187,7 @@ export function createUi(
     updateRebirth(s, now);
     updateMeridian(s);
     updateAscension(s, now);
+    updateAnnals(s);
     updateImmortal(s);
     updateFortune(s);
     updateTabs(s);
@@ -2086,6 +2248,8 @@ export function createUi(
         if (report.disciples > 0) lines.push(['분신', `제자 ${report.disciples}명을 들였다`]);
         if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
         if (report.kalpas > 0) lines.push(['천겁', `${report.kalpas}번 넘겼다`]);
+        // 비운 사이에 도겁에 닿아 금제가 풀렸으면 적는다
+        for (const e of pending) if (e.type === 'seal') lines.push(['금제', `${B.SEALS[e.index].name} 금제를 넘겼다`]);
         if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
         // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
         for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);

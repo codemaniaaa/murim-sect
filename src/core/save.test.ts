@@ -24,6 +24,8 @@ function played(): G.GameState {
   s.rivals = 6;
   s.tourBest = 89;
   s.time = 75_720.3;
+  // 손으로 채운 값(환골탈태 횟수)에 맞춰 강호 기록도 채운다
+  G.fillAnnals(s);
   return s;
 }
 
