@@ -440,6 +440,62 @@
       "height": 114,
       "sourceHeight": 286,
       "anchorX": 0.495
+    },
+    "item-artifact-0": {
+      "file": "item-artifact-0.webp",
+      "width": 143,
+      "height": 154,
+      "sourceHeight": 385,
+      "anchorX": 0.082
+    },
+    "item-artifact-1": {
+      "file": "item-artifact-1.webp",
+      "width": 96,
+      "height": 120,
+      "sourceHeight": 301,
+      "anchorX": 0.489
+    },
+    "item-artifact-2": {
+      "file": "item-artifact-2.webp",
+      "width": 129,
+      "height": 132,
+      "sourceHeight": 329,
+      "anchorX": 0.437
+    },
+    "item-artifact-3": {
+      "file": "item-artifact-3.webp",
+      "width": 121,
+      "height": 150,
+      "sourceHeight": 374,
+      "anchorX": 0.083
+    },
+    "item-artifact-4": {
+      "file": "item-artifact-4.webp",
+      "width": 125,
+      "height": 84,
+      "sourceHeight": 210,
+      "anchorX": 0.49
+    },
+    "item-artifact-5": {
+      "file": "item-artifact-5.webp",
+      "width": 120,
+      "height": 147,
+      "sourceHeight": 367,
+      "anchorX": 0.5
+    },
+    "item-pill": {
+      "file": "item-pill.webp",
+      "width": 124,
+      "height": 121,
+      "sourceHeight": 303,
+      "anchorX": 0.43
+    },
+    "item-furnace": {
+      "file": "item-furnace.webp",
+      "width": 150,
+      "height": 140,
+      "sourceHeight": 349,
+      "anchorX": 0.501
     }
   }
 }

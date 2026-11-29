@@ -359,13 +359,13 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel" data-panel="immortal" hidden>
           <div class="entry" data-id="artifact-entry">
-            <div class="card-head">${mark('寶')}<span class="card-name" data-id="artifact-name"></span><span class="card-level" data-id="artifact-count"></span></div>
+            <div class="card-head">${item('item-artifact-0', 'artifact-item')}<span class="card-name" data-id="artifact-name"></span><span class="card-level" data-id="artifact-count"></span></div>
             <div class="card-effect" data-id="artifact-effect"></div>
             <div class="card-milestone"><span data-id="artifact-note"></span></div>
             <button class="buy" data-id="artifact-forge"></button>
           </div>
           <div class="entry" data-id="furnace-entry" hidden>
-            <div class="card-head">${mark('丹')}<span class="card-name">연단로</span><span class="card-level" data-id="furnace-count"></span></div>
+            <div class="card-head">${item('item-furnace')}<span class="card-name">연단로</span><span class="card-level" data-id="furnace-count"></span></div>
             <div class="card-effect" data-id="furnace-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="furnace-meter"><div class="meter-fill" data-id="furnace-bar"></div></div>
@@ -380,7 +380,7 @@ const TEMPLATE = `
           <div class="vault">
             <div class="vault-title">법보</div>
             <div class="hint" data-id="artifact-empty">아직 벼린 법보가 없다</div>
-            ${B.ARTIFACTS.map((artifact, i) => `<div class="relic" data-artifact="${i}" hidden><span class="relic-name">${artifact.name}</span><span class="relic-effect">${artifactEffect(artifact)}</span></div>`).join('')}
+            ${B.ARTIFACTS.map((artifact, i) => `<div class="relic" data-artifact="${i}" hidden>${item(`item-artifact-${i}` as ItemKey)}<span class="relic-name">${artifact.name}</span><span class="relic-effect">${artifactEffect(artifact)}</span></div>`).join('')}
           </div>
         </div>
       </div>
@@ -888,13 +888,17 @@ export function createUi(
         log(`향화를 바쳐 영근을 길렀다. 영근 ${e.root}, 영력 생산 ${multText(1 + B.ROOT_MULT_PER * e.root)}`);
       } else if (e.type === 'artifact') {
         const artifact = B.ARTIFACTS[e.artifact];
-        if (!title) title = artifact.name;
+        if (!title) {
+          title = artifact.name;
+          picture = { title, item: `item-artifact-${e.artifact}` as ItemKey };
+        }
         subs.push(`법보 · ${artifactEffect(artifact)}`);
         log(`향화를 바쳐 ${josa(artifact.name, '을', '를')} 벼렸다. ${artifactEffect(artifact)}`);
       } else if (e.type === 'pill') {
         // 단약은 한 시간마다 나온다. 첫 알만 크게 알린다
         if (e.count === 1 && !title) {
           title = '단약';
+          picture = { title, item: 'item-pill' };
           subs.push(`연단로의 첫 단약 · 한 알마다 영력 생산 +${Math.round(B.PILL_BONUS * 100)}%`);
         }
         log(`단약을 구웠다. 모두 ${e.count}알, 영력 생산 ${(1 + B.PILL_BONUS * e.count).toFixed(2)}배`);
@@ -1508,6 +1512,7 @@ export function createUi(
     const forge = $<HTMLButtonElement>('artifact-forge');
     if (next) {
       setText($('artifact-name'), next.name);
+      setItem($<HTMLImageElement>('artifact-item'), `item-artifact-${s.artifacts}` as ItemKey);
       setText($('artifact-effect'), artifactEffect(next));
       const short = next.cost - s.incense;
       const rate = G.incenseRate(s);

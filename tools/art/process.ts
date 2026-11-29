@@ -278,6 +278,17 @@ const ITEM_NAMES = [
   'item-spring',
 ];
 
+const ARTIFACT_NAMES = [
+  'item-artifact-0',
+  'item-artifact-1',
+  'item-artifact-2',
+  'item-artifact-3',
+  'item-artifact-4',
+  'item-artifact-5',
+  'item-pill',
+  'item-furnace',
+];
+
 mkdirSync(OUT, { recursive: true });
 const sprites = {
   // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 선계의 차례다
@@ -323,7 +334,9 @@ const sprites = {
   backgrounds: [await background('bg-1'), await background('bg-2'), await background('bg-3'), await background('bg-4'), await background('bg-5')],
   // 물건 열다섯 개를 한 장에 모아 받았다. 책갈피 안의 항목 앞에 작게 놓인다
   // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
-  item: await sheet('items-sheet', ITEM_NAMES, 0.4),
+  // 법보와 단약, 연단로 여덟 개도 한 장에 모아 받았다. 윗줄은 청홍검, 취령주, 파사인, 혼원번이고 아랫줄은 건곤권, 호심경, 단약, 연단로다
+  // 청홍검과 연단로는 무대에도 그린다
+  item: { ...(await sheet('items-sheet', ITEM_NAMES, 0.4)), ...(await sheet('artifacts-sheet', ARTIFACT_NAMES, 0.4)) },
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
