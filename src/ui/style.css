@@ -1124,3 +1124,47 @@ button.active:hover {
 .sheet .toggle {
   white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- 생사경 */
+
+/* 생사현관이 보이면 혈도 그림이 아홉 자리가 된다. 아홉째는 인주색이다 */
+.chain.nine {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.node.gate.next {
+  color: var(--seal);
+}
+
+.node.gate.next i {
+  border-color: var(--seal);
+}
+
+.node.gate.open i {
+  background: var(--seal);
+  border-color: var(--seal);
+}
+
+.node.gate.open::before {
+  background: var(--seal);
+}
+
+/* 무림대회의 자동 출전 칸은 설명 아래에 놓는다 */
+.entry > .toggle {
+  grid-column: 1;
+  margin-top: 0.25rem;
+}
+
+@container app (max-width: 38rem) {
+  .chain.nine {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .chain.nine .node:nth-child(5)::before {
+    display: block;
+  }
+
+  .chain.nine .node:nth-child(6)::before {
+    display: none;
+  }
+}

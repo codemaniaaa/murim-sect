@@ -49,7 +49,7 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66'];
 
 type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
 const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
@@ -86,6 +86,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 const HALL_RISE_MS = 1200;
 /** 이 경지(현경)부터는 좌선할 때 몸이 뜬다 */
 const HOVER_REALM = 6;
+/** 이 경지(생사경)에서는 기운이 화면 전체를 덮는다 */
+const VEIL_REALM = 7;
 /** 절초의 붓 자국이 무대에 남는 시간 */
 const ULT_STROKE_MS = 560;
 
@@ -195,7 +197,7 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, '승패절초');
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수0123456789${B.FOE_TITLES.join('')}`);
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -264,10 +266,11 @@ export class Stage {
 
   onEvents(events: G.GameEvent[], now: number): void {
     for (const e of events) {
-      if (e.type === 'breakthrough' || e.type === 'rebirth') {
+      if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit') {
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
+        // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
-        else this.scene = { born: now, kind: e.type, burst: false };
+        else this.scene = { born: now, kind: e.type === 'breakthrough' ? 'breakthrough' : 'rebirth', burst: false };
       } else if (e.type === 'unlock') {
         // 새로 선 전각은 올라오는 장면을 그린다
         const risen: HallKey[] =
@@ -392,6 +395,17 @@ export class Stage {
       if (hp > 0.12 && hp < 0.3) this.foeFlash = now;
       if (struck) this.heroFlash = now;
       foeStruck = now - this.foeFlash < 110;
+    }
+
+    // 생사경에서는 기운이 화면 전체를 덮는다. 숨 쉬듯 짙어졌다 옅어진다
+    if (realm >= VEIL_REALM) {
+      const breathe = this.calm ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.7);
+      const veil = ctx.createRadialGradient(heroX, ground - 90 * fit, 40 * fit, heroX, ground - 90 * fit, w * 0.95);
+      veil.addColorStop(0, `rgba(250, 247, 238, ${0.22 + 0.1 * breathe})`);
+      veil.addColorStop(0.35, `rgba(${AURA[realm]}, ${0.1 + 0.06 * breathe})`);
+      veil.addColorStop(1, `rgba(${AURA[realm]}, ${0.2 + 0.08 * breathe})`);
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, w, HEIGHT);
     }
 
     // 현경부터는 좌선할 때 몸이 허공에 뜬다

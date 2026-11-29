@@ -33,7 +33,9 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   war: '문파 대전이 열렸다',
   automation: '자동 돌파와 자동 탐험이 열렸다',
   autoWar: '자동 출정이 열렸다',
-  contentEnd: '지금까지 만든 범위의 끝에 닿았다',
+  deathGate: '생사현관이 보인다. 경맥이 저절로 뚫린다',
+  autoTour: '무림대회 자동 출전이 열렸다',
+  finalFive: '천하오절이 모습을 드러냈다',
 };
 
 function el<T extends HTMLElement>(root: ParentNode, id: string): T {
@@ -172,8 +174,9 @@ const TEMPLATE = `
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
       <div class="row sheet" data-id="meridian-row" hidden>
         <div class="row-title">경맥</div>
-        <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}</ol>
+        <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
         <span class="hint" data-id="meridian-effect"></span>
+        <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
         <button data-id="meridian-open"></button>
       </div>
       <div class="row sheet" data-id="rebirth-row" hidden>
@@ -183,6 +186,13 @@ const TEMPLATE = `
           <div class="hint" data-id="rebirth-note"></div>
         </div>
         <button class="primary" data-id="rebirth"></button>
+      </div>
+      <div class="row sheet notice" data-id="summit-row" hidden>
+        <div class="row-title">등선의 문</div>
+        <div class="notice-body">
+          <div data-id="summit-text"></div>
+          <div class="hint">무협편은 여기까지다. 선계는 다음 단계에서 이어진다. 그때까지 문파를 키우고 기록을 늘릴 수 있다</div>
+        </div>
       </div>
     </section>
     <aside class="right">
@@ -207,6 +217,7 @@ const TEMPLATE = `
             <div class="card-head"><span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
             <div class="card-effect" data-id="tour-effect"></div>
             <div class="card-milestone"><span data-id="tour-note"></span></div>
+            <label class="toggle" data-id="auto-tour-box" hidden><input type="checkbox" data-id="auto-tour" /> 자동 출전</label>
             <button class="buy" data-id="tour-enter"></button>
           </div>
         </div>
@@ -431,6 +442,12 @@ export function createUi(
   $<HTMLInputElement>('auto-war').addEventListener('change', (e) => {
     G.setAutoWar(getState(), (e.target as HTMLInputElement).checked);
   });
+  $<HTMLInputElement>('auto-meridian').addEventListener('change', (e) => {
+    G.setAutoMeridian(getState(), (e.target as HTMLInputElement).checked);
+  });
+  $<HTMLInputElement>('auto-tour').addEventListener('change', (e) => {
+    G.setAutoTour(getState(), (e.target as HTMLInputElement).checked);
+  });
   $('seclusion-close').addEventListener('click', () => {
     $('seclusion').hidden = true;
   });
@@ -526,7 +543,7 @@ export function createUi(
         log(`${G.stageName(e.stage)}에 올랐다. 전체 배수가 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
         // 새로 열린 기능이 있는 책갈피를 펼친다
-        if (e.what === 'duel' || e.what === 'tournament') activeTab = 'duel';
+        if (e.what === 'duel' || e.what === 'tournament' || e.what === 'autoTour' || e.what === 'finalFive') activeTab = 'duel';
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
@@ -547,7 +564,15 @@ export function createUi(
       } else if (e.type === 'elixir') {
         log(`영약을 먹었다. ${formatDuration(G.elixirDuration(getState()))} 동안 내공 생산이 ${B.ELIXIR_MULT}배다`);
       } else if (e.type === 'meridian') {
-        log(`${josa(B.MERIDIANS[e.index], '을', '를')} 뚫었다. 내공 생산이 ${B.MERIDIAN_MULT}배가 됐다`);
+        const gate = e.index >= B.MERIDIANS.length;
+        if (gate && !title) {
+          title = B.DEATH_GATE_NAME;
+          subs.push(`내공 생산 ${B.DEATH_GATE_MULT}배`);
+        }
+        // 자동 타통이 뚫는 여덟 맥은 생마다 되풀이되므로 적지 않는다
+        if (gate || !getState().autoMeridian) {
+          log(`${josa(G.meridianName(e.index), '을', '를')} 뚫었다. 내공 생산이 ${gate ? B.DEATH_GATE_MULT : B.MERIDIAN_MULT}배가 됐다`);
+        }
       } else if (e.type === 'rebirth') {
         turned = true;
         title = '환골탈태';
@@ -571,6 +596,12 @@ export function createUi(
           subs.push(`비동 심층의 샘물 · 한 병마다 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
         }
         log(`탐험대가 영천수를 길어 왔다. 모두 ${e.count}병, 내공 생산 ${mult}배`);
+      } else if (e.type === 'summit') {
+        turned = true;
+        title = '천하제일';
+        subs.length = 0;
+        subs.push(`서열 1위를 꺾었다 · 등선의 문이 열렸다`);
+        log(`천하제일에 올랐다. 플레이 ${formatDuration(e.time)} 만이다. 등선의 문이 열렸다`);
       } else if (e.type === 'warStart') {
         log(`${B.RIVALS[e.rival].name} 공략에 나섰다. 전력이 클수록 빨리 끝난다`);
       } else if (e.type === 'conquest') {
@@ -670,7 +701,19 @@ export function createUi(
     if (peak < B.STAGE_AUTO_WAR) {
       return { name: '자동 출정', cond: `${G.stageName(B.STAGE_AUTO_WAR)}에 오르면 열린다. 복속시키는 대로 다음 문파로 나선다` };
     }
-    return { name: '여기까지 만들었다', cond: '생사경과 등선은 다음 작업에서 이어진다' };
+    if (peak < B.STAGE_DEATH_GATE) {
+      return { name: '생사현관', cond: `${G.stageName(B.STAGE_DEATH_GATE)}에 오르면 보인다. 아홉째 경맥이고, 경맥이 저절로 뚫리게 된다` };
+    }
+    if (peak < B.STAGE_AUTO_TOUR) {
+      return { name: '자동 출전', cond: `${G.stageName(B.STAGE_AUTO_TOUR)}에 오르면 열린다. 무림대회가 열리는 대로 나선다` };
+    }
+    if (peak < B.STAGE_FINAL_FIVE) {
+      return { name: '천하오절', cond: `${G.stageName(B.STAGE_FINAL_FIVE)}에 오르면 서열 5위부터 1위까지의 다섯이 나타난다` };
+    }
+    if (!G.summitReached(s)) {
+      return { name: '천하제일', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
+    }
+    return { name: '무협편의 끝', cond: '등선과 선계는 다음 단계에서 이어진다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -734,9 +777,11 @@ export function createUi(
 
     const done = G.allFoesBeaten(s);
     // 패널은 늘 다음에 도전할 상대를 보여 준다. 지금 겨루는 상대는 무대에 보인다
-    const foe = Math.min(s.rank, B.FOE_COUNT - 1);
+    const foe = Math.min(s.rank, G.foeLimit(s) - 1);
+    // 서열의 상대를 다 꺾었어도 천하오절이 남아 있을 수 있다. 그들은 생사경 대성에 올라야 나타난다
+    const summit = s.rank >= B.FOE_COUNT;
     const challenge = $<HTMLButtonElement>('challenge');
-    setText(challenge, done ? '상대를 모두 꺾었다' : `도전: 서열 ${G.foeRank(s.rank)}위`);
+    setText(challenge, summit ? '천하제일' : done ? '서열 5위부터는 아직 멀다' : `도전: 서열 ${G.foeRank(s.rank)}위`);
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
 
@@ -750,7 +795,14 @@ export function createUi(
     setText($('duel-hint'), hint);
 
     const kind = B.FOE_KINDS[G.foeKind(foe)];
-    setText($('foe-name'), done ? '지금까지 만든 상대를 모두 꺾었다' : `${foeLabel(foe)} · ${kind.label}`);
+    setText(
+      $('foe-name'),
+      summit
+        ? '천하제일이다. 더 꺾을 상대가 없다'
+        : done
+          ? `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`
+          : `${foeLabel(foe)} · ${kind.label}`,
+    );
     const hero = G.heroStats(s);
     const f = G.foeStats(foe);
     setText($('my-atk'), formatNumber(hero.atk));
@@ -800,6 +852,8 @@ export function createUi(
     const open = G.tourUnlocked(s);
     reveal($('tour-card'), !open);
     if (!open) return;
+    reveal($('auto-tour-box'), !G.autoTourUnlocked(s));
+    $<HTMLInputElement>('auto-tour').checked = s.autoTour;
     setText($('tour-best'), s.tourBest > 0 ? `최고 ${s.tourBest}연승` : '기록 없음');
     setText($('tour-effect'), `연승 기록마다 내공 생산 ${B.TOUR_RECORD_MULT}배 · 지금 ${G.tourMult(s).toFixed(2)}배`);
     const button = $<HTMLButtonElement>('tour-enter');
@@ -1093,6 +1147,11 @@ export function createUi(
     const open = G.meridianUnlocked(s);
     reveal($('meridian-row'), !open);
     if (!open) return;
+    const nine = G.deathGateUnlocked(s);
+    reveal($('death-gate'), !nine);
+    $('meridian-chain').classList.toggle('nine', nine);
+    reveal($('auto-meridian-box'), !G.autoMeridianUnlocked(s));
+    $<HTMLInputElement>('auto-meridian').checked = s.autoMeridian;
     for (const node of $('meridian-chain').querySelectorAll<HTMLElement>('.node')) {
       const index = Number(node.dataset.node);
       node.classList.toggle('open', index < s.meridians);
@@ -1105,7 +1164,7 @@ export function createUi(
       setText(button, '모두 뚫었다');
       button.disabled = true;
     } else {
-      setText(button, `${B.MERIDIANS[s.meridians]} 타통 · ${formatNumber(cost)}`);
+      setText(button, `${G.meridianName(s.meridians)} 타통 · ${formatNumber(cost)}`);
       button.disabled = !G.canOpenMeridian(s);
     }
   }
@@ -1132,7 +1191,7 @@ export function createUi(
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
-      setText($('realm-goal'), '지금까지 만든 마지막 경지다');
+      setText($('realm-goal'), '무협의 마지막 경지다');
       setText($('break-qi'), '');
       setText($('break-fame'), '');
       setMeter($('break-qi-bar'), 1);
@@ -1177,6 +1236,8 @@ export function createUi(
     updateWar(s);
     updateRebirth(s, now);
     updateMeridian(s);
+    reveal($('summit-row'), !G.summitReached(s));
+    if (G.summitReached(s)) setText($('summit-text'), `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에`);
     updateFortune(s);
     updateTabs(s);
 

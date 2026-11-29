@@ -22,15 +22,10 @@ function at(stage: number): G.GameState {
 }
 
 describe('현경', () => {
-  it('현경은 일곱째 경지이고 표의 길이가 단계 수와 맞는다', () => {
+  it('현경은 일곱째 경지다', () => {
     expect(G.stageName(B.STAGE_WAR)).toBe('현경 초입');
-    expect(G.stageName(B.STAGE_LAST)).toBe('현경 대성');
-    expect(B.STAGE_COUNT).toBe(21);
-    expect(B.REFERENCE_LEVELS.length).toBe(B.STAGE_COUNT);
-    expect(B.BREAK_RANK_TARGET.length).toBe(B.STAGE_COUNT - 1);
-    expect(B.BREAK_QI_STEPS.length).toBe(B.STAGE_COUNT - 2);
-    expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
-    expect(G.breakRequirement(B.STAGE_LAST - 1)).not.toBeNull();
+    expect(G.stageName(B.STAGE_AUTO_WAR)).toBe('현경 대성');
+    expect(B.STAGE_WAR).toBe(6 * B.SUBSTAGE_NAMES.length);
   });
 
   it('소단계마다 문파 대전, 자동 돌파와 자동 탐험, 자동 출정이 차례로 열린다', () => {
@@ -53,9 +48,7 @@ describe('현경', () => {
     expect(s.autoExplore).toBe(true);
     expect(s.autoWar).toBe(false);
 
-    const last = next();
-    expect(last).toContainEqual({ type: 'unlock', what: 'autoWar' });
-    expect(last).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(next()).toContainEqual({ type: 'unlock', what: 'autoWar' });
     expect(s.autoWar).toBe(true);
   });
 

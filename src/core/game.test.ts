@@ -76,7 +76,9 @@ describe('경지', () => {
   it('마지막 단계에서는 더 돌파하지 못한다', () => {
     const s = rich();
     s.fame = 1e30;
-    for (let i = 0; i < 20; i++) G.breakthrough(s);
+    s.qi = 1e200;
+    s.fame = 1e200;
+    for (let i = 0; i < B.STAGE_COUNT + 2; i++) G.breakthrough(s);
     expect(s.stage).toBe(B.STAGE_COUNT - 1);
     expect(G.breakRequirement(s.stage)).toBeNull();
   });
@@ -101,7 +103,8 @@ describe('비무', () => {
   });
 
   it('기준 성장의 주인공은 그 소단계의 상대를 모두 이긴다', () => {
-    for (let foe = 0; foe < B.FOE_COUNT; foe++) {
+    // 천하오절은 기준 성장만으로는 못 이긴다. 따로 시험한다
+    for (let foe = 0; foe < B.LADDER_FOE_COUNT; foe++) {
       const stage = G.foeStage(foe);
       const s = G.createState();
       s.stage = stage;
