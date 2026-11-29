@@ -130,7 +130,8 @@ describe('영수', () => {
   it('원영과 화신의 상대는 만년, 십만년 묵은 것이다', () => {
     expect(G.foeName(B.IMMORTAL_FOE + 36)).toBe('선방 72위 만년 요호');
     expect(G.foeName(B.IMMORTAL_FOE + 48)).toBe('선방 60위 십만년 요호');
-    expect(G.foeRank(B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT - 1)).toBe(49);
+    expect(G.foeRank(B.IMMORTAL_FOE + 59)).toBe(49);
+    expect(G.foeStage(B.IMMORTAL_FOE + 59)).toBe(B.STAGE_AVATAR + 2);
   });
 });
 
@@ -263,10 +264,4 @@ describe('3부의 저장', () => {
     expect(G.breakRequirement(back.stage)).not.toBeNull();
   });
 
-  it('지금 만든 끝은 합체 초입이다', () => {
-    expect(G.stageName(B.IMMORTAL_STAGE_END)).toBe('합체 초입');
-    expect(G.breakRequirement(B.IMMORTAL_STAGE_END)).toBeNull();
-    expect(B.IMMORTAL_BREAK_QI_STEPS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE - 1);
-    expect(B.IMMORTAL_REFERENCE_LEVELS.length).toBe(B.IMMORTAL_STAGE_END - B.IMMORTAL_STAGE);
-  });
 });

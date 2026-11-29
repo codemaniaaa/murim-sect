@@ -320,6 +320,11 @@ const sprites = {
     const cut = await sheet('foes-immortal-sheet', ['foe-immortal-tough', 'foe-immortal-fast', 'foe-immortal-heavy'], 0.62);
     return { tough: cut['foe-immortal-tough'], fast: cut['foe-immortal-fast'], heavy: cut['foe-immortal-heavy'] };
   })(),
+  // 영수 백호의 두 자세를 한 장에 모아 받았다. 왼쪽이 앉은 자세, 오른쪽이 덮치는 자세다
+  beast: await (async () => {
+    const cut = await sheet('beast-sheet', ['beast-sit', 'beast-pounce'], 0.4);
+    return { sit: cut['beast-sit'], pounce: cut['beast-pounce'] };
+  })(),
   // 등선의 문. 구름의 옅은 가장자리를 살려야 해서 덩어리로 자르지 않고 여백만 잘라 낸다
   gate: await figure('gate', true),
   // 전각 여섯 채를 한 장에 모아 받았다. 윗줄 왼쪽부터 대장간, 약방, 연무장, 아랫줄은 표국, 장경각, 폐관실이다

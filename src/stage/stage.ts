@@ -116,11 +116,26 @@ const FURNACE_STEAM = 44;
 const FURNACE_STEAM_PUFFS = 16;
 
 /**
+ * 영수 백호. 주인공의 오른쪽 앞 발치에 앉아 있다가, 주인공이 두 번 칠 때 한 번씩 상대 쪽으로 덮친다.
+ * 앉은 키가 주인공의 허리쯤 오게 맞춘다. side는 주인공에게서 떨어진 거리, drop은 발밑 선보다 앞으로 나온 만큼이다.
+ */
+const BEAST_UNIT = 80 / sprites.beast.sit.sourceHeight;
+const BEAST_SPOT = { side: 60, drop: 7 };
+/** 덮칠 때 나아가는 거리와 떠오르는 높이(픽셀) */
+const BEAST_LEAP = { reach: 58, lift: 16 };
+
+/**
  * 원영이 떠 있는 자리. 머리 위다. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)이고 자세마다 다르다.
  * 체력 막대 아래에 들어가게 낮게 잡았다.
  */
 const NASCENT_HEIGHT: Record<Pose, number> = { meditate: 128, stance: 180, attack: 160, hit: 174 };
 const NASCENT_SHIFT: Record<Pose, number> = { meditate: 0, stance: -3, attack: 12, hit: -14 };
+/**
+ * 법상. 합체에 오르면 주인공의 뒤에 커다란 몸이 옅게 뜬다. 주인공의 선 자세를 키워서 그린다.
+ * scale은 주인공에 대한 배율이고 drop은 발밑 선보다 내려간 만큼이다. 무대 위쪽에 닿지 않는 크기다.
+ */
+const DHARMA = { scale: 1.58, drop: 16, alpha: 0.3, back: 44 };
+
 /** 분신이 앉은 자리. 주인공의 왼쪽 뒤, 누각의 계단 아래다. 주인공에게서 떨어진 거리(픽셀)와 크기의 배율 */
 const AVATAR_SPOT = { back: 152, drop: 5, scale: 0.78, alpha: 0.44 };
 
@@ -149,7 +164,10 @@ const GATE_FADE_MS = 3200;
 type HallKey = keyof typeof sprites.hall;
 type ItemKey = keyof typeof sprites.item;
 const ARTIFACT_ITEMS: ItemKey[] = ['item-artifact-0', 'item-artifact-1', 'item-artifact-2', 'item-artifact-3', 'item-artifact-4'];
-const STAGE_ITEMS: ItemKey[] = [...ARTIFACT_ITEMS, 'item-furnace'];
+/** 호신 법보. 법보들의 맨 위, 머리 뒤쪽에 뜬다 */
+const GUARD_ITEM: ItemKey = 'item-artifact-5';
+const GUARD_SPOT = { angle: 112, reach: 104, height: 23 };
+const STAGE_ITEMS: ItemKey[] = [...ARTIFACT_ITEMS, GUARD_ITEM, 'item-furnace'];
 type DiscipleKey = keyof typeof sprites.disciple;
 
 /**
@@ -405,6 +423,8 @@ export class Stage {
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   /** 선방의 상대 그림 */
   private readonly immortals = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 영수의 두 자세 */
+  private readonly beasts = new Map<'sit' | 'pounce', HTMLImageElement>();
   /** 무대에 그리는 물건. 법보 다섯 점과 연단로다. 파일 이름이 열쇠다 */
   private readonly treasures = new Map<string, HTMLImageElement>();
   /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
@@ -462,6 +482,13 @@ export class Stage {
         this.immortals.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.immortalFoe[kind].file);
+    }
+    for (const key of ['sit', 'pounce'] as const) {
+      const image = new Image();
+      image.onload = () => {
+        this.beasts.set(key, image);
+      };
+      image.src = assetUrl(sprites.beast[key].file);
     }
     for (const key of STAGE_ITEMS) {
       const info = sprites.item[key];
@@ -577,9 +604,11 @@ export class Stage {
           this.marches.push({ out: e.type === 'warStart', born: -1 });
         }
         if (e.type === 'conquest') for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
+      } else if (e.type === 'branch') {
+        for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'fortune' && e.phase === 'taken') {
         this.fortuneTaken = now;
-      } else if (e.type === 'forge' || e.type === 'artifact') {
+      } else if (e.type === 'forge' || e.type === 'artifact' || e.type === 'guard') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
       } else if (e.type === 'duelEnd') {
         const x = this.width * 0.56;
@@ -817,6 +846,15 @@ export class Stage {
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
+      // 합체에 오르면 등 뒤에 법상이 뜬다. 가장 먼저 그려서 모든 것의 뒤에 선다
+      if (s.ascended && s.stage >= B.STAGE_BRANCH && walk >= 1) {
+        const form = sprites.heroes[this.costume].stance;
+        const giant = this.hero.get(form.file);
+        if (giant) {
+          const breathe = this.calm ? 1 : 0.86 + 0.14 * Math.sin(now / 2300);
+          this.drawSprite(giant, form, heroX - DHARMA.back * fit, ground + DHARMA.drop * fit, DHARMA.scale * fit, false, DHARMA.alpha * breathe, COSTUME_UNIT[this.costume]);
+        }
+      }
       // 화신에 오르면 분신이 계단 아래에 앉아 하계의 문파를 굴린다. 같은 몸이 옅게 하나 더 보인다
       if (s.ascended && s.peak >= B.STAGE_AVATAR) {
         const seat = sprites.heroes[this.costume].meditate;
@@ -835,7 +873,7 @@ export class Stage {
         }
       }
       // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
-      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, fit, now);
+      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, fit, now);
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
       // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
       if (s.stage >= B.STAGE_BEAST && walk >= 1) {
@@ -865,6 +903,30 @@ export class Stage {
         build: 'hero',
         flash: now - this.heroFlash < 90 && !!duel,
       });
+    }
+
+    // 영수. 주인공보다 앞에 앉아 있어서 나중에 그린다
+    if (art && G.beastUnlocked(s) && walk >= 1) {
+      const bx = heroX + BEAST_SPOT.side * fit;
+      const by = ground + BEAST_SPOT.drop * fit;
+      // 주인공이 두 번 칠 때 한 번, 같은 박자에 덮친다
+      const beat = duel ? t * Math.min(hero.spd, 2) : 0;
+      const phase = beat % 1;
+      const leaping = !!duel && Math.floor(beat) % 2 === 1 && phase < 0.42 && !this.calm;
+      ctx.fillStyle = 'rgba(38, 35, 31, 0.14)';
+      ctx.beginPath();
+      if (leaping) {
+        const p = Math.sin((phase / 0.42) * Math.PI);
+        const pounce = this.beasts.get('pounce');
+        ctx.ellipse(bx + BEAST_LEAP.reach * 0.5 * p * fit, by + 1, 30 * fit, 5 * fit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (pounce) this.drawSprite(pounce, sprites.beast.pounce, bx - 26 * fit + BEAST_LEAP.reach * p * fit, by - BEAST_LEAP.lift * p * fit, fit, false, 1, BEAST_UNIT);
+      } else {
+        const sit = this.beasts.get('sit');
+        ctx.ellipse(bx, by + 1, 22 * fit, 5 * fit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT);
+      }
     }
 
     // 검기. 검이 지나간 자리에 붓 자국이 남는다. 병기가 좋을수록 굵고, 목검은 먹색이다
@@ -1352,15 +1414,16 @@ export class Stage {
    * 주인공의 등 뒤에 뜬 법보. 벼린 만큼 보인다. 저마다 조금씩 어긋나게 오르내린다.
    * x와 foot은 주인공의 발이 놓인 자리다. 앉아 있을 때는 몸이 낮아서 모아 그린다.
    */
-  private drawArtifacts(x: number, foot: number, seated: boolean, count: number, fit: number, now: number): void {
+  private drawArtifacts(x: number, foot: number, seated: boolean, count: number, guard: boolean, fit: number, now: number): void {
     const ctx = this.ctx;
     const cy = foot - (seated ? 66 : 92) * fit;
     const spread = (seated ? 0.84 : 1) * fit;
-    for (let i = 0; i < count && i < ARTIFACT_SPOTS.length; i++) {
-      const info = sprites.item[ARTIFACT_ITEMS[i]];
+    const shown = Math.min(count, ARTIFACT_SPOTS.length);
+    for (let i = 0; i < shown + (guard ? 1 : 0); i++) {
+      const info = sprites.item[i < shown ? ARTIFACT_ITEMS[i] : GUARD_ITEM];
       const image = this.treasures.get(info.file);
       if (!image) continue;
-      const spot = ARTIFACT_SPOTS[i];
+      const spot = i < shown ? ARTIFACT_SPOTS[i] : GUARD_SPOT;
       const angle = (spot.angle * Math.PI) / 180;
       const bob = this.calm ? 0 : Math.sin((now / ARTIFACT_BOB_MS) * Math.PI * 2 + i * 1.3) * ARTIFACT_BOB * fit;
       const px = x + Math.cos(angle) * spot.reach * spread;
