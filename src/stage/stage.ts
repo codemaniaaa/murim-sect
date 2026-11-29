@@ -49,7 +49,7 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 
 /** 경지별 기운의 색 */
-const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168'];
+const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32'];
 
 type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
 const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
@@ -286,7 +286,7 @@ export class Stage {
         } else if (!e.won) {
           this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 72 });
         }
-      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual') {
+      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual' || e.type === 'relic') {
         this.rings.push({ born: now });
       }
     }

@@ -23,10 +23,9 @@ function earn(s: G.GameState, bone: number): void {
 }
 
 describe('초절정', () => {
-  it('경지가 다섯이고 마지막은 초절정 대성이다', () => {
-    expect(B.STAGE_COUNT).toBe(15);
-    expect(G.stageName(B.STAGE_LAST)).toBe('초절정 대성');
+  it('초절정은 다섯째 경지이고 표의 길이가 단계 수와 맞는다', () => {
     expect(G.stageName(B.STAGE_REBIRTH)).toBe('초절정 초입');
+    expect(G.stageName(B.STAGE_SECLUSION)).toBe('초절정 대성');
     expect(B.REFERENCE_LEVELS.length).toBe(B.STAGE_COUNT);
     expect(B.BREAK_RANK_TARGET.length).toBe(B.STAGE_COUNT - 1);
     expect(G.breakRequirement(B.STAGE_LAST)).toBeNull();
@@ -37,6 +36,9 @@ describe('초절정', () => {
     expect(ratio(10)).toBeCloseTo(B.BREAK_QI_GROWTH_LATE, 6);
     expect(ratio(11) / B.BREAK_QI_GROWTH_PEAK).toBeCloseTo(1, 6);
     expect(ratio(12) / B.BREAK_QI_GROWTH_PEAK).toBeCloseTo(1, 6);
+    // 경맥을 다 뚫은 뒤로는 벽이 다시 낮아진다
+    expect(ratio(13) / B.BREAK_QI_GROWTH_GRAND).toBeCloseTo(1, 6);
+    expect(ratio(14) / B.BREAK_QI_GROWTH_GRAND).toBeCloseTo(1, 6);
   });
 
   it('환골탈태, 장경각, 폐관실이 소단계마다 차례로 열린다', () => {
@@ -52,9 +54,7 @@ describe('초절정', () => {
     expect(G.libraryUnlocked(s)).toBe(false);
     expect(next()).toContainEqual({ type: 'unlock', what: 'library' });
     expect(G.hallUnlocked(s, 'seclusionRoom')).toBe(false);
-    const last = next();
-    expect(last).toContainEqual({ type: 'unlock', what: 'seclusion' });
-    expect(last).toContainEqual({ type: 'unlock', what: 'contentEnd' });
+    expect(next()).toContainEqual({ type: 'unlock', what: 'seclusion' });
     expect(G.hallUnlocked(s, 'seclusionRoom')).toBe(true);
   });
 });
