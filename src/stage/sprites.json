@@ -234,6 +234,22 @@
       "anchorX": 0.482
     }
   },
+  "beast": {
+    "sit": {
+      "file": "beast-sit.webp",
+      "width": 195,
+      "height": 264,
+      "sourceHeight": 659,
+      "anchorX": 0.383
+    },
+    "pounce": {
+      "file": "beast-pounce.webp",
+      "width": 385,
+      "height": 236,
+      "sourceHeight": 591,
+      "anchorX": 0.112
+    }
+  },
   "gate": {
     "file": "gate.webp",
     "width": 556,

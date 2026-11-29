@@ -383,7 +383,7 @@ const TEMPLATE = `
             <button class="buy" data-id="bake"></button>
           </div>
           <div class="entry" data-id="beast-entry" hidden>
-            <div class="card-head">${mark('獸')}<span class="card-name">${B.BEAST_NAME}</span><span class="card-level" data-id="beast-level"></span></div>
+            <div class="card-head"><img class="item" src="${import.meta.env.BASE_URL}assets/${sprites.beast.sit.file}" alt="" /><span class="card-name">${B.BEAST_NAME}</span><span class="card-level" data-id="beast-level"></span></div>
             <div class="card-effect" data-id="beast-effect"></div>
             <div class="card-milestone">
               <div class="meter small"><div class="meter-fill" data-id="beast-bar"></div></div>

@@ -116,6 +116,15 @@ const FURNACE_STEAM = 44;
 const FURNACE_STEAM_PUFFS = 16;
 
 /**
+ * 영수 백호. 주인공의 오른쪽 앞 발치에 앉아 있다가, 주인공이 두 번 칠 때 한 번씩 상대 쪽으로 덮친다.
+ * 앉은 키가 주인공의 허리쯤 오게 맞춘다. side는 주인공에게서 떨어진 거리, drop은 발밑 선보다 앞으로 나온 만큼이다.
+ */
+const BEAST_UNIT = 80 / sprites.beast.sit.sourceHeight;
+const BEAST_SPOT = { side: 60, drop: 7 };
+/** 덮칠 때 나아가는 거리와 떠오르는 높이(픽셀) */
+const BEAST_LEAP = { reach: 58, lift: 16 };
+
+/**
  * 원영이 떠 있는 자리. 머리 위다. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)이고 자세마다 다르다.
  * 체력 막대 아래에 들어가게 낮게 잡았다.
  */
@@ -405,6 +414,8 @@ export class Stage {
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   /** 선방의 상대 그림 */
   private readonly immortals = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 영수의 두 자세 */
+  private readonly beasts = new Map<'sit' | 'pounce', HTMLImageElement>();
   /** 무대에 그리는 물건. 법보 다섯 점과 연단로다. 파일 이름이 열쇠다 */
   private readonly treasures = new Map<string, HTMLImageElement>();
   /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
@@ -462,6 +473,13 @@ export class Stage {
         this.immortals.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.immortalFoe[kind].file);
+    }
+    for (const key of ['sit', 'pounce'] as const) {
+      const image = new Image();
+      image.onload = () => {
+        this.beasts.set(key, image);
+      };
+      image.src = assetUrl(sprites.beast[key].file);
     }
     for (const key of STAGE_ITEMS) {
       const info = sprites.item[key];
@@ -865,6 +883,30 @@ export class Stage {
         build: 'hero',
         flash: now - this.heroFlash < 90 && !!duel,
       });
+    }
+
+    // 영수. 주인공보다 앞에 앉아 있어서 나중에 그린다
+    if (art && G.beastUnlocked(s) && walk >= 1) {
+      const bx = heroX + BEAST_SPOT.side * fit;
+      const by = ground + BEAST_SPOT.drop * fit;
+      // 주인공이 두 번 칠 때 한 번, 같은 박자에 덮친다
+      const beat = duel ? t * Math.min(hero.spd, 2) : 0;
+      const phase = beat % 1;
+      const leaping = !!duel && Math.floor(beat) % 2 === 1 && phase < 0.42 && !this.calm;
+      ctx.fillStyle = 'rgba(38, 35, 31, 0.14)';
+      ctx.beginPath();
+      if (leaping) {
+        const p = Math.sin((phase / 0.42) * Math.PI);
+        const pounce = this.beasts.get('pounce');
+        ctx.ellipse(bx + BEAST_LEAP.reach * 0.5 * p * fit, by + 1, 30 * fit, 5 * fit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (pounce) this.drawSprite(pounce, sprites.beast.pounce, bx - 26 * fit + BEAST_LEAP.reach * p * fit, by - BEAST_LEAP.lift * p * fit, fit, false, 1, BEAST_UNIT);
+      } else {
+        const sit = this.beasts.get('sit');
+        ctx.ellipse(bx, by + 1, 22 * fit, 5 * fit, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT);
+      }
     }
 
     // 검기. 검이 지나간 자리에 붓 자국이 남는다. 병기가 좋을수록 굵고, 목검은 먹색이다
