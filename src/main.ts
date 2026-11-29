@@ -67,7 +67,7 @@ stage = new Stage(ui.canvas);
 function seclude(seconds: number): void {
   const kept: G.GameEvent[] = [];
   const report = G.seclude(state, seconds, (e) => {
-    if (e.type === 'unlock' || e.type === 'manual' || e.type === 'relic' || e.type === 'tierUnlock') kept.push(e);
+    if (e.type === 'unlock' || e.type === 'manual' || e.type === 'relic' || e.type === 'conquest' || e.type === 'tierUnlock') kept.push(e);
   });
   ui.onEvents(kept);
   ui.onSeclusion(report);

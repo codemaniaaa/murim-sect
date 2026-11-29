@@ -91,6 +91,20 @@ export interface GameState {
   tourBest: number;
   /** 무림대회에 다시 나설 수 있기까지 남은 시간(초) */
   tourCooldown: number;
+  /** 비동 심층에서 길어 온 영천수의 수 */
+  springs: number;
+  /** 복속시킨 맞수 문파의 수. 다음에 공략할 문파의 번호이기도 하다 */
+  rivals: number;
+  /** 문파 대전에 출정해 있는가 */
+  warring: boolean;
+  /** 지금 공략하는 문파의 병력을 깎은 양 */
+  warProgress: number;
+  /** 자동 돌파를 켰는가 */
+  autoBreak: boolean;
+  /** 자동 탐험을 켰는가 */
+  autoExplore: boolean;
+  /** 자동 출정을 켰는가 */
+  autoWar: boolean;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -115,6 +129,9 @@ export type GameEvent =
         | 'cave'
         | 'ultimate'
         | 'tournament'
+        | 'war'
+        | 'automation'
+        | 'autoWar'
         | 'contentEnd';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
@@ -122,6 +139,9 @@ export type GameEvent =
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
   | { type: 'relic'; relic: number }
+  | { type: 'spring'; count: number }
+  | { type: 'warStart'; rival: number }
+  | { type: 'conquest'; rival: number }
   | { type: 'ultimate'; damage: number; auto: boolean }
   | { type: 'tourStart' }
   | { type: 'tourEnd'; wins: number; best: number; improved: boolean; prize: number }
@@ -181,6 +201,13 @@ export function createState(): GameState {
     tourWins: 0,
     tourBest: 0,
     tourCooldown: 0,
+    springs: 0,
+    rivals: 0,
+    warring: false,
+    warProgress: 0,
+    autoBreak: false,
+    autoExplore: false,
+    autoWar: false,
     seed: 0x9e3779b9,
   };
 }
@@ -317,6 +344,16 @@ export function breakthrough(s: GameState): GameEvent[] {
     events.push({ type: 'unlock', what: 'ultimate' });
   }
   if (s.stage === B.STAGE_TOURNAMENT) events.push({ type: 'unlock', what: 'tournament' });
+  if (s.stage === B.STAGE_WAR) events.push({ type: 'unlock', what: 'war' });
+  if (s.stage === B.STAGE_AUTOMATION) {
+    s.autoBreak = true;
+    s.autoExplore = true;
+    events.push({ type: 'unlock', what: 'automation' });
+  }
+  if (s.stage === B.STAGE_AUTO_WAR) {
+    s.autoWar = true;
+    events.push({ type: 'unlock', what: 'autoWar' });
+  }
   if (s.stage === B.STAGE_LAST) events.push({ type: 'unlock', what: 'contentEnd' });
   return events;
 }
@@ -338,7 +375,9 @@ export function steadyQiRate(s: GameState): number {
     meridianMult(s) *
     boneMult(s) *
     relicMult(s, 'qi') *
-    tourMult(s)
+    tourMult(s) *
+    springMult(s) *
+    tributeQiMult(s)
   );
 }
 
@@ -684,7 +723,7 @@ export function recruit(s: GameState, tier: number, limit = 1): GameEvent[] {
 export function silverRate(s: GameState): number {
   let rate = 0;
   for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) rate += s.disciples[t] * B.DISCIPLE_TIERS[t].income;
-  return (rate * trainingMult(s) + escortIncome(s)) * relicMult(s, 'silver');
+  return (rate * trainingMult(s) + escortIncome(s)) * relicMult(s, 'silver') * tributeSilverMult(s);
 }
 
 /** 문파가 내공 생산에 주는 배수 */
@@ -1020,30 +1059,190 @@ export function relicMult(s: GameState, kind: RelicKind): number {
   return mult;
 }
 
-/** 탐험대를 보낼 수 있는가. 문파가 충분히 커야 하고, 한 번에 한 층만 탐험한다 */
-export function canExplore(s: GameState): boolean {
-  const next = nextRelic(s);
-  return caveUnlocked(s) && !s.exploring && next !== null && totalDisciples(s) >= next.disciples;
+/** 층을 모두 탐험해서 심층의 영천까지 길이 났는가 */
+export function deepCaveOpen(s: GameState): boolean {
+  return caveUnlocked(s) && s.relics >= B.RELICS.length;
 }
 
-/** 다음 층으로 탐험대를 보낸다 */
+/** 다음 탐험에 걸리는 시간(초) */
+export function exploreSeconds(s: GameState): number {
+  return nextRelic(s)?.seconds ?? B.DEEP_CAVE_SECONDS;
+}
+
+/** 다음 탐험에 필요한 제자의 수. 심층은 마지막 층과 같다 */
+export function exploreDisciples(s: GameState): number {
+  return (nextRelic(s) ?? B.RELICS[B.RELICS.length - 1]).disciples;
+}
+
+/** 영천수가 내공 생산에 주는 배수 */
+export function springMult(s: GameState): number {
+  return 1 + B.DEEP_CAVE_BONUS * s.springs;
+}
+
+/** 탐험대를 보낼 수 있는가. 문파가 충분히 커야 하고, 한 번에 한 곳만 탐험한다 */
+export function canExplore(s: GameState): boolean {
+  return caveUnlocked(s) && !s.exploring && totalDisciples(s) >= exploreDisciples(s);
+}
+
+/** 다음 층으로, 층을 다 돌았으면 심층으로 탐험대를 보낸다 */
 export function startExplore(s: GameState): GameEvent[] {
-  const next = nextRelic(s);
-  if (!next || !canExplore(s)) return [];
+  if (!canExplore(s)) return [];
   s.exploring = true;
-  s.exploreLeft = next.seconds;
+  s.exploreLeft = exploreSeconds(s);
   return [{ type: 'exploreStart', depth: s.relics }];
 }
 
-/** 탐험을 dt초만큼 진행한다. 돌아왔으면 유물을 얻는다 */
+/** 탐험을 dt초만큼 진행한다. 돌아왔으면 유물을, 심층에서는 영천수를 얻는다 */
 function exploreStep(s: GameState, dt: number): GameEvent[] {
   if (!s.exploring) return [];
   s.exploreLeft -= dt;
   if (s.exploreLeft > 1e-9) return [];
   s.exploring = false;
   s.exploreLeft = 0;
+  if (s.relics >= B.RELICS.length) {
+    s.springs++;
+    return [{ type: 'spring', count: s.springs }];
+  }
   s.relics++;
   return [{ type: 'relic', relic: s.relics - 1 }];
+}
+
+// ---------------------------------------------------------------- 문파 대전
+
+export function warUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_WAR;
+}
+
+/** 제자들의 전력. 계층이 높을수록 크고, 연무장이 단련한 만큼 곱해진다 */
+export function disciplePower(s: GameState): number {
+  let power = 0;
+  for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) power += s.disciples[t] * B.DISCIPLE_TIERS[t].power;
+  return power * trainingMult(s);
+}
+
+/** 장문인의 위명. 무림대회의 최고 기록이 문파 전력에 주는 배수다 */
+export function renownMult(s: GameState): number {
+  return 1 + B.WAR_RENOWN_PER_WIN * s.tourBest;
+}
+
+/** 문파 전력. 제자들의 전력에 장문인의 위명을 곱한다 */
+export function sectPower(s: GameState): number {
+  return disciplePower(s) * renownMult(s);
+}
+
+/** 다음에 공략할 맞수 문파. 모두 복속시켰으면 null */
+export function nextRival(s: GameState): B.RivalDef | null {
+  return s.rivals < B.RIVALS.length ? B.RIVALS[s.rivals] : null;
+}
+
+/** 복속시킨 문파들의 조공이 은자 수입에 주는 배수 */
+export function tributeSilverMult(s: GameState): number {
+  return B.WAR_SILVER_MULT ** s.rivals;
+}
+
+/** 복속시킨 문파들이 내공 생산에 주는 배수 */
+export function tributeQiMult(s: GameState): number {
+  return B.WAR_QI_MULT ** s.rivals;
+}
+
+export function canMarch(s: GameState): boolean {
+  return warUnlocked(s) && !s.warring && nextRival(s) !== null;
+}
+
+/**
+ * 다음 맞수 문파로 출정한다. 지는 일은 없다.
+ * 우리 전력이 상대의 병력을 초마다 깎고, 다 깎으면 복속시킨다. 전력이 클수록 빨리 끝난다.
+ */
+export function march(s: GameState): GameEvent[] {
+  if (!canMarch(s)) return [];
+  s.warring = true;
+  s.warProgress = 0;
+  return [{ type: 'warStart', rival: s.rivals }];
+}
+
+/** 지금 전력으로 공략을 마치기까지 남은 시간(초). 출정하지 않았으면 처음부터 셈한다 */
+export function warSecondsLeft(s: GameState): number {
+  const rival = nextRival(s);
+  if (!rival) return 0;
+  const power = sectPower(s);
+  if (power <= 0) return Infinity;
+  return Math.max(0, rival.strength - (s.warring ? s.warProgress : 0)) / power;
+}
+
+/** 공략을 dt초만큼 진행한다. 병력을 다 깎았으면 복속시킨다 */
+function warStep(s: GameState, dt: number): GameEvent[] {
+  const rival = nextRival(s);
+  if (!s.warring || !rival) return [];
+  s.warProgress += sectPower(s) * dt;
+  if (s.warProgress < rival.strength * (1 - 1e-12)) return [];
+  s.warring = false;
+  s.warProgress = 0;
+  s.rivals++;
+  return [{ type: 'conquest', rival: s.rivals - 1 }];
+}
+
+// ---------------------------------------------------------------- 자동화
+
+/** 자동 돌파와 자동 탐험이 열렸는가 */
+export function automationUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_AUTOMATION;
+}
+
+export function autoWarUnlocked(s: GameState): boolean {
+  return s.peak >= B.STAGE_AUTO_WAR;
+}
+
+export function setAutoBreak(s: GameState, on: boolean): void {
+  if (automationUnlocked(s)) s.autoBreak = on;
+}
+
+export function setAutoExplore(s: GameState, on: boolean): void {
+  if (automationUnlocked(s)) s.autoExplore = on;
+}
+
+export function setAutoWar(s: GameState, on: boolean): void {
+  if (autoWarUnlocked(s)) s.autoWar = on;
+}
+
+/** 켜 둔 자동화가 할 일을 한다. 돌파할 수 있으면 돌파하고, 탐험대와 출정을 이어서 보낸다 */
+function automationStep(s: GameState): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (s.autoBreak && automationUnlocked(s)) {
+    // 한꺼번에 여러 단계를 넘을 수도 있다. 환골탈태한 직후가 그렇다
+    for (let guard = 0; guard < B.STAGE_COUNT && canBreakthrough(s); guard++) events.push(...breakthrough(s));
+  }
+  if (s.autoExplore && automationUnlocked(s) && canExplore(s)) events.push(...startExplore(s));
+  if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
+  return events;
+}
+
+/**
+ * 자리를 비운 시간 동안의 탐험과 공략을 한꺼번에 진행한다.
+ * 자동 탐험과 자동 출정이 켜져 있으면 끝나는 대로 다음을 이어서 보낸다.
+ */
+function idleExpeditions(s: GameState, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  let left = seconds;
+  for (let guard = 0; guard < 10_000 && left > 0; guard++) {
+    if (!s.exploring) {
+      if (!(s.autoExplore && automationUnlocked(s) && canExplore(s))) break;
+      events.push(...startExplore(s));
+    }
+    const used = Math.min(left, Math.max(s.exploreLeft, 1e-6));
+    events.push(...exploreStep(s, used));
+    left -= used;
+  }
+  left = seconds;
+  for (let guard = 0; guard < 1_000 && left > 0; guard++) {
+    if (!s.warring) {
+      if (!(s.autoWar && autoWarUnlocked(s) && canMarch(s))) break;
+      events.push(...march(s));
+    }
+    const used = Math.min(left, Math.max(warSecondsLeft(s), 1e-6));
+    events.push(...warStep(s, used));
+    left -= used;
+  }
+  return events;
 }
 
 // ---------------------------------------------------------------- 폐관 수련
@@ -1066,6 +1265,10 @@ export interface SeclusionReport {
   manuals: number;
   /** 가져온 유물의 수 */
   relics: number;
+  /** 길어 온 영천수의 수 */
+  springs: number;
+  /** 복속시킨 맞수 문파의 수 */
+  rivals: number;
 }
 
 /**
@@ -1075,7 +1278,7 @@ export interface SeclusionReport {
  * 폐관실이 있으면 깊은 폐관에 들어간 뒤의 시간에 덤이 붙는다.
  */
 export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) => void): SeclusionReport {
-  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals, relics: s.relics };
+  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals, relics: s.relics, springs: s.springs, rivals: s.rivals };
   const simulated = Math.min(seconds, B.SECLUSION_SIM_LIMIT);
   advance(s, simulated, onEvent);
 
@@ -1099,7 +1302,11 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     if (sectUnlocked(s)) s.silver += silverRate(s) * rest;
     s.time += rest;
     s.lifeTime += rest;
-    const done = [...studyStep(s, rest), ...exploreStep(s, rest)];
+    const done = [...studyStep(s, rest), ...idleExpeditions(s, rest)];
+    // 쌓인 내공으로 넘을 수 있는 경지는 자동 돌파가 넘는다. 명성은 그대로라 서열의 벽에서 멈춘다
+    if (s.autoBreak && automationUnlocked(s)) {
+      for (let guard = 0; guard < B.STAGE_COUNT && canBreakthrough(s); guard++) done.push(...breakthrough(s));
+    }
     if (onEvent) for (const e of done) onEvent(e);
   }
 
@@ -1117,6 +1324,8 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     foes: Math.max(0, s.rank - before.rank),
     manuals: s.manuals - before.manuals,
     relics: s.relics - before.relics,
+    springs: s.springs - before.springs,
+    rivals: s.rivals - before.rivals,
   };
 }
 
@@ -1145,6 +1354,8 @@ export function tick(s: GameState): GameEvent[] {
   if (fortuneUnlocked(s)) events.push(...fortuneStep(s, dt));
   events.push(...studyStep(s, dt));
   events.push(...exploreStep(s, dt));
+  events.push(...warStep(s, dt));
+  events.push(...automationStep(s));
 
   if (s.ultCooldown > 0) s.ultCooldown = Math.max(0, s.ultCooldown - dt);
   if (s.tourCooldown > 0) s.tourCooldown = Math.max(0, s.tourCooldown - dt);
