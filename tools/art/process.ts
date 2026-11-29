@@ -298,6 +298,12 @@ const sprites = {
     fast: await figure('foe-fast', false),
     heavy: await figure('foe-heavy', false),
   },
+  // 천하오절 다섯 명을 한 장에 모아 받았다. 왼쪽부터 도왕, 창성, 권황, 마존, 검신이고 서열 5위부터 1위의 차례다
+  finalFoes: Object.values(
+    await sheet('foes-final-sheet', ['foe-final-0', 'foe-final-1', 'foe-final-2', 'foe-final-3', 'foe-final-4'], 0.62),
+  ),
+  // 등선의 문. 구름의 옅은 가장자리를 살려야 해서 덩어리로 자르지 않고 여백만 잘라 낸다
+  gate: await figure('gate', true),
   // 전각 여섯 채를 한 장에 모아 받았다. 윗줄 왼쪽부터 대장간, 약방, 연무장, 아랫줄은 표국, 장경각, 폐관실이다
   // 비고는 한 채를 따로 받았다
   hall: {

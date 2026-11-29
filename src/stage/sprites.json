@@ -144,6 +144,50 @@
       "anchorX": 0.469
     }
   },
+  "finalFoes": [
+    {
+      "file": "foe-final-0.webp",
+      "width": 214,
+      "height": 435,
+      "sourceHeight": 702,
+      "anchorX": 0.484
+    },
+    {
+      "file": "foe-final-1.webp",
+      "width": 162,
+      "height": 505,
+      "sourceHeight": 814,
+      "anchorX": 0.509
+    },
+    {
+      "file": "foe-final-2.webp",
+      "width": 234,
+      "height": 391,
+      "sourceHeight": 631,
+      "anchorX": 0.488
+    },
+    {
+      "file": "foe-final-3.webp",
+      "width": 187,
+      "height": 412,
+      "sourceHeight": 665,
+      "anchorX": 0.543
+    },
+    {
+      "file": "foe-final-4.webp",
+      "width": 175,
+      "height": 432,
+      "sourceHeight": 696,
+      "anchorX": 0.508
+    }
+  ],
+  "gate": {
+    "file": "gate.webp",
+    "width": 556,
+    "height": 402,
+    "sourceHeight": 1006,
+    "anchorX": 0.498
+  },
   "hall": {
     "hall-forge": {
       "file": "hall-forge.webp",
