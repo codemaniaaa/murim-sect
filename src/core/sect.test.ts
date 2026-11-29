@@ -166,7 +166,9 @@ describe('저장', () => {
   it('읽을 수 없거나 버전이 다른 저장은 버린다', () => {
     expect(deserialize(null)).toBeNull();
     expect(deserialize('깨진 글자')).toBeNull();
-    expect(deserialize(JSON.stringify({ version: SAVE_VERSION - 1, state: G.createState() }))).toBeNull();
+    // 프로토타입 때의 임시 저장과 더 새로운 판의 저장은 읽지 않는다
+    expect(deserialize(JSON.stringify({ version: 1, state: G.createState() }))).toBeNull();
+    expect(deserialize(JSON.stringify({ version: SAVE_VERSION + 1, state: G.createState() }))).toBeNull();
   });
 
   it('빠진 값은 기본값으로 채운다', () => {

@@ -84,6 +84,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
+/** 폐관실에서 걸어 나와 제자리에 서기까지의 시간(밀리초) */
+const RETURN_MS = 1900;
 /** 이 경지(현경)부터는 좌선할 때 몸이 뜬다 */
 const HOVER_REALM = 6;
 /** 이 경지(생사경)에서는 기운이 화면 전체를 덮는다 */
@@ -163,6 +165,8 @@ export class Stage {
   private drops: Drop[] = [];
   private scene: Scene | null = null;
   private shakeUntil = 0;
+  /** 폐관에서 걸어 나오는 중인가 */
+  private returning: { born: number } | null = null;
   /** 방금 쓴 절초. 무대에 큰 붓 자국 하나를 긋는다 */
   private ult: { born: number; damage: number; struck: boolean } | null = null;
   private lastHeroBeat = -1;
@@ -255,6 +259,12 @@ export class Stage {
     this.canvas.style.height = `${HEIGHT * this.scale}px`;
     this.ctx.setTransform(ratio * this.scale, 0, 0, ratio * this.scale, 0, 0);
     this.ctx.imageSmoothingQuality = 'high';
+  }
+
+  /** 깊은 폐관에서 돌아왔다. 주인공이 폐관실에서 걸어 나온다 */
+  comeBack(now: number): void {
+    this.returning = this.calm ? null : { born: now };
+    this.rings.push({ born: now + (this.calm ? 0 : RETURN_MS), reach: 120, life: 700, aura: true });
   }
 
   /** 강화 버튼을 눌렀을 때 무대가 답한다. 기운이 한 번 퍼진다 */
@@ -408,6 +418,27 @@ export class Stage {
       ctx.fillRect(0, 0, w, HEIGHT);
     }
 
+    // 폐관에서 돌아오는 길. 폐관실 문 앞에서 제자리까지 걸어 나온다. 폐관실이 서기 전이면 제자리에서 나타난다
+    let walk = 1;
+    let walkX = 0;
+    let walkLift = 0;
+    if (this.returning) {
+      const p = (now - this.returning.born) / RETURN_MS;
+      if (p >= 1 || duel) {
+        this.returning = null;
+      } else {
+        // 처음에는 빠르고 다가올수록 느려진다
+        walk = 1 - (1 - p) ** 2.2;
+        pose = 'stance';
+        const door = HALL_SPOTS.find((spot) => spot.key === 'hall-seclusion')!;
+        if (door.open(s)) {
+          walkX = (w * door.x - heroX) * (1 - walk);
+          // 걸음마다 몸이 조금 오르내린다
+          walkLift = (door.lift * (1 - walk) + Math.abs(Math.sin(p * Math.PI * 7)) * 3 * (1 - p)) * fit;
+        }
+      }
+    }
+
     // 현경부터는 좌선할 때 몸이 허공에 뜬다
     const hover = realm >= HOVER_REALM && pose === 'meditate' ? (18 + (this.calm ? 0 : Math.sin(t * 1.3) * 4)) * fit : 0;
 
@@ -465,8 +496,10 @@ export class Stage {
       ctx.beginPath();
       // 떠 있을 때는 그림자가 작고 옅다
       const lifted = hover > 0 ? 0.72 : 1;
-      ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit * lifted, 7 * fit * lifted, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (walk >= 1) {
+        ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit * lifted, 7 * fit * lifted, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (duel) {
         ctx.beginPath();
         ctx.ellipse(foeX - foeShift, ground + 2, FOE_SHADOW[G.foeKind(duel.foe)] * fit, 7 * fit, 0, 0, Math.PI * 2);
@@ -480,8 +513,10 @@ export class Stage {
       if (!(scene && after < 0)) this.costume = costumeFor(s.stage);
       const info = sprites.heroes[this.costume][pose];
       const image = this.hero.get(info.file)!;
-      const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit;
-      this.drawSprite(image, info, heroX + heroShift, ground - hover, size, false, 1, COSTUME_UNIT[this.costume]);
+      // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
+      const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
+      const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
+      this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${AURA[realm]})`,

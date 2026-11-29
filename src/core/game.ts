@@ -535,11 +535,13 @@ export function fameReward(foe: number): number {
   return Math.round(B.FAME_BASE * B.FAME_GROWTH ** foe);
 }
 
+/** 상대를 0명부터 차례로 꺾었을 때 쌓이는 명성. 틱마다 묻는 값이라 한 번 셈해 둔다 */
+const FAME_SUMS: number[] = [0];
+
 /** 상대 count명을 차례로 처음 꺾었을 때 쌓이는 명성 */
 export function fameUpTo(count: number): number {
-  let total = 0;
-  for (let i = 0; i < count; i++) total += fameReward(i);
-  return total;
+  while (FAME_SUMS.length <= count) FAME_SUMS.push(FAME_SUMS[FAME_SUMS.length - 1] + fameReward(FAME_SUMS.length - 1));
+  return FAME_SUMS[Math.max(0, count)];
 }
 
 /** 전투력. 공격력 × 속도 × 체력 */
@@ -553,20 +555,29 @@ export function combatPower(s: GameState): number {
  * 전투에 난수가 없어서 정확히 알 수 있다. 실제 비무와 같은 계산을 틱 단위로 미리 돌려 본다.
  */
 export function forecast(s: GameState, foe: number): DuelOutcome {
+  return rehearse(s, foe, false).outcome;
+}
+
+/**
+ * 그 상대와의 비무 한 판을 미리 돌려 본다. 결과와 걸리는 시간, 절초를 썼는지를 돌려준다.
+ * 이미 꺾은 상대와 다시 겨루는 판(repeat)에서는 절초를 쓰지 않는다.
+ */
+function rehearse(s: GameState, foe: number, repeat: boolean): { outcome: DuelOutcome; seconds: number; ult: boolean } {
   const h = heroStats(s);
   const f = foeStats(foe);
   let heroHp = h.hp;
   let foeHp = f.hp;
   let elapsed = 0;
   // 자동 발동이 켜져 있고 절초가 준비돼 있으면 첫머리에 한 번 쓴다
-  if (autoUltWouldFire(s, h, f)) foeHp -= ultDamage(h);
+  const ult = !repeat && autoUltWouldFire(s, h, f);
+  if (ult) foeHp -= ultDamage(h);
   for (;;) {
     elapsed += B.TICK;
     foeHp -= h.atk * h.spd * B.TICK;
     heroHp -= f.atk * f.spd * B.TICK;
-    if (foeHp <= 0) return 'win';
-    if (heroHp <= 0) return 'defeated';
-    if (elapsed >= B.DUEL_TIME_LIMIT) return 'timeout';
+    if (foeHp <= 0) return { outcome: 'win', seconds: elapsed, ult };
+    if (heroHp <= 0) return { outcome: 'defeated', seconds: elapsed, ult };
+    if (elapsed >= B.DUEL_TIME_LIMIT) return { outcome: 'timeout', seconds: elapsed, ult };
   }
 }
 
@@ -671,6 +682,35 @@ export function enterTour(s: GameState): GameEvent[] {
   s.rest = 0;
   s.duel = { foe: 0, heroHp: heroStats(s).hp, foeHp: tourFoeStats(0).hp, elapsed: 0, repeat: false, tour: true };
   return [{ type: 'tourStart' }];
+}
+
+/**
+ * 지금 나서면 몇 연승을 하는가. 대회를 미리 돌려 본다. 실제 대회와 같은 계산이다.
+ * 절초는 준비돼 있다고 보고, 자동 발동이 켜져 있으면 실제와 같은 때에 쓴다.
+ */
+export function tourForecast(s: GameState): number {
+  const h = heroStats(s);
+  const dps = h.atk * h.spd;
+  let heroHp = h.hp;
+  let ultWait = s.autoUlt && ultUnlocked(s) ? 0 : Infinity;
+  for (let round = 0; round < 100_000; round++) {
+    const f = tourFoeStats(round);
+    let foeHp = f.hp;
+    let elapsed = 0;
+    if (ultWait <= 0 && f.hp > dps * B.ULT_SPARE_SECONDS) {
+      foeHp -= ultDamage(h);
+      ultWait = B.ULT_COOLDOWN;
+    }
+    for (;;) {
+      elapsed += B.TICK;
+      ultWait -= B.TICK;
+      foeHp -= dps * B.TICK;
+      heroHp -= f.atk * f.spd * B.TICK;
+      if (foeHp <= 0) break;
+      if (heroHp <= 0 || elapsed >= B.DUEL_TIME_LIMIT) return round;
+    }
+  }
+  return 100_000;
 }
 
 /** 한 판을 이겼다. 다음 상대가 바로 나온다 */
@@ -1358,6 +1398,14 @@ export interface SeclusionReport {
   silver: number;
   /** 새로 꺾은 상대의 수 */
   foes: number;
+  /** 폐관에 들 때와 나올 때의 서열(꺾은 상대의 수) */
+  rankBefore: number;
+  rankAfter: number;
+  /** 폐관에 들 때와 나올 때의 경지 */
+  stageBefore: number;
+  stageAfter: number;
+  /** 그동안 오른 무공 레벨의 합 */
+  levels: number;
   /** 해독을 마친 비급의 수 */
   manuals: number;
   /** 가져온 유물의 수 */
@@ -1366,18 +1414,143 @@ export interface SeclusionReport {
   springs: number;
   /** 복속시킨 맞수 문파의 수 */
   rivals: number;
+  /** 무림대회의 기록. 그동안 늘었으면 둘이 다르다 */
+  tourBefore: number;
+  tourAfter: number;
+}
+
+function levelSum(s: GameState): number {
+  return s.skills.mentalArt + s.skills.swordArt + s.skills.footwork + s.skills.bodyGuard;
+}
+
+/** 대리 강화와 자동 타통, 자동 돌파가 지금 가진 내공으로 할 수 있는 일을 다 한다 */
+function idleGrowth(s: GameState): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (let round = 0; round < 400; round++) {
+    const bought = s.autoUpgrade && sectUnlocked(s) ? autoUpgradeStep(s) : [];
+    const advanced = autoAdvance(s);
+    if (bought.length === 0 && advanced.length === 0) break;
+    events.push(...bought, ...advanced);
+  }
+  return events;
+}
+
+/**
+ * 구간 하나 동안의 자동 비무를 셈한다. 이길 수 있는 상대를 차례로 꺾고,
+ * 남는 시간에는 마지막으로 꺾은 상대를 되풀이해 명성을 모은다. 실제 비무와 같은 계산으로 한 판씩 미리 돌려 본다.
+ */
+function idleDuels(s: GameState, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (!(s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s))) return events;
+  let left = seconds;
+  for (let guard = 0; guard < 500 && left > 0 && !allFoesBeaten(s); guard++) {
+    const r = rehearse(s, s.rank, false);
+    if (r.outcome !== 'win') {
+      // 절초를 기다리면 이길 수도 있다. 기다리는 동안은 꺾은 상대를 되풀이한다
+      if (s.ultCooldown > 0 && s.ultCooldown < left) {
+        left -= s.ultCooldown;
+        s.ultCooldown = 0;
+        continue;
+      }
+      break;
+    }
+    const spent = r.seconds + B.DUEL_REST;
+    const foe = s.rank;
+    const fame = fameReward(foe);
+    s.fame += fame;
+    s.rank = foe + 1;
+    s.ultCooldown = r.ult ? Math.max(0, B.ULT_COOLDOWN - spent) : Math.max(0, s.ultCooldown - spent);
+    left -= spent;
+    events.push({ type: 'duelEnd', foe, won: true, repeat: false, fame, reason: 'win' });
+    events.push(...summitStep(s));
+    // 명성이 차서 경지를 넘으면 다음 상대를 보는 눈이 달라진다
+    events.push(...idleGrowth(s));
+  }
+  if (left > 0 && s.rank > 0) {
+    const r = rehearse(s, s.rank - 1, true);
+    const each = Math.max(1, Math.round(fameReward(s.rank - 1) * B.FAME_REPEAT_RATIO));
+    const cycle = r.seconds + B.DUEL_REST;
+    // 구간이 짧아도 판 수가 깎이지 않게 소수로 셈한다
+    if (r.outcome === 'win') s.fame += (left / cycle) * each;
+    events.push(...idleGrowth(s));
+  }
+  s.ultCooldown = Math.max(0, s.ultCooldown - Math.max(0, left));
+  return events;
+}
+
+/** 구간 하나 동안 열린 무림대회를 셈한다. 자동 출전이 켜져 있어야 한다 */
+function idleTours(s: GameState, seconds: number): GameEvent[] {
+  if (!(s.autoTour && autoTourUnlocked(s) && tourUnlocked(s) && duelUnlocked(s))) {
+    s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
+    return [];
+  }
+  if (s.tourCooldown >= seconds) {
+    s.tourCooldown -= seconds;
+    return [];
+  }
+  const after = seconds - s.tourCooldown;
+  const count = 1 + Math.floor(after / B.TOUR_COOLDOWN);
+  s.tourCooldown = B.TOUR_COOLDOWN - (after % B.TOUR_COOLDOWN);
+  const wins = tourForecast(s);
+  const prize = count * wins * B.TOUR_PRIZE_SECONDS * silverRate(s);
+  const improved = wins > s.tourBest;
+  if (improved) s.tourBest = wins;
+  s.tourWins = wins;
+  s.silver += prize;
+  return [{ type: 'tourEnd', wins, best: s.tourBest, improved, prize }];
+}
+
+/**
+ * 깊은 폐관의 구간 하나. 그 시간만큼의 내공과 은자를 더하고, 그사이에 할 수 있게 된 일을 반영한다.
+ * 기연과 호흡 가속, 영약, 환골탈태처럼 손이 가는 일은 일어나지 않는다.
+ */
+function idleSegment(s: GameState, seconds: number): GameEvent[] {
+  const steady = steadyQiRate(s);
+  // 영약은 남은 시간만큼만 듣는다
+  const dosed = Math.min(seconds, s.elixir);
+  gainQi(s, steady * (seconds + dosed * (B.ELIXIR_MULT - 1)));
+  s.elixir -= dosed;
+  if (sectUnlocked(s)) s.silver += silverRate(s) * seconds;
+  s.time += seconds;
+  s.lifeTime += seconds;
+  const events: GameEvent[] = [...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
+  events.push(...idleGrowth(s));
+  events.push(...idleDuels(s, seconds));
+  events.push(...idleTours(s, seconds));
+  return events;
 }
 
 /**
  * 폐관 수련. 자리를 비운 시간을 한꺼번에 진행한다.
- * 앞부분은 틱으로 똑같이 돌려서 비무와 대리 강화가 그대로 이어진다.
- * 그 뒤는 생산량에 시간을 곱해 내공과 은자를 더한다. 비무는 멈춘다.
- * 폐관실이 있으면 깊은 폐관에 들어간 뒤의 시간에 덤이 붙는다.
+ * 앞부분(ticked초까지)은 틱으로 똑같이 돌린다. 짧게 비운 것은 실제로 돌린 것과 한 치도 다르지 않다.
+ * 그 뒤는 구간으로 나눠 셈한다. 구간마다 생산량에 시간을 곱해 더하고,
+ * 대리 강화와 자동 비무, 무림대회, 켜 둔 자동화가 그사이에 했을 일을 반영한다.
+ * 폐관실이 있으면 깊은 폐관에 들어간 뒤에 쌓인 내공에 덤이 붙는다.
  */
-export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) => void): SeclusionReport {
-  const before = { qi: s.lifeQi, silver: s.silver, rank: s.rank, manuals: s.manuals, relics: s.relics, springs: s.springs, rivals: s.rivals };
-  const simulated = Math.min(seconds, B.SECLUSION_SIM_LIMIT);
-  advance(s, simulated, onEvent);
+export function seclude(
+  s: GameState,
+  seconds: number,
+  onEvent?: (e: GameEvent) => void,
+  ticked = B.SECLUSION_SIM_LIMIT,
+): SeclusionReport {
+  const before = {
+    qi: s.lifeQi,
+    silver: s.silver,
+    rank: s.rank,
+    stage: s.stage,
+    levels: levelSum(s),
+    manuals: s.manuals,
+    relics: s.relics,
+    springs: s.springs,
+    rivals: s.rivals,
+    tour: s.tourBest,
+  };
+  // 깊은 폐관에 들기 전과 든 뒤를 나눠 돌린다. 덤은 든 뒤에 쌓인 내공에만 붙는다
+  const simulated = Math.min(seconds, ticked);
+  const shallow = Math.min(simulated, B.SECLUSION_DEEP_AFTER);
+  advance(s, shallow, onEvent);
+  const deepFrom = s.lifeQi;
+  advance(s, simulated - shallow, onEvent);
 
   const rest = seconds - simulated;
   if (rest > 0) {
@@ -1389,26 +1562,16 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     s.duel = null;
     s.rest = 0;
     s.breath = 0;
-    s.ultCooldown = Math.max(0, s.ultCooldown - rest);
-    s.tourCooldown = Math.max(0, s.tourCooldown - rest);
-    const steady = steadyQiRate(s);
-    // 영약은 남은 시간만큼만 듣는다
-    const dosed = Math.min(rest, s.elixir);
-    gainQi(s, steady * (rest + dosed * (B.ELIXIR_MULT - 1)));
-    s.elixir -= dosed;
-    if (sectUnlocked(s)) s.silver += silverRate(s) * rest;
-    s.time += rest;
-    s.lifeTime += rest;
-    const done = [...studyStep(s, rest), ...idleExpeditions(s, rest)];
-    // 쌓인 내공으로 뚫을 수 있는 경맥과 넘을 수 있는 경지는 자동화가 넘는다. 명성은 그대로라 서열의 벽에서 멈춘다
-    done.push(...autoAdvance(s));
-    if (onEvent) for (const e of done) onEvent(e);
+    const count = Math.max(1, Math.min(B.SECLUSION_SEGMENTS, Math.ceil(rest / B.SECLUSION_SEGMENT_MIN)));
+    for (let i = 0; i < count; i++) {
+      const done = idleSegment(s, rest / count);
+      if (onEvent) for (const e of done) onEvent(e);
+    }
   }
 
   let bonusQi = 0;
-  const deep = seconds - B.SECLUSION_DEEP_AFTER;
-  if (deep > 0 && seclusionBonus(s) > 0) {
-    bonusQi = steadyQiRate(s) * deep * seclusionBonus(s);
+  if (seconds > B.SECLUSION_DEEP_AFTER && seclusionBonus(s) > 0) {
+    bonusQi = (s.lifeQi - deepFrom) * seclusionBonus(s);
     gainQi(s, bonusQi);
   }
   return {
@@ -1417,10 +1580,17 @@ export function seclude(s: GameState, seconds: number, onEvent?: (e: GameEvent) 
     bonusQi,
     silver: s.silver - before.silver,
     foes: Math.max(0, s.rank - before.rank),
+    rankBefore: before.rank,
+    rankAfter: s.rank,
+    stageBefore: before.stage,
+    stageAfter: s.stage,
+    levels: levelSum(s) - before.levels,
     manuals: s.manuals - before.manuals,
     relics: s.relics - before.relics,
     springs: s.springs - before.springs,
     rivals: s.rivals - before.rivals,
+    tourBefore: before.tour,
+    tourAfter: s.tourBest,
   };
 }
 

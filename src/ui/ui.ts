@@ -137,6 +137,15 @@ const TEMPLATE = `
           <div class="banner-title" data-id="banner-title"></div>
           <div class="banner-sub" data-id="banner-sub"></div>
         </div>
+        <div class="return" data-id="return" hidden>
+          <div class="return-scroll">
+            <div class="return-head">
+              <div class="return-title" data-id="return-title"></div>
+              <button data-id="return-close">확인</button>
+            </div>
+            <ul class="return-lines" data-id="return-lines"></ul>
+          </div>
+        </div>
       </div>
       <div class="row sheet notice" data-id="seclusion" hidden>
         <div class="notice-body">
@@ -303,11 +312,28 @@ const TEMPLATE = `
       </div>
     </aside>
   </main>
+  <div class="row sheet save-panel" data-id="save-panel" hidden>
+    <div class="row-title">저장</div>
+    <div class="save-body">
+      <div class="hint" data-id="save-hint"></div>
+      <textarea data-id="save-text" rows="3" spellcheck="false" aria-label="저장한 진행"></textarea>
+      <div class="save-actions">
+        <button data-id="save-copy">복사</button>
+        <button data-id="save-file">파일로 받기</button>
+        <label class="file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일 고르기</label>
+        <button data-id="save-import">불러오기</button>
+        <button data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
+        <button class="ghost" data-id="save-close">닫기</button>
+      </div>
+    </div>
+  </div>
   <footer class="foot">
     <label class="scale-pick">화면 크기
       <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
     </label>
     <span class="res-sub" data-id="clock"></span>
+    <span class="res-sub" data-id="save-status"></span>
+    <button class="ghost" data-id="save-open">저장 관리</button>
     <button class="ghost" data-id="reset">처음부터</button>
   </footer>`;
 
@@ -333,8 +359,27 @@ export interface UiHandle {
   canvas: HTMLCanvasElement;
   update(): void;
   onEvents(events: G.GameEvent[]): void;
-  /** 폐관 수련에서 돌아왔을 때 무엇이 쌓였는지 보여 준다 */
-  onSeclusion(report: G.SeclusionReport): void;
+  /**
+   * 폐관 수련에서 돌아왔을 때 무엇이 쌓였는지 보여 준다.
+   * 깊은 폐관이었으면 복귀 화면을 펼치고 true를 돌려준다. 짧았으면 한 줄로 알린다.
+   */
+  onSeclusion(report: G.SeclusionReport): boolean;
+  /** 무대 아래에 한 줄로 알린다 */
+  notify(text: string): void;
+}
+
+/** 저장을 내보내고 가져오는 일. 브라우저의 저장소를 다루는 쪽(main)이 넘겨준다 */
+export interface SaveActions {
+  /** 지금의 진행을 다른 곳으로 옮길 수 있는 글자 */
+  exportText(): string;
+  /** 붙여 넣은 글자를 읽어 본다. 읽을 수 없으면 null */
+  preview(text: string): G.GameState | null;
+  /** 읽어 본 진행으로 바꾼다 */
+  adopt(state: G.GameState): void;
+  /** 처음부터 시작하거나 저장을 가져오기 직전에 떠 둔 진행. 없으면 null */
+  before(): Promise<G.GameState | null>;
+  /** 마지막으로 저장한 때(밀리초). 아직이면 0 */
+  savedAt(): number;
 }
 
 /** 받침이 있으면 첫째, 없으면 둘째 조사를 붙인다 */
@@ -352,6 +397,7 @@ export function createUi(
   onActionEvents: (events: G.GameEvent[]) => void,
   /** 무공을 직접 강화했을 때 무대가 답하게 한다 */
   onUpgrade: () => void,
+  saves: SaveActions,
 ): UiHandle {
   root.innerHTML = TEMPLATE;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => el<T>(root, id);
@@ -365,6 +411,8 @@ export function createUi(
   let booted = false;
   /** 다음 상대와 지금 겨루면 어떻게 되는가. 책갈피의 표시에도 쓴다 */
   let nextOutcome: G.DuelOutcome | null = null;
+  /** 복귀 화면이 펼쳐져 있는가. 그동안은 무대 가운데의 큰 글씨를 띄우지 않는다. 같은 내용이 복귀 화면에 적힌다 */
+  let returning = false;
   const logLines: string[] = [];
   const pending: G.GameEvent[] = [];
 
@@ -451,6 +499,10 @@ export function createUi(
   $('seclusion-close').addEventListener('click', () => {
     $('seclusion').hidden = true;
   });
+  $('return-close').addEventListener('click', () => {
+    $('return').hidden = true;
+    returning = false;
+  });
   // 환골탈태는 되돌릴 수 없어서 두 번 눌러야 한다
   $('rebirth').addEventListener('click', () => {
     const now = performance.now();
@@ -479,6 +531,99 @@ export function createUi(
   });
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
+  });
+
+  // ---------------------------------------------------------------- 저장 관리
+
+  const SAVE_HINT =
+    '아래 글자가 지금의 진행이다. 복사하거나 파일로 받아 두면 다른 브라우저에서 이어 갈 수 있다. 불러오려면 받아 둔 글자를 여기에 붙여 넣거나 파일을 고른 뒤 불러오기를 누른다';
+  /** 불러오려고 읽어 둔 진행. 되돌릴 수 없어서 한 번 더 눌러야 바뀐다 */
+  let importArmed: { state: G.GameState; until: number; button: 'save-import' | 'save-undo' } | null = null;
+  const saveText = $<HTMLTextAreaElement>('save-text');
+  const describe = (s: G.GameState) =>
+    `${G.stageName(s.stage)} · 플레이 ${formatDuration(s.time)}${s.rebirths > 0 ? ` · 환골탈태 ${s.rebirths}회` : ''}`;
+  const openSaves = () => {
+    importArmed = null;
+    setText($('save-hint'), SAVE_HINT);
+    saveText.value = saves.exportText();
+    $('save-panel').hidden = false;
+    saveText.focus();
+    saveText.select();
+    // 떠 둔 직전 진행이 있으면 되돌리는 버튼을 보인다
+    void saves.before().then((before) => setHidden($('save-undo'), before === null));
+  };
+  $('save-open').addEventListener('click', () => {
+    if ($('save-panel').hidden) openSaves();
+    else $('save-panel').hidden = true;
+  });
+  $('save-close').addEventListener('click', () => {
+    $('save-panel').hidden = true;
+  });
+  $('save-copy').addEventListener('click', () => {
+    const text = saves.exportText();
+    saveText.value = text;
+    saveText.select();
+    const done = () => setText($('save-hint'), '복사했다. 메모장 같은 곳에 붙여 넣어 간직한다');
+    // 클립보드를 못 쓰는 환경이면 글자를 골라 둔 채로 둔다. 직접 복사하면 된다
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => setText($('save-hint'), '글자를 골라 두었다. 직접 복사한다'));
+    else setText($('save-hint'), '글자를 골라 두었다. 직접 복사한다');
+  });
+  $('save-file').addEventListener('click', () => {
+    const stamp = new Date();
+    const two = (n: number) => String(n).padStart(2, '0');
+    const name = `무림문파-${stamp.getFullYear()}${two(stamp.getMonth() + 1)}${two(stamp.getDate())}-${two(stamp.getHours())}${two(stamp.getMinutes())}.txt`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([saves.exportText()], { type: 'text/plain' }));
+    link.download = name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    setText($('save-hint'), `${name}로 받았다`);
+  });
+  $<HTMLInputElement>('save-pick').addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    void file.text().then((text) => {
+      saveText.value = text.trim();
+      importArmed = null;
+      setText($('save-hint'), `${file.name}을 읽었다. 불러오기를 누른다`);
+      input.value = '';
+    });
+  });
+  /** 읽어 둔 진행으로 바꾼다. 처음 누르면 무엇이 들어 있는지 알리고, 한 번 더 누르면 바꾼다 */
+  const adoptAfterConfirm = (next: G.GameState | null, button: 'save-import' | 'save-undo', what: string) => {
+    const now = performance.now();
+    if (importArmed && importArmed.button === button && now < importArmed.until) {
+      const chosen = importArmed.state;
+      importArmed = null;
+      logLines.length = 0;
+      $('return').hidden = true;
+      returning = false;
+      saves.adopt(chosen);
+      saveText.value = saves.exportText();
+      setText($('save-hint'), `${what}을 불러왔다. ${describe(chosen)}`);
+      log(`${what}을 불러왔다`);
+      return;
+    }
+    if (!next) {
+      importArmed = null;
+      setText($('save-hint'), button === 'save-undo' ? '떠 둔 진행이 없다' : '읽을 수 없는 글자다. 내보낸 글자를 처음부터 끝까지 붙여 넣었는지 본다');
+      return;
+    }
+    importArmed = { state: next, until: now + 6000, button };
+    setText($('save-hint'), `${what}: ${describe(next)}. 지금의 진행(${describe(getState())})을 덮어쓴다. 한 번 더 누르면 불러온다`);
+  };
+  $('save-import').addEventListener('click', () => {
+    const armed = importArmed?.button === 'save-import' && performance.now() < importArmed.until;
+    adoptAfterConfirm(armed ? null : saves.preview(saveText.value), 'save-import', '붙여 넣은 진행');
+  });
+  $('save-undo').addEventListener('click', () => {
+    const armed = importArmed?.button === 'save-undo' && performance.now() < importArmed.until;
+    if (armed) adoptAfterConfirm(null, 'save-undo', '직전 진행');
+    else void saves.before().then((before) => adoptAfterConfirm(before, 'save-undo', '직전 진행'));
+  });
+  saveText.addEventListener('input', () => {
+    importArmed = null;
   });
 
   $('tabs').addEventListener('click', (e) => {
@@ -638,7 +783,7 @@ export function createUi(
         else log(`${foeLabel(e.foe)}에게 졌다. 제한 시간 안에 쓰러뜨리지 못했다`);
       }
     }
-    if (!title) return;
+    if (!title || returning) return;
     const sub = subs.join(' · ');
     if (turned && !prefersCalm()) {
       window.setTimeout(() => {
@@ -1250,6 +1395,10 @@ export function createUi(
     setText($('next-cond'), next.cond);
 
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
+    const saved = saves.savedAt();
+    setText($('save-status'), saved > 0 ? `저장함 · ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '');
+    setText($('save-import'), importArmed?.button === 'save-import' && now < importArmed.until ? '한 번 더 누르면 불러온다' : '불러오기');
+    setText($('save-undo'), importArmed?.button === 'save-undo' && now < importArmed.until ? '한 번 더 누르면 되돌린다' : '직전 진행으로 되돌리기');
     if (bannerUntil > 0 && now > bannerUntil) {
       $('banner').hidden = true;
       bannerUntil = 0;
@@ -1263,7 +1412,48 @@ export function createUi(
     onEvents(events) {
       if (events.length > 0) pending.push(...events);
     },
+    notify(text) {
+      setText($('seclusion-title'), '알림');
+      setText($('seclusion-text'), text);
+      $('seclusion').hidden = false;
+      log(text);
+    },
     onSeclusion(report) {
+      log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. 내공 +${formatNumber(report.qi)}`);
+      if (report.seconds >= B.SECLUSION_DEEP_AFTER) {
+        // 깊은 폐관에서 돌아왔다. 쌓인 것을 한 줄씩 차례로 적는다
+        const lines: [string, string][] = [];
+        lines.push(['내공', `+${formatNumber(report.qi)}`]);
+        if (report.bonusQi > 0) lines.push(['폐관실의 덤', `+${formatNumber(report.bonusQi)}`]);
+        if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
+        if (report.stageAfter !== report.stageBefore) {
+          lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
+        }
+        if (report.foes > 0) {
+          lines.push(['강호 서열', `${report.foes}명을 꺾었다`]);
+        }
+        if (report.levels > 0) lines.push(['무공', `+${report.levels}레벨`]);
+        if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
+        if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
+        if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
+        if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
+        if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
+        // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
+        for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
+        setText($('return-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
+        $('return-lines').innerHTML = lines
+          .map(([name, value], i) => `<li style="animation-delay: ${0.5 + i * 0.22}s"><span>${name}</span><b>${value}</b></li>`)
+          .join('');
+        const node = $('return');
+        node.hidden = false;
+        node.classList.remove('show');
+        void node.offsetWidth;
+        node.classList.add('show');
+        $('seclusion').hidden = true;
+        $('banner').hidden = true;
+        returning = true;
+        return true;
+      }
       const parts = [`내공 +${formatNumber(report.qi)}`];
       if (report.bonusQi > 0) parts.push(`그 가운데 폐관실의 덤 +${formatNumber(report.bonusQi)}`);
       if (report.silver > 0) parts.push(`은자 +${formatNumber(report.silver)}`);
@@ -1275,7 +1465,7 @@ export function createUi(
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));
       $('seclusion').hidden = false;
-      log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. 내공 +${formatNumber(report.qi)}`);
+      return false;
     },
   };
 }
