@@ -16,6 +16,12 @@
   --ink-soft: #686259;
   /* 계선. 서책의 줄 */
   --line: #b9b09d;
+  /* 누를 수 없는 단추의 테두리. 계선보다 한 단 진하다 */
+  --line-deep: #9e9683;
+  /* 단추의 종이. 바탕의 한지보다 밝아서 그 위에 얹힌 조각으로 보인다 */
+  --chip: #fdfaf2;
+  /* 누를 수 없는 단추의 속. 바탕보다 조금 어둡다 */
+  --chip-off: rgba(30, 28, 25, 0.055);
   /* 쪽빛. 내공과 기운 */
   --accent: #2b4c80;
   /* 인주. 낙관과 지금 누를 것 */
@@ -512,14 +518,20 @@ button.active:hover {
 /*
  * 글이 바뀌어도 단추의 너비는 그대로다. 아랫줄에 적힐 수 있는 가장 긴 글에 맞춰 너비를 정해 둔다.
  * 너비가 글을 따라가면 상대가 바뀌거나 초가 줄 때마다 단추와 그 옆의 것들이 좌우로 움직인다.
- * 호흡 가속은 '30초 동안 내공 2배', 도전은 '선방 46위 백만년 야차', 절초는 '겨룰 때 쓴다'가 가장 길다.
+ * 호흡 가속은 '30초 동안 내공 2배', 절초는 '겨룰 때 쓴다'가 가장 길다.
+ * 도전은 순위와 이름만 적는다. 강호에서는 윗줄의 '천하제일'이, 선계에서는 '46위 백만년 야차'가 가장 길어서
+ * 너비를 세계마다 따로 둔다. 선계의 긴 이름에 맞춘 너비를 강호에서도 쓰면 오른쪽이 절반쯤 빈다.
  */
 .act[data-id='breath'] .act-text {
   width: 6.25rem;
 }
 
 .act[data-id='challenge'] .act-text {
-  width: 7.125rem;
+  width: 3.75rem;
+}
+
+.act[data-id='challenge'].far .act-text {
+  width: 5.5rem;
 }
 
 .act[data-id='ult'] .act-text {
@@ -857,31 +869,38 @@ button.active:hover {
 }
 
 /*
- * 값을 치르는 보통 단추(경맥 타통, 영근, 책갈피 안의 들이기와 올리기 같은 것).
+ * 값을 치르는 보통 단추(경맥 타통, 영근, 책갈피 안의 들이기와 올리기 같은 것)와 설정 창의 단추.
  * 모양은 그대로 두고 한지 조각에 두께만 준다. 떠 있다가 누르면 내려앉고, 누를 수 없으면 두께가 없다.
+ * 조각은 바탕의 한지보다 밝다. 바탕과 같은 빛이면 테두리만 남아 속이 비어 보이고 눈에 잘 들어오지 않는다.
+ * 누를 수 없는 것은 반대로 바탕보다 조금 어둡게 눌러 둔다. 자리는 보이되 누를 것과는 한눈에 갈린다.
  */
 .sheet > button:not(.primary):not(.ghost),
+.save-actions > button:not(.ghost),
 .entry .buy {
-  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  background: var(--chip);
   border-radius: 3px;
   box-shadow: 0 0.125rem 0 #121110;
 }
 
 .sheet > button:not(.primary):not(.ghost):hover:not(:disabled),
+.save-actions > button:not(.ghost):hover:not(:disabled),
 .entry .buy:hover:not(:disabled) {
   background: var(--ink);
   color: var(--paper);
 }
 
 .sheet > button:not(.primary):not(.ghost):active:not(:disabled),
+.save-actions > button:not(.ghost):active:not(:disabled),
 .entry .buy:active:not(:disabled) {
   transform: translateY(0.125rem);
   box-shadow: none;
 }
 
 .sheet > button:not(.primary):not(.ghost):disabled,
+.save-actions > button:not(.ghost):disabled,
 .entry .buy:disabled {
-  background: transparent;
+  background: var(--chip-off);
+  border-color: var(--line-deep);
   box-shadow: none;
 }
 
@@ -894,12 +913,13 @@ button.active:hover {
   align-items: stretch;
   padding: 0;
   overflow: hidden;
+  background: var(--chip);
   border-radius: 3px;
   box-shadow: 0 0.125rem 0 #121110;
 }
 
 .book .buy:hover:not(:disabled) {
-  background: transparent;
+  background: var(--chip);
   color: var(--ink);
 }
 
@@ -950,6 +970,7 @@ button.active:hover {
 }
 
 .book .buy:disabled {
+  background: var(--chip-off);
   border-style: solid;
   border-color: #8f897b;
   box-shadow: none;
@@ -1840,7 +1861,9 @@ button.active:hover {
 /* 파일을 고르는 칸은 버튼처럼 보이게 한다. 진짜 입력은 가려 둔다 */
 .file-pick {
   border: 1px solid var(--ink);
-  border-radius: 2px;
+  border-radius: 3px;
+  background: var(--chip);
+  box-shadow: 0 0.125rem 0 #121110;
   cursor: pointer;
 }
 
@@ -2160,15 +2183,24 @@ button.active:hover {
   margin-top: 0.125rem;
 }
 
+/* 설정 창의 단추도 책갈피 안의 단추와 같은 종이 조각이다 */
 .set-danger button {
   flex: none;
   color: var(--warn);
   border-color: var(--warn);
+  background: var(--chip);
+  border-radius: 3px;
+  box-shadow: 0 0.125rem 0 var(--warn);
 }
 
 .set-danger button:hover:not(:disabled) {
   background: var(--warn);
   color: var(--paper);
+}
+
+.set-danger button:active:not(:disabled) {
+  transform: translateY(0.125rem);
+  box-shadow: none;
 }
 
 /* 만든 이들 */
@@ -2253,6 +2285,7 @@ button.active:hover {
 .help-again button {
   color: var(--ink);
   border-color: var(--ink);
+  box-shadow: 0 0.125rem 0 #121110;
 }
 
 .help-again button:hover:not(:disabled) {
