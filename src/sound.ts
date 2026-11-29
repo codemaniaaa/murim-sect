@@ -445,7 +445,11 @@ export class Sound {
           break;
         case 'rebirth':
         case 'summit':
+        case 'ascend':
           this.play('bigGong');
+          break;
+        case 'root':
+          this.play('note', 2);
           break;
         case 'unlock':
         case 'manual':

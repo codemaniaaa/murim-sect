@@ -521,3 +521,59 @@ export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
   name,
   strength: Math.round(RIVAL_STRENGTH_BASE * RIVAL_STRENGTH_GROWTH ** i),
 }));
+
+// ---------------------------------------------------------------- 선협편
+
+/**
+ * 선계의 경지. 하계의 경지에 이어서 센다. 연기 초입이 스물넷째 소단계다.
+ * 이름은 아홉을 다 적어 두지만 지금 오를 수 있는 것은 IMMORTAL_STAGE_END까지다.
+ */
+export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '화신', '합체', '대승', '도겁', '진선'];
+/** 연기 초입 */
+export const IMMORTAL_STAGE = STAGE_COUNT;
+/** 지금 만든 마지막 소단계. 축기 초입이다. 여기서는 더 돌파하지 못한다 */
+export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 3;
+
+/** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
+export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
+/** 그 뒤로 소단계마다 영력이 늘어나는 비율 */
+export const IMMORTAL_BREAK_QI_STEPS = [8, 6];
+
+/**
+ * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
+ * 소단계마다 네 명이고, 지금은 연기의 세 소단계에 열두 명이 있다.
+ */
+export const IMMORTAL_FOE = FOE_COUNT;
+export const IMMORTAL_RANK_BOTTOM = 108;
+export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_PER_STAGE;
+/** 선방의 상대. 요수와 선인이 섞여 있다 */
+export const IMMORTAL_FOE_TITLES = ['요호', '야차', '화령', '산소', '교룡', '뇌수', '귀선', '마수', '검선'];
+/** 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨. 선방의 상대는 여기에 맞춘다 */
+export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number }[] = [
+  { swordArt: 52, footwork: 52, bodyGuard: 52 },
+  { swordArt: 62, footwork: 62, bodyGuard: 62 },
+  { swordArt: 70, footwork: 70, bodyGuard: 70 },
+];
+
+/** 선계 공법의 이름. 하계의 무공 넷에 하나씩 대응한다 */
+export const IMMORTAL_ARTS: Record<SkillId, string> = {
+  mentalArt: '태청결',
+  swordArt: '어검술',
+  footwork: '둔술',
+  bodyGuard: '금신결',
+};
+/** 선계 공법의 초식. 마일스톤마다 하나씩 깨친다 */
+export const IMMORTAL_FORMS: Record<SkillId, string[]> = {
+  mentalArt: ['인기입체', '주천운행', '영대청명', '삼청귀원', '자부통현', '태허합도'],
+  swordArt: ['어검출초', '비검참요', '검광분영', '만검조종', '검기충소', '일검파천'],
+  footwork: ['어풍이행', '토둔', '운둔', '뇌둔', '축지천리', '허공도'],
+  bodyGuard: ['영기호체', '옥골빙기', '금강선체', '부동명왕', '만겁불마', '금신불괴'],
+};
+
+/** 영근 하나가 영력 생산에 더하는 비율 */
+export const ROOT_MULT_PER = 0.2;
+/** 향화로 영근을 처음 기르는 값과, 한 번 기를 때마다 값이 느는 비율 */
+export const ROOT_COST_BASE = 3_000;
+export const ROOT_COST_GROWTH = 1.6;
+/** 향화. 1초에 제자 수 × (1 + 복속시킨 문파 수) ÷ 이 값만큼 올라온다 */
+export const INCENSE_DIVISOR = 100;

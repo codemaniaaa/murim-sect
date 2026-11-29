@@ -113,6 +113,16 @@ export interface GameState {
   summitAt: number;
   /** 무공마다 깨친 초식의 수. 환골탈태해도 남아서, 다시 오르는 길에는 초식을 새로 깨쳤다고 알리지 않는다 */
   forms: Record<SkillId, number>;
+  /** 등선했는가. 등선한 뒤로 내공(qi)은 영력이고, 경지와 서열은 선계의 것이다 */
+  ascended: boolean;
+  /** 등선한 때의 누적 플레이 시간(초) */
+  ascendedAt: number;
+  /** 영근. 등선할 때 근골이 굳어 되고, 그 뒤로는 향화로 기른다 */
+  root: number;
+  /** 향화로 영근을 기른 횟수. 다음 값이 여기서 나온다 */
+  rootGrown: number;
+  /** 향화. 하계 문파가 올려 보낸다 */
+  incense: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -145,6 +155,8 @@ export type GameEvent =
         | 'finalFive';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
+  | { type: 'ascend'; root: number }
+  | { type: 'root'; root: number }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
@@ -223,6 +235,11 @@ export function createState(): GameState {
     autoTour: false,
     summitAt: 0,
     forms: { mentalArt: 0, swordArt: 0, footwork: 0, bodyGuard: 0 },
+    ascended: false,
+    ascendedAt: 0,
+    root: 0,
+    rootGrown: 0,
+    incense: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -243,9 +260,9 @@ export function nextMilestone(level: number): number | null {
 }
 
 /** 그 레벨 다음의 마일스톤에서 깨칠 초식의 이름. 더 없으면 null */
-export function nextForm(id: SkillId, level: number): string | null {
+export function nextForm(id: SkillId, level: number, immortal = false): string | null {
   const count = milestoneCount(level);
-  return count < B.MILESTONES.length ? B.FORMS[id][count] : null;
+  return count < B.MILESTONES.length ? (immortal ? B.IMMORTAL_FORMS : B.FORMS)[id][count] : null;
 }
 
 /** 무공의 효과. 레벨에 비례하고 마일스톤마다 2배가 된다 */
@@ -286,7 +303,7 @@ export function buySkill(s: GameState, id: SkillId, limit = 1): GameEvent[] {
     // 그 초식을 처음 깨쳤는가. 환골탈태한 뒤 다시 오르는 길에서는 처음이 아니다
     const first = index >= s.forms[id];
     if (first) s.forms[id] = index + 1;
-    events.push({ type: 'milestone', skill: id, level: m, form: B.FORMS[id][index], first });
+    events.push({ type: 'milestone', skill: id, level: m, form: (s.ascended ? B.IMMORTAL_FORMS : B.FORMS)[id][index], first });
   });
   if (id === 'mentalArt' && s.skills.swordArt === 0 && s.skills.mentalArt >= B.SWORD_UNLOCK_LEVEL) {
     s.skills.swordArt = 1;
@@ -297,18 +314,42 @@ export function buySkill(s: GameState, id: SkillId, limit = 1): GameEvent[] {
 
 // ---------------------------------------------------------------- 경지
 
-/** 경지가 주는 전체 배수 */
+/** 선계의 소단계인가 */
+export function immortalStage(stage: number): boolean {
+  return stage >= B.IMMORTAL_STAGE;
+}
+
+/** 경지가 주는 전체 배수. 선계에서는 연기 초입부터 다시 센다 */
 export function realmMult(stage: number): number {
-  return B.STAGE_MULT ** stage;
+  return B.STAGE_MULT ** (immortalStage(stage) ? stage - B.IMMORTAL_STAGE : stage);
 }
 
 export function stageName(stage: number): string {
   const n = B.SUBSTAGE_NAMES.length;
+  if (immortalStage(stage)) {
+    const i = stage - B.IMMORTAL_STAGE;
+    return `${B.IMMORTAL_REALM_NAMES[Math.floor(i / n)]} ${B.SUBSTAGE_NAMES[i % n]}`;
+  }
   return `${B.REALM_NAMES[Math.floor(stage / n)]} ${B.SUBSTAGE_NAMES[stage % n]}`;
 }
 
-/** 지금 단계에서 다음 단계로 오르는 데 필요한 내공과 명성. 마지막 단계면 null */
+/** 선방의 상대를 count명 차례로 처음 꺾었을 때 쌓이는 명성 */
+export function immortalFameUpTo(count: number): number {
+  let sum = 0;
+  for (let i = 0; i < count; i++) sum += fameReward(B.IMMORTAL_FOE + i);
+  return sum;
+}
+
+/** 지금 단계에서 다음 단계로 오르는 데 필요한 내공(선계에서는 영력)과 명성. 마지막 단계면 null */
 export function breakRequirement(stage: number): { qi: number; fame: number } | null {
+  if (immortalStage(stage)) {
+    if (stage >= B.IMMORTAL_STAGE_END) return null;
+    const i = stage - B.IMMORTAL_STAGE;
+    let qi = B.IMMORTAL_BREAK_QI_BASE;
+    for (let k = 0; k < i; k++) qi *= B.IMMORTAL_BREAK_QI_STEPS[k];
+    // 소단계의 네 명을 다 꺾어야 넘는다
+    return { qi, fame: immortalFameUpTo((i + 1) * B.FOES_PER_STAGE) };
+  }
   if (stage >= B.STAGE_COUNT - 1) return null;
   let qi = B.BREAK_QI_BASE;
   for (let i = 0; i < stage; i++) qi *= B.BREAK_QI_STEPS[i];
@@ -399,6 +440,8 @@ export function breathActive(s: GameState): boolean {
 
 /** 영약과 호흡 가속을 뺀 초당 내공 생산. 오래 이어지는 배수만 곱한 값이다 */
 export function steadyQiRate(s: GameState): number {
+  // 선계의 영력에는 하계에서 쌓은 배수가 닿지 않는다. 공법과 경지, 영근만 곱한다
+  if (s.ascended) return B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt) * realmMult(s.stage) * rootMult(s);
   return (
     B.QI_PER_LEVEL *
     skillEffect(s.skills.mentalArt) *
@@ -461,6 +504,8 @@ function statsFor(
 }
 
 export function heroStats(s: GameState): Fighter {
+  // 하계의 병기와 비급, 유물은 선계에서 쓰지 못한다
+  if (s.ascended) return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, 0);
   return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
     swordArt: manualMult(s, 'swordArt') * relicMult(s, 'swordArt'),
     footwork: manualMult(s, 'footwork') * relicMult(s, 'footwork'),
@@ -474,11 +519,16 @@ export function foeKind(foe: number): FoeKind {
 
 /** 상대가 속한 소단계. 삼류 초입에는 세 명, 그 뒤로는 소단계마다 네 명이다 */
 export function foeStage(foe: number): number {
+  if (immortalFoe(foe)) return B.IMMORTAL_STAGE + Math.floor((foe - B.IMMORTAL_FOE) / B.FOES_PER_STAGE);
   return Math.min(B.STAGE_COUNT - 1, Math.floor((foe + 1) / B.FOES_PER_STAGE));
 }
 
 /** 기준 성장의 주인공이 그 소단계에서 갖는 능력치 */
 export function referenceStats(stage: number): Fighter {
+  if (immortalStage(stage)) {
+    const levels = B.IMMORTAL_REFERENCE_LEVELS[Math.min(stage - B.IMMORTAL_STAGE, B.IMMORTAL_REFERENCE_LEVELS.length - 1)];
+    return statsFor(levels.swordArt, levels.footwork, levels.bodyGuard, stage, 0);
+  }
   const ref = B.REFERENCE_LEVELS[stage];
   return statsFor(ref.swordArt, ref.footwork, ref.bodyGuard, stage, ref.weapon ?? 0);
 }
@@ -492,6 +542,10 @@ function foeFrom(ref: Fighter, w: number, kind: B.FoeKindDef): Fighter {
 
 export function foeStats(foe: number): Fighter {
   const kind = B.FOE_KINDS[foeKind(foe)];
+  if (immortalFoe(foe)) {
+    const w = B.FOE_STEP_WEIGHTS[(foe - B.IMMORTAL_FOE) % B.FOES_PER_STAGE];
+    return foeFrom(referenceStats(foeStage(foe)), w, kind);
+  }
   // 천하오절은 마지막 소단계의 기준 성장보다 한 명마다 일정한 비율로 강하다
   if (foe >= B.LADDER_FOE_COUNT) {
     return foeFrom(referenceStats(B.STAGE_COUNT - 1), B.FINAL_FOE_GROWTH ** (foe - B.LADDER_FOE_COUNT + 1), kind);
@@ -501,6 +555,11 @@ export function foeStats(foe: number): Fighter {
   return foeFrom(ref, w, kind);
 }
 
+/** 선방의 상대인가 */
+export function immortalFoe(foe: number): boolean {
+  return foe >= B.IMMORTAL_FOE;
+}
+
 /** 천하오절 가운데 하나인가 */
 export function isFinalFoe(foe: number): boolean {
   return foe >= B.LADDER_FOE_COUNT && foe < B.FOE_COUNT;
@@ -508,6 +567,7 @@ export function isFinalFoe(foe: number): boolean {
 
 /** 지금 도전할 수 있는 상대의 수. 천하오절은 생사경 대성에 올라야 나타난다 */
 export function foeLimit(s: GameState): number {
+  if (s.ascended) return B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT;
   return s.stage >= B.STAGE_FINAL_FIVE ? B.FOE_COUNT : B.LADDER_FOE_COUNT;
 }
 
@@ -535,17 +595,25 @@ export function duelFoeStats(d: DuelState): Fighter {
 }
 
 export function foeRank(foe: number): number {
+  if (immortalFoe(foe)) return B.IMMORTAL_RANK_BOTTOM - (foe - B.IMMORTAL_FOE);
   return B.RANK_BOTTOM - foe;
 }
 
+/** 상대를 부르는 말. '서열 41위 고수', '선방 108위 요호' */
+export function foeName(foe: number): string {
+  return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
+}
+
 export function foeTitle(foe: number): string {
+  if (immortalFoe(foe)) return B.IMMORTAL_FOE_TITLES[(foe - B.IMMORTAL_FOE) % B.IMMORTAL_FOE_TITLES.length];
   if (isFinalFoe(foe)) return B.FINAL_FOE_TITLES[foe - B.LADDER_FOE_COUNT];
   return B.FOE_TITLES[foe % B.FOE_TITLES.length];
 }
 
 /** 상대를 처음 꺾었을 때 받는 명성 */
 export function fameReward(foe: number): number {
-  return Math.round(B.FAME_BASE * B.FAME_GROWTH ** foe);
+  // 선방의 명성은 백팔 위부터 다시 센다
+  return Math.round(B.FAME_BASE * B.FAME_GROWTH ** (immortalFoe(foe) ? foe - B.IMMORTAL_FOE : foe));
 }
 
 /** 상대를 0명부터 차례로 꺾었을 때 쌓이는 명성. 틱마다 묻는 값이라 한 번 셈해 둔다 */
@@ -598,7 +666,11 @@ export function canBeat(s: GameState, foe: number): boolean {
   return forecast(s, foe) === 'win';
 }
 
-/** 지금까지 만든 상대를 모두 꺾었는가 */
+/** 마지막으로 꺾은 상대. 되풀이해 겨룰 상대다. 아직 아무도 꺾지 못했으면 -1. 선계에서는 선방의 상대만 센다 */
+export function lastBeaten(s: GameState): number {
+  return s.rank > (s.ascended ? B.IMMORTAL_FOE : 0) ? s.rank - 1 : -1;
+}
+
 /** 지금 도전할 수 있는 상대를 모두 꺾었는가 */
 export function allFoesBeaten(s: GameState): boolean {
   return s.rank >= foeLimit(s);
@@ -668,7 +740,8 @@ export function setAutoUlt(s: GameState, on: boolean): void {
 // ---------------------------------------------------------------- 무림대회
 
 export function tourUnlocked(s: GameState): boolean {
-  return s.peak >= B.STAGE_TOURNAMENT;
+  // 장문인이 하계를 떠나면 무림대회에 나설 수 없다
+  return !s.ascended && s.peak >= B.STAGE_TOURNAMENT;
 }
 
 /** 무림대회가 열리고 있는가 */
@@ -904,7 +977,8 @@ export function escortIncome(s: GameState): number {
 // ---------------------------------------------------------------- 약방
 
 export function elixirUnlocked(s: GameState): boolean {
-  return s.peak >= B.STAGE_HALLS;
+  // 하계의 영약은 선계의 몸에 듣지 않는다
+  return !s.ascended && s.peak >= B.STAGE_HALLS;
 }
 
 export function elixirActive(s: GameState): boolean {
@@ -935,7 +1009,7 @@ export function takeElixir(s: GameState): GameEvent[] {
 // ---------------------------------------------------------------- 경맥
 
 export function meridianUnlocked(s: GameState): boolean {
-  return s.peak >= B.STAGE_MERIDIAN;
+  return !s.ascended && s.peak >= B.STAGE_MERIDIAN;
 }
 
 /** 생사현관이 보이는가. 생사경에 한 번 올라야 한다 */
@@ -1052,7 +1126,8 @@ function fortuneStep(s: GameState, dt: number): GameEvent[] {
 // ---------------------------------------------------------------- 환골탈태
 
 export function rebirthUnlocked(s: GameState): boolean {
-  return s.peak >= B.STAGE_REBIRTH;
+  // 선계의 몸은 새로 짓지 않는다
+  return !s.ascended && s.peak >= B.STAGE_REBIRTH;
 }
 
 /** 지금까지의 모든 생에 쌓은 내공으로 셈한 근골. 유물이 있으면 그만큼 더 얻는다 */
@@ -1106,6 +1181,81 @@ export function rebirth(s: GameState): GameEvent[] {
   return [{ type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
 }
 
+// ---------------------------------------------------------------- 등선
+
+/** 등선하면 얻을 영근. 근골의 자릿수다 */
+export function rootFor(bone: number): number {
+  return bone < 1 ? 1 : Math.floor(Math.log10(bone)) + 1;
+}
+
+/** 문을 넘을 수 있는가. 천하제일이 된 뒤에 한 번만 넘는다 */
+export function canAscend(s: GameState): boolean {
+  return !s.ascended && summitReached(s);
+}
+
+/**
+ * 등선. 하계의 몸을 버리고 선계로 오른다. 한 번뿐이다.
+ * 내공, 무공 레벨, 경지, 경맥, 강호 서열과 명성, 근골이 사라지고 근골의 자릿수만큼 영근을 얻는다.
+ * 문파와 그에 딸린 것은 하계에 그대로 남아 향화를 올려 보낸다.
+ */
+export function ascend(s: GameState): GameEvent[] {
+  if (!canAscend(s)) return [];
+  s.ascended = true;
+  s.ascendedAt = s.time;
+  s.root = rootFor(s.bone);
+  s.rootGrown = 0;
+  s.incense = 0;
+  s.bone = 0;
+  s.pastQi = 0;
+  s.lifeQi = 0;
+  s.lifeTime = 0;
+  s.qi = 0;
+  s.fame = 0;
+  s.stage = B.IMMORTAL_STAGE;
+  s.peak = Math.max(s.peak, s.stage);
+  s.skills = { mentalArt: 1, swordArt: 1, footwork: 1, bodyGuard: 1 };
+  // 선계 공법의 초식은 처음부터 다시 깨친다
+  s.forms = { mentalArt: 0, swordArt: 0, footwork: 0, bodyGuard: 0 };
+  s.rank = B.IMMORTAL_FOE;
+  s.duel = null;
+  s.rest = 0;
+  s.breath = 0;
+  s.elixir = 0;
+  s.meridians = 0;
+  s.ultCooldown = 0;
+  s.tourWins = 0;
+  s.tourCooldown = 0;
+  return [{ type: 'ascend', root: s.root }];
+}
+
+/** 영근이 영력 생산에 주는 배수 */
+export function rootMult(s: GameState): number {
+  return 1 + B.ROOT_MULT_PER * s.root;
+}
+
+/** 향화로 영근을 한 번 기르는 값 */
+export function rootCost(s: GameState): number {
+  return Math.ceil(B.ROOT_COST_BASE * B.ROOT_COST_GROWTH ** s.rootGrown);
+}
+
+export function canGrowRoot(s: GameState): boolean {
+  return s.ascended && s.incense >= rootCost(s);
+}
+
+export function growRoot(s: GameState): GameEvent[] {
+  if (!canGrowRoot(s)) return [];
+  s.incense -= rootCost(s);
+  s.rootGrown++;
+  s.root++;
+  return [{ type: 'root', root: s.root }];
+}
+
+/** 하계 문파가 1초에 올려 보내는 향화. 제자가 많을수록, 복속시킨 문파가 많을수록 많다 */
+export function incenseRate(s: GameState): number {
+  if (!s.ascended) return 0;
+  return (totalDisciples(s) * (1 + s.rivals)) / B.INCENSE_DIVISOR;
+}
+
 // ---------------------------------------------------------------- 장경각
 
 export function libraryUnlocked(s: GameState): boolean {
@@ -1128,6 +1278,7 @@ export function manualMult(s: GameState, id: SkillId): number {
 
 /** 그 무공에서 가장 나중에 해독한 비급의 이름. 없으면 null */
 export function artName(s: GameState, id: SkillId): string | null {
+  if (s.ascended) return B.IMMORTAL_ARTS[id];
   let name: string | null = null;
   for (let i = 0; i < s.manuals && i < B.MANUALS.length; i++) {
     if (B.MANUALS[i].skill === id) name = B.MANUALS[i].name;
@@ -1399,6 +1550,8 @@ function idleExpeditions(s: GameState, seconds: number): GameEvent[] {
 
 /** 폐관실이 깊은 폐관의 내공에 더하는 비율 */
 export function seclusionBonus(s: GameState): number {
+  // 폐관실은 하계에 있다. 선계의 몸에는 덤을 주지 못한다
+  if (s.ascended) return 0;
   return B.SECLUSION_BONUS_PER_LEVEL * s.halls.seclusionRoom;
 }
 
@@ -1479,9 +1632,9 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
     // 명성이 차서 경지를 넘으면 다음 상대를 보는 눈이 달라진다
     events.push(...idleGrowth(s));
   }
-  if (left > 0 && s.rank > 0) {
-    const r = rehearse(s, s.rank - 1, true);
-    const each = Math.max(1, Math.round(fameReward(s.rank - 1) * B.FAME_REPEAT_RATIO));
+  if (left > 0 && lastBeaten(s) >= 0) {
+    const r = rehearse(s, lastBeaten(s), true);
+    const each = Math.max(1, Math.round(fameReward(lastBeaten(s)) * B.FAME_REPEAT_RATIO));
     const cycle = r.seconds + B.DUEL_REST;
     // 구간이 짧아도 판 수가 깎이지 않게 소수로 셈한다
     if (r.outcome === 'win') s.fame += (left / cycle) * each;
@@ -1524,6 +1677,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   gainQi(s, steady * (seconds + dosed * (B.ELIXIR_MULT - 1)));
   s.elixir -= dosed;
   if (sectUnlocked(s)) s.silver += silverRate(s) * seconds;
+  s.incense += incenseRate(s) * seconds;
   s.time += seconds;
   s.lifeTime += seconds;
   const events: GameEvent[] = [...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
@@ -1618,6 +1772,7 @@ export function tick(s: GameState): GameEvent[] {
   gainQi(s, qiRate(s) * dt);
   if (s.breath > 0) s.breath = Math.max(0, s.breath - dt);
   if (s.elixir > 0) s.elixir = Math.max(0, s.elixir - dt);
+  if (s.ascended) s.incense += incenseRate(s) * dt;
 
   if (sectUnlocked(s)) {
     s.silver += silverRate(s) * dt;
@@ -1661,7 +1816,7 @@ export function tick(s: GameState): GameEvent[] {
   } else if (s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s)) {
     // 이길 수 있으면 다음 상대에게 도전하고, 아니면 이미 꺾은 상대를 반복한다
     if (!allFoesBeaten(s) && canBeat(s, s.rank)) events.push(...startDuel(s, s.rank, false));
-    else if (s.rank > 0) events.push(...startDuel(s, s.rank - 1, true));
+    else if (lastBeaten(s) >= 0) events.push(...startDuel(s, lastBeaten(s), true));
   }
   return events;
 }
