@@ -30,6 +30,8 @@
   --grain-size: 18rem;
   /* 붓으로 그은 줄. 먹의 짙기만 담긴 그림이라 마스크로 써서 색은 쓰는 자리에서 입힌다 */
   --brush-line: url('./textures/stroke-line.webp');
+  /* 굵은 붓 자국. 돌파처럼 가끔 누르는 큰 단추의 몸이다 */
+  --brush-bar: url('./textures/stroke-bar.webp');
 
   --font-body: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --font-print: 'Song Myung', 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
@@ -113,18 +115,57 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-/* 지금 누를 것. 인주로 찍은 낙관처럼 보인다 */
-button.primary.ready {
-  background: var(--seal);
-  border-color: var(--seal);
+/*
+ * 큰 단추. 돌파, 환골탈태, 등선, 천겁, 금제처럼 가끔 누르는 것이다.
+ * 네모를 버리고 받은 붓 자국 하나를 몸으로 쓴다. 누를 수 있으면 먹, 지금 누를 것이면 인주, 누를 수 없으면 마른 붓 자국이다.
+ */
+button.primary {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
   color: var(--paper);
   font-family: var(--font-print);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
-button.primary.ready:hover {
-  background: #8f1c15;
-  border-color: #8f1c15;
+button.primary::before {
+  content: '';
+  position: absolute;
+  inset: -0.3125rem -0.625rem -0.3125rem -0.375rem;
+  z-index: -1;
+  background: var(--ink);
+  -webkit-mask: var(--brush-bar) center / 100% 100% no-repeat;
+  mask: var(--brush-bar) center / 100% 100% no-repeat;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+button.primary:hover:not(:disabled) {
+  background: none;
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled)::before {
+  transform: scale(1.04, 1.1);
+}
+
+button.primary.ready::before {
+  background: var(--seal);
+}
+
+button.primary.ready:hover::before {
+  background: #c92f25;
+}
+
+button.primary:disabled {
+  color: var(--ink-soft);
+}
+
+button.primary:disabled::before {
+  background: rgba(30, 28, 25, 0.13);
 }
 
 button.ghost {
@@ -405,20 +446,140 @@ button.active:hover {
 
 /* ---------------------------------------------------------------- 행동 */
 
-.actions button {
-  padding: 0.5625rem 1rem;
-  font-size: 0.9375rem;
-  background: var(--paper);
+/*
+ * 행동 단추. 호흡 가속, 도전, 절초다. 앞에 한자 낙관 하나, 그 옆에 두 줄(하는 일과 지금의 상태)을 둔다.
+ * 한지 조각에 두께가 있어서 떠 있다가 누르면 내려앉는다.
+ */
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* 전의 한 줄짜리 단추와 높이를 맞춘다. 화면 한 장에 다 들어와야 한다 */
+  padding: 0.21875rem 0.8125rem 0.21875rem 0.21875rem;
+  text-align: left;
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  box-shadow:
+    0 0.125rem 0 #121110,
+    0 0.3125rem 0.5rem rgba(0, 0, 0, 0.35);
+  --left: 0;
 }
 
-.actions button:hover:not(:disabled) {
+.act:hover:not(:disabled) {
+  background: var(--grain) 0 0 / var(--grain-size), #fbf7ee;
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.act:active:not(:disabled) {
+  transform: translateY(0.125rem);
+  box-shadow: none;
+}
+
+.act-emb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 3px;
   background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-hanja);
+  font-weight: 900;
+  font-size: 1.1875rem;
+  font-style: normal;
+  line-height: 1;
+  filter: url(#rough);
 }
 
-.actions button.active {
+.act-text {
+  display: grid;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+
+.act-text b {
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.act-text small {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 호흡 가속. 낙관이 쪽빛이고, 켜져 있는 동안 남은 시간만큼 둘레가 줄어든다 */
+.act[data-id='breath'] .act-emb {
   background: var(--accent);
+}
+
+.act.active {
   border-color: var(--accent);
-  color: var(--paper);
+  color: var(--ink);
+}
+
+.act.active .act-emb {
+  background: conic-gradient(var(--accent) calc(var(--left) * 360deg), #92a3c0 0);
+  filter: none;
+}
+
+.act.active .act-text small {
+  color: var(--accent);
+}
+
+/* 절초가 준비되면 인주색으로 달아오른다 */
+.act.charged:not(:disabled) {
+  border-color: var(--seal);
+  box-shadow:
+    0 0.125rem 0 #5a100b,
+    0 0 0 0.125rem rgba(179, 38, 30, 0.22),
+    0 0 1rem rgba(179, 38, 30, 0.5);
+  animation: act-charged 1.6s ease-in-out infinite alternate;
+}
+
+.act.charged .act-emb {
+  background: var(--seal);
+}
+
+@keyframes act-charged {
+  to {
+    box-shadow:
+      0 0.125rem 0 #5a100b,
+      0 0 0 0.1875rem rgba(179, 38, 30, 0.3),
+      0 0 1.5rem rgba(179, 38, 30, 0.7);
+  }
+}
+
+/* 누를 수 없을 때. 두께가 사라지고 종이가 바랜다 */
+.act:disabled {
+  background: #d9d2c0;
+  border-style: solid;
+  border-color: #8f897b;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.act:disabled .act-emb {
+  background: #8f897b;
+  filter: none;
+}
+
+/* 기다리는 절초. 낙관 자리에 남은 초가 적히고, 지나간 만큼 둘레가 짙어진다 */
+.act.waiting .act-emb {
+  background: conic-gradient(#3d3a35 calc((1 - var(--left)) * 360deg), #9b9484 0);
+  font-family: var(--font-print);
+  font-weight: 400;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .actions .hint,
@@ -499,8 +660,9 @@ button.active:hover {
 }
 
 .sheet .primary {
-  padding: 0.5625rem 1.25rem;
-  font-size: 0.9375rem;
+  margin: 0 0.5rem 0 0.25rem;
+  padding: 0.5625rem 1.5rem 0.5rem 1.25rem;
+  font-size: 1.0625rem;
 }
 
 /* ---------------------------------------------------------------- 무공 */
@@ -669,6 +831,113 @@ button.active:hover {
 .buy {
   font-size: 0.8125rem;
   white-space: nowrap;
+}
+
+/*
+ * 값을 치르는 보통 단추(경맥 타통, 영근, 책갈피 안의 들이기와 올리기 같은 것).
+ * 모양은 그대로 두고 한지 조각에 두께만 준다. 떠 있다가 누르면 내려앉고, 누를 수 없으면 두께가 없다.
+ */
+.sheet > button:not(.primary):not(.ghost),
+.entry .buy {
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  border-radius: 3px;
+  box-shadow: 0 0.125rem 0 #121110;
+}
+
+.sheet > button:not(.primary):not(.ghost):hover:not(:disabled),
+.entry .buy:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sheet > button:not(.primary):not(.ghost):active:not(:disabled),
+.entry .buy:active:not(:disabled) {
+  transform: translateY(0.125rem);
+  box-shadow: none;
+}
+
+.sheet > button:not(.primary):not(.ghost):disabled,
+.entry .buy:disabled {
+  background: transparent;
+  box-shadow: none;
+}
+
+/*
+ * 무공서의 강화 단추. 이름과 값으로 나뉜다. 이름은 먹판에, 값은 종이에 적는다.
+ * 살 수 없으면 먹판이 바래고 값이 붉어져서 네 권을 훑어보기 쉽다.
+ */
+.book .buy {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 0.125rem 0 #121110;
+}
+
+.book .buy:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
+}
+
+.book .buy:hover:not(:disabled) .buy-label {
+  background: var(--accent);
+}
+
+.book .buy:active:not(:disabled) {
+  transform: translateY(0.125rem);
+  box-shadow: none;
+}
+
+.buy-label {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0.4375rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-print);
+  letter-spacing: 0.06em;
+  transition: background-color 120ms ease;
+}
+
+.buy-cost {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  padding: 0.4375rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.buy-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--font-hanja);
+  font-weight: 700;
+  font-size: 0.6875rem;
+  font-style: normal;
+  line-height: 1;
+}
+
+.book .buy:disabled {
+  border-style: solid;
+  border-color: #8f897b;
+  box-shadow: none;
+}
+
+.book .buy:disabled .buy-label {
+  background: #8f897b;
+}
+
+.book .buy:disabled .buy-cost {
+  color: var(--warn);
 }
 
 /* ---------------------------------------------------------------- 경맥 */
@@ -1226,6 +1495,7 @@ button.active:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .act.charged:not(:disabled),
   .appear,
   .stage-seal.stamp,
   .fortune-body,
@@ -1241,6 +1511,7 @@ button.active:hover {
 }
 
 /* 설정에서 연출을 줄였을 때. 기기의 설정과 같은 것을 멈춘다 */
+.calm .act.charged:not(:disabled),
 .calm .appear,
 .calm .stage-seal.stamp,
 .calm .fortune-body,
@@ -1303,23 +1574,12 @@ button.active:hover {
 .panel,
 .ledger,
 .book-body,
-.actions button {
+.book .buy-cost {
   background-image: var(--grain);
   background-size: var(--grain-size);
 }
 
-.actions button:hover:not(:disabled),
-.actions button.active {
-  background-image: none;
-}
-
 /* ---------------------------------------------------------------- 절초와 무림대회 */
-
-/* 절초가 준비되면 단추에 인주색 테가 돈다 */
-.actions button.charged:not(:disabled) {
-  border-color: var(--seal);
-  box-shadow: inset 0 0 0 1px var(--seal);
-}
 
 /* 비무 책갈피의 무림대회. 다음 상대의 전망과 계선으로 나눈다 */
 .tab-panel[data-panel='duel'] > .entry {

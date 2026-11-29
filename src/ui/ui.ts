@@ -94,7 +94,7 @@ function skillCard(id: SkillId): string {
           <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
           <span data-id="ms-${id}"></span>
         </div>
-        <button class="buy" data-id="buy-${id}"></button>
+        <button class="buy" data-id="buy-${id}"><span class="buy-label" data-id="buy-label-${id}">강화</span><span class="buy-cost"><i class="buy-glyph" data-id="buy-glyph-${id}" aria-hidden="true">氣</i><span data-id="buy-cost-${id}"></span></span></button>
       </div>
     </div>`;
 }
@@ -212,10 +212,10 @@ const TEMPLATE = `
         <button data-id="seclusion-close">확인</button>
       </div>
       <div class="row actions">
-        <button data-id="breath"></button>
-        <button data-id="challenge" hidden></button>
+        <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
+        <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true">戰</i><span class="act-text"><b data-id="challenge-label">도전</b><small data-id="challenge-sub"></small></span></button>
         <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
-        <button data-id="ult" hidden></button>
+        <button class="act" data-id="ult" hidden><i class="act-emb" data-id="ult-emb" aria-hidden="true">絶</i><span class="act-text"><b>절초</b><small data-id="ult-sub"></small></span></button>
         <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
@@ -1492,13 +1492,11 @@ export function createUi(
     const limit = amount === 'max' ? Infinity : amount;
     const { count, cost } = G.affordableLevels(s, id, limit);
     const button = $<HTMLButtonElement>(`buy-${id}`);
-    if (count > 0) {
-      setText(button, count > 1 ? `강화 +${count} · ${formatNumber(cost)}` : `강화 · ${formatNumber(cost)}`);
-      button.disabled = false;
-    } else {
-      setText(button, `강화 · ${formatNumber(G.skillCost(id, level))}`);
-      button.disabled = true;
-    }
+    // 단추는 이름과 값으로 나뉜다. 살 수 없으면 값이 붉어진다
+    setText($(`buy-label-${id}`), count > 1 ? `강화 +${count}` : '강화');
+    setText($(`buy-glyph-${id}`), s.ascended ? '靈' : '氣');
+    setText($(`buy-cost-${id}`), formatNumber(count > 0 ? cost : G.skillCost(id, level)));
+    button.disabled = count === 0;
   }
 
   function updateDuel(s: G.GameState): void {
@@ -1521,9 +1519,17 @@ export function createUi(
     const summit = !s.ascended && s.rank >= B.FOE_COUNT;
     const challenge = $<HTMLButtonElement>('challenge');
     const ladder = s.ascended ? '선방' : '서열';
+    // 단추에는 하는 일과 지금의 상태를 두 줄로 적는다
+    setText($('challenge-label'), summit ? '천하제일' : done && s.ascended ? '선방 1위' : '도전');
     setText(
-      challenge,
-      summit ? '천하제일' : done ? (s.ascended ? '선방 1위' : '서열 5위부터는 아직 멀다') : `도전: ${ladder} ${G.foeRank(s.rank)}위`,
+      $('challenge-sub'),
+      summit || (done && s.ascended)
+        ? '더 꺾을 상대가 없다'
+        : done
+          ? `${ladder} 5위부터는 아직 멀다`
+          : s.duel !== null
+            ? '겨루는 중'
+            : foeLabel(s.rank),
     );
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
@@ -1588,7 +1594,11 @@ export function createUi(
     if (!open) return;
     const button = $<HTMLButtonElement>('ult');
     const ready = G.ultReady(s);
-    setText(button, ready ? '절초' : `절초 · ${Math.ceil(s.ultCooldown)}초`);
+    // 기다리는 동안에는 낙관 자리에 남은 초가 적히고 둘레가 돈다
+    setText($('ult-emb'), ready ? '絶' : String(Math.ceil(s.ultCooldown)));
+    setText($('ult-sub'), ready ? (s.duel ? '준비됐다' : '겨룰 때 쓴다') : `${Math.ceil(s.ultCooldown)}초 뒤`);
+    button.classList.toggle('waiting', !ready);
+    button.style.setProperty('--left', (ready ? 0 : s.ultCooldown / B.ULT_COOLDOWN).toFixed(3));
     button.disabled = !ready || !s.duel;
     button.title = `지금의 공격으로 ${B.ULT_SECONDS}초 동안 때린 만큼을 한 번에 준다. 다시 쓰기까지 ${B.ULT_COOLDOWN}초`;
     button.classList.toggle('charged', ready);
@@ -2312,8 +2322,11 @@ export function createUi(
     setText($('clock'), s.rebirths > 0 ? `플레이 ${formatDuration(s.time)} · 이번 생 ${formatDuration(s.lifeTime)}` : `플레이 ${formatDuration(s.time)}`);
 
     const breath = $('breath');
-    setText(breath, G.breathActive(s) ? `호흡 가속 중 · ${Math.ceil(s.breath)}초` : `호흡 가속 (${B.BREATH_DURATION}초 동안 ${qiName(s)} ${B.BREATH_MULT}배)`);
-    breath.classList.toggle('active', G.breathActive(s));
+    const breathing = G.breathActive(s);
+    setText($('breath-emb'), s.ascended ? '靈' : '氣');
+    setText($('breath-sub'), breathing ? `${Math.ceil(s.breath)}초 남았다` : `${B.BREATH_DURATION}초 동안 ${qiName(s)} ${B.BREATH_MULT}배`);
+    breath.classList.toggle('active', breathing);
+    breath.style.setProperty('--left', (breathing ? s.breath / B.BREATH_DURATION : 0).toFixed(3));
 
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
     updateDuel(s);
