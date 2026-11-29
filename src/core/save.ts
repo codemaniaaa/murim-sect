@@ -3,7 +3,7 @@
  * 정식 저장이다. 형식이 바뀌어도 이전 저장을 버리지 않고 차례로 옮긴다.
  */
 import * as B from './balance';
-import { createState, milestoneCount, type GameState } from './game';
+import { createState, fillAnnals, milestoneCount, type GameState } from './game';
 
 /** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올리고, 옮기는 함수를 MIGRATIONS에 더한다 */
 export const SAVE_VERSION = 3;
@@ -73,6 +73,9 @@ export function deserialize(text: string | null): GameState | null {
     if (saved.lifeQi === undefined) state.lifeQi = state.qi;
     // 영수가 생기기 전의 저장이 이미 원영에 올라 있으면 영수가 1레벨로 곁에 온다
     if (state.ascended && state.peak >= B.STAGE_BEAST && state.beast <= 0) state.beast = 1;
+    // 강호 기록이 생기기 전의 저장은 이미 이룬 일을 채운다. 때를 모르는 것은 그렇게 적힌다
+    state.annals = { ...saved.annals };
+    fillAnnals(state);
     if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     return state;
   } catch {

@@ -1649,3 +1649,92 @@ button.active:hover {
 .volume-pick.off input[type='range'] {
   cursor: default;
 }
+
+/* ---------------------------------------------------------------- 강호 기록 */
+
+.annals-panel {
+  margin-top: 0.75rem;
+  align-items: flex-start;
+}
+
+.annals-body {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.625rem;
+}
+
+.annals-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 0.5rem 2rem;
+  align-items: start;
+}
+
+/* 이룬 일은 두 단으로 흘려 적는다. 스물여섯 줄이 한 단이면 판이 길다 */
+.annals-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 1.75rem;
+  font-size: 0.8125rem;
+}
+
+.annals-list li {
+  display: flex;
+  gap: 0.625rem;
+  align-items: baseline;
+  padding: 0.1875rem 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.annal-at {
+  flex: 0 0 5.75rem;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.annals-tally {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.25rem;
+  font-size: 0.8125rem;
+}
+
+.annals-tally div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1875rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.annals-tally dt {
+  color: var(--ink-soft);
+}
+
+.annals-tally dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.annals-body .save-actions {
+  justify-content: space-between;
+}
+
+@container app (max-width: 58rem) {
+  .annals-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container app (max-width: 38rem) {
+  .annals-list {
+    columns: 1;
+  }
+}

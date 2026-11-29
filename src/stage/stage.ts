@@ -908,7 +908,7 @@ export class Stage {
         }
       }
       // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
-      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, fit, now);
+      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, G.sealed(s, 'artifact'), fit, now);
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
       // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
       if (s.stage >= B.STAGE_BEAST && walk >= 1) {
@@ -947,7 +947,8 @@ export class Stage {
       // 주인공이 두 번 칠 때 한 번, 같은 박자에 덮친다
       const beat = duel ? t * Math.min(hero.spd, 2) : 0;
       const phase = beat % 1;
-      const leaping = !!duel && Math.floor(beat) % 2 === 1 && phase < 0.42 && !this.calm;
+      // 금제로 봉한 영수는 앉아만 있다
+      const leaping = !!duel && Math.floor(beat) % 2 === 1 && phase < 0.42 && !this.calm && !G.sealed(s, 'beast');
       ctx.fillStyle = 'rgba(38, 35, 31, 0.14)';
       ctx.beginPath();
       if (leaping) {
@@ -1493,7 +1494,7 @@ export class Stage {
    * 주인공의 등 뒤에 뜬 법보. 벼린 만큼 보인다. 저마다 조금씩 어긋나게 오르내린다.
    * x와 foot은 주인공의 발이 놓인 자리다. 앉아 있을 때는 몸이 낮아서 모아 그린다.
    */
-  private drawArtifacts(x: number, foot: number, seated: boolean, count: number, guard: boolean, fit: number, now: number): void {
+  private drawArtifacts(x: number, foot: number, seated: boolean, count: number, guard: boolean, dim: boolean, fit: number, now: number): void {
     const ctx = this.ctx;
     const cy = foot - (seated ? 66 : 92) * fit;
     const spread = (seated ? 0.84 : 1) * fit;
@@ -1509,7 +1510,8 @@ export class Stage {
       const py = cy - Math.sin(angle) * spot.reach * spread + bob;
       const height = spot.height * fit * (seated ? 0.86 : 1);
       const width = (height * info.width) / info.height;
-      ctx.globalAlpha = 0.96;
+      // 금제로 봉한 법보는 옅게 뜬다. 호심경은 봉하지 않는다
+      ctx.globalAlpha = dim && i < shown ? 0.28 : 0.96;
       ctx.drawImage(image, px - width / 2, py - height / 2, width, height);
     }
     ctx.globalAlpha = 1;

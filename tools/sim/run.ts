@@ -154,6 +154,12 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
   // 무림대회는 기록에 가까워졌을 때 나선다. 몸이 약할 때 나서면 상금만 적고 다음 대회가 늦어진다
   if (G.canEnterTour(s) && s.rank >= Math.min(s.tourBest, G.foeLimit(s)) - 3) events.push(...G.enterTour(s));
 
+  // 금제 수련. 선계의 문이 열린 뒤로는 걸 수 있는 대로 다음 금제를 걸고 도겁까지 다시 오른다
+  if (G.canStartSeal(s)) {
+    events.push(...G.startSeal(s));
+    return events;
+  }
+
   // 천겁. 선골 배수가 충분히 늘고, 다음 돌파가 금방 오지 않을 때 넘는다. 다시 오르는 데 몇 시간이 걸려서 환골탈태보다 크게 잡는다
   if (G.canTribulate(s)) {
     const ratio = G.sboneMultAfter(s) / G.sboneMult(s);
@@ -288,6 +294,8 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'ascend') return `등선: 영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배, 향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'root') return e.root % 5 === 0 ? `영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배)` : null;
   if (e.type === 'tribulation') return `천겁 ${e.count}회: 선골 +${e.gained} (합 ${e.sbone}, 영력 생산 ${G.sboneMult(s).toFixed(1)}배)`;
+  if (e.type === 'sealStart') return `금제를 걸었다: ${B.SEALS[e.index].name} (${B.SEALS[e.index].rule})`;
+  if (e.type === 'seal') return `금제를 넘겼다: ${B.SEALS[e.index].name} (${formatDuration(e.seconds)} 걸림, 영력 생산 ${G.sealMult(s)}배)`;
   if (e.type === 'trueSummit') return `선계의 문: 선방 1위를 꺾었다 (천겁 ${s.kalpas}회, 선골 ${s.sbone})`;
   if (e.type === 'branch') return `분파: ${B.BRANCHES[e.branch].name} (향화 초당 ${G.incenseRate(s).toFixed(0)}, 전력 ${formatNumber(G.sectPower(s))})`;
   if (e.type === 'guard') return `호신 법보: ${B.GUARD.name} (천겁 ${G.kalpaForecast(s).withstood}/${B.KALPA_BOLTS}줄기)`;
@@ -326,6 +334,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       branch: '해금: 하계 분파',
       tribulation: '해금: 천겁',
       autoKalpa: '해금: 천겁 자동',
+      seal: '해금: 금제 수련',
       kalpa: '해금: 천겁 준비와 호신 법보',
     }[e.what];
   }
@@ -369,8 +378,8 @@ function run(opt: BotOptions, limitSeconds: number): { marks: Mark[]; state: G.G
     const req = G.breakRequirement(s.stage);
     if (req && s.qi >= req.qi && s.fame < req.fame) stats.fameWait += B.TICK;
     sinceAct += B.TICK;
-    // 끝에 닿은 뒤에도 한 시간을 더 돌려서 마지막에 열린 기능이 어떻게 도는지 본다
-    if (reachedEnd < 0 && G.trueSummitReached(s)) reachedEnd = s.time;
+    // 금제 다섯을 다 넘긴 뒤에도 한 시간을 더 돌려서 마지막에 열린 기능이 어떻게 도는지 본다
+    if (reachedEnd < 0 && s.seals >= B.SEALS.length) reachedEnd = s.time;
     if (reachedEnd >= 0 && s.time - reachedEnd >= 3600) break;
   }
   return { marks, state: s, stats };
@@ -398,7 +407,7 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
   console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권, 유물 ${state.relics}점, 무림대회 최고 ${state.tourBest}연승, 영천수 ${state.springs}병, 복속 ${state.rivals}곳`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
-  if (state.ascended) console.log(`천겁 ${state.kalpas}회, 선골 ${state.sbone} (영력 생산 ${G.sboneMult(state).toFixed(1)}배), 선계의 문 ${state.trueAt > 0 ? formatDuration(state.trueAt) : '닿지 못함'}`);
+  if (state.ascended) console.log(`천겁 ${state.kalpas}회, 선골 ${state.sbone} (영력 생산 ${G.sboneMult(state).toFixed(1)}배), 선계의 문 ${state.trueAt > 0 ? formatDuration(state.trueAt) : '닿지 못함'}, 금제 ${state.seals}/${B.SEALS.length} (영력 생산 ${G.sealMult(state)}배)`);
   if (state.ascended) console.log(`분파 ${state.branches}곳, 호신 법보 ${state.guard ? '있음' : '없음'}, 천겁 ${G.kalpaForecast(state).withstood}/${B.KALPA_BOLTS}줄기`);
   if (state.ascended) console.log(`영수 ${state.beast}레벨, 영근 ${state.root} (영력 생산 ${G.rootMult(state).toFixed(1)}배), 법보 ${state.artifacts}점, 단약 ${state.pills}알 (영력 생산 ${G.pillMult(state).toFixed(2)}배), 향화 ${formatNumber(state.incense)} (초당 ${G.incenseRate(state).toFixed(1)})`);
   console.log(`명성만 기다린 시간: ${formatDuration(stats.fameWait)}, 가장 긴 간격: ${formatDuration(longest)}`);

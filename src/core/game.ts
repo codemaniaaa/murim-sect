@@ -155,6 +155,15 @@ export interface GameState {
   autoKalpa: boolean;
   /** 선방 1위를 꺾어 선계의 문이 열린 때의 누적 플레이 시간(초). 0이면 아직이다 */
   trueAt: number;
+  /** 넘긴 금제의 수. 다음에 걸 금제의 번호이기도 하다 */
+  seals: number;
+  /** 금제를 건 채로 오르는 중인가 */
+  sealing: boolean;
+  /**
+   * 강호 기록. 일을 처음 이룬 때의 누적 플레이 시간(초)을 이름표마다 적는다.
+   * 기록이 생기기 전에 이룬 일은 때를 몰라서 -1로 적는다
+   */
+  annals: Record<string, number>;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -192,7 +201,8 @@ export type GameEvent =
         | 'branch'
         | 'kalpa'
         | 'tribulation'
-        | 'autoKalpa';
+        | 'autoKalpa'
+        | 'seal';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
@@ -227,6 +237,9 @@ export type GameEvent =
   | { type: 'forge'; weapon: number }
   | { type: 'milestone'; skill: SkillId; level: number; form: string; first: boolean }
   | { type: 'breakthrough'; stage: number }
+  | { type: 'sealStart'; index: number }
+  | { type: 'seal'; index: number; seconds: number; count: number }
+  | { type: 'sealLift'; index: number }
   | { type: 'duelStart'; foe: number; repeat: boolean }
   | { type: 'duelEnd'; foe: number; won: boolean; repeat: boolean; fame: number; reason: DuelOutcome };
 
@@ -305,6 +318,9 @@ export function createState(): GameState {
     kalpas: 0,
     autoKalpa: false,
     trueAt: 0,
+    seals: 0,
+    sealing: false,
+    annals: { 'realm-0': 0 },
     seed: 0x9e3779b9,
   };
 }
@@ -436,9 +452,11 @@ export function breakthrough(s: GameState): GameEvent[] {
   s.qi -= req.qi;
   s.stage++;
   events.push({ type: 'breakthrough', stage: s.stage });
+  events.push(...sealStep(s));
   // 기능은 그 단계에 처음 올랐을 때만 열린다. 환골탈태한 뒤 다시 오를 때는 이미 열려 있다
   if (s.stage <= s.peak) return events;
   s.peak = s.stage;
+  if (s.stage % B.SUBSTAGE_NAMES.length === 0) note(s, `realm-${s.stage / B.SUBSTAGE_NAMES.length}`);
   if (s.stage === B.STAGE_FOOTWORK) {
     s.skills.footwork = 1;
     events.push({ type: 'unlock', what: 'footwork' });
@@ -513,6 +531,7 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (s.stage === B.STAGE_TRIBULATION) events.push({ type: 'unlock', what: 'tribulation' });
   // 천겁을 저절로 넘는 것은 꺼진 채로 열린다. 진선의 벽을 넘으려는 때에 연기로 돌아가면 곤란하다
   if (s.stage === B.STAGE_TRUE) events.push({ type: 'unlock', what: 'autoKalpa' });
+  if (s.stage === B.STAGE_SEAL) events.push({ type: 'unlock', what: 'seal' });
   return events;
 }
 
@@ -533,7 +552,8 @@ export function steadyQiRate(s: GameState): number {
       rootMult(s) *
       artifactMult(s, 'qi') *
       pillMult(s) *
-      sboneMult(s)
+      (sealed(s, 'sbone') ? 1 : sboneMult(s)) *
+      sealMult(s)
     );
   }
   return (
@@ -955,6 +975,7 @@ export function summitReached(s: GameState): boolean {
 function summitStep(s: GameState): GameEvent[] {
   if (summitReached(s) || s.rank < B.FOE_COUNT) return [];
   s.summitAt = s.time;
+  note(s, 'summit');
   return [{ type: 'summit', time: s.time }];
 }
 
@@ -1277,6 +1298,7 @@ export function rebirth(s: GameState): GameEvent[] {
   const gained = rebirthGain(s);
   s.bone += gained;
   s.rebirths++;
+  note(s, 'rebirth');
   s.pastQi += s.lifeQi;
   s.lifeQi = 0;
   s.lifeTime = 0;
@@ -1333,6 +1355,10 @@ export function ascend(s: GameState): GameEvent[] {
   s.kalpas = 0;
   s.autoKalpa = false;
   s.trueAt = 0;
+  s.seals = 0;
+  s.sealing = false;
+  note(s, 'ascend');
+  note(s, `realm-${B.IMMORTAL_STAGE / B.SUBSTAGE_NAMES.length}`);
   s.bone = 0;
   s.pastQi = 0;
   s.lifeQi = 0;
@@ -1358,6 +1384,7 @@ export function ascend(s: GameState): GameEvent[] {
 
 /** 영근이 영력 생산에 주는 배수 */
 export function rootMult(s: GameState): number {
+  if (sealed(s, 'root')) return 1;
   return 1 + B.ROOT_MULT_PER * s.root;
 }
 
@@ -1400,6 +1427,7 @@ export function nextArtifact(s: GameState): B.ArtifactDef | null {
 
 /** 가진 법보가 공격이나 영력 생산에 주는 배수 */
 export function artifactMult(s: GameState, kind: ArtifactKind): number {
+  if (sealed(s, 'artifact')) return 1;
   let mult = 1;
   for (let i = 0; i < s.artifacts && i < B.ARTIFACTS.length; i++) {
     if (B.ARTIFACTS[i].kind === kind) mult *= B.ARTIFACTS[i].mult;
@@ -1435,6 +1463,7 @@ export function springStock(s: GameState): number {
 
 /** 단약이 영력 생산에 주는 배수 */
 export function pillMult(s: GameState): number {
+  if (sealed(s, 'pill')) return 1;
   return 1 + B.PILL_BONUS * s.pills;
 }
 
@@ -1496,7 +1525,7 @@ export function beastCost(level: number): number {
 
 /** 영수의 공격. 검법과 같은 식이고 법보를 곱하기 전의 값이다. 주인공의 공격에 더해진다 */
 export function beastAtk(s: GameState): number {
-  if (s.beast <= 0) return 0;
+  if (s.beast <= 0 || sealed(s, 'beast')) return 0;
   return B.ATK_PER_EFFECT * skillEffect(s.beast) * realmMult(s.stage);
 }
 
@@ -1745,9 +1774,15 @@ export function canTribulate(s: GameState): boolean {
  */
 export function tribulate(s: GameState): GameEvent[] {
   if (!canTribulate(s)) return [];
+  return [kalpaReset(s)];
+}
+
+/** 천겁을 넘겨 선계의 몸을 처음으로 돌린다. 얻을 선골이 없어도 돌린다 */
+function kalpaReset(s: GameState): GameEvent {
   const gained = tribulationGain(s);
   s.sbone += gained;
   s.kalpas++;
+  note(s, 'kalpa');
   s.pastQi += s.lifeQi;
   s.lifeQi = 0;
   s.lifeTime = 0;
@@ -1760,7 +1795,7 @@ export function tribulate(s: GameState): GameEvent[] {
   s.rest = 0;
   s.breath = 0;
   s.ultCooldown = 0;
-  return [{ type: 'tribulation', gained, sbone: s.sbone, count: s.kalpas }];
+  return { type: 'tribulation', gained, sbone: s.sbone, count: s.kalpas };
 }
 
 /** 천겁을 저절로 넘게 켜 둘 수 있는가. 진선에 오르면 열린다 */
@@ -1788,7 +1823,132 @@ export function trueSummitReached(s: GameState): boolean {
 function trueSummitStep(s: GameState): GameEvent[] {
   if (!s.ascended || trueSummitReached(s) || s.rank < B.IMMORTAL_FOE + B.IMMORTAL_RANK_BOTTOM) return [];
   s.trueAt = s.time;
+  note(s, 'true');
   return [{ type: 'trueSummit', time: s.time }];
+}
+
+// ---------------------------------------------------------------- 금제 수련
+
+/** 금제 수련이 열렸는가. 진선 숙련에 오르면 열린다 */
+export function sealUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_SEAL;
+}
+
+/** 다음에 걸 금제. 걸려 있으면 지금 걸린 금제다. 다 넘겼으면 null */
+export function nextSeal(s: GameState): B.SealDef | null {
+  return B.SEALS[s.seals] ?? null;
+}
+
+/** 지금 그것이 금제로 봉해져 있는가 */
+export function sealed(s: GameState, kind: B.SealKind): boolean {
+  return s.sealing && B.SEALS[s.seals]?.kind === kind;
+}
+
+/** 넘긴 금제가 영력 생산에 주는 배수 */
+export function sealMult(s: GameState): number {
+  return B.SEAL_MULT ** s.seals;
+}
+
+/** 금제는 천겁을 넘기면서 건다. 도겁 이상에서 번개를 다 버틸 수 있어야 한다. 얻을 선골은 없어도 된다 */
+export function canStartSeal(s: GameState): boolean {
+  return sealUnlocked(s) && !s.sealing && nextSeal(s) !== null && s.stage >= B.STAGE_TRIBULATION && withstandsKalpa(s);
+}
+
+/** 금제를 걸고 천겁을 넘긴다. 연기 초입부터 다시 오르고, 도겁 초입에 닿으면 풀린다 */
+export function startSeal(s: GameState): GameEvent[] {
+  if (!canStartSeal(s)) return [];
+  const events: GameEvent[] = [kalpaReset(s)];
+  s.sealing = true;
+  events.push({ type: 'sealStart', index: s.seals });
+  return events;
+}
+
+/** 금제를 건 채로 도겁 초입에 올랐으면 넘긴 것이다 */
+function sealStep(s: GameState): GameEvent[] {
+  if (!s.sealing || s.stage < B.STAGE_TRIBULATION) return [];
+  const index = s.seals;
+  s.sealing = false;
+  s.seals++;
+  note(s, `seal-${index}`);
+  return [{ type: 'seal', index, seconds: s.lifeTime, count: s.seals }];
+}
+
+/** 금제를 그만둔다. 봉한 것이 풀리고 넘긴 것으로 치지 않는다. 경지는 그대로다 */
+export function liftSeal(s: GameState): GameEvent[] {
+  if (!s.sealing) return [];
+  s.sealing = false;
+  return [{ type: 'sealLift', index: s.seals }];
+}
+
+// ---------------------------------------------------------------- 강호 기록
+
+/** 일을 처음 이룬 때를 적는다. 이미 적혀 있으면 두지 않는다 */
+function note(s: GameState, key: string): void {
+  if (s.annals[key] === undefined) s.annals[key] = s.time;
+}
+
+export interface AnnalEntry {
+  key: string;
+  label: string;
+  /** 이룬 때의 누적 플레이 시간(초). 때를 모르면 -1 */
+  at: number;
+}
+
+/** 강호 기록에 적히는 일의 차례. 이야기의 순서다 */
+function annalOrder(): { key: string; label: string }[] {
+  const n = B.SUBSTAGE_NAMES.length;
+  const list: { key: string; label: string }[] = [];
+  const realm = (index: number, name: string) => list.push({ key: `realm-${index}`, label: index === 0 ? `${name}로 입문했다` : `${name}에 올랐다` });
+  B.REALM_NAMES.forEach((name, i) => {
+    realm(i, name);
+    if (i === Math.floor(B.STAGE_REBIRTH / n)) list.push({ key: 'rebirth', label: '처음으로 환골탈태했다' });
+  });
+  list.push({ key: 'summit', label: '천하제일이 됐다' });
+  list.push({ key: 'ascend', label: '등선했다' });
+  B.IMMORTAL_REALM_NAMES.forEach((name, i) => {
+    // 연기에는 등선하면서 오른다. 등선과 같은 때라서 따로 적지 않는다
+    if (i > 0) realm(B.IMMORTAL_STAGE / n + i, name);
+    if (i === Math.floor((B.STAGE_TRIBULATION - B.IMMORTAL_STAGE) / n)) list.push({ key: 'kalpa', label: '처음으로 천겁을 넘겼다' });
+  });
+  list.push({ key: 'true', label: '선계의 문을 열었다' });
+  B.SEALS.forEach((seal, i) => list.push({ key: `seal-${i}`, label: `${seal.name} 금제를 넘겼다` }));
+  return list;
+}
+
+/** 강호 기록에 적힌 일. 이룬 것만 이야기의 차례로 돌려준다 */
+export function annals(s: GameState): AnnalEntry[] {
+  return annalOrder()
+    .filter((e) => s.annals[e.key] !== undefined)
+    .map((e) => ({ ...e, at: s.annals[e.key] }));
+}
+
+/** 강호 기록에 적힐 수 있는 일의 수 */
+export function annalTotal(): number {
+  return annalOrder().length;
+}
+
+/**
+ * 기록이 생기기 전의 저장에서 이미 이룬 일을 채운다.
+ * 때를 아는 것(천하제일, 등선, 선계의 문)은 그때로, 모르는 것은 -1로 적는다.
+ */
+export function fillAnnals(s: GameState): void {
+  const n = B.SUBSTAGE_NAMES.length;
+  const known = (key: string, at: number) => {
+    if (s.annals[key] === undefined) s.annals[key] = at;
+  };
+  known('realm-0', 0);
+  const mortalPeak = s.ascended ? B.IMMORTAL_STAGE - 1 : s.peak;
+  for (let r = 1; r <= Math.floor(mortalPeak / n); r++) known(`realm-${r}`, -1);
+  if (s.rebirths > 0 || s.ascended) known('rebirth', -1);
+  if (s.summitAt > 0) known('summit', s.summitAt);
+  if (s.ascended) {
+    known('ascend', s.ascendedAt > 0 ? s.ascendedAt : -1);
+    known(`realm-${B.IMMORTAL_STAGE / n}`, s.ascendedAt > 0 ? s.ascendedAt : -1);
+    for (let r = B.IMMORTAL_STAGE / n + 1; r <= Math.floor(s.peak / n); r++) known(`realm-${r}`, -1);
+    if (s.kalpas > 0) known('kalpa', -1);
+    if (s.trueAt > 0) known('true', s.trueAt);
+    for (let i = 0; i < s.seals; i++) known(`seal-${i}`, -1);
+  }
 }
 
 // ---------------------------------------------------------------- 장경각
