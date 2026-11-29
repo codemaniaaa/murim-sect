@@ -57,9 +57,9 @@ docs/         기획, 디자인, 기술 문서
 | [핵심 루프](docs/design/core-loop.md) | 짧은 루프, 중간 루프, 긴 루프와 목표 |
 | [경지 사다리](docs/design/realms.md) | 무협 8경지와 선협 9경지 |
 | [해금과 자동화](docs/design/unlocks.md) | 기능이 열리는 순서와 목표 시점 |
-| [밸런스](docs/design/balance.md) | 수치 출발점, 벽과 해법, 검증 방법, 프로토타입 봇 결과 |
+| [밸런스](docs/design/balance.md) | 기획의 출발점, 벽과 해법, 단계마다 맞춘 수치와 봇 결과 |
 | [개발 순서](docs/roadmap.md) | 단계별 범위와 통과 기준 |
-| [결정 기록](docs/decisions.md) | 무엇을 왜 정했는지, 아직 정하지 않은 것 |
+| [결정 기록](docs/decisions.md) | 무엇을 왜 정했는지, 해 보고 정할 것 |
 
 전체 목록과 문서 관리 규칙은 [docs/README.md](docs/README.md)에 있다.
 
