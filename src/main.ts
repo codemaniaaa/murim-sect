@@ -22,7 +22,7 @@ const SAVE_EVERY = 10_000;
 const params = new URLSearchParams(window.location.search);
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
-/** 표지를 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
+/** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
 const skipTitle = params.has('notitle');
 
 async function boot(): Promise<void> {
@@ -42,7 +42,7 @@ async function boot(): Promise<void> {
   let carry = 0;
   /** 저장한 때. 그 뒤로 지난 시간이 폐관 수련이 된다. 진행을 통째로 바꾸면 셈하지 않는다 */
   let awaySince = loaded?.savedAt ?? 0;
-  /** 떠 있는 표지. 들어간 뒤에는 null이다 */
+  /** 떠 있는 타이틀 화면. 들어간 뒤에는 null이다 */
   let title: TitleHandle | null = null;
   const awaySeconds = () => (awaySince > 0 ? (Date.now() - awaySince) / 1000 : 0);
   const titleInfo = (fresh: boolean): TitleInfo => {
@@ -71,7 +71,7 @@ async function boot(): Promise<void> {
     carry = 0;
     awaySince = 0;
     saveState();
-    // 표지에서 설정을 열어 바꿨으면 표지의 글도 따라 바뀐다
+    // 타이틀 화면에서 설정을 열어 바꿨으면 그 글과 그림도 따라 바뀐다
     title?.refresh(titleInfo(state.time === 0));
   }
 
@@ -134,12 +134,12 @@ async function boot(): Promise<void> {
     saveState();
   }
 
-  // 표지. 누르기 전에는 게임을 돌리지도 저장하지도 않는다. 표지에 머문 시간은 자리를 비운 시간에 든다
+  // 타이틀 화면. 누르기 전에는 게임을 돌리지도 저장하지도 않는다. 거기에 머문 시간은 자리를 비운 시간에 든다
   ui.update();
   stage.draw(state, performance.now());
   if (!skipTitle) {
     title = showTitle(titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
-    // 표지에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
+    // 타이틀 화면에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
     const idle = () => {
       if (!title) return;
       ui.update();

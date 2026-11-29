@@ -373,7 +373,7 @@ function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
 }
 
-/** 지금 진행에 맞는 배경 그림의 주소. 표지의 둥근 창에 쓴다 */
+/** 지금 진행에 맞는 배경 그림의 주소. 타이틀 화면에 가득 깐다 */
 export function backgroundUrl(s: G.GameState): string {
   return assetUrl(sprites.backgrounds[backgroundFor(s)].file);
 }
