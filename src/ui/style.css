@@ -20,10 +20,11 @@
   --line-deep: #9e9683;
   /* 단추의 종이. 바탕의 한지보다 밝아서 그 위에 얹힌 조각으로 보인다 */
   --chip: #fdfaf2;
-  /* 강화 단추의 먹판과 값 자리. 먹과 흰 종이를 맞대면 쨍해서, 먹은 한 단 옅게 종이는 바탕보다 한 단 짙게 둔다 */
+  /* 강화 단추의 먹판. 새까만 먹은 종이와 맞대면 쨍해서 한 단 옅게 둔다 */
   --slate: #35322d;
   --slate-edge: #24221f;
-  --chip-calm: #ece6d7;
+  /* 바랜 종이. 누를 수 없는 행동 단추와 강화 단추의 바탕 */
+  --worn: #d9d2c0;
   /* 누를 수 없는 단추의 속. 바탕보다 조금 어둡다 */
   --chip-off: rgba(30, 28, 25, 0.055);
   /* 쪽빛. 내공과 기운 */
@@ -635,7 +636,7 @@ button.active:hover {
 
 /* 누를 수 없을 때. 두께가 사라지고 종이가 바랜다 */
 .act:disabled {
-  background: #d9d2c0;
+  background: var(--worn);
   border-style: solid;
   border-color: #8f897b;
   box-shadow: none;
@@ -946,22 +947,22 @@ button.active:hover {
 /*
  * 무공서의 강화 단추. 이름과 값으로 나뉜다. 이름은 먹판에, 값은 종이에 적는다.
  * 살 수 없으면 먹판이 바래고 값이 붉어져서 네 권을 훑어보기 쉽다.
- * 먹판은 먹보다 한 단 옅고 값 자리는 바탕보다 한 단 짙다. 새까만 먹과 흰 종이를 맞대었더니
- * 경계가 쨍해서 정작 값이 눈에 덜 들어왔다. 네 개가 나란히 놓이는 단추라 더 그랬다.
+ * 바탕은 도전, 절초 같은 행동 단추와 같다. 누를 수 있으면 한지, 누를 수 없으면 바랜 종이다.
+ * 먹판은 먹보다 한 단 옅다. 새까만 먹과 밝은 종이를 맞대었더니 경계가 쨍해서 정작 값이 눈에 덜 들어왔다.
  */
 .book .buy {
   display: flex;
   align-items: stretch;
   padding: 0;
   overflow: hidden;
-  background: var(--chip-calm);
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
   border-color: var(--slate);
   border-radius: 3px;
   box-shadow: 0 0.125rem 0 var(--slate-edge);
 }
 
 .book .buy:hover:not(:disabled) {
-  background: var(--chip-calm);
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
   color: var(--ink);
 }
 
@@ -980,7 +981,7 @@ button.active:hover {
   place-items: center;
   padding: 0.4375rem 0.75rem;
   background: var(--slate);
-  color: var(--chip-calm);
+  color: var(--paper);
   font-family: var(--font-print);
   letter-spacing: 0.06em;
   transition: background-color 120ms ease;
@@ -1012,7 +1013,7 @@ button.active:hover {
 }
 
 .book .buy:disabled {
-  background: var(--chip-off);
+  background: var(--worn);
   border-style: solid;
   border-color: #8f897b;
   box-shadow: none;
