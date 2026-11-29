@@ -84,6 +84,8 @@ const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open:
 
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
+/** 초식의 이름이 잇달아 뜰 때 사이에 두는 시간(밀리초) */
+const FORM_GAP_MS = 1150;
 /** 폐관실에서 걸어 나와 제자리에 서기까지의 시간(밀리초) */
 const RETURN_MS = 1900;
 /** 이 경지(현경)부터는 좌선할 때 몸이 뜬다 */
@@ -165,6 +167,11 @@ export class Stage {
   private drops: Drop[] = [];
   private scene: Scene | null = null;
   private shakeUntil = 0;
+  /** 검이 닿는 순간마다 부른다. 소리를 내는 쪽이 건다 */
+  onHit: (() => void) | null = null;
+  /** 띄우려고 줄 세워 둔 초식의 이름 */
+  private forms: { text: string; at: number }[] = [];
+  private formAt = 0;
   /** 폐관에서 걸어 나오는 중인가 */
   private returning: { born: number } | null = null;
   /** 방금 쓴 절초. 무대에 큰 붓 자국 하나를 긋는다 */
@@ -200,7 +207,7 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
-    void document.fonts?.load(`64px ${BRUSH_FONT}`, '승패절초');
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초${Object.values(B.FORMS).flat().join('')}`);
     void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
@@ -311,7 +318,14 @@ export class Stage {
         this.rings.push({ born: now, reach: 150, life: 700, aura: true });
       } else if (e.type === 'conquest') {
         for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
-      } else if (e.type === 'milestone' || e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring') {
+      } else if (e.type === 'milestone') {
+        this.rings.push({ born: now });
+        // 처음 깨친 초식은 이름이 붓글씨로 뜬다. 한꺼번에 여럿이면 차례로 띄운다
+        if (e.first) {
+          this.formAt = Math.max(now, this.formAt + FORM_GAP_MS);
+          this.forms.push({ text: e.form, at: this.formAt });
+        }
+      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring') {
         this.rings.push({ born: now });
       }
     }
@@ -382,6 +396,7 @@ export class Stage {
       const heroBeatIndex = Math.floor(t * heroBeat);
       if (hp >= 0.2 && heroBeatIndex !== this.lastHeroBeat) {
         this.lastHeroBeat = heroBeatIndex;
+        this.onHit?.();
         this.splash(foeX, ground - 92 * fit, 1, 8, fit, now);
         this.floaters.push({
           text: formatNumber((hero.atk * hero.spd) / heroBeat),
@@ -623,6 +638,12 @@ export class Stage {
       this.drawBar(foeX, top, Math.max(0, duel.foeHp) / f.hp, INK);
       const left = Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed);
       this.drawLabel(`${Math.ceil(left)}초`, (heroX + foeX) / 2, top + 7, 1, left < 5 ? WARN : INK);
+    }
+
+    // 차례가 된 초식의 이름을 주인공 위에 띄운다
+    while (this.forms.length > 0 && this.forms[0].at <= now) {
+      const form = this.forms.shift()!;
+      this.floaters.push({ text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${AURA[realm]})`, size: 46 });
     }
 
     this.drawDrops(now, dt);

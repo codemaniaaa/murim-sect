@@ -2,7 +2,8 @@
  * 상태를 글자로 바꾸고 되돌린다. 브라우저 저장소에 넣는 일은 화면 쪽(src/storage.ts)에서 한다.
  * 정식 저장이다. 형식이 바뀌어도 이전 저장을 버리지 않고 차례로 옮긴다.
  */
-import { createState, type GameState } from './game';
+import * as B from './balance';
+import { createState, milestoneCount, type GameState } from './game';
 
 /** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올리고, 옮기는 함수를 MIGRATIONS에 더한다 */
 export const SAVE_VERSION = 3;
@@ -62,6 +63,12 @@ export function deserialize(text: string | null): GameState | null {
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
     // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다
     state.peak = Math.max(state.peak, state.stage);
+    // 깨친 초식을 적기 전의 저장은 지금 레벨로 셈한다. 환골탈태한 적이 있으면 올라 본 경지의 기준 레벨로 본다
+    state.forms = { ...fresh.forms, ...saved.forms };
+    if (saved.forms === undefined) {
+      const reached = state.rebirths > 0 ? B.REFERENCE_LEVELS[Math.min(state.peak, B.REFERENCE_LEVELS.length - 1)].swordArt : 0;
+      for (const id of B.SKILL_ORDER) state.forms[id] = milestoneCount(Math.max(state.skills[id], reached));
+    }
     // 이번 생에 쌓은 내공을 적기 전의 저장은 가진 내공부터 센다
     if (saved.lifeQi === undefined) state.lifeQi = state.qi;
     if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;

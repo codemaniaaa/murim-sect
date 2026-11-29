@@ -5,6 +5,7 @@ import './ui/style.css';
 import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
+import { PATCHES, Sound, renderPatch } from './sound';
 import { Stage } from './stage/stage';
 import * as Store from './storage';
 import { createUi } from './ui/ui';
@@ -31,6 +32,7 @@ async function boot(): Promise<void> {
 
   // 무대는 화면 틀이 만들어진 뒤에 생기므로 이름만 먼저 잡아 둔다
   let stage: Stage | null = null;
+  const sound = new Sound();
   // 탭이 가려져 있던 시간도 재려고 벽시계를 쓴다
   let last = Date.now();
   let carry = 0;
@@ -54,8 +56,14 @@ async function boot(): Promise<void> {
     root,
     () => state,
     () => replaceState(G.createState()),
-    (events) => stage?.onEvents(events, performance.now()),
-    () => stage?.pulse(performance.now()),
+    (events) => {
+      stage?.onEvents(events, performance.now());
+      sound.onEvents(events, state);
+    },
+    () => {
+      stage?.pulse(performance.now());
+      sound.tap();
+    },
     {
       exportText: () => exportSave(state, Date.now()),
       preview: (text) => importSave(text),
@@ -63,8 +71,11 @@ async function boot(): Promise<void> {
       before: async () => (await Store.loadBefore())?.state ?? null,
       savedAt: () => savedAt,
     },
+    { level: () => sound.getLevel(), setLevel: (level) => sound.setLevel(level) },
   );
   stage = new Stage(ui.canvas);
+  // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다
+  stage.onHit = () => sound.hit();
 
   /**
    * 폐관 수련. 자리를 비운 시간을 한꺼번에 진행하고 무엇이 쌓였는지 알린다.
@@ -88,6 +99,7 @@ async function boot(): Promise<void> {
     // 깊은 폐관이었으면 복귀 화면이 펼쳐지고 주인공이 폐관실에서 걸어 나온다
     if (ui.onSeclusion(report)) {
       stage?.comeBack(performance.now());
+      sound.play('bell');
       // 걸어 나와 자리에 설 때까지는 비무를 시작하지 않는다
       state.rest = Math.max(state.rest, RETURN_REST);
     }
@@ -119,6 +131,7 @@ async function boot(): Promise<void> {
 
     ui.onEvents(events);
     stage?.onEvents(events, now);
+    sound.onEvents(events, state);
     ui.update();
     stage?.draw(state, now);
     requestAnimationFrame(frame);
@@ -143,6 +156,8 @@ async function boot(): Promise<void> {
       },
       G,
       seclude,
+      // 소리를 화면 없이 그려 볼 때 쓴다
+      sound: { PATCHES, renderPatch },
     },
   });
 }

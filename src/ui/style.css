@@ -444,7 +444,7 @@ button.active:hover {
 
 .meter.small {
   height: 0.25rem;
-  flex: 1;
+  flex: 1 0 2.25rem;
 }
 
 .meter-fill {
@@ -1356,4 +1356,23 @@ button.active:hover {
 .save-actions .ghost {
   margin-left: auto;
   color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------------- 항목의 도장 */
+
+/* 책갈피 안의 항목 앞에 찍는 한자는 재화 옆의 것보다 조금 작다 */
+.entry .glyph {
+  width: 1.1875rem;
+  height: 1.1875rem;
+  font-size: 0.75rem;
+  flex: none;
+}
+
+/* 화면 크기 옆의 소리 설정. 왼쪽으로 붙인다 */
+.foot .sound-pick {
+  margin-right: auto;
+}
+
+.foot .scale-pick:not(.sound-pick) {
+  margin-right: 0;
 }
