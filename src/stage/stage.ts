@@ -45,6 +45,27 @@ interface SpriteInfo {
 /** 상대의 그림은 주인공과 같은 배율로 그린다. 발밑 그림자의 너비만 유형마다 다르다 */
 const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
 
+type HallKey = keyof typeof sprites.hall;
+type DiscipleKey = keyof typeof sprites.disciple;
+
+/**
+ * 전각이 서는 자리. x는 무대 너비에 대한 비율, lift는 발밑 선에서 뒤로 물러난 만큼의 높이,
+ * height는 화면에 그리는 높이다. 뒤에 있을수록 작고 높이 놓인다.
+ */
+const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open: (s: G.GameState) => boolean }[] = [
+  // 폐관실은 초가 뒤편에 외따로 선다
+  { key: 'hall-seclusion', x: 0.315, lift: 29, height: 50, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
+  { key: 'hall-pharmacy', x: 0.5, lift: 26, height: 56, open: (s) => G.elixirUnlocked(s) },
+  { key: 'hall-training', x: 0.6, lift: 26, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
+  { key: 'hall-library', x: 0.81, lift: 30, height: 92, open: (s) => G.libraryUnlocked(s) },
+  { key: 'hall-escort', x: 0.705, lift: 27, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
+  // 대장간은 가장 앞쪽에 크게 선다
+  { key: 'hall-forge', x: 0.935, lift: 5, height: 86, open: (s) => G.weaponUnlocked(s) },
+];
+
+/** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
+const HALL_RISE_MS = 1200;
+
 interface Floater {
   text: string;
   x: number;
@@ -129,7 +150,10 @@ export class Stage {
   private readonly hero = new Map<Pose, HTMLImageElement>();
   private background: HTMLImageElement | null = null;
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
-  private discipleShade: HTMLCanvasElement | null = null;
+  /** 전각과 제자의 그림. 파일 이름이 열쇠다 */
+  private readonly props = new Map<string, HTMLImageElement>();
+  /** 전각이 선 때. 막 선 전각은 올라오는 장면을 그린다 */
+  private readonly hallBorn = new Map<HallKey, number>();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -149,7 +173,6 @@ export class Stage {
       const image = new Image();
       image.onload = () => {
         this.hero.set(pose, image);
-        if (pose === 'meditate') this.discipleShade = silhouette(image, INK);
       };
       image.src = assetUrl(sprites.hero[pose].file);
     }
@@ -159,6 +182,13 @@ export class Stage {
         this.foes.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.foe[kind].file);
+    }
+    for (const info of [...Object.values(sprites.hall), ...Object.values(sprites.disciple)]) {
+      const image = new Image();
+      image.onload = () => {
+        this.props.set(info.file, image);
+      };
+      image.src = assetUrl(info.file);
     }
     const bg = new Image();
     bg.onload = () => {
@@ -170,8 +200,7 @@ export class Stage {
   private get artReady(): boolean {
     return (
       this.hero.size === Object.keys(sprites.hero).length &&
-      this.foes.size === B.FOE_KIND_ORDER.length &&
-      this.discipleShade !== null
+      this.foes.size === B.FOE_KIND_ORDER.length
     );
   }
 
@@ -204,6 +233,21 @@ export class Stage {
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
         if (this.calm) this.rings.push({ born: now });
         else this.scene = { born: now, kind: e.type, burst: false };
+      } else if (e.type === 'unlock') {
+        // 새로 선 전각은 올라오는 장면을 그린다
+        const risen: HallKey[] =
+          e.what === 'weapon'
+            ? ['hall-forge']
+            : e.what === 'halls'
+              ? ['hall-pharmacy', 'hall-training']
+              : e.what === 'escort'
+                ? ['hall-escort']
+                : e.what === 'library'
+                  ? ['hall-library']
+                  : e.what === 'seclusion'
+                    ? ['hall-seclusion']
+                    : [];
+        for (const key of risen) this.hallBorn.set(key, now);
       } else if (e.type === 'forge') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
       } else if (e.type === 'duelEnd') {
@@ -250,7 +294,7 @@ export class Stage {
     }
 
     this.drawBackground(w, ground);
-    this.drawSect(w, ground, s);
+    this.drawSect(w, ground, s, now);
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다
     if (scene) {
@@ -585,74 +629,86 @@ export class Stage {
     ctx.stroke();
   }
 
-  /** 문파의 건물과 제자. 아직 그림이 없어서 먹선으로 그린다 */
-  private drawSect(w: number, ground: number, s: G.GameState): void {
+  /** 문파의 전각과 제자. 주인공 뒤쪽에 선다 */
+  private drawSect(w: number, ground: number, s: G.GameState, now: number): void {
     const ctx = this.ctx;
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = INK_SOFT;
-    ctx.fillStyle = this.background ? 'rgba(38, 35, 31, 0.2)' : 'rgba(246, 242, 232, 0.85)';
+    // 좁은 화면에서는 전각과 제자를 줄인다
+    const fit = Math.max(0.5, Math.min(1, w / 760));
 
-    const house = (x: number, base: number, half: number, height: number, roof: number) => {
-      ctx.beginPath();
-      ctx.rect(x - half, base - height, half * 2, height);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x - half * 1.5, base - height);
-      ctx.lineTo(x, base - height - roof);
-      ctx.lineTo(x + half * 1.5, base - height);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    };
-
-    // 먼 뒤쪽의 전각들. 약방과 연무장, 표국이 서면 하나씩 늘어난다
-    const far: number[] = [];
-    if (G.elixirUnlocked(s)) far.push(0.53, 0.59);
-    if (G.hallUnlocked(s, 'escortAgency')) far.push(0.65);
-    for (const fx of far) house(w * fx, ground - 22, 11, 13, 10);
-    // 장경각은 이층이라 조금 높다. 폐관실은 외따로 작게 선다
-    if (G.libraryUnlocked(s)) {
-      house(w * 0.47, ground - 22, 12, 15, 9);
-      house(w * 0.47, ground - 46, 9, 10, 9);
-    }
-    if (G.hallUnlocked(s, 'seclusionRoom')) house(w * 0.82, ground - 20, 8, 10, 8);
-
-    // 대장간. 병기가 열리면 오른쪽에 선다
-    if (G.weaponUnlocked(s)) {
-      const fx = w * 0.9;
-      house(fx, ground - 4, 22, 28, 14);
-      ctx.beginPath();
-      ctx.rect(fx + 10, ground - 62, 9, 18);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // 뒤뜰에서 수련하는 제자들. 수가 늘면 줄이 길어진다
-    const shown = Math.min(10, G.totalDisciples(s));
-    const start = this.background ? w * 0.27 : w * 0.08 + 50;
-    for (let i = 0; i < shown; i++) {
-      const row = i % 2;
-      const dx = start + Math.floor(i / 2) * 15 + row * 7;
-      const dy = ground - 10 - row * 9;
-      if (this.discipleShade) {
-        // 좌선하는 주인공의 그림자를 작게 찍어 제자로 쓴다
-        this.drawSprite(this.discipleShade, sprites.hero.meditate, dx, dy, 0.2, false, 0.5);
+    for (const spot of HALL_SPOTS) {
+      if (!spot.open(s)) continue;
+      const info = sprites.hall[spot.key];
+      const image = this.props.get(info.file);
+      const x = w * spot.x;
+      const base = ground - spot.lift * fit;
+      const height = spot.height * fit;
+      if (!image) {
+        this.drawHouse(x, base, height);
         continue;
       }
-      ctx.beginPath();
-      ctx.moveTo(dx - 5, dy);
-      ctx.lineTo(dx - 2, dy - 12);
-      ctx.lineTo(dx + 2, dy - 12);
-      ctx.lineTo(dx + 5, dy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(dx, dy - 15, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      // 막 선 전각은 아래에서 번지듯 올라온다
+      const born = this.hallBorn.get(spot.key);
+      const rise = born === undefined || this.calm ? 1 : Math.min(1, Math.max(0, (now - born) / HALL_RISE_MS));
+      const eased = 1 - (1 - rise) ** 3;
+      const width = (height * info.width) / info.height;
+      ctx.globalAlpha = 0.92 * eased;
+      if (rise < 1) {
+        // 아래쪽부터 드러나게 위를 가린다
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x - width, base - height * eased, width * 2, height * eased + 2);
+        ctx.clip();
+        ctx.drawImage(image, x - width * info.anchorX, base - height, width, height);
+        ctx.restore();
+      } else {
+        ctx.drawImage(image, x - width * info.anchorX, base - height, width, height);
+      }
+      ctx.globalAlpha = 1;
     }
+
+    // 뒤뜰의 제자들. 뒷줄은 서서 검을 휘두르고 앞줄은 앉아서 좌선한다. 수가 늘면 줄이 길어진다
+    const shown = Math.min(10, G.totalDisciples(s));
+    const start = w * 0.115;
+    for (let pass = 1; pass >= 0; pass--) {
+      for (let i = 0; i < shown; i++) {
+        const row = i % 2;
+        if (row !== pass) continue;
+        const key: DiscipleKey = row === 1 ? 'disciple-train' : 'disciple-sit';
+        const info = sprites.disciple[key];
+        const image = this.props.get(info.file);
+        const dx = start + (Math.floor(i / 2) * 27 + row * 13) * fit;
+        const dy = ground - (4 + row * 14) * fit;
+        const height = (row === 1 ? 52 : 33) * fit;
+        if (!image) {
+          ctx.fillStyle = 'rgba(38, 35, 31, 0.35)';
+          ctx.fillRect(dx - 4 * fit, dy - height, 8 * fit, height);
+          continue;
+        }
+        const width = (height * info.width) / info.height;
+        ctx.drawImage(image, dx - width * info.anchorX, dy - height, width, height);
+      }
+    }
+  }
+
+  /** 그림을 읽지 못했을 때 전각 자리에 그리는 집 모양 */
+  private drawHouse(x: number, base: number, height: number): void {
+    const ctx = this.ctx;
+    const half = height * 0.45;
+    const wall = height * 0.6;
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = INK_SOFT;
+    ctx.fillStyle = 'rgba(38, 35, 31, 0.2)';
+    ctx.beginPath();
+    ctx.rect(x - half, base - wall, half * 2, wall);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - half * 1.4, base - wall);
+    ctx.lineTo(x, base - height);
+    ctx.lineTo(x + half * 1.4, base - wall);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }
 
   /** 그림 위에서도 읽히게 옅은 테두리를 두른 글자 */
