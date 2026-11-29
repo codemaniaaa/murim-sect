@@ -470,6 +470,9 @@ export class Sound {
         case 'milestone':
           if (e.first) this.play('pluck');
           break;
+        case 'beast':
+          if (e.milestone) this.play('pluck');
+          break;
         case 'meridian':
           this.play('note');
           break;

@@ -94,6 +94,36 @@ const FINAL_SHADOW = 52;
 const IMMORTAL_FOE_UNIT = 192 / sprites.immortalFoe.tough.sourceHeight;
 const IMMORTAL_FOE_SHADOW: Record<FoeKind, number> = { tough: 60, fast: 56, heavy: 50 };
 
+/**
+ * 벼린 법보가 주인공의 등 뒤에 떠 있는 자리. 몸의 가운데에서 잰 각도(도, 오른쪽이 0이고 위쪽으로 돈다)와 거리(픽셀), 그리는 높이(픽셀)다.
+ * 첫 점인 청홍검이 어깨 위에 크게 뜨고, 나머지가 그 아래로 초승달처럼 늘어선다.
+ */
+const ARTIFACT_SPOTS = [
+  { angle: 140, reach: 92, height: 46 },
+  { angle: 166, reach: 88, height: 21 },
+  { angle: 190, reach: 88, height: 23 },
+  { angle: 214, reach: 88, height: 24 },
+  { angle: 237, reach: 88, height: 15 },
+];
+/** 법보가 떠서 오르내리는 폭(픽셀)과 한 번 오르내리는 시간(밀리초) */
+const ARTIFACT_BOB = 2.5;
+const ARTIFACT_BOB_MS = 2400;
+
+/** 연단로가 놓이는 자리. 수련대의 뒤쪽 끝, 두 사람의 사이다. x는 무대 너비에 대한 비율이고 height는 픽셀이다 */
+const FURNACE = { x: 0.578, height: 38, drop: 9 };
+/** 굽는 동안 뚜껑에서 오르는 김의 높이(픽셀)와 덩이의 수 */
+const FURNACE_STEAM = 44;
+const FURNACE_STEAM_PUFFS = 16;
+
+/**
+ * 원영이 떠 있는 자리. 머리 위다. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)이고 자세마다 다르다.
+ * 체력 막대 아래에 들어가게 낮게 잡았다.
+ */
+const NASCENT_HEIGHT: Record<Pose, number> = { meditate: 128, stance: 180, attack: 160, hit: 174 };
+const NASCENT_SHIFT: Record<Pose, number> = { meditate: 0, stance: -3, attack: 12, hit: -14 };
+/** 분신이 앉은 자리. 주인공의 왼쪽 뒤, 누각의 계단 아래다. 주인공에게서 떨어진 거리(픽셀)와 크기의 배율 */
+const AVATAR_SPOT = { back: 152, drop: 5, scale: 0.78, alpha: 0.44 };
+
 /** 금단의 빛이 비치는 단전의 자리. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)다. 자세마다 다르다 */
 const CORE_HEIGHT: Record<Pose, number> = { meditate: 36, stance: 74, attack: 62, hit: 72 };
 const CORE_SHIFT: Record<Pose, number> = { meditate: 0, stance: 5, attack: 4, hit: -3 };
@@ -104,7 +134,7 @@ const CORE_SHIFT: Record<Pose, number> = { meditate: 0, stance: 5, attack: 4, hi
  */
 const IMMORTAL_FLOOR_EDGE = 0.832;
 /** 향화의 연기가 올라오는 자리. 무대 너비에 대한 비율이다. 누각의 오른쪽, 인물들의 뒤다 */
-const INCENSE_SPOTS = [0.52, 0.63, 0.81, 0.91, 0.57];
+const INCENSE_SPOTS = [0.5, 0.66, 0.81, 0.91, 0.74];
 /** 연기 한 줄기가 올라가는 높이(픽셀)와 한 번 굽이치는 데 걸리는 시간(밀리초) */
 const INCENSE_RISE = 104;
 const INCENSE_MS = 6400;
@@ -117,6 +147,9 @@ const GATE = { x: 0.865, bottom: 0.43, height: 104 };
 const GATE_FADE_MS = 3200;
 
 type HallKey = keyof typeof sprites.hall;
+type ItemKey = keyof typeof sprites.item;
+const ARTIFACT_ITEMS: ItemKey[] = ['item-artifact-0', 'item-artifact-1', 'item-artifact-2', 'item-artifact-3', 'item-artifact-4'];
+const STAGE_ITEMS: ItemKey[] = [...ARTIFACT_ITEMS, 'item-furnace'];
 type DiscipleKey = keyof typeof sprites.disciple;
 
 /**
@@ -372,6 +405,8 @@ export class Stage {
   private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
   /** 선방의 상대 그림 */
   private readonly immortals = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 무대에 그리는 물건. 법보 다섯 점과 연단로다. 파일 이름이 열쇠다 */
+  private readonly treasures = new Map<string, HTMLImageElement>();
   /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
   private readonly finals: ({ image: HTMLImageElement; struck: HTMLCanvasElement } | null)[] = sprites.finalFoes.map(() => null);
   private gate: HTMLImageElement | null = null;
@@ -427,6 +462,14 @@ export class Stage {
         this.immortals.set(kind, { image, struck: silhouette(image, WARN) });
       };
       image.src = assetUrl(sprites.immortalFoe[kind].file);
+    }
+    for (const key of STAGE_ITEMS) {
+      const info = sprites.item[key];
+      const image = new Image();
+      image.onload = () => {
+        this.treasures.set(info.file, image);
+      };
+      image.src = assetUrl(info.file);
     }
     sprites.finalFoes.forEach((info, index) => {
       const image = new Image();
@@ -556,7 +599,7 @@ export class Stage {
           this.formAt = Math.max(now, this.formAt + FORM_GAP_MS);
           this.forms.push({ text: e.form, at: this.formAt });
         }
-      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring' || e.type === 'pill') {
+      } else if (e.type === 'meridian' || e.type === 'manual' || e.type === 'relic' || e.type === 'spring' || e.type === 'pill' || (e.type === 'beast' && e.milestone)) {
         this.rings.push({ born: now });
       }
     }
@@ -599,6 +642,7 @@ export class Stage {
     if (s.ascended) {
       this.marches.length = 0;
       this.drawIncense(w, s, now);
+      if (G.furnaceUnlocked(s)) this.drawFurnace(w, s, now);
     }
     this.drawMist(w, backgroundFor(s), now);
     if (!s.ascended) this.drawSect(w, ground, s, now);
@@ -773,7 +817,31 @@ export class Stage {
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
+      // 화신에 오르면 분신이 계단 아래에 앉아 하계의 문파를 굴린다. 같은 몸이 옅게 하나 더 보인다
+      if (s.ascended && s.peak >= B.STAGE_AVATAR) {
+        const seat = sprites.heroes[this.costume].meditate;
+        const double = this.hero.get(seat.file);
+        if (double) {
+          const ax = heroX - AVATAR_SPOT.back * fit;
+          const ay = ground + AVATAR_SPOT.drop * fit;
+          const reach = 54 * fit;
+          const halo = ctx.createRadialGradient(ax, ay - 44 * fit, 0, ax, ay - 44 * fit, reach);
+          halo.addColorStop(0, 'rgba(150, 196, 232, 0.3)');
+          halo.addColorStop(1, 'rgba(150, 196, 232, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(ax - reach, ay - 44 * fit - reach, reach * 2, reach * 2);
+          const breathe = this.calm ? 1 : 0.9 + 0.1 * Math.sin(now / 1500);
+          this.drawSprite(double, seat, ax, ay, MEDITATE_SCALE[this.costume] * AVATAR_SPOT.scale * fit, false, AVATAR_SPOT.alpha * breathe, COSTUME_UNIT[this.costume]);
+        }
+      }
+      // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
+      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, fit, now);
       this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
+      // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
+      if (s.stage >= B.STAGE_BEAST && walk >= 1) {
+        const bob = this.calm ? 0 : Math.sin(now / 1300) * 1.2 * fit;
+        this.drawNascent(heroX + heroShift + NASCENT_SHIFT[pose] * fit, ground - hover - NASCENT_HEIGHT[pose] * fit + bob, fit);
+      }
       // 금단에 오르면 단전에 금빛 단이 비친다. 숨 쉬듯 밝아졌다 가라앉는다
       if (s.stage >= B.STAGE_FURNACE && walk >= 1) {
         const cx = heroX + heroShift + CORE_SHIFT[pose] * fit;
@@ -1202,6 +1270,109 @@ export class Stage {
     ctx.globalAlpha = 1;
   }
 
+  /** 선계의 무대에서 수련대의 바닥이 끝나는 높이. 배경은 무대를 채우게 아래쪽을 남기고 잘라 그린다 */
+  private floorEdge(w: number): number {
+    const info = sprites.backgrounds[BACKGROUND_IMMORTAL];
+    const shown = Math.min(1, w / HEIGHT >= info.width / info.height ? info.width / (w / HEIGHT) / info.height : 1);
+    return HEIGHT * (1 - (1 - IMMORTAL_FLOOR_EDGE) / shown);
+  }
+
+  /**
+   * 연단로. 금단에 오르면 수련대의 뒤쪽 끝에 놓인다. 단약을 굽는 동안에는 배의 구멍으로 불빛이 숨 쉬고 뚜껑에서 김이 오른다.
+   */
+  private drawFurnace(w: number, s: G.GameState, now: number): void {
+    const info = sprites.item['item-furnace'];
+    const image = this.treasures.get(info.file);
+    if (!image) return;
+    const ctx = this.ctx;
+    const fit = Math.max(0.6, Math.min(1, w / 760));
+    const height = FURNACE.height * fit;
+    const width = (height * info.width) / info.height;
+    const x = w * FURNACE.x;
+    const base = this.floorEdge(w) + FURNACE.drop * fit;
+    ctx.fillStyle = 'rgba(38, 35, 31, 0.13)';
+    ctx.beginPath();
+    ctx.ellipse(x, base - 1, width * 0.46, 3.2 * fit, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(image, x - width / 2, base - height, width, height);
+    if (!s.baking) return;
+    // 불빛. 배의 가운데에서 번진다
+    const breathe = this.calm ? 0.7 : 0.7 + 0.3 * Math.sin(now / 620);
+    const cy = base - height * 0.4;
+    const reach = height * 0.62;
+    const glow = ctx.createRadialGradient(x, cy, 0, x, cy, reach);
+    glow.addColorStop(0, `rgba(255, 150, 60, ${0.5 * breathe})`);
+    glow.addColorStop(0.5, `rgba(240, 110, 40, ${0.16 * breathe})`);
+    glow.addColorStop(1, 'rgba(240, 110, 40, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - reach, cy - reach, reach * 2, reach * 2);
+    if (this.calm) return;
+    // 김. 향화의 연기와 같은 덩이를 짧게 올린다
+    const top = base - height + 2 * fit;
+    const time = now / 4200;
+    for (let step = 0; step < FURNACE_STEAM_PUFFS; step++) {
+      const t = ((step + 0.5) / FURNACE_STEAM_PUFFS) ** 1.5;
+      const px = x + Math.sin(t * 4.2 - time * Math.PI * 2) * (0.6 + t * 5) * fit - t * t * 7 * fit;
+      const size = (1.8 + t * t * 9) * fit;
+      ctx.globalAlpha = 0.4 * Math.sin(Math.min(1, t * 5) * Math.PI * 0.5) * (1 - t) ** 1.4;
+      ctx.drawImage(this.incense, px - size, top - t * FURNACE_STEAM * fit - size * 1.2, size * 2, size * 2.4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** 원영. 금빛 테 안에 가부좌를 튼 작은 사람의 모습이다. 도형으로 그린다 */
+  private drawNascent(x: number, y: number, fit: number): void {
+    const ctx = this.ctx;
+    const reach = 11 * fit;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, reach);
+    glow.addColorStop(0, 'rgba(255, 232, 150, 0.85)');
+    glow.addColorStop(0.55, 'rgba(244, 196, 80, 0.32)');
+    glow.addColorStop(1, 'rgba(244, 196, 80, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    ctx.fillStyle = 'rgba(255, 250, 228, 0.96)';
+    ctx.strokeStyle = 'rgba(150, 104, 24, 0.75)';
+    ctx.lineWidth = 0.7 * fit;
+    // 몸. 무릎이 넓게 벌어진 앉은 모습이다
+    ctx.beginPath();
+    ctx.moveTo(x - 4.6 * fit, y + 4.6 * fit);
+    ctx.quadraticCurveTo(x - 3.2 * fit, y - 1.6 * fit, x, y - 1.8 * fit);
+    ctx.quadraticCurveTo(x + 3.2 * fit, y - 1.6 * fit, x + 4.6 * fit, y + 4.6 * fit);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 머리
+    ctx.beginPath();
+    ctx.arc(x, y - 3.8 * fit, 2.3 * fit, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  /**
+   * 주인공의 등 뒤에 뜬 법보. 벼린 만큼 보인다. 저마다 조금씩 어긋나게 오르내린다.
+   * x와 foot은 주인공의 발이 놓인 자리다. 앉아 있을 때는 몸이 낮아서 모아 그린다.
+   */
+  private drawArtifacts(x: number, foot: number, seated: boolean, count: number, fit: number, now: number): void {
+    const ctx = this.ctx;
+    const cy = foot - (seated ? 66 : 92) * fit;
+    const spread = (seated ? 0.84 : 1) * fit;
+    for (let i = 0; i < count && i < ARTIFACT_SPOTS.length; i++) {
+      const info = sprites.item[ARTIFACT_ITEMS[i]];
+      const image = this.treasures.get(info.file);
+      if (!image) continue;
+      const spot = ARTIFACT_SPOTS[i];
+      const angle = (spot.angle * Math.PI) / 180;
+      const bob = this.calm ? 0 : Math.sin((now / ARTIFACT_BOB_MS) * Math.PI * 2 + i * 1.3) * ARTIFACT_BOB * fit;
+      const px = x + Math.cos(angle) * spot.reach * spread;
+      const py = cy - Math.sin(angle) * spot.reach * spread + bob;
+      const height = spot.height * fit * (seated ? 0.86 : 1);
+      const width = (height * info.width) / info.height;
+      ctx.globalAlpha = 0.96;
+      ctx.drawImage(image, px - width / 2, py - height / 2, width, height);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /**
    * 향화의 연기. 하계의 문파가 올리는 향이 구름 너머에서 가는 줄기로 올라와 풀어진다.
    * 쌓이는 향화가 많을수록 줄기가 는다. 움직임을 줄인 기기에서는 멈춰 있다.
@@ -1210,10 +1381,7 @@ export class Stage {
     const rate = G.incenseRate(s);
     if (rate <= 0) return;
     const ctx = this.ctx;
-    const info = sprites.backgrounds[BACKGROUND_IMMORTAL];
-    // 배경은 무대를 채우게 아래쪽을 남기고 잘라 그린다. 그 안에서 바닥이 끝나는 높이를 찾는다
-    const shown = Math.min(1, w / HEIGHT >= info.width / info.height ? info.width / (w / HEIGHT) / info.height : 1);
-    const base = HEIGHT * (1 - (1 - IMMORTAL_FLOOR_EDGE) / shown);
+    const base = this.floorEdge(w);
     const fit = Math.max(0.6, Math.min(1, w / 760));
     // 초당 하나에서 한 줄기, 열 배가 될 때마다 한 줄기씩 는다
     const count = Math.min(INCENSE_SPOTS.length, 1 + Math.max(0, Math.floor(Math.log10(rate) + 1)));

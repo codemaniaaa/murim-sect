@@ -133,6 +133,12 @@ export interface GameState {
   bakeLeft: number;
   /** 다 구우면 이어서 굽게 켜 두었는가 */
   autoBake: boolean;
+  /** 영수의 레벨. 0은 아직 곁에 없는 것 */
+  beast: number;
+  /** 분신에게 하계 문파를 맡겼는가 */
+  autoSect: boolean;
+  /** 분신이 마지막으로 문파를 살핀 뒤 지난 시간 */
+  autoSectTimer: number;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -164,7 +170,9 @@ export type GameEvent =
         | 'autoTour'
         | 'finalFive'
         | 'artifact'
-        | 'furnace';
+        | 'furnace'
+        | 'beast'
+        | 'avatar';
     }
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
@@ -172,6 +180,7 @@ export type GameEvent =
   | { type: 'artifact'; artifact: number }
   | { type: 'bakeStart' }
   | { type: 'pill'; count: number }
+  | { type: 'beast'; level: number; milestone: boolean }
   | { type: 'studyStart'; manual: number }
   | { type: 'manual'; manual: number }
   | { type: 'exploreStart'; depth: number }
@@ -260,6 +269,9 @@ export function createState(): GameState {
     baking: false,
     bakeLeft: 0,
     autoBake: false,
+    beast: 0,
+    autoSect: false,
+    autoSectTimer: 0,
     seed: 0x9e3779b9,
   };
 }
@@ -455,6 +467,14 @@ export function breakthrough(s: GameState): GameEvent[] {
     s.autoBake = true;
     events.push({ type: 'unlock', what: 'furnace' });
   }
+  if (s.stage === B.STAGE_BEAST) {
+    s.beast = Math.max(1, s.beast);
+    events.push({ type: 'unlock', what: 'beast' });
+  }
+  if (s.stage === B.STAGE_AVATAR) {
+    s.autoSect = true;
+    events.push({ type: 'unlock', what: 'avatar' });
+  }
   return events;
 }
 
@@ -542,7 +562,7 @@ export function heroStats(s: GameState): Fighter {
   // 하계의 병기와 비급, 유물은 선계에서 쓰지 못한다. 법보가 병기의 자리를 채운다
   if (s.ascended) {
     const stats = statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, 0);
-    stats.atk *= artifactMult(s, 'atk');
+    stats.atk = (stats.atk + beastAtk(s)) * artifactMult(s, 'atk');
     return stats;
   }
   return statsFor(s.skills.swordArt, s.skills.footwork, s.skills.bodyGuard, s.stage, s.weapon, {
@@ -567,6 +587,8 @@ export function referenceStats(stage: number): Fighter {
   if (immortalStage(stage)) {
     const levels = B.IMMORTAL_REFERENCE_LEVELS[Math.min(stage - B.IMMORTAL_STAGE, B.IMMORTAL_REFERENCE_LEVELS.length - 1)];
     const stats = statsFor(levels.swordArt, levels.footwork, levels.bodyGuard, stage, 0);
+    // 영수는 검법과 같은 레벨로 기른 것으로 본다. 공격이 그만큼 더해진다
+    if (levels.beast) stats.atk *= 2;
     stats.atk *= B.ARTIFACT_MULT ** (levels.artifacts ?? 0);
     return stats;
   }
@@ -980,8 +1002,12 @@ function autoUpgradeStep(s: GameState): GameEvent[] {
         best = id;
       }
     }
-    if (best === null || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) break;
-    events.push(...buySkill(s, best, 1));
+    // 영수도 공법과 함께 싼 것부터 기른다
+    const beast = s.beast > 0 && beastCost(s.beast) < bestCost;
+    if (beast) bestCost = beastCost(s.beast);
+    if ((best === null && !beast) || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) break;
+    if (beast) events.push(...buyBeast(s, 1));
+    else if (best !== null) events.push(...buySkill(s, best, 1));
   }
   return events;
 }
@@ -1255,6 +1281,9 @@ export function ascend(s: GameState): GameEvent[] {
   s.baking = false;
   s.bakeLeft = 0;
   s.autoBake = false;
+  s.beast = 0;
+  s.autoSect = false;
+  s.autoSectTimer = 0;
   s.bone = 0;
   s.pastQi = 0;
   s.lifeQi = 0;
@@ -1285,7 +1314,9 @@ export function rootMult(s: GameState): number {
 
 /** 향화로 영근을 한 번 기르는 값 */
 export function rootCost(s: GameState): number {
-  return Math.ceil(B.ROOT_COST_BASE * B.ROOT_COST_GROWTH ** s.rootGrown);
+  const early = Math.min(s.rootGrown, B.ROOT_COST_LATE_FROM);
+  const late = Math.max(0, s.rootGrown - B.ROOT_COST_LATE_FROM);
+  return Math.ceil(B.ROOT_COST_BASE * B.ROOT_COST_GROWTH ** early * B.ROOT_COST_GROWTH_LATE ** late);
 }
 
 export function canGrowRoot(s: GameState): boolean {
@@ -1399,6 +1430,99 @@ function idleBaking(s: GameState, seconds: number): GameEvent[] {
     events.push(...bakeStep(s, used));
     left -= used;
   }
+  return events;
+}
+
+// ---------------------------------------------------------------- 영수
+
+/** 영수가 곁에 왔는가. 원영에 오르면 온다 */
+export function beastUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_BEAST && s.beast > 0;
+}
+
+/** 영수를 지금 레벨에서 한 레벨 기르는 값(영력) */
+export function beastCost(level: number): number {
+  return Math.ceil(B.BEAST_BASE_COST * B.COST_GROWTH ** level);
+}
+
+/** 영수의 공격. 검법과 같은 식이고 법보를 곱하기 전의 값이다. 주인공의 공격에 더해진다 */
+export function beastAtk(s: GameState): number {
+  if (s.beast <= 0) return 0;
+  return B.ATK_PER_EFFECT * skillEffect(s.beast) * realmMult(s.stage);
+}
+
+/** 지금 가진 영력으로 기를 수 있는 레벨 수(최대 limit)와 그 값 */
+export function affordableBeast(s: GameState, limit = Infinity): { count: number; cost: number } {
+  let level = s.beast;
+  if (level <= 0) return { count: 0, cost: 0 };
+  let count = 0;
+  let cost = 0;
+  while (count < limit) {
+    const c = beastCost(level);
+    if (cost + c > s.qi) break;
+    cost += c;
+    level++;
+    count++;
+  }
+  return { count, cost };
+}
+
+export function buyBeast(s: GameState, limit = 1): GameEvent[] {
+  const { count, cost } = affordableBeast(s, limit);
+  if (count === 0) return [];
+  const before = s.beast;
+  s.qi -= cost;
+  s.beast = before + count;
+  // 공법과 같은 레벨에서 공격이 두 배가 된다
+  const milestone = B.MILESTONES.some((m) => before < m && s.beast >= m);
+  return [{ type: 'beast', level: s.beast, milestone }];
+}
+
+// ---------------------------------------------------------------- 분신
+
+/** 분신이 생겼는가. 화신에 오르면 생긴다 */
+export function avatarUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_AVATAR;
+}
+
+export function setAutoSect(s: GameState, on: boolean): void {
+  s.autoSect = on;
+}
+
+/**
+ * 분신이 은자로 살 수 있는 것 가운데 가장 싼 것을 하나 산다. 제자와 연무장, 표국을 본다.
+ * 폐관실은 선계의 몸에 덤을 주지 못해서 올리지 않는다. 샀으면 true
+ */
+function avatarBuy(s: GameState, events: GameEvent[]): boolean {
+  let cheapest = Infinity;
+  let buy: (() => GameEvent[]) | null = null;
+  for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
+    if (!tierUnlocked(s, t)) continue;
+    const cost = discipleCost(t, s.disciples[t]);
+    if (cost < cheapest) {
+      cheapest = cost;
+      buy = () => recruit(s, t);
+    }
+  }
+  for (const id of ['trainingGround', 'escortAgency'] as const) {
+    if (!hallUnlocked(s, id)) continue;
+    const cost = hallCost(id, s.halls[id]);
+    if (cost < cheapest) {
+      cheapest = cost;
+      buy = () => upgradeHall(s, id);
+    }
+  }
+  if (!buy || cheapest > s.silver) return false;
+  // 제자를 들일 때마다 알리지는 않는다. 새 계층이 열린 것과 전각을 올린 것만 알린다
+  for (const e of buy()) if (e.type !== 'recruit') events.push(e);
+  return true;
+}
+
+/** 분신이 문파를 한 번 살핀다. 은자가 닿는 만큼, 한 번에 limit개까지 들인다 */
+function avatarStep(s: GameState, limit = B.AVATAR_MAX_BUYS): GameEvent[] {
+  const events: GameEvent[] = [];
+  if (!(s.autoSect && avatarUnlocked(s))) return events;
+  for (let bought = 0; bought < limit; bought++) if (!avatarBuy(s, events)) break;
   return events;
 }
 
@@ -1727,6 +1851,8 @@ export interface SeclusionReport {
   springs: number;
   /** 구운 단약의 수 */
   pills: number;
+  /** 분신이 들인 제자의 수 */
+  disciples: number;
   /** 복속시킨 맞수 문파의 수 */
   rivals: number;
   /** 무림대회의 기록. 그동안 늘었으면 둘이 다르다 */
@@ -1735,7 +1861,7 @@ export interface SeclusionReport {
 }
 
 function levelSum(s: GameState): number {
-  return s.skills.mentalArt + s.skills.swordArt + s.skills.footwork + s.skills.bodyGuard;
+  return s.skills.mentalArt + s.skills.swordArt + s.skills.footwork + s.skills.bodyGuard + s.beast;
 }
 
 /** 대리 강화와 자동 타통, 자동 돌파가 지금 가진 내공으로 할 수 있는 일을 다 한다 */
@@ -1827,9 +1953,11 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   s.elixir -= dosed;
   if (sectUnlocked(s)) s.silver += silverRate(s) * seconds;
   s.incense += incenseRate(s) * seconds;
+  // 분신은 자리를 비운 동안에도 문파를 굴린다. 구간마다 쌓인 은자를 다 쓴다
+  const tended = avatarStep(s, 2_000);
   s.time += seconds;
   s.lifeTime += seconds;
-  const events: GameEvent[] = [...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
+  const events: GameEvent[] = [...tended, ...studyStep(s, seconds), ...idleExpeditions(s, seconds)];
   // 탐험대가 길어 온 영천수로 이어서 굽는다
   events.push(...idleBaking(s, seconds));
   events.push(...idleGrowth(s));
@@ -1861,6 +1989,7 @@ export function seclude(
     relics: s.relics,
     springs: s.springs,
     pills: s.pills,
+    disciples: totalDisciples(s),
     rivals: s.rivals,
     tour: s.tourBest,
   };
@@ -1908,6 +2037,7 @@ export function seclude(
     relics: s.relics - before.relics,
     springs: s.springs - before.springs,
     pills: s.pills - before.pills,
+    disciples: totalDisciples(s) - before.disciples,
     rivals: s.rivals - before.rivals,
     tourBefore: before.tour,
     tourAfter: s.tourBest,
@@ -1935,6 +2065,13 @@ export function tick(s: GameState): GameEvent[] {
         s.autoUpgradeTimer = 0;
         events.push(...autoUpgradeStep(s));
       }
+    }
+  }
+  if (s.autoSect && avatarUnlocked(s)) {
+    s.autoSectTimer += dt;
+    if (s.autoSectTimer >= B.AVATAR_INTERVAL) {
+      s.autoSectTimer = 0;
+      events.push(...avatarStep(s));
     }
   }
   if (fortuneUnlocked(s)) events.push(...fortuneStep(s, dt));

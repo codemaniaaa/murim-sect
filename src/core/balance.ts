@@ -531,24 +531,28 @@ export const RIVALS: RivalDef[] = RIVAL_NAMES.map((name, i) => ({
 export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '화신', '합체', '대승', '도겁', '진선'];
 /** 연기 초입 */
 export const IMMORTAL_STAGE = STAGE_COUNT;
-/** 지금 만든 마지막 소단계. 원영 초입이다. 여기서는 더 돌파하지 못한다 */
-export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 9;
+/** 지금 만든 마지막 소단계. 합체 초입이다. 여기서는 더 돌파하지 못한다 */
+export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 15;
 /** 축기 초입. 법보가 열린다 */
 export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
 /** 금단 초입. 연단로가 열린다 */
 export const STAGE_FURNACE = IMMORTAL_STAGE + 6;
+/** 원영 초입. 영수가 곁에 온다 */
+export const STAGE_BEAST = IMMORTAL_STAGE + 9;
+/** 화신 초입. 분신이 하계 문파를 맡는다 */
+export const STAGE_AVATAR = IMMORTAL_STAGE + 12;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
 export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
 /**
- * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 축기의 셋, 금단의 셋이다.
+ * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 축기의 셋, 금단의 셋, 원영의 셋, 화신의 셋이다.
  * 연기에서는 공법이 1레벨부터 빠르게 올라 벽도 가파르다. 축기부터는 법보와 단약, 경지의 배수로만 빨라져서 벽이 완만하다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3];
+export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
- * 소단계마다 네 명이고, 지금은 연기와 축기, 금단의 아홉 소단계에 서른여섯 명이 있다.
+ * 소단계마다 네 명이고, 지금은 연기부터 화신까지 열다섯 소단계에 예순 명이 있다.
  */
 export const IMMORTAL_FOE = FOE_COUNT;
 export const IMMORTAL_RANK_BOTTOM = 108;
@@ -559,13 +563,21 @@ export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE) * FOES_P
  */
 export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
 /** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
-export const IMMORTAL_FOE_AGES = ['', '백년', '천년'];
+export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년'];
 /**
  * 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨과 공격 법보의 수. 선방의 상대는 여기에 맞춘다.
  * 법보는 능동 봇이 그 소단계에 들어설 때 가진 수로 셈한다. 축기 초입의 상대는 법보 없이도 꺾을 수 있다.
  * 금단 초입의 100레벨은 공법의 넷째 초식을 깨쳐야 닿는 세기다.
+ * 영수는 원영 숙련부터 셈한다. 원영 초입의 상대는 영수 없이도 꺾을 수 있다.
  */
-export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bodyGuard: number; artifacts?: number }[] = [
+export const IMMORTAL_REFERENCE_LEVELS: {
+  swordArt: number;
+  footwork: number;
+  bodyGuard: number;
+  artifacts?: number;
+  /** 영수를 검법과 같은 레벨로 기른 것으로 셈하는가 */
+  beast?: boolean;
+}[] = [
   { swordArt: 52, footwork: 52, bodyGuard: 52 },
   { swordArt: 62, footwork: 62, bodyGuard: 62 },
   { swordArt: 70, footwork: 70, bodyGuard: 70 },
@@ -575,6 +587,12 @@ export const IMMORTAL_REFERENCE_LEVELS: { swordArt: number; footwork: number; bo
   { swordArt: 100, footwork: 100, bodyGuard: 100, artifacts: 2 },
   { swordArt: 108, footwork: 108, bodyGuard: 108, artifacts: 2 },
   { swordArt: 116, footwork: 116, bodyGuard: 116, artifacts: 3 },
+  { swordArt: 122, footwork: 122, bodyGuard: 122, artifacts: 3 },
+  { swordArt: 129, footwork: 129, bodyGuard: 129, artifacts: 3, beast: true },
+  { swordArt: 136, footwork: 136, bodyGuard: 136, artifacts: 3, beast: true },
+  { swordArt: 142, footwork: 142, bodyGuard: 142, artifacts: 3, beast: true },
+  { swordArt: 149, footwork: 149, bodyGuard: 149, artifacts: 3, beast: true },
+  { swordArt: 155, footwork: 155, bodyGuard: 155, artifacts: 3, beast: true },
 ];
 
 /** 선계 공법의 이름. 하계의 무공 넷에 하나씩 대응한다 */
@@ -597,6 +615,12 @@ export const ROOT_MULT_PER = 0.2;
 /** 향화로 영근을 처음 기르는 값과, 한 번 기를 때마다 값이 느는 비율 */
 export const ROOT_COST_BASE = 3_000;
 export const ROOT_COST_GROWTH = 1.6;
+/**
+ * 이만큼 기른 뒤로는 값이 느는 비율이 낮아진다. 연기 동안에는 가파르게 올라 열두 번쯤에서 멎고,
+ * 그 뒤로는 몇 시간에 한 번씩 꾸준히 기를 수 있다. 법보를 다 벼린 뒤에 향화가 갈 곳이다.
+ */
+export const ROOT_COST_LATE_FROM = 12;
+export const ROOT_COST_GROWTH_LATE = 1.15;
 /** 향화. 1초에 제자 수 × (1 + 복속시킨 문파 수) ÷ 이 값만큼 올라온다 */
 export const INCENSE_DIVISOR = 100;
 
@@ -627,3 +651,12 @@ export const ARTIFACTS: ArtifactDef[] = [
 export const PILL_SECONDS = 3_600;
 /** 단약 한 알이 영력 생산에 더하는 비율 */
 export const PILL_BONUS = 0.05;
+
+/** 영수. 원영에 오르면 곁에 온다. 다섯째 공법처럼 영력으로 기르고, 그 공격이 주인공의 공격에 더해진다 */
+export const BEAST_NAME = '백호';
+/** 영수를 1레벨에서 2레벨로 기르는 값. 그 뒤로는 공법과 같은 비율로 는다. 전투 공법과 같은 값이다 */
+export const BEAST_BASE_COST = 1_300;
+
+/** 분신이 하계 문파를 살피는 간격(초)과 한 번에 들이는 수의 한도 */
+export const AVATAR_INTERVAL = 1;
+export const AVATAR_MAX_BUYS = 10;
