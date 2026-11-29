@@ -738,6 +738,11 @@ export function foeName(foe: number): string {
   return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
 
+/** 좁은 자리에 적는 짧은 이름. 어느 서열인지는 앞뒤로 알 수 있는 데서 쓴다. '41위 고수' */
+export function foeShortName(foe: number): string {
+  return `${foeRank(foe)}위 ${foeTitle(foe)}`;
+}
+
 export function foeTitle(foe: number): string {
   if (immortalFoe(foe)) {
     const realm = Math.floor((foeStage(foe) - B.IMMORTAL_STAGE) / B.SUBSTAGE_NAMES.length);

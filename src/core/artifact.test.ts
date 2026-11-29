@@ -122,6 +122,9 @@ describe('법보', () => {
     expect(G.foeName(B.IMMORTAL_FOE + 11)).toBe('선방 97위 야차');
     expect(G.foeName(B.IMMORTAL_FOE + 12)).toBe('선방 96위 백년 요호');
     expect(G.foeName(B.IMMORTAL_FOE + 24)).toBe('선방 84위 천년 요호');
+    // 좁은 자리에는 어느 서열인지를 빼고 적는다
+    expect(G.foeShortName(B.IMMORTAL_FOE + 24)).toBe('84위 천년 요호');
+    expect(G.foeShortName(59)).toBe(G.foeName(59).replace('서열 ', ''));
     expect(G.foeName(B.IMMORTAL_FOE + 35)).toBe('선방 73위 천년 야차');
   });
 

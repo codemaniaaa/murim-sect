@@ -1518,18 +1518,15 @@ export function createUi(
     // 서열의 상대를 다 꺾었어도 천하오절이 남아 있을 수 있다. 그들은 생사경 대성에 올라야 나타난다
     const summit = !s.ascended && s.rank >= B.FOE_COUNT;
     const challenge = $<HTMLButtonElement>('challenge');
-    // 단추에는 하는 일과 지금의 상태를 두 줄로 적는다
+    // 단추에는 하는 일과 지금의 상태를 두 줄로 적는다. 아랫줄은 짧게 둔다.
+    // 온전한 이름과 까닭은 무대의 상대 위와 아래의 상대 줄에 이미 적혀 있다
     setText($('challenge-label'), summit ? '천하제일' : done && s.ascended ? '선방 1위' : '도전');
     setText(
       $('challenge-sub'),
-      summit || (done && s.ascended)
-        ? '더 꺾을 상대가 없다'
-        : done
-          ? '5위부터는 아직 멀다'
-          : s.duel !== null
-            ? '겨루는 중'
-            : foeLabel(s.rank),
+      summit || (done && s.ascended) ? '상대가 없다' : done ? '아직 이르다' : s.duel !== null ? '겨루는 중' : G.foeShortName(s.rank),
     );
+    // 선계의 상대는 이름이 길어서 단추가 더 넓다
+    challenge.classList.toggle('far', s.ascended);
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
 
