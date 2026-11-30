@@ -106,7 +106,6 @@ function skillCard(id: SkillId): string {
       <div class="book-spine" data-id="slot-spine-${id}"></div>
       <div class="locked-book-body">
         <img class="locked-book-lock" data-id="slot-lock-${id}" alt="" />
-        <span class="locked-book-name" data-id="slot-name-${id}"></span>
         <span class="locked-book-cond" data-id="slot-cond-${id}"></span>
         <span class="locked-book-bar" data-id="slot-bar-${id}" hidden><i data-id="slot-fill-${id}"></i></span>
       </div>
@@ -1920,8 +1919,8 @@ export function createUi(
   // ---------------------------------------------------------------- 그리기
 
   /**
-   * 아직 열리지 않은 무공서의 자리. 책갈피의 잠금과 같다. 바로 다음 한 권은 이름과 여는 조건을 보이고,
-   * 그 뒤의 것은 자물쇠만 둔다. 처음 몇 분 동안 무공 줄의 4분의 3이 비어 있던 것을 채운다
+   * 아직 열리지 않은 무공서의 자리. 책갈피의 잠금과 같다. 바로 다음 한 권은 책등에 이름을, 안에 여는 조건을 보이고,
+   * 그 뒤의 것은 자물쇠만 둔다. 안에 이름을 또 적으면 책등과 같은 말이라 뺐다(사용자가 짚었다). 처음 몇 분 동안 무공 줄의 4분의 3이 비어 있던 것을 채운다
    */
   function updateSkillSlot(s: G.GameState, id: SkillId): void {
     const slot = $(`slot-${id}`);
@@ -1931,7 +1930,6 @@ export function createUi(
     slot.classList.toggle('next', next);
     // 그 뒤의 것은 자물쇠만 둔다. '？？？'까지 적으면 칸이 시끄럽다(사용자가 골랐다)
     setText($(`slot-spine-${id}`), next ? B.SKILLS[id].name : '');
-    setText($(`slot-name-${id}`), next ? (id === 'swordArt' ? '검법과 비무' : B.SKILLS[id].name) : '');
     const lock = $<HTMLImageElement>(`slot-lock-${id}`);
     setHidden(lock, next);
     if (!next) {
