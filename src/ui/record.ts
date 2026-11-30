@@ -48,3 +48,15 @@ export const FONTS: { name: string; by: string }[] = [
   { name: 'Noto Serif KR', by: 'Google' },
   { name: 'East Sea Dokdo', by: 'YoonDesign Inc.' },
 ];
+
+/**
+ * 경지마다 찍는 낙관의 한자. 강호 기록의 연대기에서 '…에 올랐다' 줄 앞에 찍는다.
+ * 경지 이름의 첫 글자로 찍으면 화신과 화경이 같은 글자라서, 그 경지를 가장 잘 나타내는 한 자를 골랐다
+ */
+export const REALM_SEALS = ['三', '二', '一', '絶', '超', '化', '玄', '生', '煉', '築', '金', '元', '神', '合', '乘', '劫', '仙'];
+
+/** 기록의 열쇠가 경지(realm-n)면 그 낙관, 아니면 null */
+export function realmSeal(key: string): string | null {
+  const found = /^realm-(\d+)$/.exec(key);
+  return found ? (REALM_SEALS[Number(found[1])] ?? null) : null;
+}
