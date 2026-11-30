@@ -57,6 +57,23 @@ function immortalBackground(index: number): boolean {
 }
 
 /**
+ * 무대를 그리는 배율. 화면의 배율(뿌리의 글자 크기)에 무대를 키운 만큼(--stage-zoom)을 곱한다.
+ * 무대를 키우는 값은 화면 크기를 고르는 곳(src/ui/scale.ts)이 남는 키를 보고 뿌리에 적는다.
+ */
+function drawScale(): number {
+  const root = document.documentElement;
+  const ui = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
+  const zoom = Number(root.style.getPropertyValue('--stage-zoom')) || 1;
+  return ui * zoom;
+}
+
+/** 지금 무대에 깔린 배경 그림의 주소. 화면 뒤에 흐리게 깔아 무대 밖도 같은 곳으로 보이게 한다 */
+export function backdropUrl(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'>): string | null {
+  const info = sprites.backgrounds[backgroundFor(s)];
+  return info ? assetUrl(info.file) : null;
+}
+
+/**
  * 올라 본 가장 높은 경지에 맞는 배경. 첫 제자가 찾아오는 일류와 초절정에서 문파가 달라지고,
  * 화경에 오르면 구름 위의 대문파가 된다. 등선한 뒤에는 선계다.
  * 선계의 하늘은 두 경지마다 바뀐다. 연기와 축기는 맑은 하늘, 금단과 원영은 별밤, 화신과 합체는 금빛 서광,
@@ -719,7 +736,7 @@ export class Stage {
    */
   private resize(): void {
     const ratio = window.devicePixelRatio || 1;
-    this.scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+    this.scale = drawScale();
     this.clientWidth = this.canvas.clientWidth || 600;
     this.width = Math.max(320, this.clientWidth / this.scale);
     this.canvas.width = Math.round(this.clientWidth * ratio);
@@ -815,8 +832,7 @@ export class Stage {
   }
 
   draw(s: G.GameState, now: number): void {
-    const rootScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
-    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(rootScale - this.scale) > 0.001) {
+    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(drawScale() - this.scale) > 0.001) {
       this.resize();
     }
     const ctx = this.ctx;

@@ -181,6 +181,11 @@ const TEMPLATE = `
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
         <div class="seal stage-seal" data-id="realm"><span data-id="realm-name"></span><span data-id="realm-sub"></span></div>
+        <div class="panel next-panel" data-id="next-panel">
+          <h2>다음 해금</h2>
+          <div class="next-name" data-id="next-name"></div>
+          <div class="next-cond" data-id="next-cond"></div>
+        </div>
         <button class="fortune" data-id="fortune" hidden>
           <span class="fortune-body" aria-hidden="true">
             <span class="fortune-glow"></span>
@@ -205,6 +210,15 @@ const TEMPLATE = `
           </div>
         </div>
       </div>
+      <div class="row sheet" data-id="realm-row" hidden>
+        <div class="row-title" data-id="realm-goal"></div>
+        <div class="realm-meters">
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
+          <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
+        </div>
+        <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
+        <button class="primary" data-id="break"></button>
+      </div>
       <div class="row sheet notice" data-id="seclusion" hidden>
         <div class="notice-body">
           <div class="row-title" data-id="seclusion-title"></div>
@@ -220,15 +234,6 @@ const TEMPLATE = `
         <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
-      <div class="row sheet" data-id="realm-row" hidden>
-        <div class="row-title" data-id="realm-goal"></div>
-        <div class="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
-          <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
-        </div>
-        <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
-        <button class="primary" data-id="break"></button>
-      </div>
       <div class="row skills-head">
         <span class="row-title">무공</span>
         <label class="toggle" data-id="auto-upgrade-box" hidden><input type="checkbox" data-id="auto-upgrade" /> 대리 강화</label>
@@ -239,73 +244,76 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
-      <div class="row sheet" data-id="meridian-row" hidden>
-        <div class="row-title">경맥</div>
-        <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
-        <span class="hint" data-id="meridian-effect"></span>
-        <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
-        <button data-id="meridian-open"></button>
-      </div>
-      <div class="row sheet" data-id="rebirth-row" hidden>
-        <div class="row-title">환골탈태</div>
-        <div class="notice-body">
-          <div data-id="rebirth-gain"></div>
-          <div class="hint" data-id="rebirth-note"></div>
-        </div>
-        <button class="primary" data-id="rebirth"></button>
-      </div>
-      <div class="row sheet notice" data-id="summit-row" hidden>
-        <div class="row-title">등선의 문</div>
-        <div class="notice-body">
-          <div data-id="summit-text"></div>
-          <div class="hint" data-id="summit-note"></div>
-        </div>
-        <button class="primary" data-id="ascend"></button>
-      </div>
-      <div class="row sheet" data-id="root-row" hidden>
-        <div class="row-title">영근</div>
-        <div class="notice-body">
-          <div data-id="root-text"></div>
-          <div class="hint" data-id="root-note"></div>
-        </div>
-        <button data-id="root-grow"></button>
-      </div>
-      <div class="row sheet" data-id="kalpa-row" hidden>
-        <div class="row-title">천겁</div>
-        <div class="notice-body">
-          <div data-id="kalpa-gain"></div>
-          <div class="hint" data-id="kalpa-rule"></div>
-        </div>
-        <label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 저절로 넘는다</label>
-        <button class="primary" data-id="tribulate"></button>
-      </div>
-      <div class="row sheet" data-id="seal-row" hidden>
-        <div class="row-title">금제</div>
-        <div class="notice-body">
-          <div data-id="seal-text"></div>
-          <div class="hint" data-id="seal-note"></div>
-        </div>
-        <button class="ghost" data-id="seal-lift" hidden></button>
-        <button class="primary" data-id="seal-start"></button>
-      </div>
-      <div class="row sheet notice" data-id="true-row" hidden>
-        <div class="row-title">선계의 문</div>
-        <div class="notice-body">
-          <div data-id="true-text"></div>
-          <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
-        </div>
-        <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
-      </div>
     </section>
     <aside class="right">
       <div class="ledger" data-id="ledger" hidden>
         <div class="tabs" data-id="tabs">
+          <button data-tab="train" hidden>수련<i class="dot" hidden></i></button>
           <button data-tab="duel">비무<i class="dot" hidden></i></button>
           <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
           <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
           <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
           <button data-tab="war" hidden>대전<i class="dot" hidden></i></button>
           <button data-tab="immortal" hidden>선부<i class="dot" hidden></i></button>
+        </div>
+        <div class="tab-panel train-panel" data-panel="train" hidden>
+          <div class="row sheet" data-id="meridian-row" hidden>
+            <div class="row-title">경맥</div>
+            <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
+            <span class="hint" data-id="meridian-effect"></span>
+            <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
+            <button data-id="meridian-open"></button>
+          </div>
+          <div class="row sheet" data-id="rebirth-row" hidden>
+            <div class="row-title">환골탈태</div>
+            <div class="notice-body">
+              <div data-id="rebirth-gain"></div>
+              <div class="hint" data-id="rebirth-note"></div>
+            </div>
+            <button class="primary" data-id="rebirth"></button>
+          </div>
+          <div class="row sheet notice" data-id="summit-row" hidden>
+            <div class="row-title">등선의 문</div>
+            <div class="notice-body">
+              <div data-id="summit-text"></div>
+              <div class="hint" data-id="summit-note"></div>
+            </div>
+            <button class="primary" data-id="ascend"></button>
+          </div>
+          <div class="row sheet" data-id="root-row" hidden>
+            <div class="row-title">영근</div>
+            <div class="notice-body">
+              <div data-id="root-text"></div>
+              <div class="hint" data-id="root-note"></div>
+            </div>
+            <button data-id="root-grow"></button>
+          </div>
+          <div class="row sheet" data-id="kalpa-row" hidden>
+            <div class="row-title">천겁</div>
+            <div class="notice-body">
+              <div data-id="kalpa-gain"></div>
+              <div class="hint" data-id="kalpa-rule"></div>
+            </div>
+            <label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 저절로 넘는다</label>
+            <button class="primary" data-id="tribulate"></button>
+          </div>
+          <div class="row sheet" data-id="seal-row" hidden>
+            <div class="row-title">금제</div>
+            <div class="notice-body">
+              <div data-id="seal-text"></div>
+              <div class="hint" data-id="seal-note"></div>
+            </div>
+            <button class="ghost" data-id="seal-lift" hidden></button>
+            <button class="primary" data-id="seal-start"></button>
+          </div>
+          <div class="row sheet notice" data-id="true-row" hidden>
+            <div class="row-title">선계의 문</div>
+            <div class="notice-body">
+              <div data-id="true-text"></div>
+              <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
+            </div>
+            <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
+          </div>
         </div>
         <div class="tab-panel" data-panel="duel">
           <div class="foe-name" data-id="foe-name"></div>
@@ -463,27 +471,24 @@ const TEMPLATE = `
           </div>
         </div>
       </div>
-      <div class="panel" data-id="next-panel">
-        <h2>다음 해금</h2>
-        <div class="next-name" data-id="next-name"></div>
-        <div class="next-cond" data-id="next-cond"></div>
-      </div>
       <div class="panel" data-id="log-panel" hidden>
         <h2>기록</h2>
         <ul class="log" data-id="log"></ul>
       </div>
     </aside>
   </main>
-  <div class="row sheet annals-panel" data-id="annals-panel" hidden>
-    <div class="row-title">강호 기록</div>
-    <div class="annals-body">
-      <div class="annals-cols">
-        <ol class="annals-list" data-id="annals-list"></ol>
-        <dl class="annals-tally" data-id="annals-tally"></dl>
-      </div>
-      <div class="save-actions">
-        <span class="hint" data-id="annals-count"></span>
-        <button class="ghost" data-id="annals-close">닫기</button>
+  <div class="annals-modal" data-id="annals-panel" role="dialog" aria-label="강호 기록" hidden>
+    <div class="row sheet annals-panel">
+      <div class="row-title">강호 기록</div>
+      <div class="annals-body">
+        <div class="annals-cols">
+          <ol class="annals-list" data-id="annals-list"></ol>
+          <dl class="annals-tally" data-id="annals-tally"></dl>
+        </div>
+        <div class="save-actions">
+          <span class="hint" data-id="annals-count"></span>
+          <button class="ghost" data-id="annals-close">닫기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -635,8 +640,9 @@ const SETTINGS_TEMPLATE = `
     </div>
   </div>`;
 
-type TabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
-const TAB_ORDER: TabId[] = ['duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
+/** 오른쪽의 책갈피. 맨 앞의 수련은 주인공의 몸에 남는 줄(경맥, 환골탈태, 등선, 영근, 천겁, 금제)을 모은다 */
+type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
+const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
 
 /** 번개의 줄기를 세는 말. '셋째 줄기'처럼 쓴다 */
 const ORDINALS = ['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
@@ -932,7 +938,7 @@ export function createUi(
     if (!panel.hidden) {
       annalsDrawn = '';
       updateAnnals(getState());
-      panel.scrollIntoView({ block: 'nearest' });
+      $('annals-close').focus();
     }
   });
   // 그림이 있는 일은 그 줄의 단추로 그림을 다시 본다
@@ -942,6 +948,10 @@ export function createUi(
   });
   $('annals-close').addEventListener('click', () => {
     $('annals-panel').hidden = true;
+  });
+  // 강호 기록은 화면을 덮는 판이다. 종이 밖의 어두운 자리를 누르거나 Esc를 누르면 닫는다
+  $('annals-panel').addEventListener('pointerdown', (e) => {
+    if (e.target === e.currentTarget) $('annals-panel').hidden = true;
   });
   $('artifact-forge').addEventListener('click', () => act(G.forgeArtifact(getState())));
   $('bake').addEventListener('click', () => act(G.startBake(getState())));
@@ -1090,7 +1100,10 @@ export function createUi(
     if (e.target === e.currentTarget) closeSettings();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeSettings();
+    if (e.key !== 'Escape') return;
+    // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다
+    if (!$('settings').hidden) closeSettings();
+    else $('annals-panel').hidden = true;
   });
   // 길잡이. 갓 시작한 진행에서만 저절로 뜬다. 도움말에서 다시 볼 수 있다
   const guide = createGuide(root, (id) => root.querySelector<HTMLElement>(`[data-id="${id}"]`), getState());
@@ -1291,7 +1304,8 @@ export function createUi(
         log(`${G.stageName(e.stage)}에 올랐다. 전체 배수가 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
         // 새로 열린 기능이 있는 책갈피를 펼친다
-        if (e.what === 'duel' || e.what === 'tournament' || e.what === 'autoTour' || e.what === 'finalFive') activeTab = 'duel';
+        if (e.what === 'meridian' || e.what === 'deathGate' || e.what === 'rebirth' || e.what === 'tribulation' || e.what === 'autoKalpa' || e.what === 'seal') activeTab = 'train';
+        else if (e.what === 'duel' || e.what === 'tournament' || e.what === 'autoTour' || e.what === 'finalFive') activeTab = 'duel';
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
@@ -1438,6 +1452,8 @@ export function createUi(
         }
         log(`탐험대가 영천수를 길어 왔다. 모두 ${e.count}병, 내공 생산 ${mult}배`);
       } else if (e.type === 'summit') {
+        // 등선의 문은 수련 책갈피에 있다
+        activeTab = 'train';
         turned = true;
         title = '천하제일';
         subs.length = 0;
@@ -2332,6 +2348,8 @@ export function createUi(
   /** 오른쪽의 책갈피. 열린 기능만 보이고, 안에 지금 살 수 있는 것이 있으면 점을 찍는다 */
   function updateTabs(s: G.GameState): void {
     const open: Record<TabId, boolean> = {
+      // 줄이 하나라도 생기면 연다. 등선한 뒤에는 영근이 늘 있다
+      train: G.meridianUnlocked(s) || G.rebirthUnlocked(s) || G.summitReached(s) || s.ascended,
       duel: G.duelUnlocked(s),
       sect: G.sectUnlocked(s),
       halls: G.weaponUnlocked(s),
@@ -2341,6 +2359,16 @@ export function createUi(
     };
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
+      // 줄들이 책갈피 안에 숨었으므로 손이 가야 할 때를 점으로 알린다.
+      // 환골탈태와 천겁은 배수가 두 배 넘게 오를 때만 알린다. 그보다 이르면 하나 마나 해서 점이 늘 켜져 있게 된다
+      train:
+        open.train &&
+        ((G.canOpenMeridian(s) && !(s.autoMeridian && G.autoMeridianUnlocked(s))) ||
+          (G.canRebirth(s) && G.boneMultAfter(s) >= 2 * G.boneMult(s)) ||
+          (G.summitReached(s) && !s.ascended) ||
+          (s.ascended && G.canGrowRoot(s)) ||
+          (G.canTribulate(s) && !(s.autoKalpa && G.autoKalpaUnlocked(s)) && G.sboneMultAfter(s) >= 2 * G.sboneMult(s)) ||
+          G.canStartSeal(s)),
       // 직접 도전해야 하는 때에만 알린다
       duel: (nextOutcome === 'win' && !s.duel && !(s.autoDuel && G.autoDuelUnlocked(s))) || G.canEnterTour(s),
       sect: open.sect && B.DISCIPLE_TIERS.some((_, tier) => G.affordableDisciples(s, tier, 1).count > 0),
