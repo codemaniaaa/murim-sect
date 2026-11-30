@@ -258,11 +258,12 @@ const TEMPLATE = `
           </div>
         </div>
         <div class="stage-notice" data-id="seclusion" role="status" hidden>
-          <div class="notice-body">
+          <div class="notice-head">
             <div class="notice-title" data-id="seclusion-title"></div>
-            <div class="notice-text" data-id="seclusion-text"></div>
+            <button data-id="seclusion-close">확인</button>
           </div>
-          <button data-id="seclusion-close">확인</button>
+          <ul class="notice-lines" data-id="seclusion-lines"></ul>
+          <div class="notice-text" data-id="seclusion-text"></div>
         </div>
       </div>
       <div class="row sheet" data-id="realm-row" hidden>
@@ -2941,6 +2942,7 @@ export function createUi(
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);
+      $('seclusion-lines').innerHTML = '';
       // 저장이 어긋났다는 알림은 읽고 닫을 때까지 둔다
       showNotice(0);
       log(text);
@@ -2948,63 +2950,57 @@ export function createUi(
     onSeclusion(report) {
       const energy = qiName(getState());
       log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. ${energy} +${formatNumber(report.qi)}`);
-      if (report.seconds >= B.SECLUSION_DEEP_AFTER) {
-        // 깊은 폐관에서 돌아왔다. 쌓인 것을 한 줄씩 차례로 적는다
-        const lines: [string, string][] = [];
-        lines.push([energy, `+${formatNumber(report.qi)}`]);
-        if (report.bonusQi > 0) lines.push(['폐관실의 덤', `+${formatNumber(report.bonusQi)}`]);
-        if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
-        if (report.stageAfter !== report.stageBefore) {
-          lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
-        }
-        // 선계에서 꺾는 것은 선방의 상대다
-        if (report.foes > 0) {
-          lines.push([getState().ascended ? '선방' : '강호 서열', `${report.foes}명을 꺾었다`]);
-        }
-        if (report.levels > 0) lines.push(['무공', `+${report.levels}레벨`]);
-        if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
-        if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
-        if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
-        if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
-        if (report.pills > 0) lines.push(['단약', `${report.pills}알을 구웠다`]);
-        if (report.disciples > 0) lines.push(['분신', `제자 ${report.disciples}명을 들였다`]);
-        if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
-        if (report.kalpas > 0) lines.push(['천겁', `${report.kalpas}번 넘겼다`]);
-        // 비운 사이에 도겁에 닿아 금제가 풀렸으면 적는다
-        for (const e of pending) if (e.type === 'seal') lines.push(['금제', `${B.SEALS[e.index].name} 금제를 넘겼다`]);
-        if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
-        // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
-        for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
-        setText($('return-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
-        $('return-lines').innerHTML = lines
-          .map(([name, value], i) => `<li style="animation-delay: ${0.5 + i * 0.22}s"><span>${name}</span><b>${value}</b></li>`)
-          .join('');
-        const node = $('return');
-        node.hidden = false;
-        node.classList.remove('show');
-        void node.offsetWidth;
-        node.classList.add('show');
-        $('seclusion').hidden = true;
-        $('banner').hidden = true;
-        returning = true;
-        return true;
+      // 쌓인 것을 한 줄씩 적는다. 깊은 폐관은 족자에, 짧은 폐관은 무대 아래의 작은 족자에 같은 줄로 적는다
+      const lines: [string, string][] = [];
+      lines.push([energy, `+${formatNumber(report.qi)}`]);
+      if (report.bonusQi > 0) lines.push(['폐관실의 덤', `+${formatNumber(report.bonusQi)}`]);
+      if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
+      if (report.stageAfter !== report.stageBefore) {
+        lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
       }
-      const parts = [`${energy} +${formatNumber(report.qi)}`];
-      if (report.bonusQi > 0) parts.push(`그 가운데 폐관실의 덤 +${formatNumber(report.bonusQi)}`);
-      if (report.silver > 0) parts.push(`은자 +${formatNumber(report.silver)}`);
-      if (report.foes > 0) parts.push(`꺾은 상대 ${report.foes}명`);
-      if (report.manuals > 0) parts.push(`해독한 비급 ${report.manuals}권`);
-      if (report.relics > 0) parts.push(`가져온 유물 ${report.relics}점`);
-      if (report.springs > 0) parts.push(`길어 온 영천수 ${report.springs}병`);
-      if (report.pills > 0) parts.push(`구운 단약 ${report.pills}알`);
-      if (report.disciples > 0) parts.push(`분신이 들인 제자 ${report.disciples}명`);
-      if (report.branches > 0) parts.push(`세운 분파 ${report.branches}곳`);
-      if (report.kalpas > 0) parts.push(`넘긴 천겁 ${report.kalpas}번`);
-      if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
-      setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
-      setText($('seclusion-text'), parts.join(' · '));
-      showNotice(NOTICE_SECONDS);
-      return false;
+      // 선계에서 꺾는 것은 선방의 상대다
+      if (report.foes > 0) {
+        lines.push([getState().ascended ? '선방' : '강호 서열', `${report.foes}명을 꺾었다`]);
+      }
+      if (report.levels > 0) lines.push(['무공', `+${report.levels}레벨`]);
+      if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
+      if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
+      if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
+      if (report.springs > 0) lines.push(['영천수', `${report.springs}병을 길어 왔다`]);
+      if (report.pills > 0) lines.push(['단약', `${report.pills}알을 구웠다`]);
+      if (report.disciples > 0) lines.push(['분신', `제자 ${report.disciples}명을 들였다`]);
+      if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
+      if (report.kalpas > 0) lines.push(['천겁', `${report.kalpas}번 넘겼다`]);
+      // 비운 사이에 도겁에 닿아 금제가 풀렸으면 적는다
+      for (const e of pending) if (e.type === 'seal') lines.push(['금제', `${B.SEALS[e.index].name} 금제를 넘겼다`]);
+      if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
+      // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
+      for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
+      const title = `폐관 수련 ${formatDuration(report.seconds)}`;
+      if (report.seconds < B.SECLUSION_DEEP_AFTER) {
+        // 짧은 폐관. 탭을 잠깐 가렸다 와도 생겨서 자주 뜬다. 무대를 덮지 않게 작게 띄우고 저절로 걷는다.
+        // 종과 걸어 나오는 장면, 비무를 쉬는 것은 깊은 폐관에만 둔다
+        setText($('seclusion-title'), title);
+        setText($('seclusion-text'), '');
+        $('seclusion-lines').innerHTML = lines
+          .map(([name, value], i) => `<li style="animation-delay: ${0.15 + i * 0.12}s"><span>${name}</span><b>${value}</b></li>`)
+          .join('');
+        showNotice(NOTICE_SECONDS);
+        return false;
+      }
+      setText($('return-title'), title);
+      $('return-lines').innerHTML = lines
+        .map(([name, value], i) => `<li style="animation-delay: ${0.5 + i * 0.22}s"><span>${name}</span><b>${value}</b></li>`)
+        .join('');
+      const node = $('return');
+      node.hidden = false;
+      node.classList.remove('show');
+      void node.offsetWidth;
+      node.classList.add('show');
+      $('seclusion').hidden = true;
+      $('banner').hidden = true;
+      returning = true;
+      return true;
     },
   };
 }

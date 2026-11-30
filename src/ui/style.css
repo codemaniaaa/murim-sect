@@ -1452,7 +1452,8 @@ button.active:hover {
 /* ---------------------------------------------------------------- 알림과 환골탈태 */
 
 /*
- * 무대 위에 떠 있는 알림(짧은 폐관, 저장이 어긋났을 때). 무대 아래쪽 가운데에 뜬다.
+ * 무대 위에 떠 있는 작은 족자(짧은 폐관, 저장이 어긋났을 때). 깊은 폐관의 족자와 같은 틀이다.
+ * 위아래의 먹 띠, 붓글씨 제목, 줄마다 이름과 값. 무대 아래쪽 가운데에 뜬다.
  * 화면의 흐름 밖에 있어서 나타나고 걷혀도 다른 것이 움직이지 않는다
  */
 .stage-notice {
@@ -1460,15 +1461,16 @@ button.active:hover {
   left: 50%;
   bottom: 0.875rem;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  padding: 0.625rem 0.75rem 0.625rem 1rem;
-  background: rgba(242, 237, 224, 0.95);
-  border: 2px solid var(--seal);
-  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.18);
+  display: grid;
+  width: min(19rem, calc(100% - 2rem));
+  padding: 0.375rem 0.75rem 0.3125rem;
+  background: var(--paper);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  border: 1px solid var(--ink);
+  border-top: 0.3125rem solid var(--ink);
+  border-bottom: 0.3125rem solid var(--ink);
+  box-shadow: 0 0.25rem 0.875rem rgba(0, 0, 0, 0.3);
   transform: translateX(-50%);
 }
 
@@ -1477,33 +1479,78 @@ button.active:hover {
 }
 
 .stage-notice.show {
-  animation: notice-in 0.35s ease-out;
+  animation: unroll 0.4s ease-out both;
 }
 
-@keyframes notice-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(0.5rem);
-  }
-}
-
-.notice-body {
-  min-width: 0;
-  display: grid;
-  gap: 0.1875rem;
-  font-variant-numeric: tabular-nums;
+.notice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.1875rem;
+  border-bottom: 2px solid var(--ink);
 }
 
 .notice-title {
-  font-family: var(--font-print);
-  font-weight: 700;
-  font-size: 0.9375rem;
+  font-family: var(--font-brush);
+  font-size: 1.375rem;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
-.notice-text {
+.notice-head button {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* 줄은 족자와 같다. 이름은 왼쪽, 값은 오른쪽 */
+.notice-lines {
+  margin: 0.125rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice-lines:empty {
+  display: none;
+}
+
+.notice-lines li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.625rem;
+  padding: 0.125rem 0;
+  border-bottom: 1px solid var(--line);
   font-size: 0.8125rem;
-  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  animation: ink-in 0.4s ease-out forwards;
+}
+
+.notice-lines li:last-child {
+  border-bottom: 0;
+}
+
+.notice-lines li span {
+  font-family: var(--font-print);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notice-lines li b {
+  font-weight: 700;
+  text-align: right;
+}
+
+/* 저장이 어긋났다는 알림처럼 줄이 아닌 글 */
+.notice-text {
+  padding-top: 0.25rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+.notice-text:empty {
+  display: none;
 }
 
 /* ---------------------------------------------------------------- 오른쪽: 책갈피와 목록 */
@@ -2382,6 +2429,11 @@ button.active:hover {
     animation: none;
   }
 
+  .notice-lines li {
+    animation: none;
+    opacity: 1;
+  }
+
   .banner.show {
     animation-name: banner-plain;
   }
@@ -2398,6 +2450,11 @@ button.active:hover {
 .calm .fortune.arrive .fortune-ring,
 .calm .stage-notice.show {
   animation: none;
+}
+
+.calm .notice-lines li {
+  animation: none;
+  opacity: 1;
 }
 
 .calm .banner.show {
