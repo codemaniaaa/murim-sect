@@ -21,8 +21,22 @@ import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
 
-/** 자리를 비운 시간이 이보다 길면(초) 폐관 수련으로 셈하고 돌아왔을 때 알린다 */
+/**
+ * 진행이 이보다 길게(초) 끊기면 한꺼번에 셈한다(G.seclude). 10분까지는 틱으로 똑같이 돌리므로 결과는 켜 둔 것과 같다.
+ * 깊은 폐관(B.SECLUSION_DEEP_AFTER, 10분)부터만 복귀 화면을 펼친다
+ */
 const SECLUSION_MIN = 60;
+/**
+ * 진행을 돌리는 간격(밀리초). 화면 그리기와 따로 타이머로 돈다.
+ * 브라우저는 가려진 탭의 화면 그리기를 멈추지만 타이머는 1초(가려진 지 5분 뒤로는 1분)마다 불러 준다.
+ * 그래서 다른 탭을 보는 동안에도 수련이 이어진다. 전에는 화면 그리기에 묶여 있어서 탭을 가리면 멈췄다가 돌아와서 폐관으로 셈했다
+ */
+const STEP_MS = 50;
+/**
+ * 탭이 가려진 동안 화면에 넘길 사건. 해금과 손에 넣은 것, 큰 순간만 남긴다.
+ * 비무 한 판마다의 사건까지 쌓으면 몇 시간 가려 둘 때 끝없이 늘고, 돌아와서 한꺼번에 소리가 난다
+ */
+const KEPT_WHILE_HIDDEN = new Set<G.GameEvent['type']>(['unlock', 'manual', 'relic', 'conquest', 'summit', 'trueSummit', 'tribulation', 'tierUnlock']);
 /** 깊은 폐관에서 돌아온 뒤 다음 비무까지 쉬는 시간(초). 주인공이 걸어 나오는 장면의 길이다 */
 const RETURN_REST = 2.4;
 /** 저장하는 간격(밀리초). 탭을 떠날 때에도 저장한다 */
@@ -97,7 +111,8 @@ async function boot(): Promise<void> {
       fresh,
       stage: G.stageName(state.stage),
       played: formatDuration(state.time),
-      away: away >= SECLUSION_MIN ? formatDuration(away) : null,
+      // 깊은 폐관만 폐관 수련이라 부른다. 그보다 짧으면 이어서 수련한 것과 같다
+      away: away >= B.SECLUSION_DEEP_AFTER ? formatDuration(away) : null,
       art: titleArtUrl(),
       version: __APP_VERSION__,
     };
@@ -348,22 +363,33 @@ async function boot(): Promise<void> {
   if (previewEnding) window.setTimeout(() => openEnding(true), ENDING_AFTER_LOAD_MS);
   else if (previewMoment) window.setTimeout(() => openMoment(previewMoment), ENDING_AFTER_LOAD_MS);
 
-  function frame(now: number): void {
+  /** 진행에서 나와 아직 화면과 무대, 소리에 넘기지 않은 사건. 화면을 그릴 때 넘긴다 */
+  const fresh: G.GameEvent[] = [];
+
+  /** 지난번부터 흐른 시간만큼 진행한다. 타이머와 화면 그리기가 함께 부른다. 먼저 부른 쪽이 돌리고 나중 쪽은 할 것이 없다 */
+  function advance(): void {
     // 물러난 창은 그 자리에서 멈춘다
     if (yielded) return;
     const wall = Date.now();
     const elapsed = Math.max(0, (wall - last) / 1000);
     last = wall;
-
-    const events: G.GameEvent[] = [];
     if (elapsed >= SECLUSION_MIN) {
       seclude(elapsed);
-    } else {
-      carry += elapsed * speed;
-      const ticks = Math.floor(carry / TICK);
-      carry -= ticks * TICK;
-      for (let i = 0; i < ticks; i++) events.push(...G.tick(state));
+      return;
     }
+    carry += elapsed * speed;
+    const ticks = Math.floor(carry / TICK);
+    carry -= ticks * TICK;
+    const hidden = document.visibilityState === 'hidden';
+    for (let i = 0; i < ticks; i++) {
+      for (const e of G.tick(state)) if (!hidden || KEPT_WHILE_HIDDEN.has(e.type)) fresh.push(e);
+    }
+  }
+
+  function frame(now: number): void {
+    if (yielded) return;
+    advance();
+    const events = fresh.splice(0);
 
     ui.onEvents(events);
     stage?.onEvents(events, now);
@@ -389,6 +415,7 @@ async function boot(): Promise<void> {
   }
 
   requestAnimationFrame(frame);
+  window.setInterval(advance, STEP_MS);
 
   window.setInterval(saveState, SAVE_EVERY);
   document.addEventListener('visibilitychange', () => {

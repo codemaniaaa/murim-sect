@@ -19,8 +19,6 @@ import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
-/** 짧은 폐관의 알림이 무대 위에 떠 있는 시간(초). 닫지 않아도 걷힌다. 같은 내용이 기록에도 남는다 */
-const NOTICE_SECONDS = 12;
 
 type BuyAmount = 1 | 10 | 'max';
 
@@ -262,7 +260,6 @@ const TEMPLATE = `
             <div class="notice-title" data-id="seclusion-title"></div>
             <button data-id="seclusion-close">확인</button>
           </div>
-          <ul class="notice-lines" data-id="seclusion-lines"></ul>
           <div class="notice-text" data-id="seclusion-text"></div>
         </div>
       </div>
@@ -696,7 +693,7 @@ const SETTINGS_TEMPLATE = `
             .reverse()
             .map(([size, unit]) => `<span><b>${unit}</b> 10<sup>${Math.round(Math.log10(size))}</sup></span>`)
             .join('')}<span class="unit-note">낯설면 설정의 화면에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</span></dd></div>
-          <div><dt>자리를 비우면</dt><dd>창을 닫아도 수련은 이어진다. 폐관 수련이라고 한다. 돌아오면 그동안 쌓인 것을 알려 준다. 진행은 10초마다 이 브라우저에 저장한다.</dd></div>
+          <div><dt>자리를 비우면</dt><dd>다른 탭을 보는 동안에도 수련은 이어진다. 창을 닫거나 10분 넘게 멈췄다 돌아오면 그동안을 폐관 수련으로 셈하고 쌓인 것을 알려 준다. 진행은 10초마다 이 브라우저에 저장한다.</dd></div>
         </dl>
         <div class="set-danger help-again">
           <div>
@@ -1020,12 +1017,11 @@ export function createUi(
     G.setAutoTour(getState(), (e.target as HTMLInputElement).checked);
   });
   /**
-   * 무대 위에 떠 있는 알림. 짧은 폐관에서 돌아왔을 때와 저장이 어긋났을 때 쓴다.
-   * 전에는 왼쪽 단에 한 줄로 끼어들어 화면의 키가 늘었고, 화면 배율이 다시 맞춰지며 무대와 서랍이 통째로 작아졌다.
-   * seconds가 0보다 크면 그만큼 뒤에 저절로 걷힌다
+   * 무대 위에 떠 있는 알림. 저장이 어긋났을 때 쓴다. 읽고 닫을 때까지 둔다.
+   * 전에는 짧은 폐관에서 돌아왔을 때도 썼는데, 다른 탭을 보는 동안에도 수련이 이어지게 되어 알릴 것이 없어졌다.
+   * 화면의 흐름 밖에 떠 있어서 나타나고 걷혀도 다른 것이 움직이지 않는다
    */
-  let noticeTimer = 0;
-  function showNotice(seconds: number): void {
+  function showNotice(): void {
     const node = $('seclusion');
     // 좁은 화면에서는 '다음 해금'이 무대 아래에 띠로 붙는다. 그 띠를 가리지 않게 띠 위에 띄운다
     const next = root.querySelector<HTMLElement>('.stage-wrap > .next-panel');
@@ -1035,11 +1031,8 @@ export function createUi(
     node.classList.remove('show');
     void node.offsetWidth;
     node.classList.add('show');
-    window.clearTimeout(noticeTimer);
-    if (seconds > 0) noticeTimer = window.setTimeout(() => (node.hidden = true), seconds * 1000);
   }
   $('seclusion-close').addEventListener('click', () => {
-    window.clearTimeout(noticeTimer);
     $('seclusion').hidden = true;
   });
   $('return-close').addEventListener('click', () => {
@@ -2942,15 +2935,16 @@ export function createUi(
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);
-      $('seclusion-lines').innerHTML = '';
-      // 저장이 어긋났다는 알림은 읽고 닫을 때까지 둔다
-      showNotice(0);
+      showNotice();
       log(text);
     },
     onSeclusion(report) {
+      // 10분이 안 되게 끊겼던 것은 알리지 않는다. 틱으로 똑같이 돌려서 켜 둔 것과 결과가 같다.
+      // 다른 탭을 보는 동안에도 수련이 이어지므로, 이런 끊김은 브라우저가 가려진 탭을 1분에 한 번만 깨울 때 생긴다
+      if (report.seconds < B.SECLUSION_DEEP_AFTER) return false;
       const energy = qiName(getState());
       log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. ${energy} +${formatNumber(report.qi)}`);
-      // 쌓인 것을 한 줄씩 적는다. 깊은 폐관은 족자에, 짧은 폐관은 무대 아래의 작은 족자에 같은 줄로 적는다
+      // 깊은 폐관에서 돌아왔다. 쌓인 것을 족자에 한 줄씩 차례로 적는다
       const lines: [string, string][] = [];
       lines.push([energy, `+${formatNumber(report.qi)}`]);
       if (report.bonusQi > 0) lines.push(['폐관실의 덤', `+${formatNumber(report.bonusQi)}`]);
@@ -2976,19 +2970,7 @@ export function createUi(
       if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
       // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
       for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
-      const title = `폐관 수련 ${formatDuration(report.seconds)}`;
-      if (report.seconds < B.SECLUSION_DEEP_AFTER) {
-        // 짧은 폐관. 탭을 잠깐 가렸다 와도 생겨서 자주 뜬다. 무대를 덮지 않게 작게 띄우고 저절로 걷는다.
-        // 종과 걸어 나오는 장면, 비무를 쉬는 것은 깊은 폐관에만 둔다
-        setText($('seclusion-title'), title);
-        setText($('seclusion-text'), '');
-        $('seclusion-lines').innerHTML = lines
-          .map(([name, value], i) => `<li style="animation-delay: ${0.15 + i * 0.12}s"><span>${name}</span><b>${value}</b></li>`)
-          .join('');
-        showNotice(NOTICE_SECONDS);
-        return false;
-      }
-      setText($('return-title'), title);
+      setText($('return-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       $('return-lines').innerHTML = lines
         .map(([name, value], i) => `<li style="animation-delay: ${0.5 + i * 0.22}s"><span>${name}</span><b>${value}</b></li>`)
         .join('');
