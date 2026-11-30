@@ -4,7 +4,7 @@
 import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
-import { formatDuration, formatNumber, formatSpeed } from '../core/format';
+import { NOTATIONS, UNITS, formatDuration, formatNumber, formatSpeed, getNotation, setNotation, type Notation } from '../core/format';
 import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
 import { BACKDROP_LEVELS, SOUND_LEVELS, type BackdropLevel, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
@@ -532,6 +532,16 @@ const SETTINGS_TEMPLATE = `
           </select>
           <span class="set-hint" data-id="calm-hint"></span>
         </label>
+        <label class="set-row">
+          <span class="set-name">숫자 표기</span>
+          <select data-id="notation">${NOTATIONS.map((n) => `<option value="${n.id}">${n.label}</option>`).join('')}</select>
+          <span class="set-hint" data-id="notation-hint"></span>
+        </label>
+        <div class="set-row" data-id="fullscreen-row" hidden>
+          <span class="set-name">전체 화면</span>
+          <button class="set-switch" data-id="fullscreen">켠다</button>
+          <span class="set-hint">브라우저의 테두리 없이 화면을 가득 채운다. Esc를 누르면 나온다</span>
+        </div>
       </div>
       <div class="set-panel" data-set-panel="sound" hidden>
         <label class="set-row">
@@ -598,6 +608,10 @@ const SETTINGS_TEMPLATE = `
           <div><dt>누르는 것</dt><dd>강화는 1레벨, 10레벨, 최대 가운데 골라 누른다. 호흡 가속은 잠깐 내공을 두 배로 쌓는다. 무대에 금빛 도장이 뜨면 기연이다. 사라지기 전에 누른다.</dd></div>
           <div><dt>두 번 누르기</dt><dd>환골탈태, 등선, 천겁, 처음부터처럼 되돌릴 수 없는 일은 단추를 두 번 눌러야 한다.</dd></div>
           <div><dt>비무에서 지면</dt><dd>비무 책갈피에 진 까닭이 적힌다. 먼저 쓰러지면 호체공을, 시간 안에 못 쓰러뜨리면 검법과 신법을 올린다.</dd></div>
+          <div><dt>큰 수의 단위</dt><dd class="unit-table">${[...UNITS]
+            .reverse()
+            .map(([size, unit]) => `<span><b>${unit}</b> 10<sup>${Math.round(Math.log10(size))}</sup></span>`)
+            .join('')}<span class="unit-note">낯설면 설정의 화면에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</span></dd></div>
           <div><dt>자리를 비우면</dt><dd>창을 닫아도 수련은 이어진다. 폐관 수련이라고 한다. 돌아오면 그동안 쌓인 것을 알려 준다. 진행은 10초마다 이 브라우저에 저장한다.</dd></div>
         </dl>
         <div class="set-danger help-again">
@@ -685,6 +699,26 @@ function josa(word: string, withFinal: string, withoutFinal: string): string {
   return word + (hasFinal ? withFinal : withoutFinal);
 }
 
+const NOTATION_KEY = 'murim-sect-notation';
+
+/** 고른 숫자 표기. 없거나 읽을 수 없으면 처음의 단위 표기다 */
+function loadNotation(): Notation {
+  try {
+    const saved = window.localStorage.getItem(NOTATION_KEY);
+    return NOTATIONS.some((n) => n.id === saved) ? (saved as Notation) : 'units';
+  } catch {
+    return 'units';
+  }
+}
+
+function saveNotation(next: Notation): void {
+  try {
+    window.localStorage.setItem(NOTATION_KEY, next);
+  } catch {
+    // 남기지 못하면 이 창에서만 쓴다
+  }
+}
+
 export function createUi(
   root: HTMLElement,
   getState: () => G.GameState,
@@ -712,6 +746,8 @@ export function createUi(
   /** 큰 순간의 그림을 다시 본다 */
   onMoment: (id: MomentId) => void,
 ): UiHandle {
+  // 숫자를 처음 그리기 전에 고른 표기를 알린다. 그래야 첫 화면부터 그 모양이다
+  setNotation(loadNotation());
   root.innerHTML = TEMPLATE;
   // 설정창은 틀 밖에 붙인다. 다시 만들어질 때를 대비해 전에 붙인 것은 떼어 낸다
   document.querySelector('.modal-host')?.remove();
@@ -1079,6 +1115,34 @@ export function createUi(
     setCalmChoice(calmSelect.value === '1');
     showCalm();
   });
+  // 숫자 표기. 고른 것은 이 브라우저에 남기고, 숫자는 다음 그림부터 새 모양으로 적힌다
+  const notationSelect = $<HTMLSelectElement>('notation');
+  const showNotation = () => {
+    notationSelect.value = getNotation();
+    const sample = 1.96e24;
+    setText($('notation-hint'), `큰 수를 이렇게 적는다: ${formatNumber(sample)} · ${formatNumber(3.42e12)}`);
+  };
+  notationSelect.addEventListener('change', () => {
+    const next = notationSelect.value as Notation;
+    setNotation(next);
+    saveNotation(next);
+    showNotation();
+    update();
+  });
+  showNotation();
+  // 전체 화면. 브라우저가 들어주지 않는 기기(아이폰의 사파리 같은)에서는 줄을 감춘다
+  const fullscreenButton = $<HTMLButtonElement>('fullscreen');
+  const showFullscreen = () => setText(fullscreenButton, document.fullscreenElement ? '끈다' : '켠다');
+  if (document.fullscreenEnabled) {
+    $('fullscreen-row').hidden = false;
+    fullscreenButton.addEventListener('click', () => {
+      const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      // 막히면(사용자가 누른 것이 아니라고 보면) 아무것도 바뀌지 않는다. 단추의 글은 바뀐 때에만 따라간다
+      void done.catch(() => undefined);
+    });
+    document.addEventListener('fullscreenchange', showFullscreen);
+    showFullscreen();
+  }
   $('save-copy').addEventListener('click', () => {
     const text = saves.exportText();
     saveText.value = text;

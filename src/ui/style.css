@@ -2574,3 +2574,40 @@ button.active:hover {
 .elsewhere-sheet button {
   margin-top: 0.625rem;
 }
+
+/* ---------------------------------------------------------------- 설정의 단추와 도움말의 단위표 */
+
+/* 켜고 끄는 단추. 고르는 칸과 같은 자리에 같은 크기로 놓인다 */
+.set-row .set-switch {
+  justify-self: start;
+  min-width: 9rem;
+  text-align: left;
+  background: var(--chip);
+  padding: 0.3125rem 0.625rem;
+}
+
+/* 큰 수의 단위를 작은 칸으로 늘어놓는다. 단위와 10의 몇 제곱인지가 한 칸이다 */
+.unit-table {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: 0.25rem 0.5rem;
+}
+
+.unit-table span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-table b {
+  display: inline-block;
+  min-width: 1.25rem;
+  font-family: var(--font-print);
+  font-weight: 400;
+}
+
+.unit-table .unit-note {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+  white-space: normal;
+  color: var(--ink-soft);
+}
