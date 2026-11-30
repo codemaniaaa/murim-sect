@@ -209,9 +209,22 @@ A single quick sword slash landing on a padded cloth target. A sharp steel swish
 
 `thunder` (벼락, 4초)
 
+처음에 쓴 프롬프트는 뜻대로 나오지 않았다. 무엇이 언제 나는지를 차례로 적고, 나면 안 되는 것을 하나씩 막았다. 도구의 Prompt influence를 높이면 프롬프트를 더 글자 그대로 따른다.
+
 ```text
-A single huge lightning strike very close by. A sharp tearing crack, followed at once by deep rolling thunder that rumbles away and fades over a few seconds. Powerful and awe-inspiring, heard on an open mountain top. One strike only. No rain, no wind, no music, no voice.
+One single lightning bolt striking the ground a few meters away. It starts instantly with a loud sharp crack, like a giant whip or a tree splitting, then about two seconds of deep thunder rumbling away into silence. Very close, dry and powerful. Exactly one strike. No second strike, no distant thunder before it, no build-up. No rain, no wind, no storm ambience, no music, no voice.
 ```
+
+그래도 어긋나면 증상에 맞는 문장을 맨 뒤에 덧붙인다.
+
+| 증상 | 더할 문장 |
+| --- | --- |
+| 벼락이 여러 번 친다 | Only one crack in the whole clip. After it, nothing but the fading rumble. |
+| 멀리서 우르릉거리기만 한다 | The crack is the loudest part and comes first, at the very beginning. Not distant thunder. |
+| 비나 바람이 깔린다 | Completely dry. Silence before and after. Not a storm recording. |
+| 처음에 한참 뜸을 들인다 | The sound begins at time zero with the crack. No lead-in. |
+| 전기가 지직거린다 | Natural thunder, not an electric zap or spark. |
+| 폭발이나 대포 같다 | Thunder from the sky, not an explosion. A crack, not a boom. |
 
 `ascend` (차오르는 울림, 5초)
 
