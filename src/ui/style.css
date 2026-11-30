@@ -212,7 +212,7 @@ button.primary:disabled::before {
 button.ghost {
   border-color: transparent;
   color: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   padding: 0.1875rem 0.5rem;
   text-decoration: underline;
   text-underline-offset: 0.1875rem;
@@ -327,10 +327,15 @@ button.active:hover {
 }
 
 .res-sub {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * 글자의 가장 작은 크기는 0.8125rem이다(배율 1에서 13px, FHD의 배율 1.05에서 13.7px).
+ * 보조 글자(초당 증가, 막대의 값, 단추 아래의 작은 글, 무공서의 다음 단계)도 이보다 작게 두지 않는다. 로고의 낙관 글자만 그림으로 본다
+ */
 
 /* ---------------------------------------------------------------- 배치 */
 
@@ -427,7 +432,7 @@ button.active:hover {
 
 .stage-wrap > .next-panel .next-cond {
   margin-top: 0.0625rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
@@ -735,7 +740,7 @@ button.active:hover {
 }
 
 .act-text small {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.2;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -918,7 +923,7 @@ button.active:hover {
   grid-template-columns: 2.125rem minmax(2.5rem, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -979,7 +984,7 @@ button.active:hover {
 }
 
 .segmented button {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   padding: 0.25rem 0.625rem;
   border-radius: 0;
   border-color: #8a877f;
@@ -1086,7 +1091,7 @@ button.active:hover {
 }
 
 .card-role {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   flex: 1;
   min-width: 0;
@@ -1112,7 +1117,7 @@ button.active:hover {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   white-space: nowrap;
   min-height: 1rem;
@@ -1222,7 +1227,7 @@ button.active:hover {
   border-radius: 2px;
   font-family: var(--font-hanja);
   font-weight: 700;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-style: normal;
   line-height: 1;
 }
@@ -1259,7 +1264,7 @@ button.active:hover {
   display: grid;
   justify-items: center;
   gap: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -1374,10 +1379,11 @@ button.active:hover {
 }
 
 /* 그 책갈피 안에 지금 살 수 있는 것이 있다는 표시 */
+/* 귀퉁이에 찍는다. 책갈피가 일곱이 되면 칸이 좁아서 글자 높이에 두면 '주인공'과 겹쳤다 */
 .tabs .dot {
   position: absolute;
-  top: 0.4375rem;
-  right: 0.5625rem;
+  top: 0.1875rem;
+  right: 0.1875rem;
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 50%;
@@ -1394,7 +1400,7 @@ button.active:hover {
   justify-content: space-between;
   gap: 0.25rem 0.75rem;
   padding: 0.375rem 0 2px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
@@ -1542,7 +1548,7 @@ button.active:hover {
 
 .compare th {
   font-weight: 400;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   text-align: right;
   padding-bottom: 2px;
@@ -1574,7 +1580,7 @@ button.active:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.75;
   color: var(--ink-soft);
 }
@@ -1682,7 +1688,7 @@ button.active:hover {
   background: rgba(242, 237, 224, 0.82);
   color: #6b4a08;
   font-family: var(--font-print);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
@@ -2018,7 +2024,7 @@ button.active:hover {
   gap: 0.625rem;
   padding: 0.1875rem 0;
   border-bottom: 1px solid var(--line);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   opacity: 0;
   animation: ink-in 0.45s ease-out forwards;
 }
@@ -2152,7 +2158,7 @@ button.active:hover {
 .entry .glyph {
   width: 1.1875rem;
   height: 1.1875rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   flex: none;
 }
 
@@ -2212,7 +2218,7 @@ button.active:hover {
 .annal-at {
   flex: 0 0 5.75rem;
   color: var(--ink-soft);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -2222,7 +2228,7 @@ button.active:hover {
   margin: -0.125rem 0 -0.125rem auto;
   padding: 0 0.25rem;
   border-width: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.2;
   color: var(--accent);
 }
@@ -2368,7 +2374,7 @@ button.active:hover {
 }
 
 .set-hint {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
@@ -2651,7 +2657,7 @@ button.active:hover {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
