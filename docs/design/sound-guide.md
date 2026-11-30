@@ -433,6 +433,78 @@ src/ambience.json        받은 환경음의 목록. 스크립트가 만든다
 - 가공은 `npm run sfx`가 환경음에 이어서 한다(`tools/sfx/music.ts`). 앞뒤의 빈 소리를 자르고, 끝을 흐리고, 들리는 크기를 -20 LUFS로 같게 맞춰 두 채널의 MP3(112kbps)로 저장한다. 환경음(-24 LUFS)보다 조금 크게 얹힌다. 게임에서의 크기는 `src/music.ts`의 `GAIN`이 정한다. 귀로 맞춘 값이 아니다.
 - 가공한 결과는 네 곡에 10.3MB다. 틀 때 한 곡씩 받아 가며 튼다. 통째로 받아 풀어 두지 않는다(한 곡을 풀면 50MB를 넘는다).
 
+## 책갈피와 판의 소리, 타이틀 음악
+
+완성도 다듬기에서 AI 생성물로 더 좋아질 곳을 추린 것 가운데 사용자가 골랐다(2026-11-30). 결과는 [아래](#받은-책갈피와-판의-소리와-타이틀-음악)에 있다.
+
+지금은 책갈피를 넘기거나 설정창과 강호 기록을 열고 닫아도 소리가 나지 않는다. 화면이 옛 서책이라 종이 소리가 손에 닿는 느낌을 가장 싸게 올린다. 타이틀 화면은 소리 없이 뜬다.
+
+### 무엇을 받는가
+
+| 파일 이름 | 내용 | 나는 때 | 도구 | 길이 |
+| --- | --- | --- | --- | --- |
+| `page-1`, `page-2`, `page-3` | 한지 한 장을 넘기는 소리 세 벌 | 책갈피를 넘길 때. 세 벌 가운데 하나를 골라 튼다 | 효과음 생성 | 0.5초 |
+| `book-open` | 묶은 책을 펼치는 소리 | 설정창과 강호 기록을 열 때 | 효과음 생성 | 1초 |
+| `book-close` | 묶은 책을 덮는 소리 | 설정창과 강호 기록을 닫을 때 | 효과음 생성 | 0.8초 |
+| `bgm-title` | 타이틀의 주제곡 | 타이틀 화면 | 음악 생성 | 2분 |
+
+- 책갈피는 자주 넘기므로 세 벌을 번갈아 튼다. 검이 닿는 소리와 같은 까닭이다.
+- 종이 소리는 아주 작고 가깝게 깐다. 효과음 가운데 가장 작다.
+
+### 종이 소리의 프롬프트
+
+ElevenLabs의 효과음 생성으로 만든다. 길이를 표의 값으로 정한다. Looping은 끈다.
+
+`page-1`, `page-2`, `page-3` (책장 넘김, 0.5초)
+
+같은 프롬프트로 여러 번 만들어 서로 다르게 들리는 셋을 고른다. 하나는 가볍고, 하나는 조금 묵직하고, 하나는 바삭하면 좋다.
+
+```text
+A single page of thin traditional mulberry paper in an old hand-bound book being turned quickly by hand. A soft, dry, papery flick and brief rustle. Very close and intimate, in a quiet room. One page turn only. No music, no voice, no room noise, no book cover sound.
+```
+
+`book-open` (책을 펼친다, 1초)
+
+```text
+An old hand-bound paper book being opened on a wooden desk. The soft cover lifts and a few thin pages flutter open with a gentle papery whoosh, then settle. Close, dry and quiet. One opening only. No music, no voice, no knock, no room noise.
+```
+
+`book-close` (책을 덮는다, 0.8초)
+
+```text
+An old hand-bound paper book being gently closed on a wooden desk. The thin pages fold together with a soft papery brush, ending in a soft muted thump of the cover. Close, dry and quiet. One close only. No music, no voice, no slam.
+```
+
+### 타이틀 음악의 프롬프트
+
+ElevenLabs의 음악 생성(Eleven Music)으로 만든다. 길이를 2분으로 하고 가사 없는 곡(instrumental)으로 정한다. 지금의 음악 넷(고금, 퉁소, 고쟁, 대금, 비파, 얼후)과 같은 악기로, 그보다 가락이 또렷한 주제곡이다. 타이틀에 오래 머물면 되풀이하므로 조용히 끝맺는다.
+
+```text
+Main title theme for a wuxia martial arts game set in ancient East Asia. Instrumental only, no vocals, no choir. It opens quietly with a lone bamboo flute playing a simple, memorable pentatonic melody over soft guqin. A low frame drum and pipa join, then erhu and warm low strings carry the full theme in a wide, heroic yet calm swell around the middle, nostalgic like the opening of a wuxia drama. It then settles back to the solo flute and resolves gently, the last note ringing out softly. About 80 BPM, cinematic, warm, spacious.
+```
+
+### 받은 소리에서 들을 것 (책갈피와 판)
+
+- 책장 넘김 셋이 0.5초 안에 끝나는가. 책 표지가 덮이는 '툭' 소리가 섞이지 않았는가
+- 책장 넘김 셋이 서로 다르게 들리는가
+- 펼치는 소리와 덮는 소리가 서로 갈리는가. 덮는 소리는 끝에 부드러운 '툭'이 있다
+- 타이틀 음악에 목소리나 합창이 없는가. 처음이 조용하고 가운데가 크며 끝이 잦아드는가
+- 타이틀 음악의 가락이 한 번 듣고 흥얼거릴 만큼 또렷한가
+
+### 잘 안 나올 때 (책갈피와 판)
+
+| 증상 | 더할 문장 |
+| --- | --- |
+| 책장이 여러 장 넘어간다 | Exactly one page, one flick. |
+| 종이가 아니라 비닐이나 천처럼 들린다 | Dry paper only. Crisp and light, like rice paper. |
+| 펼치는 소리에 '쾅' 하는 큰 소리가 난다 | Very gentle. No impact, the cover is soft and light. |
+| 타이틀 음악이 지금의 곡과 너무 닮았다 | A clear lead melody that repeats twice, like a theme song. |
+| 타이틀 음악이 갑자기 끝난다 | End with a slow fade on a single sustained note. |
+
+### 받은 책갈피와 판의 소리와 타이틀 음악
+
+아직 받지 않았다.
+
 ## 관련 문서
 
 - 소리 설정과 나는 때: [화면 구성](ui.md#소리)
