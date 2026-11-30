@@ -203,7 +203,7 @@ async function boot(): Promise<void> {
       level: () => sound.getLevel(),
       setLevel: (level) => sound.setLevel(level),
       backdrop: () => sound.getBackdrop(),
-      setBackdrop: (on) => sound.setBackdrop(on),
+      setBackdrop: (level) => sound.setBackdrop(level),
       backdropVolume: () => sound.getBackdropVolume(),
       setBackdropVolume: (volume) => sound.setBackdropVolume(volume),
       volume: () => sound.getVolume(),
@@ -295,8 +295,8 @@ async function boot(): Promise<void> {
     noteMoments(events);
     ui.update();
     stage?.draw(state, now);
-    // 무대의 배경에 맞는 환경음을 깐다
-    sound.setScene(ambienceFor(state));
+    // 무대의 배경에 맞는 환경음을 깔고, 세계에 맞는 음악을 튼다
+    sound.setScene(ambienceFor(state), state.ascended ? 'immortal' : 'mortal');
     // 큰 순간의 그림은 무대의 연출이 끝나고, 화면을 덮은 것이 없을 때 띄운다
     if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) openMoment(momentQueue.shift()!.id);
     // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
@@ -338,6 +338,8 @@ async function boot(): Promise<void> {
         play: (patch: (typeof PATCHES)[number]) => sound.play(patch, 0),
         // 지금 깔려 있는 환경음과, 겹쳐 넘기는 것을 그려 볼 때 쓰는 것
         playing: () => sound.playing(),
+        music: () => sound.musicState(),
+        musicHurry: () => sound.musicHurry(),
         playOnce,
       },
     },

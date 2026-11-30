@@ -1,0 +1,24 @@
+{
+  "tracks": {
+    "mortal": [
+      {
+        "file": "bgm-mortal-1.mp3",
+        "seconds": 167.9
+      },
+      {
+        "file": "bgm-mortal-2.mp3",
+        "seconds": 168.3
+      }
+    ],
+    "immortal": [
+      {
+        "file": "bgm-immortal-1.mp3",
+        "seconds": 217.9
+      },
+      {
+        "file": "bgm-immortal-2.mp3",
+        "seconds": 214.4
+      }
+    ]
+  }
+}

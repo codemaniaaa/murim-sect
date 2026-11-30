@@ -6,7 +6,7 @@ import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
 import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
-import { SOUND_LEVELS, type SoundLevel } from '../sound';
+import { BACKDROP_LEVELS, SOUND_LEVELS, type BackdropLevel, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
 import { momentOf, type MomentId } from './moment';
@@ -549,11 +549,8 @@ const SETTINGS_TEMPLATE = `
         </label>
         <label class="set-row">
           <span class="set-name">배경 소리</span>
-          <select data-id="backdrop">
-            <option value="0">끔</option>
-            <option value="1">환경음</option>
-          </select>
-          <span class="set-hint">무대의 배경을 따라 바람과 물소리가 깔린다. 다른 탭으로 가면 멎는다</span>
+          <select data-id="backdrop">${BACKDROP_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
+          <span class="set-hint">환경음은 계속 깔리고 음악은 쉬어 가며 난다. 다른 탭으로 가면 멎는다</span>
         </label>
         <label class="set-row" data-id="backdrop-volume-box">
           <span class="set-name">배경 음량</span>
@@ -561,7 +558,7 @@ const SETTINGS_TEMPLATE = `
             <input type="range" data-id="backdrop-volume" min="0" max="100" step="5" />
             <span class="volume-text" data-id="backdrop-volume-text"></span>
           </span>
-          <span class="set-hint">효과음과 따로 맞춘다</span>
+          <span class="set-hint">환경음과 음악의 크기다. 효과음과 따로 맞춘다</span>
         </label>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
@@ -695,8 +692,8 @@ export function createUi(
     setLevel(level: SoundLevel): void;
     volume(): number;
     setVolume(volume: number, preview: boolean): void;
-    backdrop(): boolean;
-    setBackdrop(on: boolean): void;
+    backdrop(): BackdropLevel;
+    setBackdrop(level: BackdropLevel): void;
     backdropVolume(): number;
     setBackdropVolume(volume: number): void;
   },
@@ -963,14 +960,15 @@ export function createUi(
   const backdropVolume = $<HTMLInputElement>('backdrop-volume');
   const showBackdrop = () => {
     setText($('backdrop-volume-text'), backdropVolume.value);
-    backdropVolume.disabled = !sound.backdrop();
+    backdropVolume.disabled = sound.backdrop() === 0;
     $('backdrop-volume-box').classList.toggle('off', backdropVolume.disabled);
   };
-  backdropSelect.value = sound.backdrop() ? '1' : '0';
+  backdropSelect.value = String(sound.backdrop());
   backdropVolume.value = String(sound.backdropVolume());
   showBackdrop();
   backdropSelect.addEventListener('change', () => {
-    sound.setBackdrop(backdropSelect.value === '1');
+    const picked = Number(backdropSelect.value);
+    sound.setBackdrop(picked === 0 ? 0 : picked === 1 ? 1 : 2);
     showBackdrop();
   });
   backdropVolume.addEventListener('input', () => {
