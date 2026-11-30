@@ -858,6 +858,30 @@ export function canBeat(s: GameState, foe: number): boolean {
   return forecast(s, foe) === 'win';
 }
 
+/**
+ * 다음 상대부터 이어서 지금 힘으로 이길 수 있는 상대의 수. 비무 책갈피의 서열표 머리에 적는다.
+ * 처음으로 지는 상대에서 멈춘다. 그 뒤에 이길 상대가 있어도 그 앞에서 막히기 때문이다
+ */
+export function winStreak(s: GameState): number {
+  const limit = foeLimit(s);
+  let wins = 0;
+  for (let foe = s.rank; foe < limit && canBeat(s, foe); foe++) wins++;
+  return wins;
+}
+
+/**
+ * 서열표에 늘어설 상대들. 다음 상대의 뒤로 count명까지다.
+ * 강호에서는 아직 나타나지 않은 천하오절도 늘어선다(나타나는 경지를 적는다). 지금 상대를 다 꺾었으면 그들부터 늘어선다.
+ * 선계에서는 선방의 끝에서 멈춘다
+ */
+export function ladderAhead(s: GameState, count: number): number[] {
+  const end = s.ascended ? foeLimit(s) : B.FOE_COUNT;
+  const from = allFoesBeaten(s) ? s.rank : s.rank + 1;
+  const foes: number[] = [];
+  for (let foe = from; foe < end && foes.length < count; foe++) foes.push(foe);
+  return foes;
+}
+
 /** 마지막으로 꺾은 상대. 되풀이해 겨룰 상대다. 아직 아무도 꺾지 못했으면 -1. 선계에서는 선방의 상대만 센다 */
 export function lastBeaten(s: GameState): number {
   return s.rank > (s.ascended ? B.IMMORTAL_FOE : 0) ? s.rank - 1 : -1;
