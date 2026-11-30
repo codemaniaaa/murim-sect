@@ -2087,14 +2087,17 @@ export class Stage {
       ctx.globalAlpha = 1 - p * p;
       ctx.font = `${f.size}px ${big ? BRUSH_FONT : PRINT_FONT}`;
       ctx.textAlign = 'center';
+      // 작은 숫자는 크게 떠올라서, 1초에 두 번 때릴 때 앞의 숫자가 사라지기 전에 뜬 다음 숫자와 겹치지 않는다.
+      // 26픽셀이면 0.5초 뒤에 21픽셀만 올라 글자 높이(15)와 테두리를 합친 것보다 모자라 포개져 보였다
+      const rise = p * (big ? 18 : 40);
       if (!big) {
         ctx.lineJoin = 'round';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(242, 237, 224, 0.85)';
-        ctx.strokeText(f.text, f.x, f.y - p * 26);
+        ctx.strokeText(f.text, f.x, f.y - rise);
       }
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y - p * (big ? 18 : 26));
+      ctx.fillText(f.text, f.x, f.y - rise);
     }
     ctx.globalAlpha = 1;
   }
