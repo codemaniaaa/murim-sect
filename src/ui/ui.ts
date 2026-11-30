@@ -929,8 +929,8 @@ export function createUi(
   // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
   let scaleChoice = loadChoice();
   const scaleSelect = $<HTMLSelectElement>('ui-scale');
-  const showScale = () => {
-    const scale = applyScale(scaleChoice);
+  const showScale = (resized = true) => {
+    const scale = applyScale(scaleChoice, root, resized);
     scaleSelect.value = String(scaleChoice);
     const auto = scaleSelect.querySelector<HTMLOptionElement>('option[value="0"]');
     if (auto) auto.textContent = scaleChoice === 0 ? `자동 (${Math.round(scale * 100)}%)` : '자동';
@@ -944,6 +944,12 @@ export function createUi(
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
   });
+  // 진행이 깊어지면 왼쪽 단에 줄이 늘어 화면이 길어진다. 그때마다 한 장에 들어오게 다시 맞춘다
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      if (scaleChoice === 0) showScale(false);
+    }).observe(root);
+  }
   const soundSelect = $<HTMLSelectElement>('sound-level');
   soundSelect.value = String(sound.level());
   // 음량. 끄는 동안 크기가 따라 바뀌고, 손을 떼면 그 크기로 한 번 들려준다. 소리를 꺼 두면 쓸 수 없다

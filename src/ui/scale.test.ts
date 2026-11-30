@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoScale } from './scale';
+import { autoScale, shouldResettle } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 키우지 않는다', () => {
@@ -24,5 +24,55 @@ describe('화면 크기', () => {
 
   it('한도를 넘겨 키우지 않는다', () => {
     expect(autoScale(7680, 4320)).toBe(2.5);
+  });
+});
+
+describe('화면이 길어졌을 때', () => {
+  // 사용자의 창. QHD 모니터의 크롬 100%다
+  const W = 2541;
+  const H = 1227;
+
+  it('정해 둔 한 장보다 짧으면 전과 같다', () => {
+    expect(autoScale(W, H, 705)).toBe(autoScale(W, H));
+    expect(autoScale(W, H, 910)).toBe(1.3);
+  });
+
+  it('왼쪽 단에 줄이 늘어 한 장이 길어지면 그만큼 덜 키운다', () => {
+    // 도겁(천겁의 줄), 진선 숙련(금제의 줄)에서 잰 높이다
+    for (const needed of [980, 998, 1008, 1071]) {
+      const scale = autoScale(W, H, needed);
+      expect(scale, `높이 ${needed}`).toBeLessThan(1.3);
+      expect(scale * needed, `높이 ${needed}`).toBeLessThanOrEqual(H);
+      // 한 단(5%)보다 더 줄이지는 않는다
+      expect((scale + 0.05) * needed, `높이 ${needed}`).toBeGreaterThan(H);
+    }
+    expect(autoScale(W, H, 1071)).toBe(1.1);
+  });
+
+  it('길어져도 1보다 작아지지는 않는다', () => {
+    expect(autoScale(1366, 768, 1071)).toBe(1);
+  });
+
+  it('줄여야 하면 바로 줄인다', () => {
+    expect(shouldResettle(1.3, autoScale(W, H, 1071), 1071, 910, false)).toBe(true);
+  });
+
+  it('줄이 없어져 화면이 짧아지면 다시 키운다', () => {
+    // 등선하면 경맥과 환골탈태, 등선의 문의 줄이 없어진다
+    expect(shouldResettle(1.2, autoScale(W, H, 892), 892, 1008, false)).toBe(true);
+  });
+
+  it('글 한 줄이나 머리 줄이 접혔다 펴지는 정도로는 다시 키우지 않는다', () => {
+    // 머리 줄의 재화가 두 줄이 되어 1,040에서 한 단 줄였다
+    expect(autoScale(W, H, 1040)).toBe(1.15);
+    expect(autoScale(W, H, 998)).toBe(1.2);
+    // 한 줄로 돌아와 42픽셀이 짧아져도 그대로 둔다. 다시 두 줄이 될 때마다 화면이 흔들리지 않는다
+    expect(shouldResettle(1.15, 1.2, 998, 1040, false)).toBe(false);
+    // 창의 크기를 바꿨을 때는 따지지 않고 새로 고른다
+    expect(shouldResettle(1.15, 1.2, 998, 1040, true)).toBe(true);
+  });
+
+  it('배율이 같으면 건드리지 않는다', () => {
+    expect(shouldResettle(1.3, 1.3, 800, 910, false)).toBe(false);
   });
 });
