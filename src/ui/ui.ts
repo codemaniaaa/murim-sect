@@ -500,7 +500,7 @@ const TEMPLATE = `
             <button class="buy" data-id="beast-buy"></button>
           </div>
           <div class="entry" data-id="avatar-entry" hidden>
-            <div class="card-head">${mark('身')}<span class="card-name">분신</span><span class="card-level" data-id="avatar-state"></span></div>
+            <div class="card-head"><img class="item avatar-item" data-id="avatar-item" alt="" /><span class="card-name">분신</span><span class="card-level" data-id="avatar-state"></span></div>
             <div class="card-effect" data-id="avatar-effect"></div>
             <div class="card-milestone"><span data-id="avatar-note"></span></div>
             <div class="entry-foot">
@@ -2302,6 +2302,13 @@ export function createUi(
     if (!avatar) return;
     $<HTMLInputElement>('auto-sect').checked = s.autoSect;
     $<HTMLInputElement>('auto-sect-near').checked = s.autoSect;
+    // 무대의 분신처럼 지금 복장의 좌선 그림을 옅게 놓는다. 같은 몸이 하나 더 있다는 뜻이다
+    const seat = sprites.heroes[costumeFor(s.stage)].meditate.file;
+    const avatarItem = $<HTMLImageElement>('avatar-item');
+    if (avatarItem.dataset.file !== seat) {
+      avatarItem.dataset.file = seat;
+      avatarItem.src = `${import.meta.env.BASE_URL}assets/${seat}`;
+    }
     setText($('avatar-state'), s.autoSect ? '하계 문파를 굴리는 중' : '쉬는 중');
     setText($('avatar-effect'), '은자가 모이는 대로 가장 싼 제자와 전각부터 들인다');
     setText($('avatar-note'), G.branchUnlocked(s) ? '분파도 이어서 세운다. 자리를 비워도 이어진다' : '제자가 늘면 향화가 는다. 자리를 비워도 이어진다');
