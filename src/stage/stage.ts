@@ -425,6 +425,17 @@ const SMOKE_PUFFS = 6;
 const MARCH_SIZE = 8;
 const MARCH_MS = 6000;
 
+/**
+ * 공략하는 맞수의 깃발. 무대 오른쪽 끝, 행렬이 나가는 쪽에 선다.
+ * 키(픽셀), 오른쪽 끝에서 떨어진 거리(픽셀), 병력을 다 꺾었을 때 기우는 각도(라디안)다
+ */
+const BANNER_HEIGHT = 86;
+const BANNER_INSET = 72;
+const BANNER_LEAN = 0.32;
+/** 깃발이 서고(나타나고) 쓰러지는 데 걸리는 시간(밀리초) */
+const BANNER_RISE_MS = 900;
+const BANNER_FALL_MS = 1400;
+
 /** 새 전각이 서는 데 걸리는 시간(밀리초). 먹이 번지듯 아래에서 올라온다 */
 const HALL_RISE_MS = 1200;
 /** 기연의 금빛 */
@@ -618,6 +629,15 @@ export class Stage {
   private readonly incense = mistArt('128, 120, 124');
   /** 문파 대전의 행렬. 나가는 것과 돌아오는 것이 차례로 지나간다. born은 걷기 시작한 때이고 아직이면 음수다 */
   private readonly marches: { out: boolean; born: number }[] = [];
+  /** 맞수 문파의 깃발. 차례가 열쇠다. 문파 대전이 열린 뒤에 받는다 */
+  private readonly banners = new Map<number, HTMLImageElement>();
+  private bannersAsked = false;
+  /** 깃발이 선 때. 출정하면 오른쪽 끝에 깃발이 올라온다 */
+  private bannerBorn = -Infinity;
+  /** 쓰러지는 깃발. 복속시키면 그때 기운 각도에서 땅으로 넘어가며 옅어진다 */
+  private bannerFall: { rival: number; born: number; from: number } | null = null;
+  /** 지금 그린 깃발의 기운 각도. 쓰러질 때 여기서 시작한다 */
+  private bannerTilt = 0;
   /** 전각이 선 때. 막 선 전각은 올라오는 장면을 그린다 */
   private readonly hallBorn = new Map<HallKey, number>();
 
@@ -800,6 +820,13 @@ export class Stage {
         if (!this.calm) {
           if (this.marches.length >= 2) this.marches.pop();
           this.marches.push({ out: e.type === 'warStart', born: -1 });
+        }
+        // 출정하면 맞수의 깃발이 오른쪽 끝에 서고, 복속시키면 쓰러진다
+        if (e.type === 'warStart') {
+          this.bannerBorn = this.calm ? -Infinity : now;
+          this.bannerFall = null;
+        } else if (!this.calm) {
+          this.bannerFall = { rival: e.rival, born: now, from: this.bannerTilt };
         }
         if (e.type === 'conquest') for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'branch') {
@@ -1635,6 +1662,65 @@ export class Stage {
     const away = s.warring || this.marches.length > 0;
     this.drawCrowd(w, ground, away ? crowd - marchers : crowd, fit, now);
     this.drawMarch(w, ground, marchers, fit, now);
+    if (G.warUnlocked(s)) this.drawRivalBanner(w, ground, s, fit, now);
+  }
+
+  /** 맞수 문파의 깃발을 받아 둔다. 문파 대전이 열린 뒤에 열 장을 한 번에 받는다 */
+  private wantBanners(): void {
+    if (this.bannersAsked) return;
+    this.bannersAsked = true;
+    sprites.banners.forEach((info, i) => {
+      const image = new Image();
+      image.onload = () => {
+        this.banners.set(i, image);
+      };
+      image.src = assetUrl(info.file);
+    });
+  }
+
+  /**
+   * 공략하는 맞수의 깃발. 출정하면 무대 오른쪽 끝, 행렬이 나가는 쪽에 올라온다.
+   * 맞수의 병력이 줄수록 깃발이 바깥으로 기울고, 복속시키면 땅으로 넘어가며 옅어진다.
+   * 깃대의 밑동을 축으로 돈다. 그림의 아래 끝에서 잰 가운데(anchorX)가 깃대의 밑동이다
+   */
+  private drawRivalBanner(w: number, ground: number, s: G.GameState, fit: number, now: number): void {
+    this.wantBanners();
+    const fall = this.bannerFall;
+    const falling = fall && now - fall.born < BANNER_FALL_MS ? fall : null;
+    if (fall && !falling) this.bannerFall = null;
+    const rival = falling ? falling.rival : s.warring ? s.rivals : -1;
+    const image = this.banners.get(rival);
+    const info = sprites.banners[rival];
+    if (!image || !info) return;
+    const height = BANNER_HEIGHT * fit;
+    const width = (height * info.width) / info.height;
+    const x = w - BANNER_INSET * fit;
+    let tilt: number;
+    let alpha = 1;
+    if (falling) {
+      // 처음에는 천천히, 나중에는 빠르게 넘어간다. 반쯤 넘어간 뒤로 옅어진다
+      const p = (now - falling.born) / BANNER_FALL_MS;
+      tilt = falling.from + (Math.PI / 2 - falling.from) * p * p;
+      alpha = p < 0.5 ? 1 : 1 - (p - 0.5) * 2;
+    } else {
+      const strength = B.RIVALS[rival]?.strength ?? 1;
+      const worn = Math.min(1, Math.max(0, s.warProgress / strength));
+      const sway = this.calm ? 0 : Math.sin(now / 900) * 0.025;
+      tilt = worn * BANNER_LEAN + sway;
+      this.bannerTilt = tilt;
+      // 출정한 직후에는 땅에서 솟듯 올라온다
+      const rise = Math.min(1, (now - this.bannerBorn) / BANNER_RISE_MS);
+      alpha = rise;
+    }
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = 0.95 * alpha;
+    ctx.translate(x, ground);
+    // 바깥(오른쪽)으로 기운다
+    ctx.rotate(tilt);
+    ctx.drawImage(image, -width * info.anchorX, -height, width, height);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   /**
