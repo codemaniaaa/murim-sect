@@ -180,6 +180,11 @@ function tierFigure(index: number): string {
   return `<div class="tier-figure" aria-hidden="true"><img src="${import.meta.env.BASE_URL}assets/${info.file}" alt="" style="height:${height}rem" /></div>`;
 }
 
+/**
+ * 분파 산문의 크기(rem). 원본에서의 키에 같은 값을 곱한다. 열 장을 같은 배율로 그려서 멀고 신비로운 곤륜의 문이 조금 더 우뚝하다
+ */
+const GATE_REM_PER_PX = 0.0078;
+
 function tierCard(tier: B.DiscipleTierDef, index: number): string {
   return `
     <div class="entry tier" data-id="tier-${index}" hidden>
@@ -462,7 +467,7 @@ const TEMPLATE = `
             <button class="buy" data-id="march"></button>
           </div>
           <div class="entry" data-id="branch-entry" hidden>
-            <div class="card-head">${item('item-gate')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
+            <div class="card-head">${item('item-gate', 'branch-item')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
             <div class="card-effect" data-id="branch-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="branch-meter"><div class="meter-fill ink" data-id="branch-bar"></div></div>
@@ -484,7 +489,7 @@ const TEMPLATE = `
             <div class="vault-title">하계 분파</div>
             <div class="relic" data-id="branch-row" hidden><span class="relic-name">향화</span><span class="relic-effect" data-id="branch-mult"></span></div>
             <div class="gate-board">${B.BRANCHES.map(
-              (branch, i) => `<div class="gate-cell" data-id="branch-gate-${i}"><img src="${itemUrl('item-gate')}" alt="" /><span>${branch.name.replace(/ 분파$/, '')}</span></div>`,
+              (branch, i) => `<div class="gate-cell" data-id="branch-gate-${i}"><div class="gate-figure"><img src="${import.meta.env.BASE_URL}assets/${sprites.gates[i].file}" alt="" style="height:${(sprites.gates[i].sourceHeight * GATE_REM_PER_PX).toFixed(3)}rem" /></div><span>${branch.name.replace(/ 분파$/, '')}</span></div>`,
             ).join('')}</div>
           </div>
         </div>
@@ -2109,6 +2114,13 @@ export function createUi(
     reveal($('branch-row'), s.branches <= 0);
     setText($('branch-mult'), `${multText(G.branchMult(s))} · 초당 +${formatNumber(G.incenseRate(s))}`);
     const branch = G.nextBranch(s);
+    // 칸 앞에는 다음에 세울 분파의 산문을 놓는다. 다 세웠으면 마지막(곤륜)의 산문이다
+    const gate = sprites.gates[Math.min(s.branches, sprites.gates.length - 1)].file;
+    const head = $<HTMLImageElement>('branch-item');
+    if (head.dataset.file !== gate) {
+      head.dataset.file = gate;
+      head.src = `${import.meta.env.BASE_URL}assets/${gate}`;
+    }
     // 분파 열 곳을 산문으로 세운다. 세운 곳은 빛이 들고, 세우는 곳은 반쯤 옅다.
     // 공사가 얼마나 남았는지는 위의 분파 칸에 막대와 글로 있어서 산문 아래에는 적지 않는다
     B.BRANCHES.forEach((_, i) => {

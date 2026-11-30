@@ -866,5 +866,77 @@
       "sourceHeight": 402,
       "anchorX": 0.483
     }
+  ],
+  "gates": [
+    {
+      "file": "gate-branch-1.webp",
+      "width": 95,
+      "height": 93,
+      "sourceHeight": 311,
+      "anchorX": 0.464
+    },
+    {
+      "file": "gate-branch-2.webp",
+      "width": 95,
+      "height": 97,
+      "sourceHeight": 323,
+      "anchorX": 0.483
+    },
+    {
+      "file": "gate-branch-3.webp",
+      "width": 98,
+      "height": 94,
+      "sourceHeight": 312,
+      "anchorX": 0.487
+    },
+    {
+      "file": "gate-branch-4.webp",
+      "width": 101,
+      "height": 99,
+      "sourceHeight": 331,
+      "anchorX": 0.556
+    },
+    {
+      "file": "gate-branch-5.webp",
+      "width": 97,
+      "height": 100,
+      "sourceHeight": 333,
+      "anchorX": 0.498
+    },
+    {
+      "file": "gate-branch-6.webp",
+      "width": 100,
+      "height": 98,
+      "sourceHeight": 325,
+      "anchorX": 0.482
+    },
+    {
+      "file": "gate-branch-7.webp",
+      "width": 93,
+      "height": 105,
+      "sourceHeight": 349,
+      "anchorX": 0.493
+    },
+    {
+      "file": "gate-branch-8.webp",
+      "width": 102,
+      "height": 97,
+      "sourceHeight": 323,
+      "anchorX": 0.491
+    },
+    {
+      "file": "gate-branch-9.webp",
+      "width": 97,
+      "height": 97,
+      "sourceHeight": 324,
+      "anchorX": 0.511
+    },
+    {
+      "file": "gate-branch-10.webp",
+      "width": 111,
+      "height": 115,
+      "sourceHeight": 383,
+      "anchorX": 0.491
+    }
   ]
 }

@@ -395,6 +395,8 @@ const sprites = {
   tiers: Object.values(await sheet('disciple-tiers-sheet', ['tier-1', 'tier-2', 'tier-3', 'tier-4'], 0.35)),
   // 맞수 문파 열 곳의 깃발. 공략하는 차례대로 다섯씩 두 줄로 받았다. 대전 책갈피의 복속한 문파 판에 세운다
   banners: Object.values(await sheet('rival-banners-sheet', Array.from({ length: 10 }, (_, i) => `banner-${i + 1}`), 0.3)),
+  // 하계 분파 열 곳의 산문. 지역마다 다르게 세우는 차례대로 다섯씩 두 줄로 받았다. 대전 책갈피의 하계 분파 판에 세운다
+  gates: Object.values(await sheet('branch-gates-sheet', Array.from({ length: 10 }, (_, i) => `gate-branch-${i + 1}`), 0.3)),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
