@@ -8,13 +8,18 @@
 
 /** 화면 한 장이 차지하는 크기(배율 1일 때의 픽셀). 이 크기가 창에 들어오게 맞춘다 */
 const DESIGN_WIDTH = 1680;
-const DESIGN_HEIGHT = 900;
+/**
+ * 화면 한 장의 높이의 바닥값. 잰 높이가 이보다 작으면(갓 시작해서 줄이 적을 때) 이것을 쓴다. 줄이 늘 때마다 화면이 줄지 않게 하려는 것이다.
+ * 머리 줄과 왼쪽 단(무대를 1.4배로 셈)을 다 갖춘 높이에 맞춘다. 맨 아래 줄을 걷은 뒤에도 900으로 두었더니
+ * 실제 높이(875)보다 커서 2048×983 창에서 배율이 한 단 낮게(1.05) 골라지고 무공 아래가 비었다
+ */
+const DESIGN_HEIGHT = 875;
 /** 무대 캔버스의 높이(배율 1, 키우기 전). src/stage/stage.ts의 HEIGHT와 같다 */
 export const STAGE_HEIGHT = 320;
 /** 화면 한 장의 키를 셀 때 무대를 이만큼 키운 것으로 본다. 그만큼의 키가 있어야 배율을 올린다 */
 const STAGE_ZOOM_GOAL = 1.4;
-/** 무대를 키우는 한도. 더 키우면 무공이 화면 밑으로 밀린다 */
-const STAGE_ZOOM_MAX = 1.5;
+/** 무대를 키우는 한도. 남는 키는 무대가 다 가져가고, 너비가 모자라면 STAGE_MIN_WIDTH가 먼저 막는다. 1.5로 두었더니 전체 화면에서 무공 아래가 비었다 */
+const STAGE_ZOOM_MAX = 1.8;
 /**
  * 무대 안의 너비(배율 1, 키운 뒤)가 이보다 좁아질 만큼은 키우지 않는다. 무대는 이보다 좁으면 인물과 막대를 줄여 그리고 서로 붙는다.
  * 1300 창에서 620으로 두었더니 무대 위의 다음 해금이 주인공의 체력 막대를 가렸다
@@ -56,11 +61,12 @@ export function shouldResettle(current: number, target: number, needed: number, 
 
 /**
  * 무대를 몇 배로 키울까. room은 창의 높이, rest는 무대를 뺀 화면 한 장의 높이, width는 무대 칸의 너비다(모두 배율 1).
- * 남는 키를 다 쓰되, 무대 안의 그림이 줄어들 만큼 좁아지지 않고 한도를 넘지 않는다. 5% 단위로 끊는다.
+ * 남는 키를 다 쓰되, 무대 안의 그림이 줄어들 만큼 좁아지지 않고 한도를 넘지 않는다.
  */
 export function stageZoom(room: number, rest: number, width: number): number {
   const fit = Math.min((room - rest) / STAGE_HEIGHT, width / STAGE_MIN_WIDTH, STAGE_ZOOM_MAX);
-  return Math.max(1, Math.floor(fit * 20 + 1e-9) / 20);
+  // 1% 단위로 끊는다. 5% 단위로 끊었더니 무공 아래에 20픽셀 남짓이 비었다. 무대는 그리는 배율만 바뀌어서 잘게 끊어도 흔들리지 않는다
+  return Math.max(1, Math.floor(fit * 100 + 1e-9) / 100);
 }
 
 /**

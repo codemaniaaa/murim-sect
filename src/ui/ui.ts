@@ -996,9 +996,8 @@ export function createUi(
   });
   // 진행이 깊어지면 왼쪽 단에 줄이 늘어 화면이 길어진다. 그때마다 한 장에 들어오게 다시 맞춘다
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
-      if (scaleChoice === 0) showScale(false);
-    }).observe(root);
+    // 배율을 직접 골랐어도 무대의 크기는 남는 키를 보고 다시 맞춘다. 처음 한 번만 재면 무대를 그리기 전의 높이로 셈해서 화면이 넘쳤다
+    new ResizeObserver(() => showScale(false)).observe(root);
   }
   const soundSelect = $<HTMLSelectElement>('sound-level');
   soundSelect.value = String(sound.level());
