@@ -691,6 +691,27 @@
       "height": 140,
       "sourceHeight": 349,
       "anchorX": 0.501
+    },
+    "item-token": {
+      "file": "item-token.webp",
+      "width": 73,
+      "height": 92,
+      "sourceHeight": 611,
+      "anchorX": 0.288
+    },
+    "item-drum": {
+      "file": "item-drum.webp",
+      "width": 81,
+      "height": 89,
+      "sourceHeight": 595,
+      "anchorX": 0.463
+    },
+    "item-gate": {
+      "file": "item-gate.webp",
+      "width": 101,
+      "height": 87,
+      "sourceHeight": 582,
+      "anchorX": 0.499
     }
   },
   "portraits": [

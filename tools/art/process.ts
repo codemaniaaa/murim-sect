@@ -296,6 +296,9 @@ const ARTIFACT_NAMES = [
   'item-furnace',
 ];
 
+/** 무림대회의 영패, 문파 대전의 전고, 분파의 산문. 한자 도장(會·戰·支)이 있던 칸에 놓는다 */
+const SECT_ITEM_NAMES = ['item-token', 'item-drum', 'item-gate'];
+
 mkdirSync(OUT, { recursive: true });
 const sprites = {
   // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 그리고 선계의 세 벌(선의, 쪽빛 겉옷, 진선의 옷)의 차례다
@@ -375,7 +378,12 @@ const sprites = {
   // 윗줄은 병기 넷(목검, 철검, 명검, 신병)과 비급, 가운뎃줄과 아랫줄은 유물 여덟(비동의 층 순서), 영약, 영천수다
   // 법보와 단약, 연단로 여덟 개도 한 장에 모아 받았다. 윗줄은 청홍검, 취령주, 파사인, 혼원번이고 아랫줄은 건곤권, 호심경, 단약, 연단로다
   // 청홍검과 연단로는 무대에도 그린다
-  item: { ...(await sheet('items-sheet', ITEM_NAMES, 0.4)), ...(await sheet('artifacts-sheet', ARTIFACT_NAMES, 0.4)) },
+  item: {
+    ...(await sheet('items-sheet', ITEM_NAMES, 0.4)),
+    ...(await sheet('artifacts-sheet', ARTIFACT_NAMES, 0.4)),
+    // 다른 물건보다 크게(2,000픽셀 너비에 셋) 받았다. 칸 앞에 2rem도 안 되게 놓이므로 넉넉히 줄인다
+    ...(await sheet('sect-items-sheet', SECT_ITEM_NAMES, 0.15)),
+  },
   // 주인공의 상반신 초상. 주인공 책갈피 맨 위의 띠에 얹는다. 복장의 차례(1~7)대로 강호 넷, 선계 셋을 두 장에 나눠 받았다
   // 띠는 배율 1.5의 전체 화면에서도 300픽셀이 안 되지만, 띠보다 크게 얹고 화면이 촘촘해서(배율 125%) 원본의 0.7배로 줄인다
   portraits: [
