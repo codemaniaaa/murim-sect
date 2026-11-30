@@ -48,6 +48,7 @@ tools/brand/  아이콘과 공유 그림을 만드는 스크립트
 art/raw/      그림 원본
 audio/raw/    효과음 원본
 public/assets/ 가공한 그림과 효과음
+CLAUDE.md     Claude가 이 저장소에서 일할 때 읽는 작업 안내
 docs/         기획, 디자인, 기술 문서
 ```
 
