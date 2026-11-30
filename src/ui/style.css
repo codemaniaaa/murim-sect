@@ -2366,6 +2366,16 @@ button.active:hover {
   transition: transform 220ms ease;
 }
 
+/* 쪽지의 기준점. 쪽지와 같은 곳에 놓은 빈 점이고, 스크립트가 이 점의 자리를 재서 쪽지를 옮긴다 */
+.guide-origin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
 .guide-arrow {
   position: absolute;
   left: var(--arrow, 50%);
