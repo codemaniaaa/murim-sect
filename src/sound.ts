@@ -118,6 +118,7 @@ const GAP: Record<Patch, number> = {
   thunder: 3,
   ascend: 3,
   forge: 0.35,
+  page: 0.08,
 };
 
 /**
@@ -143,6 +144,8 @@ const FILE_GAIN: Record<Patch, number> = {
   thunder: 1,
   ascend: 0.52,
   forge: 1,
+  // 책장 넘김은 손에 닿는 작은 소리라 목탁보다 3dB쯤 작게 들리게 둔다(가장 큰 순간 세기로 쟀다)
+  page: 0.55,
 };
 /**
  * 여러 벌을 받은 소리에서 벌마다 더 곱하는 크기. 벌끼리 같은 크기로 들리게 맞춘다.
@@ -169,9 +172,10 @@ const JITTER: Record<Patch, number> = {
   thunder: 0.02,
   ascend: 0,
   forge: 0.03,
+  page: 0.06,
 };
 /** 가까이에서 짧게 나는 소리. 울림을 적게 싣는다 */
-const NEAR: Patch[] = ['tap', 'hit', 'thud'];
+const NEAR: Patch[] = ['tap', 'hit', 'thud', 'page'];
 /**
  * 울림으로 보내는 양. 받은 효과음에는 저마다의 울림이 이미 들어 있어서 조금만 싣는다.
  * 가까운 소리는 원래 소리보다 24dB쯤, 먼 소리는 18dB쯤 작게 울린다.
@@ -363,6 +367,11 @@ export function renderPatch(ctx: BaseAudioContext, out: AudioNode, patch: Patch,
       tone(ctx, out, at, { from: 1760, gain: 0.2, decay: 0.35 });
       tone(ctx, out, at, { from: 2637, gain: 0.12, decay: 0.25 });
       tone(ctx, out, at, { type: 'triangle', from: 440, to: 400, gain: 0.12, decay: 0.12 });
+      break;
+    case 'page':
+      // 한지 한 장을 넘긴다. 바스락하는 높은 잡음 두 번이다
+      noise(ctx, out, at, { kind: 'bandpass', from: 2600, to: 1500, q: 0.7, gain: 0.05, decay: 0.08 });
+      noise(ctx, out, at + 0.07, { kind: 'highpass', from: 3500, gain: 0.03, decay: 0.12 });
       break;
   }
 }
@@ -746,6 +755,14 @@ export class Sound {
   /** 무공을 직접 강화했다 */
   tap(): void {
     this.play('tap', 2);
+  }
+
+  /**
+   * 책갈피를 넘겼다. 손으로 누른 때에만 난다. 누를 때마다 나지만 드물고 작아서 '큰 순간만'에서도 난다.
+   * 설정에서 끄면 나지 않는다
+   */
+  turnPage(): void {
+    this.play('page', 1);
   }
 
   /** 코어의 사건에 맞는 소리를 낸다. state는 사건이 일어난 뒤의 상태다 */

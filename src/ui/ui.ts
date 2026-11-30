@@ -969,6 +969,8 @@ export function createUi(
     setAmbienceVolume(volume: number): void;
     musicVolume(): number;
     setMusicVolume(volume: number): void;
+    /** 책갈피를 넘기는 소리 */
+    turnPage(): void;
   },
   /** 끝맺음 장면을 다시 본다 */
   onEnding: () => void,
@@ -1486,6 +1488,8 @@ export function createUi(
   $('tabs').addEventListener('click', (e) => {
     const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as TabId | undefined;
     if (!tab) return;
+    // 펼친 책갈피를 다시 누르면 넘기는 것이 아니라서 소리를 내지 않는다
+    if (tab !== activeTab) sound.turnPage();
     activeTab = tab;
     // 잠긴 책갈피도 누르면 펼쳐서 여는 조건을 보인다. 그 밖에는 열린 책갈피로 돌아간다
     pickedTab = tab;

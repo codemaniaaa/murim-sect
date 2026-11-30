@@ -281,6 +281,7 @@ async function boot(): Promise<void> {
       setMusicVolume: (volume) => sound.setMusicVolume(volume),
       volume: () => sound.getVolume(),
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
+      turnPage: () => sound.turnPage(),
     },
     () => openEnding(),
     (id) => openMoment(id),
