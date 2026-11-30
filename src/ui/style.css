@@ -481,6 +481,13 @@ button.active:hover {
   font-size: 1.1875rem;
 }
 
+/* 플레이한 시간. 환골탈태한 뒤에는 이번 생의 시간이 붙는다 */
+.hero-time {
+  margin-top: -0.25rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
 .hero-rate {
   font-size: 0.8125rem;
   color: var(--ink-soft);
@@ -1123,6 +1130,25 @@ button.active:hover {
   min-height: 1rem;
 }
 
+/*
+ * 무공서가 좁을 때(화면 틀이 96rem보다 좁은 1,300 창 같은 때) 진행 막대와 다음 단계를 두 줄로 나눈다.
+ * 한 줄이면 '450레벨 금강부동 2성'이 칸을 8~11픽셀 넘쳤고, 단계가 오를수록 글이 길어진다
+ */
+@container app (max-width: 96rem) {
+  .skills .card-milestone {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .skills .card-milestone .meter {
+    flex: 1 0 100%;
+  }
+
+  .skills .card-milestone span {
+    margin-left: auto;
+  }
+}
+
 .buy {
   font-size: 0.8125rem;
   white-space: nowrap;
@@ -1589,22 +1615,27 @@ button.active:hover {
   color: var(--ink);
 }
 
-.foot {
+/*
+ * 머리 줄의 끝에 놓는 메뉴. 강호 기록과 설정을 연다. 전에는 화면 맨 아래에 따로 한 줄을 두었는데,
+ * 플레이 시간과 저장한 때까지 늘어서 거슬리고 무대의 키를 먹었다. 플레이 시간은 주인공 책갈피에, 저장한 때는 설정창에 있다
+ */
+.top-menu {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 0.375rem 0.875rem;
-  color: #c9c3b5;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  align-self: center;
 }
 
-.foot .res-sub {
-  color: inherit;
-}
-
-.foot .ghost {
+.top-menu .ghost {
   white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.top-menu .ghost:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ink);
 }
 
 /* ---------------------------------------------------------------- 기연 */

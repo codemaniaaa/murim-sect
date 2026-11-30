@@ -2,7 +2,7 @@
  * 화면 크기. 창이 클수록 화면 전체를 키워서 큰 모니터에서도 작아 보이지 않게 한다.
  * 스타일의 길이가 모두 rem이라서 뿌리의 글자 크기 하나만 바꾸면 된다.
  * 자동일 때는 화면 한 장이 창에 다 들어오는 가장 큰 크기를 고른다. 직접 고를 수도 있다.
- * 화면 한 장은 머리 줄, 왼쪽 단(무대, 경지, 행동, 무공), 맨 아래 줄이다. 오른쪽 서랍은 그 키에 맞춰 늘고 줄며 안에서 굴린다.
+ * 화면 한 장은 머리 줄과 왼쪽 단(무대, 경지, 행동, 무공)이다. 오른쪽 서랍은 그 키에 맞춰 늘고 줄며 안에서 굴린다.
  * 배율을 고른 뒤에 남는 키는 무대가 가져간다. 무대가 커질수록 그림이 화면의 주인공이 된다.
  */
 
@@ -70,15 +70,14 @@ export function stageZoom(room: number, rest: number, width: number): number {
 export function measureFrame(frame: HTMLElement): { rest: number; width: number } | null {
   const top = frame.querySelector<HTMLElement>('.top');
   const left = frame.querySelector<HTMLElement>('.left');
-  const foot = frame.querySelector<HTMLElement>('.foot');
   const canvas = frame.querySelector<HTMLCanvasElement>('.stage-wrap canvas');
-  if (!top || !left || !foot || !canvas) return null;
+  if (!top || !left || !canvas) return null;
   const style = getComputedStyle(frame);
   const gap = parseFloat(style.rowGap) || 0;
   const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
   const scale = currentScale();
   return {
-    rest: (pad + top.offsetHeight + left.offsetHeight + foot.offsetHeight + 2 * gap - canvas.offsetHeight) / scale,
+    rest: (pad + top.offsetHeight + left.offsetHeight + gap - canvas.offsetHeight) / scale,
     width: canvas.clientWidth / scale,
   };
 }

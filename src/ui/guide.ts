@@ -70,7 +70,8 @@ export const GUIDE_STEPS: Step[] = [
   },
   {
     target: 'settings-open',
-    side: 'above',
+    // 설정 단추는 머리 줄의 끝에 있다. 그 아래에 띄운다
+    side: 'below',
     title: '자리를 비워도 된다',
     text: '창을 닫아도 수련은 이어진다. 돌아오면 그동안 쌓인 것을 알려 준다. 길잡이는 여기까지다. 다시 읽고 싶으면 설정의 도움말을 연다',
     ready: (s) => s.stage > 0,
