@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REST_MAX, REST_MIN, WORLDS, nextTrack, restFor } from './music';
 import manifest from './music.json';
-import { readBackdrop } from './sound';
+import { BACKDROP_VOLUME_DEFAULT, readBackdrop, readBackdropVolume } from './sound';
 
 describe('음악', () => {
   it('세계마다 곡을 차례로 돌려 튼다', () => {
@@ -47,5 +47,27 @@ describe('배경 소리 설정', () => {
   it('음악이 없던 때의 끔과 켬을 읽는다. 켬은 그때 고를 수 있던 가장 많은 것이었다', () => {
     expect(readBackdrop('0')).toBe(0);
     expect(readBackdrop('1')).toBe(2);
+  });
+});
+
+describe('배경 소리의 음량', () => {
+  it('따로 고른 것이 있으면 그것이다', () => {
+    expect(readBackdropVolume('35', '80')).toBe(35);
+    expect(readBackdropVolume('0', '80')).toBe(0);
+  });
+
+  it('따로 고른 적이 없으면 한 막대이던 때의 것을 둘 다의 값으로 읽는다', () => {
+    expect(readBackdropVolume(null, '45')).toBe(45);
+  });
+
+  it('아무것도 없거나 읽을 수 없으면 처음 값이다', () => {
+    expect(readBackdropVolume(null, null)).toBe(BACKDROP_VOLUME_DEFAULT);
+    expect(readBackdropVolume('크게', null)).toBe(BACKDROP_VOLUME_DEFAULT);
+    expect(readBackdropVolume('', '')).toBe(BACKDROP_VOLUME_DEFAULT);
+  });
+
+  it('0과 100 사이로 맞춘다', () => {
+    expect(readBackdropVolume('140', null)).toBe(100);
+    expect(readBackdropVolume('-5', null)).toBe(0);
   });
 });
