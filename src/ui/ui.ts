@@ -2957,8 +2957,9 @@ export function createUi(
         if (report.stageAfter !== report.stageBefore) {
           lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
         }
+        // 선계에서 꺾는 것은 선방의 상대다
         if (report.foes > 0) {
-          lines.push(['강호 서열', `${report.foes}명을 꺾었다`]);
+          lines.push([getState().ascended ? '선방' : '강호 서열', `${report.foes}명을 꺾었다`]);
         }
         if (report.levels > 0) lines.push(['무공', `+${report.levels}레벨`]);
         if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
