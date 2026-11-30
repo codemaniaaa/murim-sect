@@ -3966,12 +3966,20 @@ button.info[aria-expanded='true'] {
   margin: 0.25rem 0.5rem 0;
 }
 
+/*
+ * 책갈피 아래의 몸통. 키를 하나로 정해 책갈피를 넘겨도 종이가 들썩이지 않는다.
+ * 소리 책갈피가 들어가는 키이고, 더 긴 도움말은 안에서 굴린다. 창이 낮으면 창에 맞춰 줄인다
+ */
+.set-body {
+  height: min(27rem, max(12rem, 89vh - 9.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .set-panel {
   display: grid;
   gap: 0.25rem;
   padding: 0.875rem 1rem 1rem;
-  /* 책갈피를 바꿔도 창의 키가 덜 흔들리게 한다 */
-  min-height: 15rem;
   align-content: start;
 }
 

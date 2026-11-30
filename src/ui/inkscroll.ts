@@ -39,8 +39,8 @@ export function edgesOf(scrollTop: number, scrollHeight: number, clientHeight: n
 const THUMB_LINGER = 900;
 
 export interface InkScroll {
-  /** 내용이 바뀌었을 때 다시 잰다. 화면을 그릴 때마다 불러도 된다. 잦으면 알아서 건너뛴다 */
-  refresh(): void;
+  /** 내용이 바뀌었을 때 다시 잰다. 화면을 그릴 때마다 불러도 된다. 잦으면 알아서 건너뛴다. now면 건너뛰지 않는다(책갈피를 넘긴 때처럼) */
+  refresh(now?: boolean): void;
 }
 
 /**
@@ -136,10 +136,10 @@ export function attachInkScroll(scroller: HTMLElement, host: HTMLElement, option
   scroller.addEventListener('pointermove', wake, { passive: true });
 
   return {
-    refresh() {
+    refresh(force = false) {
       // 화면을 그릴 때마다 부르면 매번 높이를 재느라 느려진다. 0.25초에 한 번만 잰다
       const now = performance.now();
-      if (now - lastMeasure < 250) return;
+      if (!force && now - lastMeasure < 250) return;
       lastMeasure = now;
       place();
     },

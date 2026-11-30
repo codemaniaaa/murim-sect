@@ -698,6 +698,7 @@ const SETTINGS_TEMPLATE = `
       <div class="tabs set-tabs" data-id="set-tabs">
         ${SETTINGS_TABS.map((t) => `<button data-set="${t.id}">${t.label}</button>`).join('')}
       </div>
+      <div class="set-body" data-id="set-body">
       <div class="set-panel" data-set-panel="view">
         <label class="set-row">
           <span class="set-name">화면 크기</span>
@@ -811,6 +812,7 @@ const SETTINGS_TEMPLATE = `
           <div><dt>저장소</dt><dd><a href="https://github.com/codemaniaaa/murim-sect" target="_blank" rel="noopener">github.com/codemaniaaa/murim-sect</a></dd></div>
         </dl>
         <p class="set-hint">어디에도 출시하지 않은, 혼자 즐기려고 만든 게임이다.</p>
+      </div>
       </div>
     </div>
   </div>`;
@@ -1347,6 +1349,8 @@ export function createUi(
   // ---------------------------------------------------------------- 설정창
 
   let settingsTab: SettingsTab = 'view';
+  // 도움말처럼 긴 책갈피는 종이 안에서 굴린다. 서랍과 같은 먹 굴림이다
+  const setScroll = attachInkScroll($('set-body'), $('settings-sheet'), { more: true });
   /** 설정창을 열기 전에 눌려 있던 것. 닫으면 거기로 돌아간다 */
   let settingsReturn: HTMLElement | null = null;
   const showSettingsTab = (tab: SettingsTab) => {
@@ -1354,6 +1358,9 @@ export function createUi(
     for (const button of modalHost.querySelectorAll<HTMLElement>('[data-set]')) button.classList.toggle('on', button.dataset.set === tab);
     for (const panel of modalHost.querySelectorAll<HTMLElement>('[data-set-panel]')) panel.hidden = panel.dataset.setPanel !== tab;
     if (tab === 'save') openSaves();
+    // 몸통의 키는 책갈피와 상관없이 같다. 넘길 때마다 맨 위에서 보이고, 굴릴 것이 있는지 다시 잰다
+    $('set-body').scrollTop = 0;
+    setScroll.refresh(true);
   };
   const openSettings = (tab: SettingsTab = settingsTab) => {
     settingsReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
