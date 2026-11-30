@@ -459,6 +459,12 @@ button.active:hover {
 }
 
 .stage-wrap > .next-panel .next-cond {
+  /* 주인공의 체력 막대를 덮지 않게 무대의 키가 허락하는 만큼만 적는다(--next-lines, src/ui/scale.ts). 넘치는 글은 '…'로 끝낸다 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--next-lines, 2);
+  line-clamp: var(--next-lines, 2);
+  overflow: hidden;
   margin-top: 0.0625rem;
   font-size: 0.8125rem;
   line-height: 1.45;
