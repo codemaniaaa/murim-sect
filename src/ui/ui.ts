@@ -473,8 +473,12 @@ const TEMPLATE = `
           <div class="vault">
             <div class="vault-title">복속한 문파</div>
             <div class="relic" data-id="tribute-row" hidden><span class="relic-name">조공</span><span class="relic-effect" data-id="tribute-effect"></span></div>
-            <div class="seal-board">${B.RIVALS.map(
-              (rival, i) => `<div class="seal-cell"><div class="sect-seal" data-id="rival-seal-${i}">${rival.name}</div><div class="seal-cap" data-id="rival-cap-${i}"></div></div>`,
+            <div class="banner-board">${B.RIVALS.map(
+              (rival, i) => `<div class="banner-cell" data-id="rival-banner-${i}">
+                <div class="banner-flag"><img src="${import.meta.env.BASE_URL}assets/${sprites.banners[i].file}" alt="" /><span class="banner-stamp" aria-hidden="true">服</span></div>
+                <div class="banner-name">${rival.name}</div>
+                <div class="banner-cap" data-id="rival-cap-${i}"></div>
+              </div>`,
             ).join('')}</div>
           </div>
           <div class="vault" data-id="branch-vault" hidden>
@@ -2152,14 +2156,12 @@ export function createUi(
     );
     setText($('war-count'), `복속 ${s.rivals}/${B.RIVALS.length}곳`);
     reveal($('tribute-row'), s.rivals <= 0);
-    // 맞수 열 곳의 도장판. 복속한 곳에는 붉은 낙관이 찍히고, 다음 맞수는 먹 테두리로 두고, 남은 곳은 점선으로 옅게 둔다
+    // 맞수 열 곳의 깃발. 복속한 곳에는 붉은 '服' 낙관이 찍히고, 다음 맞수는 빛깔 그대로 붉은 테를 두르고, 남은 곳은 빛을 뺀다
     B.RIVALS.forEach((_, i) => {
-      const seal = $(`rival-seal-${i}`);
-      seal.classList.toggle('done', i < s.rivals);
-      seal.classList.toggle('next', i === s.rivals);
-      const cap = $(`rival-cap-${i}`);
-      cap.classList.toggle('next', i === s.rivals);
-      setText(cap, i === s.rivals ? (s.warring ? '공략하는 중' : '다음 맞수') : '');
+      const cell = $(`rival-banner-${i}`);
+      cell.classList.toggle('done', i < s.rivals);
+      cell.classList.toggle('next', i === s.rivals);
+      setText($(`rival-cap-${i}`), i === s.rivals ? (s.warring ? '공략하는 중' : '다음 맞수') : '');
     });
     setText($('tribute-effect'), `은자 수입 ${multText(G.tributeSilverMult(s))} · 내공 생산 ${multText(G.tributeQiMult(s))}`);
 

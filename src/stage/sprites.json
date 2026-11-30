@@ -794,5 +794,77 @@
       "sourceHeight": 813,
       "anchorX": 0.445
     }
+  ],
+  "banners": [
+    {
+      "file": "banner-1.webp",
+      "width": 75,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.361
+    },
+    {
+      "file": "banner-2.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.378
+    },
+    {
+      "file": "banner-3.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.39
+    },
+    {
+      "file": "banner-4.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 399,
+      "anchorX": 0.346
+    },
+    {
+      "file": "banner-5.webp",
+      "width": 75,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.358
+    },
+    {
+      "file": "banner-6.webp",
+      "width": 75,
+      "height": 120,
+      "sourceHeight": 401,
+      "anchorX": 0.351
+    },
+    {
+      "file": "banner-7.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 401,
+      "anchorX": 0.37
+    },
+    {
+      "file": "banner-8.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.357
+    },
+    {
+      "file": "banner-9.webp",
+      "width": 74,
+      "height": 120,
+      "sourceHeight": 400,
+      "anchorX": 0.382
+    },
+    {
+      "file": "banner-10.webp",
+      "width": 79,
+      "height": 121,
+      "sourceHeight": 402,
+      "anchorX": 0.483
+    }
   ]
 }
