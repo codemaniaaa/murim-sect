@@ -19,6 +19,8 @@ import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
+/** 짧은 폐관의 알림이 무대 위에 떠 있는 시간(초). 닫지 않아도 걷힌다. 같은 내용이 기록에도 남는다 */
+const NOTICE_SECONDS = 12;
 
 type BuyAmount = 1 | 10 | 'max';
 
@@ -255,6 +257,13 @@ const TEMPLATE = `
             <ul class="return-lines" data-id="return-lines"></ul>
           </div>
         </div>
+        <div class="stage-notice" data-id="seclusion" role="status" hidden>
+          <div class="notice-body">
+            <div class="notice-title" data-id="seclusion-title"></div>
+            <div class="notice-text" data-id="seclusion-text"></div>
+          </div>
+          <button data-id="seclusion-close">확인</button>
+        </div>
       </div>
       <div class="row sheet" data-id="realm-row" hidden>
         <div class="row-title" data-id="realm-goal"></div>
@@ -264,13 +273,6 @@ const TEMPLATE = `
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
         <button class="primary" data-id="break"></button>
-      </div>
-      <div class="row sheet notice" data-id="seclusion" hidden>
-        <div class="notice-body">
-          <div class="row-title" data-id="seclusion-title"></div>
-          <div class="hint" data-id="seclusion-text"></div>
-        </div>
-        <button data-id="seclusion-close">확인</button>
       </div>
       <div class="row actions">
         <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
@@ -1016,7 +1018,27 @@ export function createUi(
   $<HTMLInputElement>('auto-tour').addEventListener('change', (e) => {
     G.setAutoTour(getState(), (e.target as HTMLInputElement).checked);
   });
+  /**
+   * 무대 위에 떠 있는 알림. 짧은 폐관에서 돌아왔을 때와 저장이 어긋났을 때 쓴다.
+   * 전에는 왼쪽 단에 한 줄로 끼어들어 화면의 키가 늘었고, 화면 배율이 다시 맞춰지며 무대와 서랍이 통째로 작아졌다.
+   * seconds가 0보다 크면 그만큼 뒤에 저절로 걷힌다
+   */
+  let noticeTimer = 0;
+  function showNotice(seconds: number): void {
+    const node = $('seclusion');
+    // 좁은 화면에서는 '다음 해금'이 무대 아래에 띠로 붙는다. 그 띠를 가리지 않게 띠 위에 띄운다
+    const next = root.querySelector<HTMLElement>('.stage-wrap > .next-panel');
+    const band = next && !next.hidden && getComputedStyle(next).position === 'static' ? next.offsetHeight : 0;
+    node.style.bottom = band > 0 ? `calc(${band}px + 0.875rem)` : '';
+    node.hidden = false;
+    node.classList.remove('show');
+    void node.offsetWidth;
+    node.classList.add('show');
+    window.clearTimeout(noticeTimer);
+    if (seconds > 0) noticeTimer = window.setTimeout(() => (node.hidden = true), seconds * 1000);
+  }
   $('seclusion-close').addEventListener('click', () => {
+    window.clearTimeout(noticeTimer);
     $('seclusion').hidden = true;
   });
   $('return-close').addEventListener('click', () => {
@@ -2919,7 +2941,8 @@ export function createUi(
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);
-      $('seclusion').hidden = false;
+      // 저장이 어긋났다는 알림은 읽고 닫을 때까지 둔다
+      showNotice(0);
       log(text);
     },
     onSeclusion(report) {
@@ -2979,7 +3002,7 @@ export function createUi(
       if (report.rivals > 0) parts.push(`복속시킨 문파 ${report.rivals}곳`);
       setText($('seclusion-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       setText($('seclusion-text'), parts.join(' · '));
-      $('seclusion').hidden = false;
+      showNotice(NOTICE_SECONDS);
       return false;
     },
   };
