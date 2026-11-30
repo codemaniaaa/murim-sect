@@ -12,6 +12,7 @@ import { createGuide } from './guide';
 import { momentOf, type MomentId } from './moment';
 import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
+import { attachInkScroll } from './inkscroll';
 import sprites from '../stage/sprites.json';
 
 const LOG_LIMIT = 9;
@@ -994,6 +995,12 @@ export function createUi(
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
   });
+  // 서랍과 기록 칸의 굴림. 브라우저의 막대 대신 먹 막대와 흐림을 얹는다. 서랍에는 아래로 내리는 꺾쇠도 단다
+  const ledgerScroll = attachInkScroll($('ledger'), root.querySelector<HTMLElement>('.right')!, {
+    more: true,
+    top: () => $('tabs').offsetHeight,
+  });
+  const logScroll = attachInkScroll($('log'), $('log-panel'));
   // 진행이 깊어지면 왼쪽 단에 줄이 늘어 화면이 길어진다. 그때마다 한 장에 들어오게 다시 맞춘다
   if (typeof ResizeObserver !== 'undefined') {
     // 배율을 직접 골랐어도 무대의 크기는 남는 키를 보고 다시 맞춘다. 처음 한 번만 재면 무대를 그리기 전의 높이로 셈해서 화면이 넘쳤다
@@ -2562,6 +2569,8 @@ export function createUi(
     updateFortune(s);
     updateTabs(s);
     updateHero(s);
+    ledgerScroll.refresh();
+    logScroll.refresh();
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));
