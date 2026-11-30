@@ -31,6 +31,12 @@
   --accent: #2b4c80;
   /* 인주. 낙관과 지금 누를 것 */
   --seal: #b3261e;
+  /*
+   * 잠김을 뜻하는 놋쇠 자물쇠(책갈피, 무공서, 잠긴 책갈피를 펼친 칸). 받은 그림은 밝은 크림빛이라 한지에 묻혀서,
+   * 밝기를 내리고 빛깔을 조금 살려 짙은 놋쇠로 둔다(사용자가 골랐다). 투명도만 올리면 여전히 바탕과 같은 색이었다
+   */
+  --lock-opacity: 0.85;
+  --lock-filter: brightness(0.72) saturate(1.25) contrast(1.15);
   --warn: #9c3a25;
 
   /*
@@ -1669,7 +1675,8 @@ button.info[aria-expanded='true'] {
 .locked-book-lock {
   height: 2rem;
   width: auto;
-  opacity: 0.5;
+  opacity: var(--lock-opacity);
+  filter: var(--lock-filter);
 }
 
 .locked-book-cond {
@@ -2353,7 +2360,8 @@ button.info[aria-expanded='true'] {
   height: calc(100% - 1.5rem);
   width: auto;
   transform: translateX(-50%);
-  opacity: 0.45;
+  opacity: var(--lock-opacity);
+  filter: var(--lock-filter);
   pointer-events: none;
 }
 
@@ -2370,11 +2378,11 @@ button.info[aria-expanded='true'] {
 @keyframes lock-drop {
   0% {
     transform: translateX(-50%);
-    opacity: 0.45;
+    opacity: var(--lock-opacity);
   }
   25% {
     transform: translateX(-50%) translateY(-0.125rem) rotate(-10deg);
-    opacity: 0.6;
+    opacity: 1;
   }
   100% {
     transform: translateX(-50%) translateY(1.75rem) rotate(25deg);
@@ -2427,6 +2435,8 @@ button.info[aria-expanded='true'] {
   width: auto;
   height: 4.5rem;
   margin-bottom: 0.5rem;
+  opacity: var(--lock-opacity);
+  filter: var(--lock-filter);
 }
 
 .locked-art.preview {
