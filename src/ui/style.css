@@ -1625,15 +1625,46 @@ button.active:hover {
   display: none;
 }
 
-/* 다음 목표는 풀린 사슬에 매달린 열린 자물쇠를, 알 수 없는 것은 잠긴 자물쇠를 보인다 */
+/*
+ * 알 수 없는 것은 잠긴 자물쇠를, 다음 목표는 열리면 만날 그림을 빛을 빼 흐리게 보인다.
+ * 열리면 그 책갈피에서 같은 그림을 빛깔 그대로 만난다
+ */
 .locked-art {
   width: auto;
   height: 4.5rem;
   margin-bottom: 0.5rem;
 }
 
-.locked-art.next {
-  height: 5rem;
+.locked-art.preview {
+  height: 6rem;
+  filter: grayscale(1) brightness(1.15);
+  opacity: 0.45;
+}
+
+.locked-art.flip {
+  transform: scaleX(-1);
+}
+
+/* 다음 목표까지 얼마나 다가갔는가. 책갈피의 막대를 크게 보인 것이다 */
+.locked-bar {
+  width: 16rem;
+  max-width: 100%;
+  height: 0.375rem;
+  margin-top: 0.25rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+.locked-bar[hidden] {
+  display: none;
+}
+
+.locked-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--ink-soft);
 }
 
 .locked-name {

@@ -554,6 +554,7 @@ const TEMPLATE = `
           <div class="locked-name" data-id="locked-name"></div>
           <div class="locked-cond" data-id="locked-cond"></div>
           <div class="locked-now" data-id="locked-now"></div>
+          <div class="locked-bar" data-id="locked-bar" hidden><i></i></div>
         </div>
       </div>
     </aside>
@@ -721,9 +722,32 @@ const SETTINGS_TEMPLATE = `
  */
 type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal' | 'log';
 const TAB_NAMES: Record<TabId, string> = { train: '주인공', duel: '비무', sect: '문파', halls: '전각', cave: '비동', war: '대전', immortal: '선부', log: '기록' };
-/** 잠긴 책갈피의 그림. 받은 사슬과 자물쇠 그림 가운데 둘을 쓴다. 주소는 요소에 바로 적는다(빌드한 판에서 CSS의 상대 주소가 어긋난다) */
+/** 알 수 없는 책갈피의 자물쇠. 주소는 요소에 바로 적는다(빌드한 판에서 CSS의 상대 주소가 어긋난다) */
 const SEAL_LOCK_URL = `${import.meta.env.BASE_URL}assets/${sprites.seal['seal-lock'].file}`;
-const SEAL_OPEN_URL = `${import.meta.env.BASE_URL}assets/${sprites.seal['seal-open'].file}`;
+
+/**
+ * 다음 목표 책갈피를 펼쳤을 때 흐리게 미리 보이는 그림. 열리면 그 책갈피에서 처음 만나는 것이다.
+ * 이미 있는 그림을 쓴다. 비무의 상대는 무대에서처럼 왼쪽을 보게 뒤집는다
+ */
+function previewArt(id: TabId): { url: string; flip: boolean } | null {
+  const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
+  switch (id) {
+    case 'duel':
+      return { url: asset(foeLook(0).info.file), flip: true };
+    case 'sect':
+      return { url: asset(sprites.tiers[0].file), flip: false };
+    case 'halls':
+      return { url: asset(sprites.hall['hall-forge'].file), flip: false };
+    case 'cave':
+      return { url: asset(sprites.item['item-relic-0'].file), flip: false };
+    case 'war':
+      return { url: asset(sprites.item['item-drum'].file), flip: false };
+    case 'immortal':
+      return { url: asset(sprites.item['item-artifact-0'].file), flip: false };
+    default:
+      return null;
+  }
+}
 /** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
 const SEALED_NAME = '？？？';
 
@@ -2708,20 +2732,25 @@ export function createUi(
   }
 
   /**
-   * 잠긴 책갈피를 펼쳤을 때. 바로 다음 것은 이름과 여는 조건, 지금 경지를 적는다(자물쇠).
-   * 그 뒤의 것은 무엇인지 적지 않고, 앞의 것부터 열라고만 한다(부적)
+   * 잠긴 책갈피를 펼쳤을 때. 바로 다음 것은 열리면 만날 그림을 흐리게 미리 보이고, 이름과 여는 조건, 지금 어디쯤인지, 진행 막대를 적는다.
+   * 그 뒤의 것은 잠긴 자물쇠만 보이고 무엇인지 적지 않으며, 앞의 것부터 열라고만 한다
    */
   function updateLocked(s: G.GameState, id: TabId, state: TabState, states: Map<TabId, TabState>): void {
     const art = $<HTMLImageElement>('locked-art');
-    const want = state === 'next' ? SEAL_OPEN_URL : SEAL_LOCK_URL;
+    const preview = state === 'next' ? previewArt(id) : null;
+    const want = preview?.url ?? SEAL_LOCK_URL;
     if (art.getAttribute('src') !== want) art.src = want;
-    art.classList.toggle('next', state === 'next');
-    art.classList.toggle('sealed', state !== 'next');
+    art.classList.toggle('preview', !!preview);
+    art.classList.toggle('flip', !!preview?.flip);
+    art.classList.toggle('sealed', !preview);
+    const bar = $('locked-bar');
+    setHidden(bar, state !== 'next');
     if (state === 'next') {
       const unlock = tabUnlock(id, s);
       setText($('locked-name'), TAB_NAMES[id]);
       setText($('locked-cond'), unlock.cond);
       setText($('locked-now'), unlock.now);
+      (bar.firstElementChild as HTMLElement).style.width = `${(unlock.progress * 100).toFixed(1)}%`;
     } else {
       const next = TAB_ORDER.find((tab) => states.get(tab) === 'next');
       setText($('locked-name'), SEALED_NAME);
