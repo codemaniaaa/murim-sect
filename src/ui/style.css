@@ -377,6 +377,24 @@ button.active:hover {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* 굴리는 막대도 종이에 맞춘다. 브라우저의 굵은 회색 막대가 서책과 따로 놀았다 */
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-deep) transparent;
+}
+
+/*
+ * 책갈피는 서랍의 위에 붙어 있다. 안을 굴려도 책갈피는 그대로 보인다.
+ * 전에는 서랍 전체가 굴러가서 긴 책갈피(선부)를 내려 보면 책갈피가 위로 사라졌다
+ */
+.right > .ledger > .tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-top: 0;
+  padding-top: 0.25rem;
+  background: var(--paper);
+  /* 배율에 따라 위치가 반올림되어 위쪽에 1~2픽셀 틈이 생겼다. 그 틈으로 굴러간 글자가 비치지 않게 종이를 위로 조금 더 깐다 */
+  box-shadow: 0 -0.375rem 0 var(--paper);
 }
 
 .right > [data-id='log-panel'] {
