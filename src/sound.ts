@@ -5,7 +5,7 @@
  */
 import { Ambience, type AmbienceName } from './ambience';
 import type { GameEvent, GameState } from './core/game';
-import { Music, type World } from './music';
+import { HIDE_SECONDS, Music, type World } from './music';
 import manifest from './sfx.json';
 import { PATCHES, type Patch } from './sfx-names';
 
@@ -573,13 +573,14 @@ export class Sound {
 
   /**
    * 고른 설정대로 환경음과 음악을 맞춘다. 소리를 낼 수 있을 때에만 난다.
-   * 탭이 가려지면 환경음은 잦아들어 멎고, 음악은 그 자리에서 멈췄다가 돌아오면 이어서 난다.
+   * 탭이 가려지면 환경음은 곧바로 잦아들어 멎고, 음악은 그 자리에서 멈췄다가 돌아오면 이어서 난다.
+   * 가려질 때는 음악과 같이 아주 짧게 잦아든다. 장면이 바뀔 때는 천천히 넘긴다
    */
   private syncBackdrop(): void {
     if (!this.ctx || !this.ambience || !this.music) return;
     const live = this.ctx.state === 'running';
     const hidden = document.visibilityState === 'hidden';
-    this.ambience.set(this.backdrop >= 1 && live && !hidden ? this.scene : null);
+    this.ambience.set(this.backdrop >= 1 && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : undefined);
     this.music.set(this.backdrop >= 2 && live ? this.world : null);
     this.music.hold(hidden);
   }
