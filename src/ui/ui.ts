@@ -14,6 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
+import { tabStates, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
@@ -293,14 +294,14 @@ const TEMPLATE = `
     <aside class="right">
       <div class="ledger" data-id="ledger">
         <div class="tabs" data-id="tabs">
-          <button data-tab="train" hidden>주인공<i class="dot" hidden></i></button>
-          <button data-tab="duel">비무<i class="dot" hidden></i></button>
-          <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
-          <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
-          <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
-          <button data-tab="war" hidden>대전<i class="dot" hidden></i></button>
-          <button data-tab="immortal" hidden>선부<i class="dot" hidden></i></button>
-          <button data-tab="log" hidden>기록<i class="dot" hidden></i></button>
+          <button data-tab="train" data-name="주인공"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">주인공</span><i class="dot" hidden></i></button>
+          <button data-tab="duel" data-name="비무"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">비무</span><i class="dot" hidden></i></button>
+          <button data-tab="sect" data-name="문파"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">문파</span><i class="dot" hidden></i></button>
+          <button data-tab="halls" data-name="전각"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">전각</span><i class="dot" hidden></i></button>
+          <button data-tab="cave" data-name="비동"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">비동</span><i class="dot" hidden></i></button>
+          <button data-tab="war" data-name="대전"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">대전</span><i class="dot" hidden></i></button>
+          <button data-tab="immortal" data-name="선부"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">선부</span><i class="dot" hidden></i></button>
+          <button data-tab="log" data-name="기록"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">기록</span><i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel train-panel" data-panel="train" hidden>
           <div class="hero-band" data-id="hero-band">
@@ -546,6 +547,13 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel" data-panel="log" hidden>
           <ul class="log" data-id="log"></ul>
+          <div class="hint log-empty" data-id="log-empty">아직 적힌 일이 없다</div>
+        </div>
+        <div class="tab-panel locked-panel" data-panel="locked" hidden>
+          <div class="locked-art" data-id="locked-art" aria-hidden="true"></div>
+          <div class="locked-name" data-id="locked-name"></div>
+          <div class="locked-cond" data-id="locked-cond"></div>
+          <div class="locked-now" data-id="locked-now"></div>
         </div>
       </div>
     </aside>
@@ -712,6 +720,30 @@ const SETTINGS_TEMPLATE = `
  * 그 아래에 몸에 남는 줄(경맥, 환골탈태, 등선, 영근, 천겁, 금제)을 모은다
  */
 type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal' | 'log';
+const TAB_NAMES: Record<TabId, string> = { train: '주인공', duel: '비무', sect: '문파', halls: '전각', cave: '비동', war: '대전', immortal: '선부', log: '기록' };
+/** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
+const SEALED_NAME = '？？？';
+
+/** 잠긴 책갈피를 여는 조건과 지금 어디쯤인지. 무대의 '다음 해금'과 같은 말을 쓴다 */
+function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string } {
+  const at = `지금 ${G.stageName(s.peak)}`;
+  switch (id) {
+    case 'duel':
+      return { cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 검법과 함께 열린다. 강호의 고수들과 비무해 명성을 쌓는다`, now: `지금 심법 ${s.skills.mentalArt}레벨` };
+    case 'sect':
+      return { cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다. 제자를 들여 은자를 모은다`, now: at };
+    case 'halls':
+      return { cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다. 은자로 병기를 벼리고 전각을 세운다`, now: at };
+    case 'cave':
+      return { cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다`, now: at };
+    case 'war':
+      return { cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다`, now: at };
+    case 'immortal':
+      return { cond: `등선의 문을 넘어 ${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다`, now: at };
+    default:
+      return { cond: '', now: '' };
+  }
+}
 const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal', 'log'];
 
 /** 번개의 줄기를 세는 말. '셋째 줄기'처럼 쓴다 */
@@ -855,6 +887,8 @@ export function createUi(
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
   let annalsDrawn = '';
   let activeTab: TabId = 'duel';
+  /** 손으로 고른 책갈피. 잠긴 책갈피는 손으로 골랐을 때만 펼친다 */
+  let pickedTab: TabId | null = null;
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
   let booted = false;
   /** 다음 상대와 지금 겨루면 어떻게 되는가. 책갈피의 표시에도 쓴다 */
@@ -1313,7 +1347,10 @@ export function createUi(
 
   $('tabs').addEventListener('click', (e) => {
     const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as TabId | undefined;
-    if (tab) activeTab = tab;
+    if (!tab) return;
+    activeTab = tab;
+    // 잠긴 책갈피도 누르면 펼쳐서 여는 조건을 보인다. 그 밖에는 열린 책갈피로 돌아간다
+    pickedTab = tab;
   });
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).dataset.amount;
@@ -1326,6 +1363,8 @@ export function createUi(
     if (now < resetArmedUntil) {
       resetArmedUntil = 0;
       clearLog();
+      activeTab = 'train';
+      pickedTab = null;
       onReset();
       closeSettings();
       // 처음부터 시작했으니 길잡이도 처음부터 본다
@@ -1356,6 +1395,7 @@ export function createUi(
   function updateLog(): void {
     if (activeTab !== 'log') return;
     unseenLog = 0;
+    setHidden($('log-empty'), logLines.length > 0);
     const now = Date.now();
     const rows = logLines.map((line) => [line.text, agoText((now - line.at) / 1000)] as const);
     const key = rows.map(([text, ago]) => `${text}|${ago}`).join('\n');
@@ -2583,10 +2623,13 @@ export function createUi(
       cave: G.caveUnlocked(s),
       war: G.warUnlocked(s),
       immortal: G.artifactUnlocked(s),
-      // 적힌 일이 생기면 열린다. 창을 다시 열어도 기록이 남아 있으면 그대로 있다
-      log: logLines.length > 0,
+      // 기록은 잠그지 않는다. 아직 적힌 일이 없으면 그렇다고 적는다
+      log: true,
     };
-    if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
+    // 선부는 이름만으로 선계가 있다는 것이 드러나서, 등선의 문이 열리기 전까지는 다음 차례여도 가린다
+    const states = tabStates(TAB_ORDER, (id) => open[id], (id) => id !== 'immortal' || G.summitReached(s) || s.ascended);
+    // 잠긴 책갈피는 손으로 골랐을 때만 펼친다. 처음부터 시작했거나 고른 것이 아니면 열린 첫 책갈피로 간다
+    if (!open[activeTab] && activeTab !== pickedTab) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'train';
     const buyable: Record<TabId, boolean> = {
       // 줄들이 책갈피 안에 숨었으므로 손이 가야 할 때를 점으로 알린다.
       // 환골탈태와 천겁은 배수가 두 배 넘게 오를 때만 알린다. 그보다 이르면 하나 마나 해서 점이 늘 켜져 있게 된다
@@ -2617,22 +2660,50 @@ export function createUi(
       // 열어 보지 않은 새 줄이 있다
       log: unseenLog > 0,
     };
-    // 책갈피가 다섯을 넘으면 두 줄로 나눈다. 윗줄의 책갈피에는 아랫줄과 가르는 선을 긋는다
-    const shown = TAB_ORDER.filter((id) => open[id]);
-    const columns = tabColumns(shown.length);
+    // 책갈피는 처음부터 모두 보인다. 여덟이라 넷씩 두 줄이다. 윗줄의 책갈피에는 아랫줄과 가르는 선을 긋는다
+    const columns = tabColumns(TAB_ORDER.length);
     $('tabs').style.setProperty('--tab-cols', String(columns));
-    $('tabs').classList.toggle('two-rows', shown.length > columns);
+    $('tabs').classList.toggle('two-rows', TAB_ORDER.length > columns);
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
-      reveal(button, !open[id]);
+      const index = TAB_ORDER.indexOf(id);
+      const state = states.get(id) ?? 'open';
       button.classList.toggle('on', id === activeTab);
-      button.classList.toggle('upper', shown.length > columns && shown.indexOf(id) >= 0 && shown.indexOf(id) < columns);
-      button.classList.toggle('row-end', (shown.indexOf(id) + 1) % columns === 0 || shown.indexOf(id) === shown.length - 1);
+      button.classList.toggle('upper', TAB_ORDER.length > columns && index < columns);
+      button.classList.toggle('row-end', (index + 1) % columns === 0 || index === TAB_ORDER.length - 1);
+      button.classList.toggle('locked-next', state === 'next');
+      button.classList.toggle('locked-sealed', state === 'sealed');
+      const name = state === 'sealed' ? SEALED_NAME : (button.dataset.name ?? '');
+      setText(button.querySelector<HTMLElement>('.tab-name')!, name);
+      button.setAttribute('aria-label', state === 'open' ? name : state === 'next' ? `${name}, 잠김` : '아직 알 수 없는 책갈피');
       const dot = button.querySelector<HTMLElement>('.dot');
-      if (dot) setHidden(dot, !buyable[id] || id === activeTab);
+      if (dot) setHidden(dot, state !== 'open' || !buyable[id] || id === activeTab);
     }
+    const shownPanel = open[activeTab] ? activeTab : 'locked';
     for (const panel of root.querySelectorAll<HTMLElement>('[data-panel]')) {
-      setHidden(panel, panel.dataset.panel !== activeTab);
+      setHidden(panel, panel.dataset.panel !== shownPanel);
+    }
+    if (shownPanel === 'locked') updateLocked(s, activeTab, states.get(activeTab) ?? 'sealed', states);
+  }
+
+  /**
+   * 잠긴 책갈피를 펼쳤을 때. 바로 다음 것은 이름과 여는 조건, 지금 경지를 적는다(자물쇠).
+   * 그 뒤의 것은 무엇인지 적지 않고, 앞의 것부터 열라고만 한다(부적)
+   */
+  function updateLocked(s: G.GameState, id: TabId, state: TabState, states: Map<TabId, TabState>): void {
+    const art = $('locked-art');
+    art.classList.toggle('next', state === 'next');
+    art.classList.toggle('sealed', state !== 'next');
+    if (state === 'next') {
+      const unlock = tabUnlock(id, s);
+      setText($('locked-name'), TAB_NAMES[id]);
+      setText($('locked-cond'), unlock.cond);
+      setText($('locked-now'), unlock.now);
+    } else {
+      const next = TAB_ORDER.find((tab) => states.get(tab) === 'next');
+      setText($('locked-name'), SEALED_NAME);
+      setText($('locked-cond'), next ? `아직 알 수 없다. ${TAB_NAMES[next]}부터 연다` : '아직 알 수 없다. 더 높이 올라야 드러난다');
+      setText($('locked-now'), '');
     }
   }
 
