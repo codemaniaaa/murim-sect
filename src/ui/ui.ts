@@ -540,7 +540,7 @@ const SETTINGS_TEMPLATE = `
           <span class="set-hint">'큰 순간만'은 돌파와 환골탈태 같은 때에만 울린다</span>
         </label>
         <label class="set-row" data-id="sound-volume-box">
-          <span class="set-name">음량</span>
+          <span class="set-name">효과음 음량</span>
           <span class="set-range">
             <input type="range" data-id="sound-volume" min="0" max="100" step="5" />
             <span class="volume-text" data-id="sound-volume-text"></span>
@@ -552,13 +552,21 @@ const SETTINGS_TEMPLATE = `
           <select data-id="backdrop">${BACKDROP_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
           <span class="set-hint">환경음은 계속 깔리고 음악은 쉬어 가며 난다. 다른 탭으로 가면 멎는다</span>
         </label>
-        <label class="set-row" data-id="backdrop-volume-box">
-          <span class="set-name">배경 음량</span>
+        <label class="set-row" data-id="ambience-volume-box">
+          <span class="set-name">환경음 음량</span>
           <span class="set-range">
-            <input type="range" data-id="backdrop-volume" min="0" max="100" step="5" />
-            <span class="volume-text" data-id="backdrop-volume-text"></span>
+            <input type="range" data-id="ambience-volume" min="0" max="100" step="5" />
+            <span class="volume-text" data-id="ambience-volume-text"></span>
           </span>
-          <span class="set-hint">환경음과 음악의 크기다. 효과음과 따로 맞춘다</span>
+          <span class="set-hint">깔려 있는 바람과 물소리의 크기다</span>
+        </label>
+        <label class="set-row" data-id="music-volume-box">
+          <span class="set-name">음악 음량</span>
+          <span class="set-range">
+            <input type="range" data-id="music-volume" min="0" max="100" step="5" />
+            <span class="volume-text" data-id="music-volume-text"></span>
+          </span>
+          <span class="set-hint">곡이 쉬는 중이면 다음 곡부터 그 크기로 난다</span>
         </label>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
@@ -694,8 +702,10 @@ export function createUi(
     setVolume(volume: number, preview: boolean): void;
     backdrop(): BackdropLevel;
     setBackdrop(level: BackdropLevel): void;
-    backdropVolume(): number;
-    setBackdropVolume(volume: number): void;
+    ambienceVolume(): number;
+    setAmbienceVolume(volume: number): void;
+    musicVolume(): number;
+    setMusicVolume(volume: number): void;
   },
   /** 끝맺음 장면을 다시 본다 */
   onEnding: () => void,
@@ -955,24 +965,34 @@ export function createUi(
     sound.setLevel(picked === 0 ? 0 : picked === 2 ? 2 : 1);
     showVolume();
   });
-  // 배경 소리. 효과음과 따로 켜고 끄고, 음량도 따로다. 막대를 끄는 동안 깔려 있는 소리의 크기가 따라 바뀐다
+  // 배경 소리. 효과음과 따로 고른다. 음량은 환경음과 음악이 따로이고, 막대를 끄는 동안 나고 있는 소리의 크기가 따라 바뀐다.
+  // 고르지 않은 것의 막대는 쓸 수 없다. 환경음만 고르면 음악의 막대가 흐려진다
   const backdropSelect = $<HTMLSelectElement>('backdrop');
-  const backdropVolume = $<HTMLInputElement>('backdrop-volume');
+  const ambienceVolume = $<HTMLInputElement>('ambience-volume');
+  const musicVolume = $<HTMLInputElement>('music-volume');
   const showBackdrop = () => {
-    setText($('backdrop-volume-text'), backdropVolume.value);
-    backdropVolume.disabled = sound.backdrop() === 0;
-    $('backdrop-volume-box').classList.toggle('off', backdropVolume.disabled);
+    setText($('ambience-volume-text'), ambienceVolume.value);
+    setText($('music-volume-text'), musicVolume.value);
+    ambienceVolume.disabled = sound.backdrop() < 1;
+    musicVolume.disabled = sound.backdrop() < 2;
+    $('ambience-volume-box').classList.toggle('off', ambienceVolume.disabled);
+    $('music-volume-box').classList.toggle('off', musicVolume.disabled);
   };
   backdropSelect.value = String(sound.backdrop());
-  backdropVolume.value = String(sound.backdropVolume());
+  ambienceVolume.value = String(sound.ambienceVolume());
+  musicVolume.value = String(sound.musicVolume());
   showBackdrop();
   backdropSelect.addEventListener('change', () => {
     const picked = Number(backdropSelect.value);
     sound.setBackdrop(picked === 0 ? 0 : picked === 1 ? 1 : 2);
     showBackdrop();
   });
-  backdropVolume.addEventListener('input', () => {
-    sound.setBackdropVolume(Number(backdropVolume.value));
+  ambienceVolume.addEventListener('input', () => {
+    sound.setAmbienceVolume(Number(ambienceVolume.value));
+    showBackdrop();
+  });
+  musicVolume.addEventListener('input', () => {
+    sound.setMusicVolume(Number(musicVolume.value));
     showBackdrop();
   });
 

@@ -45,7 +45,8 @@ function loadVolume(): number {
 }
 /**
  * 배경 소리. 사건이 없는 동안에도 깔리는 환경음과, 쉬어 가며 나는 음악이다. 효과음과 따로 고르고, 음량도 따로다.
- * 0은 끔, 1은 환경음만, 2는 환경음과 음악이다. 처음 값은 2이고 음량은 60이다. 효과음보다 한참 작게 깔린다.
+ * 0은 끔, 1은 환경음만, 2는 환경음과 음악이다. 처음 값은 2다.
+ * 음량은 환경음과 음악을 따로 고른다. 둘 다 처음 값은 60이고 효과음보다 한참 작게 깔린다.
  */
 export type BackdropLevel = 0 | 1 | 2;
 export const BACKDROP_LEVELS: { level: BackdropLevel; label: string }[] = [
@@ -54,7 +55,10 @@ export const BACKDROP_LEVELS: { level: BackdropLevel; label: string }[] = [
   { level: 2, label: '환경음과 음악' },
 ];
 const BACKDROP_KEY = 'murim-sect-backdrop';
+/** 환경음과 음악을 한 막대로 맞추던 때의 음량. 따로 고른 적이 없으면 이것을 둘 다의 값으로 읽는다 */
 const BACKDROP_VOLUME_KEY = 'murim-sect-backdrop-volume';
+const AMBIENCE_VOLUME_KEY = 'murim-sect-ambience-volume';
+const MUSIC_VOLUME_KEY = 'murim-sect-music-volume';
 export const BACKDROP_VOLUME_DEFAULT = 60;
 /** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초) */
 const BACKDROP_GLIDE = 0.15;
@@ -79,11 +83,20 @@ function loadBackdrop(): BackdropLevel {
   }
 }
 
-function loadBackdropVolume(): number {
+/**
+ * 저장해 둔 음량을 읽는다. 따로 고른 것(own)이 있으면 그것, 없으면 한 막대이던 때의 것(shared), 그것도 없으면 처음 값이다.
+ */
+export function readBackdropVolume(own: string | null, shared: string | null): number {
+  for (const saved of [own, shared]) {
+    const value = saved === null || saved === '' ? NaN : Number(saved);
+    if (Number.isFinite(value)) return Math.max(0, Math.min(100, Math.round(value)));
+  }
+  return BACKDROP_VOLUME_DEFAULT;
+}
+
+function loadBackdropVolume(key: string): number {
   try {
-    const saved = window.localStorage.getItem(BACKDROP_VOLUME_KEY);
-    const value = saved === null ? NaN : Number(saved);
-    return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : BACKDROP_VOLUME_DEFAULT;
+    return readBackdropVolume(window.localStorage.getItem(key), window.localStorage.getItem(BACKDROP_VOLUME_KEY));
   } catch {
     return BACKDROP_VOLUME_DEFAULT;
   }
@@ -332,8 +345,10 @@ export class Sound {
   private loading = false;
   /** 배경 소리. 효과음의 크기와 울림을 거치지 않고 따로 나간다 */
   private backdrop: BackdropLevel = loadBackdrop();
-  private backdropVolume = loadBackdropVolume();
-  private backdropOut: GainNode | null = null;
+  private ambienceVolume = loadBackdropVolume(AMBIENCE_VOLUME_KEY);
+  private musicVolume = loadBackdropVolume(MUSIC_VOLUME_KEY);
+  private ambienceOut: GainNode | null = null;
+  private musicOut: GainNode | null = null;
   private ambience: Ambience | null = null;
   private music: Music | null = null;
   /** 지금 무대에 어울리는 환경음과 음악의 세계. 게임이 알려 준다 */
@@ -365,19 +380,34 @@ export class Sound {
     this.syncBackdrop();
   }
 
-  getBackdropVolume(): number {
-    return this.backdropVolume;
+  getAmbienceVolume(): number {
+    return this.ambienceVolume;
   }
 
-  /** 배경 소리의 음량을 바꾼다. 깔려 있는 소리가 바로 따라 바뀌므로 따로 들려주지 않는다 */
-  setBackdropVolume(volume: number): void {
-    this.backdropVolume = Math.max(0, Math.min(100, Math.round(volume)));
+  /** 환경음의 음량을 바꾼다. 깔려 있는 소리가 바로 따라 바뀌므로 따로 들려주지 않는다 */
+  setAmbienceVolume(volume: number): void {
+    this.ambienceVolume = Math.max(0, Math.min(100, Math.round(volume)));
+    this.keep(AMBIENCE_VOLUME_KEY, this.ambienceVolume);
+    if (this.ambienceOut && this.ctx) this.ambienceOut.gain.setTargetAtTime(gainFor(this.ambienceVolume), this.ctx.currentTime, BACKDROP_GLIDE);
+  }
+
+  getMusicVolume(): number {
+    return this.musicVolume;
+  }
+
+  /** 음악의 음량을 바꾼다. 나고 있는 곡이 바로 따라 바뀐다. 쉬는 중이면 다음 곡부터 그 크기로 난다 */
+  setMusicVolume(volume: number): void {
+    this.musicVolume = Math.max(0, Math.min(100, Math.round(volume)));
+    this.keep(MUSIC_VOLUME_KEY, this.musicVolume);
+    if (this.musicOut && this.ctx) this.musicOut.gain.setTargetAtTime(gainFor(this.musicVolume), this.ctx.currentTime, BACKDROP_GLIDE);
+  }
+
+  private keep(key: string, value: number): void {
     try {
-      window.localStorage.setItem(BACKDROP_VOLUME_KEY, String(this.backdropVolume));
+      window.localStorage.setItem(key, String(value));
     } catch {
       // 저장소를 쓸 수 없으면 이번에만 그 크기로 난다
     }
-    if (this.backdropOut && this.ctx) this.backdropOut.gain.setTargetAtTime(gainFor(this.backdropVolume), this.ctx.currentTime, BACKDROP_GLIDE);
   }
 
   /**
@@ -402,6 +432,11 @@ export class Sound {
 
   musicHurry(): void {
     this.music?.hurry();
+  }
+
+  /** 환경음과 음악이 나가는 크기(0~1). 화면 없이 확인할 때 쓴다 */
+  backdropGains(): { ambience: number; music: number } | null {
+    return this.ambienceOut && this.musicOut ? { ambience: this.ambienceOut.gain.value, music: this.musicOut.gain.value } : null;
   }
 
   /**
@@ -486,12 +521,17 @@ export class Sound {
         this.near = bus(SEND_NEAR);
         this.far = bus(SEND_FAR);
         // 배경 소리는 효과음의 크기, 누름, 울림을 거치지 않는다
-        const backdropOut = this.ctx.createGain();
-        backdropOut.gain.value = gainFor(this.backdropVolume);
-        backdropOut.connect(this.ctx.destination);
-        this.backdropOut = backdropOut;
-        this.ambience = new Ambience(this.ctx, backdropOut);
-        this.music = new Music(this.ctx, backdropOut);
+        // 환경음과 음악은 음량을 따로 고르므로 나가는 길도 따로다
+        const ambienceOut = this.ctx.createGain();
+        ambienceOut.gain.value = gainFor(this.ambienceVolume);
+        ambienceOut.connect(this.ctx.destination);
+        this.ambienceOut = ambienceOut;
+        this.ambience = new Ambience(this.ctx, ambienceOut);
+        const musicOut = this.ctx.createGain();
+        musicOut.gain.value = gainFor(this.musicVolume);
+        musicOut.connect(this.ctx.destination);
+        this.musicOut = musicOut;
+        this.music = new Music(this.ctx, musicOut);
         this.ctx.addEventListener('statechange', () => this.syncBackdrop());
         void this.loadFiles(this.ctx);
       }
@@ -503,7 +543,8 @@ export class Sound {
       this.near = null;
       this.far = null;
       this.master = null;
-      this.backdropOut = null;
+      this.ambienceOut = null;
+      this.musicOut = null;
       this.ambience = null;
       this.music = null;
     }
