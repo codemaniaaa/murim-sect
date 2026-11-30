@@ -78,11 +78,41 @@ body {
 }
 
 /* 좁은지 넓은지는 창이 아니라 이 틀의 너비로 본다. 화면을 키워도 배치가 같이 따라온다 */
+/*
+ * 화면 한 장. 머리 줄, 무대와 서랍, 맨 아래 줄을 위에서 아래로 쌓고 창의 키를 채운다.
+ * 너비는 1680×900 한 장을 기준으로 하고(src/ui/scale.ts), 그보다 넓은 창에서는 한가운데에 놓인다.
+ */
 #app {
-  max-width: 77.5rem;
+  position: relative;
+  z-index: 1;
+  max-width: 105rem;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   container: app / inline-size;
+}
+
+/*
+ * 화면 뒤에 무대의 배경을 흐리게 깐다(src/main.ts). 먹색 여백 대신 무대가 놓인 곳이 화면 끝까지 이어진다.
+ * 가장자리는 어둡게 눌러 가운데의 무대와 종이에 눈이 가게 한다
+ */
+.backdrop {
+  position: fixed;
+  inset: -2.5rem;
+  z-index: 0;
+  background: var(--slab) center / cover no-repeat;
+  filter: blur(0.875rem) brightness(0.5) saturate(0.85);
+  pointer-events: none;
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55));
 }
 
 .defs {
@@ -305,10 +335,10 @@ button.active:hover {
 /* ---------------------------------------------------------------- 배치 */
 
 .layout {
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  grid-template-columns: minmax(0, 1fr) 25rem;
   gap: 0.875rem;
-  margin-top: 0.875rem;
   align-items: start;
 }
 
@@ -318,10 +348,116 @@ button.active:hover {
   }
 }
 
+/* 왼쪽 단은 주인공의 몸이다. 무대, 경지, 행동, 무공이 위에서 아래로 놓인다 */
 .left {
   min-width: 0;
   display: grid;
   gap: 0.625rem;
+}
+
+/*
+ * 오른쪽 서랍. 책갈피가 든 책 한 권이 화면의 키를 채우고, 넘치면 그 안에서 굴린다.
+ * 키를 내용으로 정하지 않아서(contain) 화면 한 장의 키는 왼쪽 단이 정한다. 책갈피를 넘겨도 화면 크기가 그대로다
+ */
+.right {
+  align-self: stretch;
+  contain: size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.right > .ledger {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.right > [data-id='log-panel'] {
+  flex: none;
+  max-height: 9.5rem;
+  overflow-y: auto;
+}
+
+@container app (max-width: 58rem) {
+  .right {
+    contain: none;
+    align-self: start;
+  }
+
+  .right > .ledger {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* 다음 해금은 무대의 왼쪽 위, 낙관 옆에 얹는다. 무대를 보면서 다음에 할 일이 함께 보인다 */
+.stage-wrap > .next-panel {
+  position: absolute;
+  top: 0.75rem;
+  left: 5.25rem;
+  width: max-content;
+  max-width: min(26rem, calc(100% - 6rem));
+  padding: 0.375rem 0.75rem 0.4375rem;
+  background: rgba(242, 237, 224, 0.92);
+  border: 1px solid var(--ink);
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+/* 납작하게 두 줄로 적는다. 무대 위쪽에 그려지는 체력 막대보다 위에서 끝나야 한다(1300 창에서 세 줄이면 주인공의 막대를 가렸다) */
+.stage-wrap > .next-panel h2,
+.stage-wrap > .next-panel .next-name {
+  display: inline;
+  margin: 0;
+}
+
+.stage-wrap > .next-panel h2 {
+  font-size: 0.8125rem;
+}
+
+.stage-wrap > .next-panel h2::after {
+  content: ' · ';
+}
+
+.stage-wrap > .next-panel .next-name {
+  font-size: 1rem;
+}
+
+.stage-wrap > .next-panel .next-cond {
+  margin-top: 0.0625rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+/* 복귀 화면이 무대를 덮는 동안에는 감춘다. 두루마리 옆으로 삐져나와 보였다 */
+.stage-wrap:has(> .return:not([hidden])) > .next-panel {
+  visibility: hidden;
+}
+
+/* 좁은 화면에서는 무대가 작아서 얹으면 그림을 가린다. 무대 아래에 띠로 붙인다 */
+@container app (max-width: 43rem) {
+  .stage-wrap > .next-panel {
+    position: static;
+    width: auto;
+    max-width: none;
+    border: 0;
+    border-top: 1px solid var(--ink);
+    box-shadow: none;
+    background: var(--paper);
+  }
+}
+
+/* 수련 책갈피. 주인공의 몸에 남는 줄들이 종이 조각으로 쌓인다 */
+.train-panel {
+  display: grid;
+  gap: 0.625rem;
+  padding-top: 0.75rem;
+}
+
+.train-panel[hidden] {
+  display: none;
 }
 
 .row {
@@ -798,7 +934,9 @@ button.active:hover {
   padding: 0.25rem 0.625rem;
   border-radius: 0;
   border-color: #8a877f;
-  color: #d8d2c4;
+  color: #e4dfd2;
+  /* 흐린 배경 그림 위에 놓이므로 먹을 옅게 깔아 글자가 묻히지 않게 한다 */
+  background: rgba(20, 22, 22, 0.55);
   margin-left: -1px;
 }
 
@@ -1402,8 +1540,8 @@ button.active:hover {
   justify-content: flex-end;
   align-items: baseline;
   gap: 0.375rem 0.875rem;
-  margin-top: 0.75rem;
-  color: #a9a498;
+  color: #c9c3b5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .foot .res-sub {
@@ -1971,9 +2109,22 @@ button.active:hover {
 
 /* ---------------------------------------------------------------- 강호 기록 */
 
+/* 강호 기록은 화면을 덮는 판이다. 열고 닫아도 아래의 화면이 움직이지 않는다 */
+.annals-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: rgba(16, 18, 18, 0.7);
+  overflow-y: auto;
+}
+
 .annals-panel {
-  margin-top: 0.75rem;
+  width: min(100%, 72rem);
   align-items: flex-start;
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
 }
 
 .annals-body {

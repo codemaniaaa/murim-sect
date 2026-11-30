@@ -2,12 +2,24 @@
  * 화면 크기. 창이 클수록 화면 전체를 키워서 큰 모니터에서도 작아 보이지 않게 한다.
  * 스타일의 길이가 모두 rem이라서 뿌리의 글자 크기 하나만 바꾸면 된다.
  * 자동일 때는 화면 한 장이 창에 다 들어오는 가장 큰 크기를 고른다. 직접 고를 수도 있다.
- * 화면 한 장의 높이는 정해 둔 값이 바탕이고, 진행이 깊어져 왼쪽 단에 줄이 늘면 그 실제 높이를 쓴다.
+ * 화면 한 장은 머리 줄, 왼쪽 단(무대, 경지, 행동, 무공), 맨 아래 줄이다. 오른쪽 서랍은 그 키에 맞춰 늘고 줄며 안에서 굴린다.
+ * 배율을 고른 뒤에 남는 키는 무대가 가져간다. 무대가 커질수록 그림이 화면의 주인공이 된다.
  */
 
 /** 화면 한 장이 차지하는 크기(배율 1일 때의 픽셀). 이 크기가 창에 들어오게 맞춘다 */
-const DESIGN_WIDTH = 1280;
-const DESIGN_HEIGHT = 910;
+const DESIGN_WIDTH = 1680;
+const DESIGN_HEIGHT = 900;
+/** 무대 캔버스의 높이(배율 1, 키우기 전). src/stage/stage.ts의 HEIGHT와 같다 */
+export const STAGE_HEIGHT = 320;
+/** 화면 한 장의 키를 셀 때 무대를 이만큼 키운 것으로 본다. 그만큼의 키가 있어야 배율을 올린다 */
+const STAGE_ZOOM_GOAL = 1.4;
+/** 무대를 키우는 한도. 더 키우면 무공이 화면 밑으로 밀린다 */
+const STAGE_ZOOM_MAX = 1.5;
+/**
+ * 무대 안의 너비(배율 1, 키운 뒤)가 이보다 좁아질 만큼은 키우지 않는다. 무대는 이보다 좁으면 인물과 막대를 줄여 그리고 서로 붙는다.
+ * 1300 창에서 620으로 두었더니 무대 위의 다음 해금이 주인공의 체력 막대를 가렸다
+ */
+const STAGE_MIN_WIDTH = 760;
 /** 자동으로 키우는 한도 */
 const AUTO_MAX = 2.5;
 /**
@@ -43,15 +55,32 @@ export function shouldResettle(current: number, target: number, needed: number, 
 }
 
 /**
- * 화면 한 장의 실제 높이(배율 1일 때의 픽셀). 머리 줄부터 맨 아래 줄까지, 왼쪽 단을 기준으로 잰다.
- * 오른쪽 단의 책갈피가 길어서 늘어난 만큼은 뺀다. 책갈피를 넘길 때마다 화면 크기가 바뀌면 안 된다.
+ * 무대를 몇 배로 키울까. room은 창의 높이, rest는 무대를 뺀 화면 한 장의 높이, width는 무대 칸의 너비다(모두 배율 1).
+ * 남는 키를 다 쓰되, 무대 안의 그림이 줄어들 만큼 좁아지지 않고 한도를 넘지 않는다. 5% 단위로 끊는다.
  */
-export function neededHeight(frame: HTMLElement): number {
-  const layout = frame.querySelector<HTMLElement>('.layout');
+export function stageZoom(room: number, rest: number, width: number): number {
+  const fit = Math.min((room - rest) / STAGE_HEIGHT, width / STAGE_MIN_WIDTH, STAGE_ZOOM_MAX);
+  return Math.max(1, Math.floor(fit * 20 + 1e-9) / 20);
+}
+
+/**
+ * 화면 틀을 잰다. rest는 무대를 뺀 화면 한 장의 높이, width는 무대 칸의 너비다(배율 1일 때의 픽셀).
+ * 오른쪽 서랍은 왼쪽 단의 키에 맞춰지므로 셈하지 않는다. 서랍의 책갈피를 넘길 때마다 화면 크기가 바뀌면 안 된다.
+ */
+export function measureFrame(frame: HTMLElement): { rest: number; width: number } | null {
+  const top = frame.querySelector<HTMLElement>('.top');
   const left = frame.querySelector<HTMLElement>('.left');
-  if (!layout || !left) return DESIGN_HEIGHT;
-  const stretched = Math.max(0, layout.offsetHeight - left.offsetHeight);
-  return (frame.offsetHeight - stretched) / currentScale();
+  const foot = frame.querySelector<HTMLElement>('.foot');
+  const canvas = frame.querySelector<HTMLCanvasElement>('.stage-wrap canvas');
+  if (!top || !left || !foot || !canvas) return null;
+  const style = getComputedStyle(frame);
+  const gap = parseFloat(style.rowGap) || 0;
+  const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const scale = currentScale();
+  return {
+    rest: (pad + top.offsetHeight + left.offsetHeight + foot.offsetHeight + 2 * gap - canvas.offsetHeight) / scale,
+    width: canvas.clientWidth / scale,
+  };
 }
 
 /** 자동 배율을 마지막으로 고른 때의 화면 높이(배율 1일 때의 픽셀) */
@@ -85,9 +114,11 @@ export function currentScale(): number {
  * resized는 창의 크기나 선택이 바뀌어서 새로 고르는 때다. 내용이 바뀌어서 다시 볼 때는 false를 준다.
  */
 export function applyScale(choice: number, frame: HTMLElement | null = null, resized = true): number {
+  const measured = frame ? measureFrame(frame) : null;
   let scale = choice;
   if (choice <= 0) {
-    const needed = frame ? neededHeight(frame) : DESIGN_HEIGHT;
+    // 무대는 바라는 만큼 키운 것으로 셈한다. 무대의 실제 키는 배율을 고른 뒤에 남는 키로 정한다
+    const needed = measured ? measured.rest + STAGE_HEIGHT * STAGE_ZOOM_GOAL : DESIGN_HEIGHT;
     const target = autoScale(window.innerWidth, window.innerHeight, needed);
     scale = currentScale();
     if (shouldResettle(scale, target, needed, settledHeight, resized)) {
@@ -99,6 +130,10 @@ export function applyScale(choice: number, frame: HTMLElement | null = null, res
     }
   }
   document.documentElement.style.setProperty('--ui-scale', String(scale));
+  if (measured) {
+    const zoom = stageZoom(window.innerHeight / scale, measured.rest, measured.width);
+    document.documentElement.style.setProperty('--stage-zoom', String(zoom));
+  }
   return scale;
 }
 
