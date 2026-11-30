@@ -1451,17 +1451,59 @@ button.active:hover {
 
 /* ---------------------------------------------------------------- 알림과 환골탈태 */
 
-.notice {
+/*
+ * 무대 위에 떠 있는 알림(짧은 폐관, 저장이 어긋났을 때). 무대 아래쪽 가운데에 뜬다.
+ * 화면의 흐름 밖에 있어서 나타나고 걷혀도 다른 것이 움직이지 않는다
+ */
+.stage-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 0.875rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  background: rgba(242, 237, 224, 0.95);
   border: 2px solid var(--seal);
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+}
+
+.stage-notice[hidden] {
+  display: none;
+}
+
+.stage-notice.show {
+  animation: notice-in 0.35s ease-out;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(0.5rem);
+  }
 }
 
 .notice-body {
-  flex: 1 1 16.25rem;
   min-width: 0;
   display: grid;
   gap: 0.1875rem;
-  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
+}
+
+.notice-title {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.notice-text {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
 }
 
 /* ---------------------------------------------------------------- 오른쪽: 책갈피와 목록 */
@@ -2335,7 +2377,8 @@ button.active:hover {
   .fortune-body,
   .fortune-glow,
   .fortune.arrive .fortune-mark,
-  .fortune.arrive .fortune-ring {
+  .fortune.arrive .fortune-ring,
+  .stage-notice.show {
     animation: none;
   }
 
@@ -2352,7 +2395,8 @@ button.active:hover {
 .calm .fortune-body,
 .calm .fortune-glow,
 .calm .fortune.arrive .fortune-mark,
-.calm .fortune.arrive .fortune-ring {
+.calm .fortune.arrive .fortune-ring,
+.calm .stage-notice.show {
   animation: none;
 }
 
