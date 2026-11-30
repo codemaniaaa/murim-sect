@@ -2695,6 +2695,9 @@ button.info[aria-expanded='true'] {
 
 .vault.board .relic {
   display: grid;
+  /* 목록이던 때의 space-between이 남으면 내용이 짧은 칸(？？？)에서 열이 왼쪽으로 붙는다. 열이 칸을 꽉 채우게 한다 */
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
   justify-items: center;
   align-content: start;
   gap: 0.125rem;
