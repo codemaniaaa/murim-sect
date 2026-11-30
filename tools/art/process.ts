@@ -382,6 +382,9 @@ const sprites = {
     ...Object.values(await sheet('portraits-mortal-sheet', ['portrait-1', 'portrait-2', 'portrait-3', 'portrait-4'], 0.7)),
     ...Object.values(await sheet('portraits-immortal-sheet', ['portrait-5', 'portrait-6', 'portrait-7'], 0.7)),
   ],
+  // 제자의 네 계층. 왼쪽부터 삼대 제자, 이대 제자, 일대 제자, 장로를 한 장에 받았다. 문파 책갈피의 제자 칸 왼쪽 액자에 세운다
+  // 액자에서는 무릎 위만 보여서 원본의 0.35배로도 넉넉하다
+  tiers: Object.values(await sheet('disciple-tiers-sheet', ['tier-1', 'tier-2', 'tier-3', 'tier-4'], 0.35)),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);

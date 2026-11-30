@@ -1595,6 +1595,37 @@ button.active:hover {
   min-width: 7.75rem;
 }
 
+/*
+ * 제자의 칸. 왼쪽 액자에 그 계층의 제자를 세운다. 계층이 오를수록 나이와 옷과 든 것이 달라지는 것을 보인다.
+ * 액자는 칸의 키를 따라 늘고 그림은 머리끝을 윗변에 맞춰 아래를 자른다
+ */
+.entry.tier {
+  position: relative;
+  /* 칸이 글보다 높아서 줄 사이가 벌어지지 않게 가운데로 모은다 */
+  align-content: center;
+  padding-left: 5rem;
+  min-height: 6.75rem;
+}
+
+.tier-figure {
+  position: absolute;
+  left: 0;
+  top: 0.5625rem;
+  bottom: 0.5625rem;
+  width: 4.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 30%, var(--paper), var(--paper-deep));
+}
+
+.tier-figure img {
+  position: absolute;
+  top: 0.25rem;
+  left: 50%;
+  width: auto;
+  transform: translateX(-50%);
+}
+
 /* 항목의 맨 아랫줄. 켜고 끄는 것과 남은 재료를 양 끝에 둔다 */
 .entry .entry-foot {
   grid-column: 1 / -1;

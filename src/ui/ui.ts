@@ -151,7 +151,6 @@ function setItem(node: HTMLImageElement, name: ItemKey): void {
 }
 
 const HALL_MARK: Record<B.HallId, string> = { trainingGround: '武', escortAgency: '鏢', seclusionRoom: '關' };
-const TIER_MARK = ['三', '二', '一', '老'];
 
 function hallCard(id: B.HallId): string {
   const def = B.HALLS[id];
@@ -164,11 +163,24 @@ function hallCard(id: B.HallId): string {
     </div>`;
 }
 
+/**
+ * 제자 그림의 크기(rem). 원본에서의 키에 같은 값을 곱한다. 넷을 같은 배율로 그려야 소년은 작고 어른은 크게, 키의 차이가 산다.
+ * 액자에는 머리부터 무릎께까지만 보인다. 손에 든 것(목검, 허리의 검, 세운 장검, 지팡이)이 계층을 가르는데 모두 그 높이에 있다
+ */
+const TIER_REM_PER_PX = 0.0098;
+
+/** 제자 칸 왼쪽 액자의 그림. 머리끝을 액자의 윗변에 맞춘다(style.css의 .tier-figure img) */
+function tierFigure(index: number): string {
+  const info = sprites.tiers[index];
+  const height = (info.sourceHeight * TIER_REM_PER_PX).toFixed(3);
+  return `<div class="tier-figure" aria-hidden="true"><img src="${import.meta.env.BASE_URL}assets/${info.file}" alt="" style="height:${height}rem" /></div>`;
+}
+
 function tierCard(tier: B.DiscipleTierDef, index: number): string {
   return `
-    <div class="entry" data-id="tier-${index}" hidden>
+    <div class="entry tier" data-id="tier-${index}" hidden>
+      ${tierFigure(index)}
       <div class="card-head">
-        ${mark(TIER_MARK[index])}
         <span class="card-name">${tier.name}</span>
         <span class="card-level" data-id="tier-count-${index}"></span>
       </div>
