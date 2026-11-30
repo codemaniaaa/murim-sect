@@ -641,6 +641,484 @@ button.active:hover {
   white-space: nowrap;
 }
 
+/* ---------------------------------------------------------------- 주인공 책갈피의 카드 */
+
+/*
+ * 경맥, 환골탈태, 등선의 문, 영근, 천겁, 금제의 줄. 글을 줄이고 그림과 막대로 보인다(F안).
+ * 설명은 i 단추 뒤에 접고, 무엇을 잃고 얻는지는 배수와 딱지로 보인다
+ */
+.row.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.card-stat {
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.card-act {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.card-act .toggle {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.card-bar {
+  height: 0.375rem;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.13);
+  overflow: hidden;
+}
+
+.card-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ink-soft);
+}
+
+.card-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.card-line.wide {
+  display: block;
+  line-height: 1.5;
+}
+
+.card-line.warn {
+  color: var(--warn);
+}
+
+/* i 단추로 펼치는 설명 */
+.card-note {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+button.info {
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0;
+  border-color: var(--line-deep);
+  border-radius: 50%;
+  color: var(--ink-soft);
+  font-family: var(--font-print);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+button.info[aria-expanded='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+/* 영근. 왼쪽 액자에서 영근이 자란다. 다섯 단계를 같은 비율로 받아서 처음은 작은 새싹이다 */
+.row.card.grow {
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  column-gap: 0.875rem;
+}
+
+.grow .card-note,
+.grow .card-act {
+  grid-column: 1 / -1;
+}
+
+.grow-body {
+  display: grid;
+  align-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.grow-frame {
+  display: grid;
+  place-items: end center;
+  width: 4.75rem;
+  height: 4.75rem;
+  padding: 0.375rem;
+  border: 1px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 0.1875rem var(--paper),
+    inset 0 0 0 0.25rem var(--line);
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+
+.grow-frame img {
+  width: auto;
+}
+
+/* 금제로 봉한 동안은 빛을 뺀다 */
+.grow-frame img.sealed {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.grow-num {
+  font-family: var(--font-print);
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+
+/* 처음으로 돌아가는 줄. 머리에 그 순간의 그림을 띠로 두른다 */
+.reset-banner {
+  position: relative;
+  height: 5.5rem;
+  margin: -0.625rem -0.875rem 0.125rem;
+  overflow: hidden;
+  border-bottom: 1px solid var(--ink);
+  background: var(--slab);
+}
+
+.reset-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reset-banner[data-art='rebirth'] img {
+  object-position: 50% 52%;
+}
+
+.reset-banner[data-art='summit'] img {
+  object-position: 50% 30%;
+}
+
+.reset-banner[data-art='kalpa'] img {
+  object-position: 50% 45%;
+}
+
+.reset-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgba(20, 20, 20, 0.55), rgba(20, 20, 20, 0) 45%);
+  pointer-events: none;
+}
+
+.reset-title {
+  position: absolute;
+  z-index: 1;
+  left: 0.875rem;
+  bottom: 0.4375rem;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--paper);
+  text-shadow:
+    0 0 0.5rem rgba(0, 0, 0, 0.85),
+    0 0 0.125rem rgba(0, 0, 0, 0.9);
+}
+
+.reset-cmp {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.reset-num {
+  display: grid;
+}
+
+.reset-num small {
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+}
+
+.reset-num b {
+  font-family: var(--font-print);
+  font-size: 1.375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 넘긴 뒤. 내공과 기운의 쪽빛으로 크게 적는다 */
+.reset-num.after b {
+  font-size: 1.625rem;
+  color: var(--accent);
+}
+
+.reset-arrow {
+  padding-bottom: 0.25rem;
+  font-size: 1.25rem;
+  color: var(--ink-soft);
+}
+
+.reset-cmp.off b {
+  color: var(--ink-soft);
+}
+
+.reset-cmp.off .after b {
+  opacity: 0.7;
+}
+
+/* 돌아가는 것과 남는 것. 돌아가는 것은 점선에 줄을 긋는다 */
+.reset-sets {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.3125rem 0.5rem;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.reset-sets dt {
+  color: var(--ink-soft);
+}
+
+.reset-sets dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.reset-sets span {
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid var(--ink);
+  background: var(--chip);
+}
+
+.reset-sets .lose span {
+  border-style: dashed;
+  border-color: var(--line-deep);
+  background: transparent;
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: rgba(0, 0, 0, 0.35);
+}
+
+/* 금제의 다섯 칸. 칸마다 봉한 것의 그림이 들어간다 */
+.seal-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seal-slot {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.seal-box {
+  position: relative;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--line-deep);
+}
+
+.seal-obj {
+  position: absolute;
+  inset: 0.25rem;
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+
+/* 지금 건 금제에 붙이는 부적 */
+.seal-talisman {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: 3.25rem;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  filter: drop-shadow(0.0625rem 0.125rem 0.125rem rgba(0, 0, 0, 0.25));
+}
+
+.seal-name {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.seal-slot[data-state='done'] .seal-box,
+.seal-slot[data-state='sealed'] .seal-box {
+  background: var(--chip);
+}
+
+.seal-slot[data-state='done'] .seal-box {
+  border-color: var(--ink);
+}
+
+.seal-slot[data-state='done'] .seal-obj {
+  filter: none;
+  opacity: 1;
+}
+
+/* 넘긴 금제의 낙관. 봉했던 것이 풀렸다 */
+.seal-slot[data-state='done'] .seal-box::after {
+  content: '解';
+  position: absolute;
+  right: -0.4375rem;
+  bottom: -0.3125rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.125rem;
+  background: var(--seal);
+  color: var(--paper);
+  font-family: var(--font-hanja);
+  font-weight: 900;
+  font-size: 0.6875rem;
+  transform: rotate(-6deg);
+}
+
+.seal-slot[data-state='done'] .seal-name {
+  color: var(--ink);
+  opacity: 1;
+  font-family: var(--font-print);
+  font-weight: 700;
+}
+
+.seal-slot[data-state='sealed'] .seal-box {
+  border: 2px solid var(--seal);
+}
+
+.seal-slot[data-state='sealed'] .seal-obj {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.seal-slot[data-state='sealed'] .seal-talisman {
+  display: block;
+}
+
+.seal-slot[data-state='next'] .seal-box {
+  border: 2px dashed var(--seal);
+}
+
+.seal-slot[data-state='next'] .seal-obj {
+  filter: none;
+  opacity: 0.85;
+}
+
+.seal-slot[data-state='sealed'] .seal-name,
+.seal-slot[data-state='next'] .seal-name {
+  color: var(--seal);
+  opacity: 1;
+  font-family: var(--font-print);
+  font-weight: 700;
+}
+
+.seal-slots.mini {
+  flex: 1;
+  gap: 0.375rem;
+}
+
+.seal-slots.mini .seal-box {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.seal-slots.mini .seal-obj {
+  inset: 0.125rem;
+  width: calc(100% - 0.25rem);
+  height: calc(100% - 0.25rem);
+}
+
+.seal-slots.mini .seal-box::after {
+  right: -0.3125rem;
+  bottom: -0.25rem;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.5625rem;
+}
+
+.seal-slots.mini .seal-name {
+  display: none;
+}
+
+/* 이룬 것. 다 넘긴 금제와 열린 선계의 문은 한 줄로 접어 아래에 둔다 */
+.done-group {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.train-panel > .done-group + .hero-sheet {
+  margin-top: 0.375rem;
+}
+
+.done-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+
+.done-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid var(--line-deep);
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.done-strip .row-title {
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.done-thumb {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.done-text {
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.done-strip button.ghost {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 /* ---------------------------------------------------------------- 무대 */
 
 /* 표구한 그림처럼 겹줄 테두리를 두른다 */

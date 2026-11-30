@@ -399,6 +399,9 @@ const sprites = {
   gates: Object.values(await sheet('branch-gates-sheet', Array.from({ length: 10 }, (_, i) => `gate-branch-${i + 1}`), 0.3)),
   // 잠긴 책갈피의 표식. 윗줄의 X자 사슬, 아랫줄의 잠긴 자물쇠와 풀린 사슬에 매달린 열린 자물쇠다
   seal: await sheet('seal-chains-sheet', ['seal-chains', 'seal-lock', 'seal-open'], 0.3),
+  // 윗줄은 영근이 자라는 다섯 단계(같은 흙덩이에 같은 비율로 그렸다), 아랫줄은 선골과 금제의 부적이다
+  // 단계끼리의 크기 차이를 그대로 쓰므로 모두 같은 배율로 줄인다. 다섯째 나무가 영근 칸의 액자를 넉넉히 채운다
+  root: await sheet('spirit-root-sheet', ['root-1', 'root-2', 'root-3', 'root-4', 'root-5', 'item-sbone', 'seal-talisman'], 0.3),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
