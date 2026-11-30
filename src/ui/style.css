@@ -619,11 +619,6 @@ button.active:hover {
   font-size: 0.9375rem;
 }
 
-.hero-fight th {
-  text-align: left;
-  padding-top: 0.25rem;
-}
-
 /* 줄들의 자리 */
 .train-panel {
   display: grid;
@@ -1778,6 +1773,139 @@ button.active:hover {
 
 .forecast.good {
   color: var(--accent);
+}
+
+/*
+ * 다음 상대. 왼쪽 액자에 무대의 상대 그림을 세우고, 오른쪽에 이름과 나와 견준 표를 둔다.
+ * 상대는 무대에서처럼 왼쪽(주인공 쪽)을 본다
+ */
+.next-foe {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0 0.875rem;
+  align-items: start;
+  padding-top: 0.375rem;
+}
+
+.next-foe-figure {
+  position: relative;
+  height: 9.25rem;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: radial-gradient(ellipse at 50% 30%, var(--paper), var(--paper-deep));
+}
+
+.next-foe-figure img,
+.ladder-figure img {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  transform: translateX(-50%) scaleX(-1);
+}
+
+/* 머리부터 허리께까지 보인다 */
+.next-foe-figure img {
+  top: 0.25rem;
+  height: 15rem;
+}
+
+.next-foe-tag {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.next-foe .foe-name {
+  padding-top: 0.125rem;
+}
+
+/* 서열표. 다음 상대의 뒤로 몇 명이 늘어서고, 줄마다 지금 겨루면 어떻게 되는지 적는다 */
+.ladder {
+  margin-top: 0.875rem;
+  padding-top: 0.625rem;
+  border-top: 2px solid var(--ink);
+}
+
+.ladder-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.ladder-title {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.ladder-sub {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.ladder-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: 0 0.625rem;
+  align-items: center;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.ladder-figure {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 30%, var(--paper), var(--paper-deep));
+}
+
+/* 얼굴과 어깨만 보인다 */
+.ladder-figure img {
+  top: 0.125rem;
+  height: 5.5rem;
+}
+
+/* 아직 나타나지 않은 천하오절은 그림자만 보인다 */
+.ladder-row.sealed .ladder-figure img {
+  filter: brightness(0) opacity(0.35);
+}
+
+/* 이름과 성향은 저마다 한 덩어리로 둔다. 좁으면 성향만 다음 줄로 내린다 */
+.ladder-name b,
+.ladder-name span {
+  white-space: nowrap;
+}
+
+.ladder-name b {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.ladder-name span {
+  margin-left: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.ladder-out {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.ladder-out.win {
+  color: var(--accent);
+}
+
+.ladder-out.defeated,
+.ladder-out.timeout {
+  color: var(--warn);
 }
 
 .log {

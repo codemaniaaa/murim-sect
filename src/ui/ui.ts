@@ -14,7 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import sprites from '../stage/sprites.json';
-import { backdropUrl, costumeFor } from '../stage/stage';
+import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const LOG_LIMIT = 9;
 const BANNER_SECONDS = 2.6;
@@ -366,17 +366,22 @@ const TEMPLATE = `
             <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span><span class="hero-rate" data-id="hero-rate"></span></div>
             <div class="hero-time" data-id="clock"></div>
             <table class="compare hero-calc" data-id="hero-calc"></table>
-            <table class="compare hero-fight" data-id="hero-fight" hidden></table>
           </div>
         </div>
         <div class="tab-panel" data-panel="duel">
-          <div class="foe-name" data-id="foe-name"></div>
-          <table class="compare">
-            <tr><th></th><th>나</th><th>상대</th></tr>
-            <tr><td>공격</td><td data-id="my-atk"></td><td data-id="foe-atk"></td></tr>
-            <tr><td>속도</td><td data-id="my-spd"></td><td data-id="foe-spd"></td></tr>
-            <tr><td>체력</td><td data-id="my-hp"></td><td data-id="foe-hp"></td></tr>
-          </table>
+          <div class="next-foe">
+            <div class="next-foe-figure" aria-hidden="true"><img data-id="next-foe-img" alt="" /></div>
+            <div class="next-foe-body">
+              <div class="next-foe-tag" data-id="next-foe-tag"></div>
+              <div class="foe-name" data-id="foe-name"></div>
+              <table class="compare">
+                <tr><th></th><th>나</th><th>상대</th></tr>
+                <tr><td>공격</td><td data-id="my-atk"></td><td data-id="foe-atk"></td></tr>
+                <tr><td>속도</td><td data-id="my-spd"></td><td data-id="foe-spd"></td></tr>
+                <tr><td>체력</td><td data-id="my-hp"></td><td data-id="foe-hp"></td></tr>
+              </table>
+            </div>
+          </div>
           <div class="forecast" data-id="forecast"></div>
           <div class="entry" data-id="tour-card" hidden>
             <div class="card-head">${item('item-token')}<span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
@@ -384,6 +389,10 @@ const TEMPLATE = `
             <div class="card-milestone"><span data-id="tour-note"></span></div>
             <label class="toggle" data-id="auto-tour-box" hidden><input type="checkbox" data-id="auto-tour" /> 자동 출전</label>
             <button class="buy" data-id="tour-enter"></button>
+          </div>
+          <div class="ladder" data-id="ladder" hidden>
+            <div class="ladder-head"><span class="ladder-title" data-id="ladder-title"></span><span class="ladder-sub" data-id="ladder-sub"></span></div>
+            <div data-id="ladder-rows"></div>
           </div>
         </div>
         <div class="tab-panel" data-panel="sect" hidden>
@@ -1757,17 +1766,16 @@ export function createUi(
     setText($('duel-hint'), !s.duel && !G.autoDuelUnlocked(s) ? '도전을 눌러 다음 상대와 겨룬다' : '');
 
     const kind = B.FOE_KINDS[G.foeKind(foe)];
-    setText(
-      $('foe-name'),
-      summit
-        ? '천하제일이다. 더 꺾을 상대가 없다'
-        : done
-          ? s.ascended
-            ? '선방 1위다. 더 꺾을 상대가 없다'
-            : `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`
-          : // 이미 꺾은 상대와 다시 겨루는 동안 무대에는 그 상대가, 여기에는 다음 상대가 있다. 둘이 다르다는 것을 적는다
-            `${s.duel?.repeat ? '다음 상대 · ' : ''}${foeLabel(foe)} · ${kind.label}`,
-    );
+    // 다 꺾었으면 마지막으로 꺾은 상대를 보이고, 더 없다는 말은 아래의 한 줄에 적는다.
+    // 이미 꺾은 상대와 다시 겨루는 동안 무대에는 그 상대가, 여기에는 다음 상대가 있다. 머리의 '다음 상대'가 둘이 다르다는 것을 알린다
+    setText($('next-foe-tag'), done ? '마지막으로 꺾은 상대' : '다음 상대');
+    setText($('foe-name'), `${foeLabel(foe)} · ${kind.label}`);
+    const look = foeLook(foe).info.file;
+    const figure = $<HTMLImageElement>('next-foe-img');
+    if (figure.dataset.file !== look) {
+      figure.dataset.file = look;
+      figure.src = `${import.meta.env.BASE_URL}assets/${look}`;
+    }
     const hero = G.heroStats(s);
     const f = G.foeStats(foe);
     setText($('my-atk'), formatNumber(hero.atk));
@@ -1779,7 +1787,15 @@ export function createUi(
 
     const node = $('forecast');
     if (done) {
-      setText(node, '');
+      setText(
+        node,
+        summit
+          ? '천하제일이다. 더 꺾을 상대가 없다'
+          : s.ascended
+            ? '선방 1위다. 더 꺾을 상대가 없다'
+            : `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`,
+      );
+      node.classList.toggle('good', summit || s.ascended);
       nextOutcome = null;
     } else {
       const outcome = G.forecast(s, s.rank);
@@ -1800,6 +1816,49 @@ export function createUi(
       setText(node, text);
       node.classList.toggle('good', outcome === 'win');
     }
+    updateLadder(s, hero);
+  }
+
+  /** 서열표의 줄 수. 다음 상대의 뒤로 이만큼 늘어선다 */
+  const LADDER_ROWS = 6;
+  const LADDER_OUTCOME: Record<G.DuelOutcome, string> = { win: '이긴다', defeated: '먼저 쓰러진다', timeout: '시간이 모자란다' };
+  let ladderDrawn = '';
+
+  /**
+   * 서열표. 다음 상대의 뒤로 몇 명을 그림과 함께 세우고, 지금 겨루면 어떻게 되는지 적는다.
+   * 예측은 비무 한 판을 틱마다 미리 돌려서 무겁다. 책갈피가 열려 있고 능력이나 서열이 바뀌었을 때만 다시 센다
+   */
+  function updateLadder(s: G.GameState, hero: { atk: number; spd: number; hp: number }): void {
+    const foes = G.ladderAhead(s, LADDER_ROWS);
+    reveal($('ladder'), foes.length === 0);
+    if (foes.length === 0 || activeTab !== 'duel') return;
+    const limit = G.foeLimit(s);
+    const key = `${s.rank}|${limit}|${s.stage}|${hero.atk}|${hero.spd}|${hero.hp}|${G.ultReady(s) && s.autoUlt}`;
+    if (key === ladderDrawn) return;
+    ladderDrawn = key;
+    const wins = G.winStreak(s);
+    setText($('ladder-title'), s.ascended ? '선방' : '강호 서열');
+    const left = limit - s.rank;
+    setText(
+      $('ladder-sub'),
+      left <= 0
+        ? `천하오절 ${foes.length}명`
+        : `남은 상대 ${left} · ${wins > 0 ? `지금 힘으로 ${G.foeRank(s.rank + wins - 1)}위까지 이긴다` : '지금 힘으로는 다음 상대도 어렵다'}`,
+    );
+    $('ladder-rows').innerHTML = foes
+      .map((foe) => {
+        // 아직 나타나지 않은 천하오절은 그림자만 보이고 이름과 성향 대신 천하오절이라 적는다. 나타나는 경지도 적는다
+        const sealed = foe >= limit;
+        const outcome = sealed ? null : G.forecast(s, foe);
+        const label = outcome ? LADDER_OUTCOME[outcome] : `${G.stageName(B.STAGE_FINAL_FIVE)}에 나타난다`;
+        const file = foeLook(foe).info.file;
+        return `<div class="ladder-row${sealed ? ' sealed' : ''}">
+          <div class="ladder-figure" aria-hidden="true"><img src="${import.meta.env.BASE_URL}assets/${file}" alt="" /></div>
+          <div class="ladder-name">${sealed ? `<b>서열 ${G.foeRank(foe)}위 천하오절</b>` : `<b>${foeLabel(foe)}</b> <span>${B.FOE_KINDS[G.foeKind(foe)].label}</span>`}</div>
+          <span class="ladder-out${outcome ? ` ${outcome}` : ''}">${label}</span>
+        </div>`;
+      })
+      .join('');
   }
 
   /** 절초. 준비되면 비무 중에 누르고, 자동 발동을 켜 두면 새 상대와 맞붙는 첫머리에 알아서 쓴다 */
@@ -2426,13 +2485,6 @@ export function createUi(
     ];
     const head = `${G.stageName(s.stage)}|${qi}`;
     const hero = G.heroStats(s);
-    const fight = G.duelUnlocked(s)
-      ? [
-          `<tr><td>공격</td><td>${formatNumber(hero.atk)}</td></tr>`,
-          `<tr><td>속도</td><td>${formatSpeed(hero.spd)}</td></tr>`,
-          `<tr><td>체력</td><td>${formatNumber(hero.hp)}</td></tr>`,
-        ].join('')
-      : '';
     // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리, 셈의 끝줄을 옆에 적는다
     const portrait = portraitOf(s.stage);
     const backdrop = backdropUrl(s) ?? '';
@@ -2451,7 +2503,7 @@ export function createUi(
       ...(G.duelUnlocked(s) ? [`<dt>공격</dt><dd>${formatNumber(hero.atk)}</dd>`, `<dt>체력</dt><dd>${formatNumber(hero.hp)}</dd>`] : []),
     ].join('');
     const band = `${portrait.url}|${backdrop}|${sub}|${stats}`;
-    const drawn = head + rows.join('') + fight + band;
+    const drawn = head + rows.join('') + band;
     if (drawn === heroDrawn) return;
     heroDrawn = drawn;
     const img = $<HTMLImageElement>('hero-portrait');
@@ -2468,8 +2520,6 @@ export function createUi(
     setText($('hero-realm'), `${qi} 생산의 셈`);
     setText($('hero-rate'), '');
     $('hero-calc').innerHTML = rows.join('');
-    $('hero-fight').innerHTML = fight ? `<tr><th colspan="2">비무에 나서는 몸</th></tr>${fight}` : '';
-    setHidden($('hero-fight'), !fight);
   }
 
   /** 오른쪽의 책갈피. 열린 기능만 보이고, 안에 지금 살 수 있는 것이 있으면 점을 찍는다 */

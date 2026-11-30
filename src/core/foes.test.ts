@@ -59,3 +59,45 @@ describe('상대의 칭호', () => {
     for (let foe = 0; foe < B.FOE_COUNT; foe++) expect(G.foeKind(foe)).toBe(B.FOE_KIND_ORDER[foe % 3]);
   });
 });
+
+describe('서열표', () => {
+  it('다음 상대의 뒤로 늘어선다', () => {
+    const s = G.createState();
+    expect(G.ladderAhead(s, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('강호 서열을 다 꺾었으면 아직 나타나지 않은 천하오절이 늘어선다', () => {
+    const s = G.createState();
+    s.rank = B.LADDER_FOE_COUNT;
+    const finals = G.ladderAhead(s, 6);
+    expect(finals).toEqual(Array.from({ length: B.FOE_COUNT - B.LADDER_FOE_COUNT }, (_, i) => B.LADDER_FOE_COUNT + i));
+    expect(finals.every((foe) => G.isFinalFoe(foe))).toBe(true);
+  });
+
+  it('천하제일이 되면 늘어설 상대가 없다', () => {
+    const s = G.createState();
+    s.stage = B.STAGE_FINAL_FIVE;
+    s.rank = B.FOE_COUNT;
+    expect(G.ladderAhead(s, 6)).toEqual([]);
+  });
+
+  it('선계에서는 선방의 끝을 넘지 않는다', () => {
+    const s = G.createState();
+    s.ascended = true;
+    const limit = G.foeLimit(s);
+    s.rank = limit - 3;
+    expect(G.ladderAhead(s, 6)).toEqual([limit - 2, limit - 1]);
+  });
+
+  it('이어서 이기는 수는 처음으로 지는 상대 앞에서 멈춘다', () => {
+    const s = G.createState();
+    expect(G.winStreak(s)).toBe(0);
+    s.skills.swordArt = 40;
+    s.skills.footwork = 40;
+    s.skills.bodyGuard = 40;
+    const wins = G.winStreak(s);
+    expect(wins).toBeGreaterThan(0);
+    for (let foe = s.rank; foe < s.rank + wins; foe++) expect(G.canBeat(s, foe), `상대 ${foe}`).toBe(true);
+    expect(G.canBeat(s, s.rank + wins)).toBe(false);
+  });
+});
