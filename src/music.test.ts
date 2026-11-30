@@ -20,8 +20,9 @@ describe('음악', () => {
     expect(restFor(0.5)).toBe((REST_MIN + REST_MAX) / 2);
     expect(restFor(-3)).toBe(REST_MIN);
     expect(restFor(7)).toBe(REST_MAX);
-    // 바로 잇지는 않는다. 곡이 끝난 것이 들릴 만큼은 쉰다
-    expect(REST_MIN).toBeGreaterThanOrEqual(10);
+    // 바로 잇지는 않는다. 곡이 끝난 것이 들릴 만큼만 잠깐 쉬고, 오래 기다리게 하지 않는다
+    expect(REST_MIN).toBeGreaterThanOrEqual(1);
+    expect(REST_MAX).toBeLessThanOrEqual(5);
     expect(REST_MAX).toBeGreaterThan(REST_MIN);
   });
 
