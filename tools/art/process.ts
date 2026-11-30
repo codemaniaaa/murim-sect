@@ -397,6 +397,8 @@ const sprites = {
   banners: Object.values(await sheet('rival-banners-sheet', Array.from({ length: 10 }, (_, i) => `banner-${i + 1}`), 0.3)),
   // 하계 분파 열 곳의 산문. 지역마다 다르게 세우는 차례대로 다섯씩 두 줄로 받았다. 대전 책갈피의 하계 분파 판에 세운다
   gates: Object.values(await sheet('branch-gates-sheet', Array.from({ length: 10 }, (_, i) => `gate-branch-${i + 1}`), 0.3)),
+  // 잠긴 책갈피의 표식. 윗줄의 X자 사슬, 아랫줄의 잠긴 자물쇠와 풀린 사슬에 매달린 열린 자물쇠다
+  seal: await sheet('seal-chains-sheet', ['seal-chains', 'seal-lock', 'seal-open'], 0.3),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);

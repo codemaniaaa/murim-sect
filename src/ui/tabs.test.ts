@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabStates } from './tabs';
+import { tabStates, unlockProgress } from './tabs';
 
 const ORDER = ['train', 'duel', 'sect', 'halls'] as const;
 
@@ -24,5 +24,23 @@ describe('책갈피의 상태', () => {
     const states = tabStates(ORDER, (id) => id === 'train', (id) => id !== 'duel');
     expect(states.get('duel')).toBe('sealed');
     expect(states.get('sect')).toBe('sealed');
+  });
+});
+
+describe('다음 목표의 진행 막대', () => {
+  it('지금 값을 여는 값으로 나눈다', () => {
+    expect(unlockProgress(5, 10)).toBe(0.5);
+    expect(unlockProgress(10, 10)).toBe(1);
+    expect(unlockProgress(15, 10)).toBe(1);
+  });
+
+  it('조금이라도 다가갔으면 아주 짧게라도 보이고, 아직 0이면 비어 있다', () => {
+    expect(unlockProgress(1, 100)).toBe(0.04);
+    expect(unlockProgress(0, 100)).toBe(0);
+    expect(unlockProgress(-3, 100)).toBe(0);
+  });
+
+  it('여는 값이 0이면 다 찬 것으로 본다', () => {
+    expect(unlockProgress(0, 0)).toBe(1);
   });
 });

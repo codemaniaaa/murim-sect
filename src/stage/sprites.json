@@ -938,5 +938,28 @@
       "sourceHeight": 383,
       "anchorX": 0.491
     }
-  ]
+  ],
+  "seal": {
+    "seal-chains": {
+      "file": "seal-chains.webp",
+      "width": 466,
+      "height": 136,
+      "sourceHeight": 454,
+      "anchorX": 0.537
+    },
+    "seal-lock": {
+      "file": "seal-lock.webp",
+      "width": 89,
+      "height": 103,
+      "sourceHeight": 343,
+      "anchorX": 0.487
+    },
+    "seal-open": {
+      "file": "seal-open.webp",
+      "width": 142,
+      "height": 129,
+      "sourceHeight": 429,
+      "anchorX": 0.775
+    }
+  }
 }

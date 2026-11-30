@@ -14,7 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
-import { tabStates, type TabState } from './tabs';
+import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
@@ -294,14 +294,14 @@ const TEMPLATE = `
     <aside class="right">
       <div class="ledger" data-id="ledger">
         <div class="tabs" data-id="tabs">
-          <button data-tab="train" data-name="주인공"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">주인공</span><i class="dot" hidden></i></button>
-          <button data-tab="duel" data-name="비무"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">비무</span><i class="dot" hidden></i></button>
-          <button data-tab="sect" data-name="문파"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">문파</span><i class="dot" hidden></i></button>
-          <button data-tab="halls" data-name="전각"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">전각</span><i class="dot" hidden></i></button>
-          <button data-tab="cave" data-name="비동"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">비동</span><i class="dot" hidden></i></button>
-          <button data-tab="war" data-name="대전"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">대전</span><i class="dot" hidden></i></button>
-          <button data-tab="immortal" data-name="선부"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">선부</span><i class="dot" hidden></i></button>
-          <button data-tab="log" data-name="기록"><span class="tab-lock" aria-hidden="true"></span><span class="tab-name">기록</span><i class="dot" hidden></i></button>
+          <button data-tab="train" data-name="주인공"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">주인공</span><i class="dot" hidden></i></button>
+          <button data-tab="duel" data-name="비무"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">비무</span><i class="dot" hidden></i></button>
+          <button data-tab="sect" data-name="문파"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">문파</span><i class="dot" hidden></i></button>
+          <button data-tab="halls" data-name="전각"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">전각</span><i class="dot" hidden></i></button>
+          <button data-tab="cave" data-name="비동"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">비동</span><i class="dot" hidden></i></button>
+          <button data-tab="war" data-name="대전"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">대전</span><i class="dot" hidden></i></button>
+          <button data-tab="immortal" data-name="선부"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">선부</span><i class="dot" hidden></i></button>
+          <button data-tab="log" data-name="기록"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">기록</span><i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel train-panel" data-panel="train" hidden>
           <div class="hero-band" data-id="hero-band">
@@ -550,7 +550,7 @@ const TEMPLATE = `
           <div class="hint log-empty" data-id="log-empty">아직 적힌 일이 없다</div>
         </div>
         <div class="tab-panel locked-panel" data-panel="locked" hidden>
-          <div class="locked-art" data-id="locked-art" aria-hidden="true"></div>
+          <img class="locked-art" data-id="locked-art" alt="" aria-hidden="true" />
           <div class="locked-name" data-id="locked-name"></div>
           <div class="locked-cond" data-id="locked-cond"></div>
           <div class="locked-now" data-id="locked-now"></div>
@@ -721,27 +721,33 @@ const SETTINGS_TEMPLATE = `
  */
 type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal' | 'log';
 const TAB_NAMES: Record<TabId, string> = { train: '주인공', duel: '비무', sect: '문파', halls: '전각', cave: '비동', war: '대전', immortal: '선부', log: '기록' };
+/** 잠긴 책갈피의 그림. 받은 사슬과 자물쇠 그림 가운데 둘을 쓴다. 주소는 요소에 바로 적는다(빌드한 판에서 CSS의 상대 주소가 어긋난다) */
+const SEAL_LOCK_URL = `${import.meta.env.BASE_URL}assets/${sprites.seal['seal-lock'].file}`;
+const SEAL_OPEN_URL = `${import.meta.env.BASE_URL}assets/${sprites.seal['seal-open'].file}`;
 /** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
 const SEALED_NAME = '？？？';
 
 /** 잠긴 책갈피를 여는 조건과 지금 어디쯤인지. 무대의 '다음 해금'과 같은 말을 쓴다 */
-function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string } {
+function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string; progress: number } {
   const at = `지금 ${G.stageName(s.peak)}`;
+  const stage = (target: number) => unlockProgress(s.peak, target);
   switch (id) {
     case 'duel':
-      return { cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 검법과 함께 열린다. 강호의 고수들과 비무해 명성을 쌓는다`, now: `지금 심법 ${s.skills.mentalArt}레벨` };
+      return { cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 검법과 함께 열린다. 강호의 고수들과 비무해 명성을 쌓는다`, now: `지금 심법 ${s.skills.mentalArt}레벨`, progress: unlockProgress(s.skills.mentalArt, B.SWORD_UNLOCK_LEVEL) };
     case 'sect':
-      return { cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다. 제자를 들여 은자를 모은다`, now: at };
+      return { cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다. 제자를 들여 은자를 모은다`, now: at, progress: stage(B.STAGE_SECT) };
     case 'halls':
-      return { cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다. 은자로 병기를 벼리고 전각을 세운다`, now: at };
+      return { cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다. 은자로 병기를 벼리고 전각을 세운다`, now: at, progress: stage(B.STAGE_WEAPON) };
     case 'cave':
-      return { cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다`, now: at };
+      return { cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다`, now: at, progress: stage(B.STAGE_CAVE) };
     case 'war':
-      return { cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다`, now: at };
+      return { cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다`, now: at, progress: stage(B.STAGE_WAR) };
     case 'immortal':
-      return { cond: `등선의 문을 넘어 ${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다`, now: at };
+      return { cond: `등선의 문을 넘어 ${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다`, now: at,
+        // 선계에 오른 뒤로 센다. 오르기 전에는 비어 있다
+        progress: s.ascended ? unlockProgress(s.peak - B.IMMORTAL_STAGE, B.STAGE_ARTIFACT - B.IMMORTAL_STAGE) : 0 };
     default:
-      return { cond: '', now: '' };
+      return { cond: '', now: '', progress: 0 };
   }
 }
 const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal', 'log'];
@@ -887,6 +893,8 @@ export function createUi(
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
   let annalsDrawn = '';
   let activeTab: TabId = 'duel';
+  /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
+  const shownStates = new Map<TabId, TabState>();
   /** 손으로 고른 책갈피. 잠긴 책갈피는 손으로 골랐을 때만 펼친다 */
   let pickedTab: TabId | null = null;
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
@@ -2673,6 +2681,19 @@ export function createUi(
       button.classList.toggle('row-end', (index + 1) % columns === 0 || index === TAB_ORDER.length - 1);
       button.classList.toggle('locked-next', state === 'next');
       button.classList.toggle('locked-sealed', state === 'sealed');
+      // 알 수 없는 책갈피는 자물쇠 그림 하나로 덮는다. 다음 목표는 그림 없이 진행 막대만 단다
+      const lock = button.querySelector<HTMLImageElement>('.tab-lock')!;
+      if (state === 'sealed' && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
+      if (state === 'next') (button.querySelector<HTMLElement>('.tab-progress i')!).style.width = `${(tabUnlock(id, s).progress * 100).toFixed(1)}%`;
+      // 자물쇠가 풀려 다음 목표가 되는 순간 자물쇠가 떨어진다
+      const before = shownStates.get(id);
+      if (before === 'sealed' && state === 'next' && !prefersCalm()) {
+        button.classList.remove('unsealing');
+        void button.offsetWidth;
+        button.classList.add('unsealing');
+        window.setTimeout(() => button.classList.remove('unsealing'), 900);
+      }
+      shownStates.set(id, state);
       const name = state === 'sealed' ? SEALED_NAME : (button.dataset.name ?? '');
       setText(button.querySelector<HTMLElement>('.tab-name')!, name);
       button.setAttribute('aria-label', state === 'open' ? name : state === 'next' ? `${name}, 잠김` : '아직 알 수 없는 책갈피');
@@ -2691,7 +2712,9 @@ export function createUi(
    * 그 뒤의 것은 무엇인지 적지 않고, 앞의 것부터 열라고만 한다(부적)
    */
   function updateLocked(s: G.GameState, id: TabId, state: TabState, states: Map<TabId, TabState>): void {
-    const art = $('locked-art');
+    const art = $<HTMLImageElement>('locked-art');
+    const want = state === 'next' ? SEAL_OPEN_URL : SEAL_LOCK_URL;
+    if (art.getAttribute('src') !== want) art.src = want;
     art.classList.toggle('next', state === 'next');
     art.classList.toggle('sealed', state !== 'next');
     if (state === 'next') {
