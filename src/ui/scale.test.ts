@@ -9,12 +9,17 @@ describe('화면 크기', () => {
   it('QHD 창에서는 화면 한 장이 다 들어오는 만큼 키운다', () => {
     const scale = autoScale(2560, 1300);
     expect(scale).toBeGreaterThan(1.3);
-    expect(scale * 900).toBeLessThanOrEqual(1300);
+    expect(scale * 875).toBeLessThanOrEqual(1300);
   });
 
   it('배율을 건 UHD는 QHD와 같고, 배율을 걸지 않은 UHD는 더 키운다', () => {
     expect(autoScale(3840 / 1.5, 1950 / 1.5)).toBe(autoScale(2560, 1300));
     expect(autoScale(3840, 2000)).toBeGreaterThan(2);
+  });
+
+  it('사용자의 창(QHD에 윈도우 배율 125%, 2048×983)에서는 1.1배다', () => {
+    // 맨 아래 줄을 걷은 뒤에도 바닥값을 900으로 두어서 1.05배로 골라졌다
+    expect(autoScale(2048, 983)).toBe(1.1);
   });
 
   it('좁은 창과 낮은 창에서는 1보다 작아지지 않는다', () => {
@@ -78,26 +83,28 @@ describe('화면이 길어졌을 때', () => {
 });
 
 describe('무대의 크기', () => {
-  // 무대를 뺀 화면 한 장의 높이와 무대 칸의 너비(배율 1). 2541×1227 창에서 잰 값에 가깝다
-  const REST = 446;
-  const WIDTH = 1220;
+  // 무대를 뺀 화면 한 장의 높이와 무대 칸의 너비(배율 1). 사용자의 창(2048×983)에서 잰 값이다
+  const REST = 427;
+  const WIDTH = 1224;
 
-  it('남는 키를 무대가 가져간다', () => {
-    // 배율 1.35에서 창의 키는 909다. 909 - 446 = 463, 무대 320의 1.44배다
-    expect(stageZoom(1227 / 1.35, REST, WIDTH)).toBe(1.4);
+  it('남는 키를 무대가 다 가져간다', () => {
+    // 배율 1.1에서 창의 키는 893.6이다. 893.6 - 427 = 466.6, 무대 320의 1.458배다. 1% 단위로 끊는다
+    expect(stageZoom(983 / 1.1, REST, WIDTH)).toBe(1.45);
   });
 
   it('한도를 넘겨 키우지 않는다', () => {
-    expect(stageZoom(2000, REST, 2000)).toBe(1.5);
+    expect(stageZoom(3000, REST, 3000)).toBe(1.8);
   });
 
   it('무대 칸이 좁으면 그림이 줄어들지 않을 만큼만 키운다', () => {
     // 무대 칸이 760의 1.2배다
     expect(stageZoom(2000, REST, 912)).toBe(1.2);
+    // 2560×1440 전체 화면(배율 1.5)에서는 너비가 먼저 막는다
+    expect(stageZoom(1440 / 1.5, REST, 1224)).toBe(1.61);
   });
 
   it('키가 모자라면 키우지 않는다. 1보다 작게 하지도 않는다', () => {
-    expect(stageZoom(768, REST, WIDTH)).toBe(1);
+    expect(stageZoom(700, REST, WIDTH)).toBe(1);
     expect(stageZoom(600, REST, WIDTH)).toBe(1);
     expect(stageZoom(2000, REST, 300)).toBe(1);
   });
