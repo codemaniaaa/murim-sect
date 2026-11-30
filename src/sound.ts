@@ -115,6 +115,9 @@ const GAP: Record<Patch, number> = {
   pluck: 0.9,
   note: 0.12,
   thud: 0.6,
+  thunder: 3,
+  ascend: 3,
+  forge: 0.35,
 };
 
 /**
@@ -136,7 +139,17 @@ const FILE_GAIN: Record<Patch, number> = {
   pluck: 0.66,
   note: 0.67,
   thud: 1,
+  // 벼락은 큰 징만큼 크게, 차오르는 울림은 받은 소리가 높고 또렷해서 절반으로, 망치는 풍경보다 조금 작게 재어져 그대로 둔다
+  thunder: 1,
+  ascend: 0.52,
+  forge: 1,
 };
+/**
+ * 여러 벌을 받은 소리에서 벌마다 더 곱하는 크기. 벌끼리 같은 크기로 들리게 맞춘다.
+ * 받은 검 소리 둘은 처음 것보다 낮고 둔해서 같은 크기로 맞춰도 작게 재어졌다.
+ */
+const TAKE_GAIN: Record<string, number> = { 'hit-2.mp3': 1.1, 'hit-3.mp3': 1.45 };
+
 /**
  * 틀 때마다 높이를 이만큼(비율)까지 흔든다. 같은 소리가 되풀이돼도 똑같이 들리지 않는다.
  * 음이 뚜렷한 현의 소리는 흔들지 않는다.
@@ -153,6 +166,9 @@ const JITTER: Record<Patch, number> = {
   pluck: 0,
   note: 0,
   thud: 0.05,
+  thunder: 0.02,
+  ascend: 0,
+  forge: 0.03,
 };
 /** 가까이에서 짧게 나는 소리. 울림을 적게 싣는다 */
 const NEAR: Patch[] = ['tap', 'hit', 'thud'];
@@ -328,7 +344,123 @@ export function renderPatch(ctx: BaseAudioContext, out: AudioNode, patch: Patch,
       // 졌을 때의 둔한 소리
       tone(ctx, out, at, { from: 140, to: 50, gain: 0.3, decay: 0.3 });
       break;
+    case 'thunder':
+      // 벼락. 찢는 소리 뒤에 낮은 소리가 굴러간다. 천겁을 넘길 때
+      noise(ctx, out, at, { kind: 'highpass', from: 1800, gain: 0.5, decay: 0.12 });
+      noise(ctx, out, at + 0.02, { kind: 'lowpass', from: 900, to: 120, gain: 0.6, decay: 0.55 });
+      tone(ctx, out, at, { from: 70, to: 32, gain: 0.5, attack: 0.01, decay: 2.2 });
+      tone(ctx, out, at + 0.5, { from: 54, to: 30, gain: 0.3, attack: 0.2, decay: 1.8 });
+      break;
+    case 'ascend':
+      // 위로 차오르는 맑은 소리. 등선할 때와 선계의 문이 열릴 때
+      tone(ctx, out, at, { from: 220, to: 660, gain: 0.16, attack: 1.1, decay: 1.2 });
+      tone(ctx, out, at, { from: 330, to: 990, gain: 0.1, attack: 1.2, decay: 1.2 });
+      tone(ctx, out, at + 0.9, { type: 'triangle', from: 1320, to: 1980, gain: 0.05, attack: 0.5, decay: 1.2 });
+      break;
+    case 'forge':
+      // 모루 위의 쇠를 망치로 친다. 병기와 법보를 벼릴 때
+      noise(ctx, out, at, { kind: 'highpass', from: 3000, gain: 0.2, decay: 0.03 });
+      tone(ctx, out, at, { from: 1760, gain: 0.2, decay: 0.35 });
+      tone(ctx, out, at, { from: 2637, gain: 0.12, decay: 0.25 });
+      tone(ctx, out, at, { type: 'triangle', from: 440, to: 400, gain: 0.12, decay: 0.12 });
+      break;
   }
+}
+
+/**
+ * 사건 하나에 나는 소리들. need는 그 소리가 나기 시작하는 소리 설정이다(1은 큰 순간만, 2는 모두).
+ * state는 사건이 일어난 뒤의 상태다.
+ */
+export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch: Patch; need: SoundLevel }[] {
+  const out: { patch: Patch; need: SoundLevel }[] = [];
+  switch (e.type) {
+    case 'breakthrough':
+      // 환골탈태한 뒤 다시 오르는 길에서는 징을 치지 않는다. 올라 본 가장 높은 경지에 닿을 때만 친다
+      if (e.stage >= state.peak) out.push({ patch: 'gong', need: 1 });
+      break;
+    case 'rebirth':
+    case 'summit':
+      out.push({ patch: 'bigGong', need: 1 });
+      break;
+    case 'tribulation':
+      // 번개가 떨어진다. 징이 아니라 벼락이다
+      out.push({ patch: 'thunder', need: 1 });
+      break;
+    case 'ascend':
+    case 'trueSummit':
+      // 등선할 때와 선계의 문이 열릴 때는 위로 차오르는 소리다
+      out.push({ patch: 'ascend', need: 1 });
+      break;
+    case 'root':
+      out.push({ patch: 'note', need: 2 });
+      break;
+    case 'unlock':
+    case 'manual':
+    case 'relic':
+    case 'spring':
+    case 'tierUnlock':
+      out.push({ patch: 'bell', need: 1 });
+      break;
+    case 'forge':
+    case 'artifact':
+    case 'guard':
+      // 병기, 법보, 호심경을 벼렸다. 망치 소리다
+      out.push({ patch: 'forge', need: 1 });
+      break;
+    case 'pill':
+      out.push({ patch: 'note', need: 2 });
+      break;
+    case 'fortune':
+      if (e.phase === 'appear') out.push({ patch: 'chime', need: 1 });
+      else if (e.phase === 'taken') out.push({ patch: 'bell', need: 1 });
+      break;
+    case 'milestone':
+      if (e.first) out.push({ patch: 'pluck', need: 1 });
+      break;
+    case 'beast':
+      if (e.milestone) out.push({ patch: 'pluck', need: 1 });
+      break;
+    case 'meridian':
+      out.push({ patch: 'note', need: 1 });
+      break;
+    case 'conquest':
+    case 'branch':
+      out.push({ patch: 'drum', need: 1 });
+      out.push({ patch: 'bell', need: 1 });
+      break;
+    case 'seal':
+      // 금제를 넘겼다. 북과 종을 함께 울린다
+      out.push({ patch: 'drum', need: 1 });
+      out.push({ patch: 'bell', need: 1 });
+      break;
+    case 'sealLift':
+      out.push({ patch: 'tap', need: 1 });
+      break;
+    case 'tourEnd':
+      out.push({ patch: 'drum', need: 1 });
+      if (e.improved) out.push({ patch: 'bell', need: 1 });
+      break;
+    case 'ultimate':
+      out.push({ patch: 'ult', need: 2 });
+      break;
+    case 'duelEnd':
+      if (e.repeat) break;
+      out.push({ patch: e.won ? 'drum' : 'thud', need: 2 });
+      break;
+    case 'recruit':
+    case 'hall':
+    case 'elixir':
+    case 'studyStart':
+    case 'exploreStart':
+    case 'warStart':
+    case 'branchStart':
+    case 'tourStart':
+      out.push({ patch: 'tap', need: 2 });
+      break;
+    default:
+      break;
+  }
+  return out;
 }
 
 export class Sound {
@@ -341,7 +473,7 @@ export class Sound {
   private master: GainNode | null = null;
   private readonly last = new Map<Patch, number>();
   /** 받아서 풀어 둔 효과음. 다 받기 전이나 받지 못한 소리는 합성음으로 난다 */
-  private readonly buffers = new Map<Patch, AudioBuffer[]>();
+  private readonly buffers = new Map<Patch, { buffer: AudioBuffer; gain: number }[]>();
   private loading = false;
   /** 배경 소리. 효과음의 크기와 울림을 거치지 않고 따로 나간다 */
   private backdrop: BackdropLevel = loadBackdrop();
@@ -562,7 +694,7 @@ export class Sound {
             if (!response.ok) return;
             const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
             const list = this.buffers.get(patch) ?? [];
-            list.push(buffer);
+            list.push({ buffer, gain: TAKE_GAIN[file] ?? 1 });
             this.buffers.set(patch, list);
           } catch {
             // 파일 하나를 못 받아도 그 소리만 합성음으로 난다
@@ -589,11 +721,12 @@ export class Sound {
       const takes = this.buffers.get(patch);
       if (takes && takes.length > 0) {
         // 여러 벌 가운데 하나를 골라 높이를 조금 흔들어 튼다
+        const take = takes[Math.floor(Math.random() * takes.length)];
         const source = this.ctx.createBufferSource();
-        source.buffer = takes[Math.floor(Math.random() * takes.length)];
+        source.buffer = take.buffer;
         source.playbackRate.value = 1 + (Math.random() * 2 - 1) * JITTER[patch];
         const amp = this.ctx.createGain();
-        amp.gain.value = FILE_GAIN[patch];
+        amp.gain.value = FILE_GAIN[patch] * take.gain;
         source.connect(amp).connect(out);
         source.start(now + 0.005);
         return;
@@ -617,87 +750,6 @@ export class Sound {
   /** 코어의 사건에 맞는 소리를 낸다. state는 사건이 일어난 뒤의 상태다 */
   onEvents(events: GameEvent[], state: GameState): void {
     if (this.level === 0) return;
-    for (const e of events) {
-      switch (e.type) {
-        case 'breakthrough':
-          // 환골탈태한 뒤 다시 오르는 길에서는 징을 치지 않는다. 올라 본 가장 높은 경지에 닿을 때만 친다
-          if (e.stage >= state.peak) this.play('gong');
-          break;
-        case 'rebirth':
-        case 'summit':
-        case 'ascend':
-        case 'tribulation':
-        case 'trueSummit':
-          this.play('bigGong');
-          break;
-        case 'root':
-          this.play('note', 2);
-          break;
-        case 'unlock':
-        case 'manual':
-        case 'relic':
-        case 'spring':
-        case 'forge':
-        case 'tierUnlock':
-        case 'artifact':
-          this.play('bell');
-          break;
-        case 'pill':
-          this.play('note', 2);
-          break;
-        case 'fortune':
-          if (e.phase === 'appear') this.play('chime');
-          else if (e.phase === 'taken') this.play('bell');
-          break;
-        case 'milestone':
-          if (e.first) this.play('pluck');
-          break;
-        case 'beast':
-          if (e.milestone) this.play('pluck');
-          break;
-        case 'meridian':
-          this.play('note');
-          break;
-        case 'conquest':
-        case 'branch':
-          this.play('drum');
-          this.play('bell');
-          break;
-        case 'guard':
-          this.play('bell');
-          break;
-        case 'seal':
-          // 금제를 넘겼다. 북과 종을 함께 울린다
-          this.play('drum');
-          this.play('bell');
-          break;
-        case 'sealLift':
-          this.play('tap');
-          break;
-        case 'tourEnd':
-          this.play('drum');
-          if (e.improved) this.play('bell');
-          break;
-        case 'ultimate':
-          this.play('ult', 2);
-          break;
-        case 'duelEnd':
-          if (e.repeat) break;
-          this.play(e.won ? 'drum' : 'thud', 2);
-          break;
-        case 'recruit':
-        case 'hall':
-        case 'elixir':
-        case 'studyStart':
-        case 'exploreStart':
-        case 'warStart':
-        case 'branchStart':
-        case 'tourStart':
-          this.play('tap', 2);
-          break;
-        default:
-          break;
-      }
-    }
+    for (const e of events) for (const sound of soundsFor(e, state)) this.play(sound.patch, sound.need);
   }
 }

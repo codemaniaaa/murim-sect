@@ -25,13 +25,29 @@ const LIMIT: Record<Patch, number> = {
   pluck: 2.6,
   note: 2,
   thud: 1,
+  thunder: 4.5,
+  // 받은 것은 가장 클 때 파일이 끝난다. 남은 길이에 꼭 맞춰 끊어야 끝이 다 흐려진다
+  ascend: 2.45,
+  forge: 1,
 };
 /**
  * 본소리 앞에 작은 소리가 먼저 나는 파일이 있다. 그대로 두면 누른 뒤에 소리가 늦게 난다.
  * 여기에 적은 소리는 가장 큰 순간보다 이만큼(dB) 작은 데까지만 남기고 그 앞을 잘라 낸다.
  * 받은 현 한 번(note)은 본소리 앞에 0.2초쯤 작은 소리가 붙어 있었다.
  */
-const LEAD_WITHIN: Partial<Record<Patch, number>> = { note: 16 };
+const LEAD_WITHIN: Partial<Record<Patch, number>> = {
+  note: 16,
+  // 받은 검 소리 둘(hit-2, hit-3)은 닿기 0.6초 앞부터 아주 작은 소리가 깔려 있었다. 휙 소리의 끝자락부터만 남긴다
+  hit: 20,
+  // 받은 벼락은 벼락이 치기 앞 2.5초 동안 먼 천둥이 깔려 있었다. 벼락부터 남긴다
+  thunder: 15,
+};
+/**
+ * 받은 파일의 이 시각(초)부터 쓴다. 파일 하나에 소리가 둘 들어 있을 때 뒤의 것만 쓴다.
+ * 받은 차오르는 울림(ascend)은 맑은 소리가 한 번 울리고 3.5초에 걸쳐 다 잦아든 뒤에 차오르는 소리가 따로 시작한다.
+ * 청한 것은 차오르는 쪽이라 그것만 쓴다.
+ */
+const FROM: Partial<Record<Patch, number>> = { ascend: 3.4 };
 /** 가장 큰 순간을 이 크기(dBFS)에 맞춘다. 소리마다의 크기는 게임 쪽에서 정한다 */
 const PEAK = -2;
 /** 가장 큰 순간보다 이만큼(dB) 넘게 작은 소리는 빈 소리로 보고 앞뒤에서 잘라 낸다. 작게 녹음된 파일도 꼬리가 남는다 */
@@ -48,13 +64,14 @@ function ffmpeg(args: string[]): string {
  * 앞뒤의 빈 소리를 자르고 길이를 맞추는 거름 줄. 뒤쪽은 뒤집어서 자른 뒤 다시 뒤집는다.
  * start와 end는 앞과 뒤에서 이보다 작은 소리를 잘라 내는 기준(dB)이다.
  */
-function shape(limit: number, start: number, end: number): string {
+function shape(limit: number, start: number, end: number, from = 0): string {
   const trim = (threshold: number) => `silenceremove=start_periods=1:start_threshold=${threshold.toFixed(1)}dB:start_silence=0.004`;
   // 징처럼 오래 우는 소리는 길게 흐려야 끝이 뚝 끊기지 않는다
   const fade = Math.min(2, limit * 0.3);
   return [
     'aformat=channel_layouts=mono',
     'aresample=44100',
+    ...(from > 0 ? [`atrim=start=${from}`, 'asetpts=PTS-STARTPTS'] : []),
     trim(start),
     'areverse',
     trim(end),
@@ -85,6 +102,8 @@ const files: Partial<Record<Patch, string[]>> = {};
 const raw = existsSync(RAW) ? readdirSync(RAW).sort() : [];
 const unknown: string[] = [];
 for (const name of raw) {
+  // 환경음과 음악은 다른 스크립트가 맡는다
+  if (/^(amb|bgm)-/.test(name)) continue;
   const match = /^([A-Za-z]+)(?:-(\d+))?\.([a-z0-9]+)$/.exec(name);
   if (!match || !EXTENSIONS.includes(match[3])) {
     if (!name.startsWith('.')) unknown.push(name);
@@ -97,8 +116,9 @@ for (const name of raw) {
   }
   const source = `${RAW}/${name}`;
   // 먼저 가장 큰 순간의 크기를 재서 빈 소리의 기준을 잡는다
-  const loudest = peakOf(source, 'aformat=channel_layouts=mono');
-  const filter = shape(LIMIT[patch], loudest - (LEAD_WITHIN[patch] ?? SILENCE), loudest - SILENCE);
+  const from = FROM[patch] ?? 0;
+  const loudest = peakOf(source, `aformat=channel_layouts=mono${from > 0 ? `,atrim=start=${from}` : ''}`);
+  const filter = shape(LIMIT[patch], loudest - (LEAD_WITHIN[patch] ?? SILENCE), loudest - SILENCE, from);
   const gain = PEAK - peakOf(source, filter);
   const out = `${patch}${match[2] ? `-${match[2]}` : ''}.mp3`;
   ffmpeg(['-y', '-i', source, '-af', `${filter},volume=${gain.toFixed(2)}dB`, '-c:a', 'libmp3lame', '-q:a', '4', `${OUT}/${out}`]);
