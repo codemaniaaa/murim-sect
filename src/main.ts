@@ -316,7 +316,9 @@ async function boot(): Promise<void> {
         e.type === 'relic' ||
         e.type === 'conquest' ||
         e.type === 'summit' ||
-        e.type === 'tierUnlock'
+        e.type === 'tierUnlock' ||
+        // 비운 사이에 금제가 풀렸으면 복귀 족자에 적는다
+        e.type === 'seal'
       ) {
         kept.push(e);
       }
