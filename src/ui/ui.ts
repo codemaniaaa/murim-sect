@@ -14,7 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
-import { climbProgress, rootStage, sealSlot } from './hero';
+import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
 import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
@@ -183,6 +183,21 @@ const SEAL_ART: Record<B.SealKind, string> = {
   sbone: assetUrl(sprites.root['item-sbone'].file),
 };
 const TALISMAN_URL = assetUrl(sprites.root['seal-talisman'].file);
+
+/** 혈도의 한자. 구슬 위에 적는다. 그림에 새긴 한자는 틀리기 쉬워서 받지 않았다 */
+const MERIDIAN_HANJA = ['帶', '衝', '陰蹻', '陽蹻', '陰維', '陽維', '任', '督', '玄關'];
+const BEAD_URL = {
+  stone: assetUrl(sprites.meridian['bead-stone'].file),
+  jade: assetUrl(sprites.meridian['bead-jade'].file),
+  gate: assetUrl(sprites.meridian['bead-gate'].file),
+};
+
+/** 경맥 카드 오른쪽의 혈도 인장 하나. 뚫지 않은 혈도는 돌 구슬, 뚫은 혈도는 쪽빛 옥, 생사현관은 붉은 옥패다 */
+function meridianBead(name: string, index: number): string {
+  const gate = index === B.MERIDIANS.length;
+  const hanja = MERIDIAN_HANJA[index];
+  return `<li class="bead${gate ? ' gate' : ''}" data-bead="${index}"${gate ? ' data-id="death-gate" hidden' : ''}><span class="bead-stone${hanja.length > 1 ? ' two' : ''}"><img src="${gate ? BEAD_URL.gate : BEAD_URL.stone}" alt="" /><span>${hanja}</span></span><span class="bead-name">${name}</span></li>`;
+}
 
 /** 처음으로 돌아가는 줄의 머리 그림. 그 일을 처음 했을 때 보이는 큰 순간의 그림을 띠로 잘라 쓴다 */
 const RESET_ART = { rebirth: 'scene-rebirth.jpg', summit: 'scene-ascend.jpg', kalpa: 'scene-tribulation.jpg' } as const;
@@ -370,10 +385,21 @@ const TEMPLATE = `
               <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
             </div>
           </div>
-          <div class="row sheet card" data-id="meridian-row" hidden>
-            <div class="card-head"><span class="row-title">경맥</span><span class="card-stat" data-id="meridian-effect"></span></div>
-            <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
+          <div class="row sheet card meridian" data-id="meridian-row" hidden>
+            <div class="meridian-frame" aria-hidden="true">
+              <div class="meridian-fig">
+                <img class="meridian-body" src="${assetUrl(sprites.meridian['meridian-body'].file)}" alt="" />
+                ${B.MERIDIANS.map((_, i) => `<span class="vein" data-vein="${i}" style="--vein:url('${assetUrl(sprites.meridian[`meridian-${i}` as keyof typeof sprites.meridian].file)}')"><i></i></span>`).join('')}
+                <span class="meridian-dan" data-id="meridian-dan"></span>
+                <span class="meridian-crown" data-id="meridian-crown" hidden></span>
+              </div>
+            </div>
+            <div class="meridian-side">
+              <div class="card-head"><span class="row-title">경맥</span><span class="card-stat">내공 생산 <b class="meridian-mult" data-id="meridian-effect"></b></span></div>
+              <ol class="meridian-beads">${[...B.MERIDIANS, B.DEATH_GATE_NAME].map((name, i) => meridianBead(name, i)).join('')}</ol>
+            </div>
             <div class="card-act">
+              <span class="card-line" data-id="meridian-done" hidden></span>
               <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
               <button data-id="meridian-open"></button>
             </div>
@@ -2902,26 +2928,66 @@ export function createUi(
     }
   }
 
+  /** 경락도에서 지금 빛나는 맥의 수. 늘어나는 순간을 알아 그 맥이 단전에서 번져 나가게 한다 */
+  let veinsShown = -1;
+
+  /**
+   * 경맥. 왼쪽 경락도에서는 뚫은 맥이 단전에서 뻗어 나가 빛나고, 단전의 빛이 조금씩 자란다.
+   * 생사현관을 열면 정수리에 붉은 빛이 핀다. 오른쪽 인장 판에서는 뚫은 혈도가 쪽빛 옥으로 바뀐다
+   */
   function updateMeridian(s: G.GameState): void {
     const open = G.meridianUnlocked(s);
     reveal($('meridian-row'), !open);
     if (!open) return;
     const nine = G.deathGateUnlocked(s);
+    const eight = B.MERIDIANS.length;
     reveal($('death-gate'), !nine);
-    $('meridian-chain').classList.toggle('nine', nine);
     reveal($('auto-meridian-box'), !G.autoMeridianUnlocked(s));
     $<HTMLInputElement>('auto-meridian').checked = s.autoMeridian;
-    for (const node of $('meridian-chain').querySelectorAll<HTMLElement>('.node')) {
-      const index = Number(node.dataset.node);
-      node.classList.toggle('open', index < s.meridians);
-      node.classList.toggle('next', index === s.meridians);
+    const opened = Math.min(s.meridians, eight);
+    // 처음 그릴 때와 환골탈태로 줄었을 때는 번지지 않고 바로 놓는다
+    const spread = booted && veinsShown >= 0 && opened > veinsShown;
+    for (const vein of document.querySelectorAll<HTMLElement>('.vein')) {
+      const index = Number(vein.dataset.vein);
+      const state = veinState(index, opened);
+      if (vein.dataset.state !== state) {
+        vein.dataset.state = state;
+        if (state === 'open' && spread) {
+          vein.classList.remove('spread');
+          void vein.offsetWidth;
+          vein.classList.add('spread');
+        }
+      }
     }
-    setText($('meridian-effect'), `내공 생산 ${timesText(G.meridianMult(s))}`);
+    const dan = $('meridian-dan');
+    const size = `${danSize(opened, eight)}rem`;
+    if (dan.style.width !== size) {
+      dan.style.width = size;
+      dan.style.height = size;
+      if (spread) {
+        dan.classList.remove('pulse');
+        void dan.offsetWidth;
+        dan.classList.add('pulse');
+      }
+    }
+    veinsShown = opened;
+    const crown = $('meridian-crown');
+    setHidden(crown, !(nine && s.meridians >= eight));
+    crown.classList.toggle('lit', s.meridians > eight);
+    for (const bead of document.querySelectorAll<HTMLElement>('.bead')) {
+      const index = Number(bead.dataset.bead);
+      const state = veinState(index, s.meridians);
+      if (bead.dataset.state === state) continue;
+      bead.dataset.state = state;
+      if (index < eight) bead.querySelector('img')?.setAttribute('src', state === 'open' ? BEAD_URL.jade : BEAD_URL.stone);
+    }
+    setText($('meridian-effect'), timesText(G.meridianMult(s)));
     const cost = G.meridianCost(s);
     const button = $<HTMLButtonElement>('meridian-open');
+    setHidden(button, cost === null);
+    setHidden($('meridian-done'), cost !== null);
     if (cost === null) {
-      setText(button, '모두 뚫었다');
-      button.disabled = true;
+      setText($('meridian-done'), s.meridians > eight ? `기경팔맥과 ${B.DEATH_GATE_NAME}을 모두 뚫었다` : '기경팔맥을 모두 뚫었다');
     } else {
       setText(button, `${G.meridianName(s.meridians)} 타통 · ${formatNumber(cost)}`);
       button.disabled = !G.canOpenMeridian(s);

@@ -31,3 +31,25 @@ export function sealSlot(index: number, seals: number, sealing: boolean): SealSl
   if (index > seals) return 'later';
   return sealing ? 'sealed' : 'next';
 }
+
+/**
+ * 경락도 위의 맥 하나의 모습. 뚫은 맥은 빛나고, 다음에 뚫을 맥은 옅게 숨 쉬듯 보이고, 그 뒤의 것은 보이지 않는다.
+ * 앞으로 갈 길을 다 드러내지 않아서 단전에서 맥이 하나씩 퍼져 나가는 것으로 보인다
+ */
+export type VeinState = 'open' | 'next' | 'shut';
+
+export function veinState(index: number, opened: number): VeinState {
+  if (index < opened) return 'open';
+  return index === opened ? 'next' : 'shut';
+}
+
+/**
+ * 단전의 빛의 지름(rem). 처음부터 작게 고여 있고 맥을 뚫을수록 조금씩만 커진다.
+ * 앞의 맥일수록 많이 자라고 뒤로 갈수록 덜 자라서, 팔맥을 다 뚫어도 처음의 두 배에서 멈춘다
+ */
+export const DAN_MIN = 1.5;
+
+export function danSize(opened: number, eight: number): number {
+  const t = Math.min(1, Math.max(0, opened / eight));
+  return Math.round((DAN_MIN + DAN_MIN * (1 - (1 - t) ** 2)) * 100) / 100;
+}

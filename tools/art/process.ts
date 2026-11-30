@@ -267,6 +267,199 @@ async function trio(name: string, prefix: string, join = SHEET_JOIN, cell = SHEE
   return { tough: cut[`${prefix}-tough`], fast: cut[`${prefix}-fast`], heavy: cut[`${prefix}-heavy`] };
 }
 
+/** 경맥 카드의 그림을 줄이는 비율. 액자가 배율 1.5의 전체 화면에서도 300픽셀이 안 된다 */
+const MERIDIAN_SCALE = 0.5;
+/** 구슬과 옥패를 줄이는 비율 */
+const BEAD_SCALE = 0.4;
+/**
+ * 맥의 길을 칠한 여덟 색의 색상(도) 범위. 받은 그림에서 차례로 대맥, 충맥, 음교맥, 양교맥, 음유맥, 양유맥, 임맥, 독맥이다.
+ * 빨강, 주황, 노랑, 초록, 하늘색, 파랑, 보라, 자홍이다
+ */
+const MERIDIAN_HUES: [number, number][][] = [
+  [
+    [345, 360],
+    [0, 14],
+  ],
+  [[16, 46]],
+  [[47, 75]],
+  [[80, 150]],
+  [[175, 208]],
+  [[209, 255]],
+  [[262, 300]],
+  [[300, 344]],
+];
+/**
+ * 독맥 가운데 얼굴 옆(귀에서 턱까지)을 지나는 구간. 원본의 세로 픽셀이다.
+ * 받은 그림은 얼굴을 빙 두르게 그려서 머리에 테를 두른 것처럼 보였다. 목을 오른 맥이 귀 뒤로 숨었다가
+ * 머리 위로 넘어오게 이 사이를 지우고 끝을 흐린다(사용자가 골랐다)
+ */
+const DOK_TOP_END = 215;
+const DOK_TOP_FADE = 30;
+const DOK_NECK_START = 345;
+const DOK_NECK_FADE = 35;
+
+/** RGBA 원본에서 불투명한 곳의 테두리를 잘라 줄인다 */
+async function trimmed(buffer: Buffer, width: number, height: number, scale: number, file: string, modulate?: { hue: number; saturation: number; brightness: number }): Promise<SpriteInfo> {
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (buffer[(y * width + x) * 4 + 3] <= SHEET_ALPHA_MIN) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const outW = Math.round(w * scale);
+  const outH = Math.round(h * scale);
+  let image = sharp(buffer, { raw: { width, height, channels: 4 } }).extract({ left: x0, top: y0, width: w, height: h });
+  // modulate는 투명도를 건드리지 않는다. 줄이기 전에 색을 바꿔 둔다
+  if (modulate) image = sharp(await image.modulate(modulate).raw().toBuffer(), { raw: { width: w, height: h, channels: 4 } });
+  await image.resize(outW, outH, { kernel: 'lanczos3' }).webp({ quality: 90, alphaQuality: 100 }).toFile(`${OUT}/${file}`);
+  return { file, width: outW, height: outH, sourceHeight: h, anchorX: 0.5 };
+}
+
+/** 받은 그림의 한 영역만 떼어 낸 RGBA */
+function region(data: Buffer, width: number, left: number, top: number, w: number, h: number): Buffer {
+  const out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) data.copy(out, y * w * 4, ((top + y) * width + left) * 4, ((top + y) * width + left + w) * 4);
+  return out;
+}
+
+/**
+ * 경맥 카드의 그림. 두 장을 받았다.
+ * meridian-sheet: 왼쪽은 경락도(쓰지 않는다), 오른쪽 위에서 아래로 돌 구슬, 옥 구슬, 생사현관의 옥패.
+ *   옥은 하늘빛으로 나와서 게임의 쪽빛(혈도와 배수의 글자)에 맞게 돌리고 조금 어둡게 한다(사용자가 골랐다).
+ * meridian-lines: 경락도 위에 여덟 맥을 색을 달리해 그린 것. 색으로 맥을 하나씩 떼어 내고,
+ *   맥을 지운 자리는 둘레의 색으로 메워 바탕으로 쓴다. 바탕과 맥이 같은 그림에서 나와서 어긋나지 않는다
+ */
+async function meridianArt(): Promise<Record<string, SpriteInfo>> {
+  const result: Record<string, SpriteInfo> = {};
+
+  // 구슬 셋. 오른쪽에 세로로 놓였다. 나누는 자리는 구슬 사이의 빈틈(원본의 세로 픽셀)이다
+  {
+    const { data, info } = await sharp(`${RAW}/meridian-sheet.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const left = Math.round(info.width * 0.62);
+    const w = info.width - left;
+    const splits = [0, 358, 685, info.height];
+    const names = ['bead-stone', 'bead-jade', 'bead-gate'];
+    for (let i = 0; i < 3; i++) {
+      const h = splits[i + 1] - splits[i];
+      const modulate = names[i] === 'bead-jade' ? { hue: 28, saturation: 1.6, brightness: 0.72 } : undefined;
+      result[names[i]] = await trimmed(region(data, info.width, left, splits[i], w, h), w, h, BEAD_SCALE, `${names[i]}.webp`, modulate);
+    }
+  }
+
+  // 맥 여덟과 바탕
+  const { data, info } = await sharp(`${RAW}/meridian-lines.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const n = width * height;
+  // 맥의 색: 채도가 높고 밝은 점. 살갗과 옷, 머리카락은 채도가 낮다
+  const line = new Int8Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    const r = data[i * 4] / 255;
+    const g = data[i * 4 + 1] / 255;
+    const b = data[i * 4 + 2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (data[i * 4 + 3] < 77 || max < 0.4 || (max - min) / max <= 0.45) continue;
+    const d = max - min;
+    const hue = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    const k = MERIDIAN_HUES.findIndex((ranges) => ranges.some(([lo, hi]) => hue >= lo && hue < hi));
+    if (k >= 0) line[i] = k;
+  }
+  const near = (mask: Uint8Array, steps: number): Uint8Array => {
+    let cur = mask;
+    for (let s = 0; s < steps; s++) {
+      const next = new Uint8Array(cur);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (!cur[y * width + x]) continue;
+          if (x > 0) next[y * width + x - 1] = 1;
+          if (x < width - 1) next[y * width + x + 1] = 1;
+          if (y > 0) next[(y - 1) * width + x] = 1;
+          if (y < height - 1) next[(y + 1) * width + x] = 1;
+        }
+      }
+      cur = next;
+    }
+    return cur;
+  };
+
+  // 바탕: 색이 있는 점은 티끌까지 지우고 둘레의 색으로 메운다
+  const erase = near(Uint8Array.from(line, (k) => (k >= 0 ? 1 : 0)), 3);
+  const body = Buffer.from(data);
+  const known = Uint8Array.from(erase, (e, i) => (!e && data[i * 4 + 3] > 77 ? 1 : 0));
+  for (let pass = 0; pass < 80; pass++) {
+    const fills: [number, number, number, number][] = [];
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x;
+        if (known[i] || !erase[i]) continue;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const j = i + dy * width + dx;
+            if (j === i || !known[j]) continue;
+            r += body[j * 4];
+            g += body[j * 4 + 1];
+            b += body[j * 4 + 2];
+            count++;
+          }
+        }
+        if (count > 0) fills.push([i, r / count, g / count, b / count]);
+      }
+    }
+    if (fills.length === 0) break;
+    for (const [i, r, g, b] of fills) {
+      body[i * 4] = r;
+      body[i * 4 + 1] = g;
+      body[i * 4 + 2] = b;
+      known[i] = 1;
+    }
+  }
+  // 몸은 맥보다 앞에 나서지 않게 빛을 조금 뺀다. 어두운 액자 위에 놓인다
+  const bodyRaw = await sharp(body, { raw: { width, height, channels: 4 } }).modulate({ saturation: 0.55 }).raw().toBuffer();
+  for (let i = 0; i < n; i++) bodyRaw[i * 4 + 3] = Math.round(bodyRaw[i * 4 + 3] * 0.9);
+  const outW = Math.round(width * MERIDIAN_SCALE);
+  const outH = Math.round(height * MERIDIAN_SCALE);
+  await sharp(bodyRaw, { raw: { width, height, channels: 4 } }).resize(outW, outH, { kernel: 'lanczos3' }).webp({ quality: 88, alphaQuality: 100 }).toFile(`${OUT}/meridian-body.webp`);
+  result['meridian-body'] = { file: 'meridian-body.webp', width: outW, height: outH, sourceHeight: height, anchorX: 0.5 };
+
+  // 맥 하나씩. 흰 바탕에 맥의 자리만 불투명하다. 화면은 이것을 가림판(mask)으로 쓴다
+  for (let k = 0; k < MERIDIAN_HUES.length; k++) {
+    // 이웃이 적은 점은 티끌이다
+    const own = new Uint8Array(n);
+    for (let y = 2; y < height - 2; y++) {
+      for (let x = 2; x < width - 2; x++) {
+        if (line[y * width + x] !== k) continue;
+        let count = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (line[(y + dy) * width + x + dx] === k) count++;
+        if (count >= 6) own[y * width + x] = 1;
+      }
+    }
+    const grown = near(own, 1);
+    const mask = Buffer.alloc(n * 4, 255);
+    for (let y = 0; y < height; y++) {
+      let keep = 1;
+      if (k === 7) keep = Math.max(Math.min(1, Math.max(0, (DOK_TOP_END - y) / DOK_TOP_FADE)), Math.min(1, Math.max(0, (y - DOK_NECK_START) / DOK_NECK_FADE)));
+      for (let x = 0; x < width; x++) mask[(y * width + x) * 4 + 3] = grown[y * width + x] ? Math.round(255 * keep) : 0;
+    }
+    const file = `meridian-${k}.webp`;
+    await sharp(mask, { raw: { width, height, channels: 4 } }).blur(0.8).resize(outW, outH, { kernel: 'lanczos3' }).webp({ quality: 90, alphaQuality: 100 }).toFile(`${OUT}/${file}`);
+    result[`meridian-${k}`] = { file, width: outW, height: outH, sourceHeight: height, anchorX: 0.5 };
+  }
+  return result;
+}
+
 const ITEM_NAMES = [
   'item-weapon-0',
   'item-weapon-1',
@@ -402,6 +595,8 @@ const sprites = {
   // 윗줄은 영근이 자라는 다섯 단계(같은 흙덩이에 같은 비율로 그렸다), 아랫줄은 선골과 금제의 부적이다
   // 단계끼리의 크기 차이를 그대로 쓰므로 모두 같은 배율로 줄인다. 다섯째 나무가 영근 칸의 액자를 넉넉히 채운다
   root: await sheet('spirit-root-sheet', ['root-1', 'root-2', 'root-3', 'root-4', 'root-5', 'item-sbone', 'seal-talisman'], 0.3),
+  // 경맥 카드. 맥을 지운 경락도, 맥 여덟의 가림판, 혈도의 구슬 셋이다
+  meridian: await meridianArt(),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
