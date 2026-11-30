@@ -1,6 +1,6 @@
 # 효과음 제작 안내
 
-효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 뒤쪽에 [배경 소리(환경음과 음악)](#배경-소리-환경음과-음악)를 받는 방법도 있다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
+효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 뒤쪽에 [효과음 보강](#효과음-보강)과 [배경 소리(환경음과 음악)](#배경-소리-환경음과-음악)를 받는 방법도 있다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
 
 ## 원칙
 
@@ -173,6 +173,75 @@ src/sfx.json             어떤 소리가 파일로 나는지 적은 목록. 스
 - 모든 소리에 같은 울림을 조금 싣는다. 따로 만든 소리들이 한 마당에서 나는 것처럼 들리게 한다. 가까이에서 나는 짧은 소리(검, 목탁, 쓰러지는 소리)에는 적게 싣는다
 - 환경음은 효과음의 크기와 울림을 거치지 않고 따로 나간다. 끝과 처음을 2.5초 겹쳐 넘기며 되풀이하고, 겹칠 때 두 쪽의 힘을 더한 것이 그대로이게 넘긴다(곧은 줄로 넘기면 가운데에서 소리가 꺼진다). 다른 탭으로 가면 멎는다
 - 음악은 파일을 받아 가며 트는 요소(`Audio`)를 환경음과 같은 길로 내보낸다. 한 곡이 끝나면 쉬는 시간을 재고, 다 쉬면 그 세계의 다음 곡을 튼다. 다른 탭으로 가면 그 자리에서 멈췄다가 돌아오면 잇는다
+
+## 효과음 보강
+
+완성도 다듬기에서 받을 소리다. AI 생성물로 더 좋아질 곳을 추린 것 가운데 사용자가 골랐다(2026-11-30). 아직 받지 않았다.
+
+열한 가지를 넣고 나서 남은 아쉬움이 둘이다. 자주 나는 소리가 한 벌뿐이라 되풀이가 들리고, 서로 다른 큰 일들이 같은 소리로 난다.
+
+### 보강할 소리
+
+| 파일 이름 | 내용 | 나는 때 | 길이 | 지금은 |
+| --- | --- | --- | --- | --- |
+| `hit-2`, `hit-3` | 검이 닿는 소리 두 벌 더 | 검이 닿을 때. 세 벌 가운데 하나를 골라 튼다 | 0.5초 | 한 벌(`hit`)이 높이만 흔들리며 되풀이된다 |
+| `thunder` | 가까이 떨어지는 벼락과 굴러가는 천둥 | 천겁을 넘길 때 | 4초 | 큰 징 |
+| `ascend` | 위로 차오르는 맑은 울림 | 등선할 때, 선계의 문이 열릴 때 | 5초 | 큰 징 |
+| `forge` | 모루 위의 쇠를 망치로 한 번 | 병기를 벼릴 때, 법보와 호심경을 벼릴 때 | 1.2초 | 풍경 |
+| `chime` (다시) | 작은 방울 두 번 | 기연이 나타났을 때 | 1.5초 | 일곱 번쯤 잘게 울린다 |
+
+- 큰 징은 환골탈태와 천하제일에만 남는다. 지금은 큰 일 다섯(환골탈태, 천하제일, 등선, 천겁, 선계의 문)이 다 큰 징이다.
+- 풍경은 새 기능, 비급, 유물, 영천수, 기연을 잡았을 때에 남는다. 지금은 얻는 것이 다 풍경이라 무엇을 얻었는지 소리로는 갈리지 않는다.
+- `chime`은 지금 것이 어울리면 다시 받지 않아도 된다. 프롬프트(두 번)와 다르게 나와서 적어 둔다.
+- 새 소리 셋(`thunder`, `ascend`, `forge`)은 파일을 받지 못해도 합성음으로 난다. 받으면 파일로 난다.
+
+### 보강의 프롬프트
+
+ElevenLabs의 효과음 생성으로 만든다. 길이를 표의 값으로 정한다. Looping은 끈다.
+
+`hit-2`, `hit-3` (검이 닿는 소리, 0.5초)
+
+처음에 쓴 것과 같은 프롬프트다. 한 번에 여러 벌이 나오면 지금 것(`hit`)과 다르게 들리는 둘을 고른다. 하나는 조금 날카롭고 하나는 조금 둔하면 좋다.
+
+```text
+A single quick sword slash landing on a padded cloth target. A sharp steel swish and a short dull impact. Martial arts film foley, dry and close, very short. One hit only. No voice, no ring-out.
+```
+
+`thunder` (벼락, 4초)
+
+```text
+A single huge lightning strike very close by. A sharp tearing crack, followed at once by deep rolling thunder that rumbles away and fades over a few seconds. Powerful and awe-inspiring, heard on an open mountain top. One strike only. No rain, no wind, no music, no voice.
+```
+
+`ascend` (차오르는 울림, 5초)
+
+```text
+A majestic rising swell of pure shimmering tone, like light pouring through great gates as they open in the sky. It grows and lifts upward, blooms into a bright warm peak, then fades into soft airy sparkle. Ethereal and uplifting, in the style of a Chinese fantasy film. Sound effect only. No drums, no melody, no singing, no voice.
+```
+
+`forge` (망치, 1.2초)
+
+```text
+A single strike of a blacksmith's hammer on a hot steel blade resting on an anvil. A bright, ringing metallic clang with a short clear ring-out. Dry and close. One strike only. No fire crackle, no bellows, no music, no voice.
+```
+
+`chime` (방울 두 번, 1.5초)
+
+```text
+Exactly two tiny bright bell tinkles, one after the other about a quarter of a second apart, like a small brass charm bell tapped twice. Light, clear and delicate. Then silence. No continuous jingling, no shaking, no shimmer, no music.
+```
+
+### 보강한 소리에서 들을 것
+
+- `hit-2`, `hit-3`: 지금 것과 다르게 들리는가. 같으면 벌을 늘린 보람이 없다. 짧고 가벼운가
+- `thunder`: 벼락이 한 번인가. 비나 바람이 섞이지 않았는가. 환경음의 먼 천둥(`amb-storm`)과 달리 가깝고 날카로운가
+- `ascend`: 가락이나 목소리가 붙지 않았는가. 위로 올라가는 느낌인가
+- `forge`: 한 번만 치는가. 풍경(`bell`)과 헷갈리지 않게 쇠가 부딪치는 소리인가
+- `chime`: 두 번에서 끝나는가
+
+### 보강한 소리를 올리는 곳
+
+받은 파일을 위 이름으로 채팅에 첨부하거나 저장소의 `audio/raw/` 폴더에 올린다. WAV나 MP3 어느 쪽이든 된다.
 
 ## 배경 소리: 환경음과 음악
 
