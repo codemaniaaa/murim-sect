@@ -2115,6 +2115,8 @@ export function createUi(
         ? `천하오절 ${foes.length}명`
         : `남은 상대 ${left} · ${wins > 0 ? `지금 힘으로 ${G.foeRank(s.rank + wins - 1)}위까지 이긴다` : '지금 힘으로는 다음 상대도 어렵다'}`,
     );
+    // 처음 지는 상대 한 줄만 벽으로 붉게 적고, 그 뒤는 흐리게 둔다. 지는 줄마다 붉으면 막혀 있을 때 표 전체가 경고처럼 시끄러웠다
+    let walled = false;
     $('ladder-rows').innerHTML = foes
       .map((foe) => {
         // 아직 나타나지 않은 천하오절은 그림자만 보이고 이름과 성향 대신 천하오절이라 적는다. 나타나는 경지도 적는다
@@ -2122,7 +2124,10 @@ export function createUi(
         const outcome = sealed ? null : G.forecast(s, foe);
         const label = outcome ? LADDER_OUTCOME[outcome] : `${G.stageName(B.STAGE_FINAL_FIVE)}에 나타난다`;
         const file = foeLook(foe).info.file;
-        return `<div class="ladder-row${sealed ? ' sealed' : ''}">
+        const after = walled;
+        const wall = !walled && outcome !== null && outcome !== 'win';
+        if (wall) walled = true;
+        return `<div class="ladder-row${sealed ? ' sealed' : ''}${wall ? ' wall' : ''}${after ? ' after' : ''}">
           <div class="ladder-figure" aria-hidden="true"><img src="${import.meta.env.BASE_URL}assets/${file}" alt="" /></div>
           <div class="ladder-name">${sealed ? `<b>서열 ${G.foeRank(foe)}위 천하오절</b>` : `<b>${foeLabel(foe)}</b> <span>${B.FOE_KINDS[G.foeKind(foe)].label}</span>`}</div>
           <span class="ladder-out${outcome ? ` ${outcome}` : ''}">${label}</span>
