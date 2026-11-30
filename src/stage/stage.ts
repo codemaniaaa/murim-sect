@@ -121,8 +121,32 @@ interface SpriteInfo {
   anchorX: number;
 }
 
-/** 상대의 그림은 주인공과 같은 배율로 그린다. 발밑 그림자의 너비만 유형마다 다르다 */
+/** 상대 한 명을 그리는 데 쓰는 것. 그림, 원본의 한 픽셀이 화면에서 차지하는 크기, 발밑 그림자의 너비다 */
+export interface FoeLook {
+  info: SpriteInfo;
+  unit: number;
+  shadow: number;
+}
+
+/** 발밑 그림자의 너비는 체형마다 다르다 */
 const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
+/**
+ * 강호의 상대는 체형마다 세 단계다. 처음 받은 세 장(산적, 살수, 도객)은 주인공과 같은 배율로 그린다.
+ * 뒤에 받은 두 장은 셋을 한 장에서 잘라 내서 원본의 크기가 다르다. 머리 크기가 처음의 세 장과 비슷해지게
+ * 둘째 장은 표사의 키를 160픽셀, 셋째 장은 협객의 키를 178픽셀로 맞춘다. 협객이 천하오절의 도왕(175)보다 조금 크다.
+ */
+const FOE_UNIT_2 = 160 / sprites.foe2.tough.sourceHeight;
+const FOE_UNIT_3 = 178 / sprites.foe3.heavy.sourceHeight;
+const mortalLook = (info: SpriteInfo, unit: number, kind: FoeKind): FoeLook => ({ info, unit, shadow: FOE_SHADOW[kind] });
+/** 단계마다의 그림. 앞에서부터 서열의 아래쪽, 가운데, 위쪽이다. 칭호의 표(B.FOE_TITLES)와 같은 차례다 */
+const MORTAL_FOES: Record<FoeKind, FoeLook[]> = {
+  // 산적, 표사, 권사
+  tough: [mortalLook(sprites.foe.tough, UNIT, 'tough'), mortalLook(sprites.foe2.tough, FOE_UNIT_2, 'tough'), mortalLook(sprites.foe3.tough, FOE_UNIT_3, 'tough')],
+  // 낭인, 살수, 검객
+  fast: [mortalLook(sprites.foe2.fast, FOE_UNIT_2, 'fast'), mortalLook(sprites.foe.fast, UNIT, 'fast'), mortalLook(sprites.foe3.fast, FOE_UNIT_3, 'fast')],
+  // 도객, 창수, 협객
+  heavy: [mortalLook(sprites.foe.heavy, UNIT, 'heavy'), mortalLook(sprites.foe2.heavy, FOE_UNIT_2, 'heavy'), mortalLook(sprites.foe3.heavy, FOE_UNIT_3, 'heavy')],
+};
 /**
  * 천하오절의 그림은 다섯을 한 장에서 잘라 내서 원본의 크기가 다르다. 도왕의 키가 175픽셀쯤 되게 맞춘다.
  * 창을 세워 든 창성이 가장 높아서 200픽셀을 조금 넘는다.
@@ -130,11 +154,39 @@ const FOE_SHADOW: Record<FoeKind, number> = { tough: 58, fast: 62, heavy: 46 };
 const FINAL_UNIT = 175 / sprites.finalFoes[0].sourceHeight;
 const FINAL_SHADOW = 52;
 /**
- * 선방의 상대도 셋을 한 장에서 잘라 냈다. 야차의 키가 192픽셀쯤 되게 맞춘다.
+ * 선방의 상대도 셋을 한 장에서 잘라 냈다. 첫 장은 야차의 키가 192픽셀쯤 되게 맞춘다.
  * 몸을 낮춘 요호는 그보다 훨씬 낮고, 낫을 세워 든 귀선은 낫의 끝까지 210픽셀쯤이다.
+ * 둘째 장과 셋째 장은 낫이 더 커서, 낫의 끝이 체력 막대(205픽셀)에 닿지 않게 귀선의 높이를 203픽셀로 맞춘다.
+ * 그러면 야차의 키가 191, 193픽셀로 첫 장과 거의 같다. 세월은 차림이 말하고 몸집은 그대로다.
  */
-const IMMORTAL_FOE_UNIT = 192 / sprites.immortalFoe.tough.sourceHeight;
 const IMMORTAL_FOE_SHADOW: Record<FoeKind, number> = { tough: 60, fast: 56, heavy: 50 };
+const IMMORTAL_SHEETS = [
+  { cut: sprites.immortalFoe, unit: 192 / sprites.immortalFoe.tough.sourceHeight },
+  { cut: sprites.immortalFoe2, unit: 203 / sprites.immortalFoe2.heavy.sourceHeight },
+  { cut: sprites.immortalFoe3, unit: 203 / sprites.immortalFoe3.heavy.sourceHeight },
+];
+
+/**
+ * 그 상대를 어느 그림으로 그리는가. 체형이 열을, 상대가 속한 경지가 단계를 정한다.
+ * 무림대회(tour)에서는 번호가 판의 차례다. 서열의 백 명이 다 나온 뒤의 은거 고수는 강호의 맨 위 단계로 그린다.
+ */
+export function foeLook(foe: number, tour = false): FoeLook {
+  const kind = G.foeKind(foe);
+  if (tour && foe >= B.FOE_COUNT) return MORTAL_FOES[kind][2];
+  if (G.isFinalFoe(foe)) return { info: sprites.finalFoes[foe - B.LADDER_FOE_COUNT], unit: FINAL_UNIT, shadow: FINAL_SHADOW };
+  if (G.immortalFoe(foe)) {
+    const sheet = IMMORTAL_SHEETS[G.foeTier(foe)];
+    return { info: sheet.cut[kind], unit: sheet.unit, shadow: IMMORTAL_FOE_SHADOW[kind] };
+  }
+  return MORTAL_FOES[kind][G.foeTier(foe)];
+}
+
+/** 새 그림을 받는 동안 대신 그리는 것. 같은 체형의 처음 그림이다 */
+function foeStandIn(foe: number, tour: boolean): FoeLook {
+  const kind = G.foeKind(foe);
+  if (!tour && G.immortalFoe(foe)) return { info: sprites.immortalFoe[kind], unit: IMMORTAL_SHEETS[0].unit, shadow: IMMORTAL_FOE_SHADOW[kind] };
+  return mortalLook(sprites.foe[kind], UNIT, kind);
+}
 
 /**
  * 벼린 법보가 주인공의 등 뒤에 떠 있는 자리. 몸의 가운데에서 잰 각도(도, 오른쪽이 0이고 위쪽으로 돈다)와 거리(픽셀), 그리는 높이(픽셀)다.
@@ -520,15 +572,12 @@ export class Stage {
   private backgroundSince = 0;
   /** 지금 그리는 복장의 번호 */
   private costume = 0;
-  private readonly foes = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
-  /** 선방의 상대 그림 */
-  private readonly immortals = new Map<FoeKind, { image: HTMLImageElement; struck: HTMLCanvasElement }>();
+  /** 상대의 그림. 파일 이름이 열쇠다. 스물세 장이라 쓸 때 받는다. 받는 중이면 null이다 */
+  private readonly foeArt = new Map<string, { image: HTMLImageElement; struck: HTMLCanvasElement } | null>();
   /** 영수의 두 자세 */
   private readonly beasts = new Map<'sit' | 'pounce', HTMLImageElement>();
   /** 무대에 그리는 물건. 법보 다섯 점과 연단로다. 파일 이름이 열쇠다 */
   private readonly treasures = new Map<string, HTMLImageElement>();
-  /** 천하오절의 그림. 서열 5위부터 1위의 차례다 */
-  private readonly finals: ({ image: HTMLImageElement; struck: HTMLCanvasElement } | null)[] = sprites.finalFoes.map(() => null);
   private gate: HTMLImageElement | null = null;
   private gateTrue: HTMLImageElement | null = null;
   /** 등선의 문이 드러나기 시작한 때. 이미 천하제일인 채로 켰으면 처음부터 다 보인다 */
@@ -562,7 +611,7 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${B.FOE_TITLES.join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
+    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
     void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -576,20 +625,8 @@ export class Stage {
         image.src = assetUrl(hero[pose].file);
       }
     }
-    for (const kind of B.FOE_KIND_ORDER) {
-      const image = new Image();
-      image.onload = () => {
-        this.foes.set(kind, { image, struck: silhouette(image, WARN) });
-      };
-      image.src = assetUrl(sprites.foe[kind].file);
-    }
-    for (const kind of B.FOE_KIND_ORDER) {
-      const image = new Image();
-      image.onload = () => {
-        this.immortals.set(kind, { image, struck: silhouette(image, WARN) });
-      };
-      image.src = assetUrl(sprites.immortalFoe[kind].file);
-    }
+    // 처음의 세 장은 바로 받는다. 다른 그림을 받는 동안 대신 그리는 것이기도 하다
+    for (const kind of B.FOE_KIND_ORDER) this.wantFoe(sprites.foe[kind]);
     for (const key of ['sit', 'pounce'] as const) {
       const image = new Image();
       image.onload = () => {
@@ -612,13 +649,6 @@ export class Stage {
       };
       image.src = assetUrl(`${name}.webp`);
     }
-    sprites.finalFoes.forEach((info, index) => {
-      const image = new Image();
-      image.onload = () => {
-        this.finals[index] = { image, struck: silhouette(image, WARN) };
-      };
-      image.src = assetUrl(info.file);
-    });
     {
       const image = new Image();
       image.onload = () => {
@@ -663,10 +693,23 @@ export class Stage {
     image.src = assetUrl(sprites.backgrounds[index].file);
   }
 
+  /** 상대의 그림을 받아 둔다. 받았으면 그것을, 아직이면 null을 돌려준다 */
+  private wantFoe(info: SpriteInfo): { image: HTMLImageElement; struck: HTMLCanvasElement } | null {
+    const have = this.foeArt.get(info.file);
+    if (have !== undefined) return have;
+    this.foeArt.set(info.file, null);
+    const image = new Image();
+    image.onload = () => {
+      this.foeArt.set(info.file, { image, struck: silhouette(image, WARN) });
+    };
+    image.src = assetUrl(info.file);
+    return null;
+  }
+
   private get artReady(): boolean {
     return (
       this.hero.size === sprites.heroes.length * POSES.length &&
-      this.foes.size === B.FOE_KIND_ORDER.length
+      B.FOE_KIND_ORDER.every((kind) => this.foeArt.get(sprites.foe[kind].file))
     );
   }
 
@@ -973,10 +1016,7 @@ export class Stage {
       }
       if (duel) {
         ctx.beginPath();
-        const shadow = G.isFinalFoe(duel.foe)
-          ? FINAL_SHADOW
-          : (G.immortalFoe(duel.foe) ? IMMORTAL_FOE_SHADOW : FOE_SHADOW)[G.foeKind(duel.foe)];
-        ctx.ellipse(foeX - foeShift, ground + 2, shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
+        ctx.ellipse(foeX - foeShift, ground + 2, foeLook(duel.foe, duel.tour).shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1138,26 +1178,23 @@ export class Stage {
     if (duel || (G.duelUnlocked(s) && !G.allFoesBeaten(s))) {
       const foe = duel ? duel.foe : s.rank;
       const kind = G.foeKind(foe);
-      // 서열 5위부터 1위는 저마다의 그림이 있다. 무림대회에서 만날 때도 같다
-      const final = G.isFinalFoe(foe) ? foe - B.LADDER_FOE_COUNT : -1;
-      const finalArt = final >= 0 ? this.finals[final] : null;
-      if (art && finalArt) {
-        const info = sprites.finalFoes[final];
-        this.drawSprite(finalArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, FINAL_UNIT);
-        if (foeStruck) this.drawSprite(finalArt.struck, info, foeX - foeShift, ground, fit, true, 0.35, FINAL_UNIT);
-      } else if (art && G.immortalFoe(foe) && this.immortals.get(kind)) {
-        // 선방의 상대는 선계의 요수와 선인이다
-        const foeArt = this.immortals.get(kind)!;
-        const info = sprites.immortalFoe[kind];
-        this.drawSprite(foeArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, IMMORTAL_FOE_UNIT);
-        if (foeStruck) this.drawSprite(foeArt.struck, info, foeX - foeShift, ground, fit, true, 0.35, IMMORTAL_FOE_UNIT);
-      } else if (art) {
+      // 상대마다의 그림을 고른다. 아직 받지 못했으면 같은 체형의 처음 그림을 대신 그린다
+      const tour = !!duel?.tour;
+      let look = foeLook(foe, tour);
+      let foeArt = art ? this.wantFoe(look.info) : null;
+      if (art && !foeArt) {
+        const standIn = foeStandIn(foe, tour);
+        const ready = this.wantFoe(standIn.info);
+        if (ready) {
+          look = standIn;
+          foeArt = ready;
+        }
+      }
+      if (foeArt) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다. 겨루기 전에는 옅게 보인다
-        const foeArt = this.foes.get(kind)!;
-        const info = sprites.foe[kind];
-        this.drawSprite(foeArt.image, info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4);
+        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, look.unit);
         // 맞는 순간에는 붉은 기를 살짝 얹는다
-        if (foeStruck) this.drawSprite(foeArt.struck, info, foeX - foeShift, ground, fit, true, 0.35);
+        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, 0.35, look.unit);
       } else {
         ctx.globalAlpha = duel ? 1 : 0.38;
         this.drawFigure(foeX - foeShift, ground, {

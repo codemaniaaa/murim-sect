@@ -294,6 +294,98 @@
       "anchorX": 0.482
     }
   },
+  "foe2": {
+    "tough": {
+      "file": "foe-2-tough.webp",
+      "width": 300,
+      "height": 456,
+      "sourceHeight": 736,
+      "anchorX": 0.472
+    },
+    "fast": {
+      "file": "foe-2-fast.webp",
+      "width": 282,
+      "height": 437,
+      "sourceHeight": 705,
+      "anchorX": 0.363
+    },
+    "heavy": {
+      "file": "foe-2-heavy.webp",
+      "width": 262,
+      "height": 547,
+      "sourceHeight": 882,
+      "anchorX": 0.479
+    }
+  },
+  "foe3": {
+    "tough": {
+      "file": "foe-3-tough.webp",
+      "width": 330,
+      "height": 423,
+      "sourceHeight": 682,
+      "anchorX": 0.512
+    },
+    "fast": {
+      "file": "foe-3-fast.webp",
+      "width": 380,
+      "height": 351,
+      "sourceHeight": 566,
+      "anchorX": 0.529
+    },
+    "heavy": {
+      "file": "foe-3-heavy.webp",
+      "width": 251,
+      "height": 497,
+      "sourceHeight": 801,
+      "anchorX": 0.499
+    }
+  },
+  "immortalFoe2": {
+    "tough": {
+      "file": "foe-immortal-2-tough.webp",
+      "width": 343,
+      "height": 567,
+      "sourceHeight": 914,
+      "anchorX": 0.482
+    },
+    "fast": {
+      "file": "foe-immortal-2-fast.webp",
+      "width": 402,
+      "height": 448,
+      "sourceHeight": 723,
+      "anchorX": 0.414
+    },
+    "heavy": {
+      "file": "foe-immortal-2-heavy.webp",
+      "width": 315,
+      "height": 601,
+      "sourceHeight": 970,
+      "anchorX": 0.506
+    }
+  },
+  "immortalFoe3": {
+    "tough": {
+      "file": "foe-immortal-3-tough.webp",
+      "width": 348,
+      "height": 583,
+      "sourceHeight": 941,
+      "anchorX": 0.467
+    },
+    "fast": {
+      "file": "foe-immortal-3-fast.webp",
+      "width": 397,
+      "height": 463,
+      "sourceHeight": 746,
+      "anchorX": 0.436
+    },
+    "heavy": {
+      "file": "foe-immortal-3-heavy.webp",
+      "width": 339,
+      "height": 615,
+      "sourceHeight": 992,
+      "anchorX": 0.529
+    }
+  },
   "beast": {
     "sit": {
       "file": "beast-sit.webp",

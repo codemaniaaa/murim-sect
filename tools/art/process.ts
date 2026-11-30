@@ -261,6 +261,12 @@ async function costume(name: string, prefix: string, join = SHEET_JOIN, cell = S
   };
 }
 
+/** 상대 셋을 한 장에 모아 받은 것을 잘라 낸다. 왼쪽부터 버티는 쪽, 날랜 쪽, 한 방이 무거운 쪽이다 */
+async function trio(name: string, prefix: string, join = SHEET_JOIN, cell = SHEET_CELL): Promise<Record<'tough' | 'fast' | 'heavy', SpriteInfo>> {
+  const cut = await sheet(name, [`${prefix}-tough`, `${prefix}-fast`, `${prefix}-heavy`], 0.62, join, cell);
+  return { tough: cut[`${prefix}-tough`], fast: cut[`${prefix}-fast`], heavy: cut[`${prefix}-heavy`] };
+}
+
 const ITEM_NAMES = [
   'item-weapon-0',
   'item-weapon-1',
@@ -326,6 +332,15 @@ const sprites = {
     const cut = await sheet('foes-immortal-sheet', ['foe-immortal-tough', 'foe-immortal-fast', 'foe-immortal-heavy'], 0.62);
     return { tough: cut['foe-immortal-tough'], fast: cut['foe-immortal-fast'], heavy: cut['foe-immortal-heavy'] };
   })(),
+  // 강호의 상대를 체형마다 세 단계로 늘렸다. 한 장에 셋씩이고 왼쪽부터 버티는 쪽, 날랜 쪽, 한 방이 무거운 쪽이다
+  // 둘째 장은 표사, 낭인, 창수다
+  foe2: await trio('foes-2-sheet', 'foe-2'),
+  // 셋째 장은 권사, 검객, 협객이다
+  foe3: await trio('foes-3-sheet', 'foe-3'),
+  // 선방의 상대도 세 단계다. 같은 야차, 요호, 귀선이 더 오래 산 모습이다. 둘째 장은 원영부터 합체까지, 셋째 장은 대승부터다
+  // 꼬리와 낫이 옆 그림 가까이까지 뻗어서 가까운 조각을 잇지 않고 격자를 잘게 줘서 찾는다
+  immortalFoe2: await trio('foes-immortal-2-sheet', 'foe-immortal-2', 0, 2),
+  immortalFoe3: await trio('foes-immortal-3-sheet', 'foe-immortal-3', 0, 2),
   // 영수 백호의 두 자세를 한 장에 모아 받았다. 왼쪽이 앉은 자세, 오른쪽이 덮치는 자세다
   beast: await (async () => {
     const cut = await sheet('beast-sheet', ['beast-sit', 'beast-pounce'], 0.4);
