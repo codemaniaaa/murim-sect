@@ -1921,7 +1921,7 @@ export function createUi(
 
   /**
    * 아직 열리지 않은 무공서의 자리. 책갈피의 잠금과 같다. 바로 다음 한 권은 이름과 여는 조건을 보이고,
-   * 그 뒤의 것은 자물쇠와 '？？？'로 가린다. 처음 몇 분 동안 무공 줄의 4분의 3이 비어 있던 것을 채운다
+   * 그 뒤의 것은 자물쇠만 둔다. 처음 몇 분 동안 무공 줄의 4분의 3이 비어 있던 것을 채운다
    */
   function updateSkillSlot(s: G.GameState, id: SkillId): void {
     const slot = $(`slot-${id}`);
@@ -1929,8 +1929,9 @@ export function createUi(
     if (s.skills[id] > 0) return;
     const next = B.SKILL_ORDER.find((skill) => s.skills[skill] <= 0) === id;
     slot.classList.toggle('next', next);
-    setText($(`slot-spine-${id}`), next ? B.SKILLS[id].name : '？？？');
-    setText($(`slot-name-${id}`), next ? (id === 'swordArt' ? '검법과 비무' : B.SKILLS[id].name) : '？？？');
+    // 그 뒤의 것은 자물쇠만 둔다. '？？？'까지 적으면 칸이 시끄럽다(사용자가 골랐다)
+    setText($(`slot-spine-${id}`), next ? B.SKILLS[id].name : '');
+    setText($(`slot-name-${id}`), next ? (id === 'swordArt' ? '검법과 비무' : B.SKILLS[id].name) : '');
     const lock = $<HTMLImageElement>(`slot-lock-${id}`);
     setHidden(lock, next);
     if (!next) {
