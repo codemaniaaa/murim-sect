@@ -5,6 +5,7 @@
  */
 import { Ambience, type AmbienceName } from './ambience';
 import type { GameEvent, GameState } from './core/game';
+import { Music, type World } from './music';
 import manifest from './sfx.json';
 import { PATCHES, type Patch } from './sfx-names';
 
@@ -43,20 +44,38 @@ function loadVolume(): number {
   }
 }
 /**
- * 배경 소리. 사건이 없는 동안에도 계속 깔리는 환경음이다. 효과음과 따로 켜고 끄고, 음량도 따로다.
- * 처음 값은 켬이고 음량은 60이다. 효과음보다 한참 작게 깔린다.
+ * 배경 소리. 사건이 없는 동안에도 깔리는 환경음과, 쉬어 가며 나는 음악이다. 효과음과 따로 고르고, 음량도 따로다.
+ * 0은 끔, 1은 환경음만, 2는 환경음과 음악이다. 처음 값은 2이고 음량은 60이다. 효과음보다 한참 작게 깔린다.
  */
+export type BackdropLevel = 0 | 1 | 2;
+export const BACKDROP_LEVELS: { level: BackdropLevel; label: string }[] = [
+  { level: 0, label: '끔' },
+  { level: 1, label: '환경음' },
+  { level: 2, label: '환경음과 음악' },
+];
 const BACKDROP_KEY = 'murim-sect-backdrop';
 const BACKDROP_VOLUME_KEY = 'murim-sect-backdrop-volume';
 export const BACKDROP_VOLUME_DEFAULT = 60;
-/** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초). 탭을 떠나거나 돌아올 때도 이만큼 걸린다 */
+/** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초) */
 const BACKDROP_GLIDE = 0.15;
+/** 저장소에 적는 이름. 음악이 없던 때에는 '0'과 '1'로 적었다 */
+const BACKDROP_NAMES: Record<BackdropLevel, string> = { 0: 'off', 1: 'ambience', 2: 'all' };
 
-function loadBackdrop(): boolean {
+/**
+ * 저장해 둔 배경 소리 설정을 읽는다. 적힌 것이 없으면 환경음과 음악이다.
+ * 음악이 없던 때의 '1'(켬)은 그때 고를 수 있던 가장 많은 것이므로 환경음과 음악으로 읽는다.
+ */
+export function readBackdrop(saved: string | null): BackdropLevel {
+  if (saved === 'off' || saved === '0') return 0;
+  if (saved === 'ambience') return 1;
+  return 2;
+}
+
+function loadBackdrop(): BackdropLevel {
   try {
-    return window.localStorage.getItem(BACKDROP_KEY) !== '0';
+    return readBackdrop(window.localStorage.getItem(BACKDROP_KEY));
   } catch {
-    return true;
+    return 2;
   }
 }
 
@@ -312,35 +331,37 @@ export class Sound {
   private readonly buffers = new Map<Patch, AudioBuffer[]>();
   private loading = false;
   /** 배경 소리. 효과음의 크기와 울림을 거치지 않고 따로 나간다 */
-  private backdrop = loadBackdrop();
+  private backdrop: BackdropLevel = loadBackdrop();
   private backdropVolume = loadBackdropVolume();
   private backdropOut: GainNode | null = null;
   private ambience: Ambience | null = null;
-  /** 지금 무대에 어울리는 환경음. 게임이 알려 준다 */
+  private music: Music | null = null;
+  /** 지금 무대에 어울리는 환경음과 음악의 세계. 게임이 알려 준다 */
   private scene: AmbienceName | null = null;
+  private world: World | null = null;
 
   constructor() {
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 내지 않는다. 처음 누를 때 소리 낼 준비를 한다
     const wake = () => this.wake();
     window.addEventListener('pointerdown', wake, { passive: true });
     window.addEventListener('keydown', wake, { passive: true });
-    // 다른 탭으로 가면 환경음이 잦아들고, 돌아오면 다시 올라온다
+    // 다른 탭으로 가면 환경음이 잦아들고 음악이 멈춘다. 돌아오면 다시 난다
     document.addEventListener('visibilitychange', () => this.syncBackdrop());
   }
 
-  getBackdrop(): boolean {
+  getBackdrop(): BackdropLevel {
     return this.backdrop;
   }
 
-  /** 배경 소리를 켜거나 끈다 */
-  setBackdrop(on: boolean): void {
-    this.backdrop = on;
+  /** 배경 소리를 고른다. 끔, 환경음만, 환경음과 음악 */
+  setBackdrop(level: BackdropLevel): void {
+    this.backdrop = level;
     try {
-      window.localStorage.setItem(BACKDROP_KEY, on ? '1' : '0');
+      window.localStorage.setItem(BACKDROP_KEY, BACKDROP_NAMES[level]);
     } catch {
       // 저장소를 쓸 수 없으면 이번에만 그 설정으로 돈다
     }
-    if (on) this.wake();
+    if (level > 0) this.wake();
     this.syncBackdrop();
   }
 
@@ -359,10 +380,13 @@ export class Sound {
     if (this.backdropOut && this.ctx) this.backdropOut.gain.setTargetAtTime(gainFor(this.backdropVolume), this.ctx.currentTime, BACKDROP_GLIDE);
   }
 
-  /** 지금 무대에 어울리는 환경음을 알린다. 게임이 화면을 그릴 때마다 부른다. 같은 것을 거듭 알려도 된다 */
-  setScene(scene: AmbienceName | null): void {
-    if (scene === this.scene) return;
+  /**
+   * 지금 무대에 어울리는 환경음과 음악의 세계를 알린다. 게임이 화면을 그릴 때마다 부른다. 같은 것을 거듭 알려도 된다
+   */
+  setScene(scene: AmbienceName | null, world: World | null): void {
+    if (scene === this.scene && world === this.world) return;
     this.scene = scene;
+    this.world = world;
     this.syncBackdrop();
   }
 
@@ -371,11 +395,26 @@ export class Sound {
     return this.ambience?.current() ?? null;
   }
 
-  /** 켜져 있고, 탭이 보이고, 소리를 낼 수 있을 때에만 무대의 환경음을 깐다 */
+  /** 음악의 상태와, 곡이나 쉬는 시간을 건너뛰는 것. 화면 없이 확인할 때 쓴다 */
+  musicState(): ReturnType<Music['state']> | null {
+    return this.music?.state() ?? null;
+  }
+
+  musicHurry(): void {
+    this.music?.hurry();
+  }
+
+  /**
+   * 고른 설정대로 환경음과 음악을 맞춘다. 소리를 낼 수 있을 때에만 난다.
+   * 탭이 가려지면 환경음은 잦아들어 멎고, 음악은 그 자리에서 멈췄다가 돌아오면 이어서 난다.
+   */
   private syncBackdrop(): void {
-    if (!this.ctx || !this.ambience) return;
-    const on = this.backdrop && document.visibilityState !== 'hidden' && this.ctx.state === 'running';
-    this.ambience.set(on ? this.scene : null);
+    if (!this.ctx || !this.ambience || !this.music) return;
+    const live = this.ctx.state === 'running';
+    const hidden = document.visibilityState === 'hidden';
+    this.ambience.set(this.backdrop >= 1 && live && !hidden ? this.scene : null);
+    this.music.set(this.backdrop >= 2 && live ? this.world : null);
+    this.music.hold(hidden);
   }
 
   getLevel(): SoundLevel {
@@ -418,7 +457,7 @@ export class Sound {
   }
 
   private wake(): void {
-    if (this.level === 0 && !this.backdrop) return;
+    if (this.level === 0 && this.backdrop === 0) return;
     try {
       if (!this.ctx) {
         const Ctx = window.AudioContext;
@@ -452,6 +491,7 @@ export class Sound {
         backdropOut.connect(this.ctx.destination);
         this.backdropOut = backdropOut;
         this.ambience = new Ambience(this.ctx, backdropOut);
+        this.music = new Music(this.ctx, backdropOut);
         this.ctx.addEventListener('statechange', () => this.syncBackdrop());
         void this.loadFiles(this.ctx);
       }
@@ -465,6 +505,7 @@ export class Sound {
       this.master = null;
       this.backdropOut = null;
       this.ambience = null;
+      this.music = null;
     }
   }
 
