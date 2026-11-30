@@ -489,6 +489,81 @@ button.active:hover {
 }
 
 /*
+ * 주인공 책갈피 맨 위의 초상 띠. 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽 아래에 얹는다.
+ * 초상은 띠보다 커서 허리 아래가 띠 밖으로 잘린다. 오른쪽은 종이 빛으로 덮어 글이 그림 위에서도 읽힌다
+ */
+.hero-band {
+  position: relative;
+  /* 키를 바꾸면 src/ui/ui.ts의 PORTRAIT_BAND도 바꾼다 */
+  height: 9.5rem;
+  margin-bottom: 0.125rem;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background: var(--band, none) center 35% / cover no-repeat, var(--paper-deep);
+}
+
+.hero-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to right, rgba(242, 237, 224, 0) 30%, rgba(242, 237, 224, 0.94) 58%);
+  pointer-events: none;
+}
+
+.hero-band-portrait {
+  position: absolute;
+  z-index: 0;
+  left: 0.25rem;
+  /* 세로 자리는 초상마다 다르다(src/ui/ui.ts의 portraitOf) */
+  bottom: -2.25rem;
+  width: auto;
+  filter: drop-shadow(0 0.25rem 0.5rem rgba(0, 0, 0, 0.18));
+}
+
+.hero-band-text {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 0.875rem;
+  transform: translateY(-50%);
+  width: 52%;
+  text-align: right;
+}
+
+.hero-band-name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.hero-band-sub {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.hero-band-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.0625rem 0.75rem;
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.hero-band-stats dt {
+  color: var(--ink-soft);
+  text-align: left;
+}
+
+.hero-band-stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
  * 주인공 책갈피. 위에는 손이 가는 줄들(경맥, 환골탈태, 천겁…)이 종이 조각으로 쌓이고, 그 아래에 주인공의 셈이 있다.
  * 셈을 위에 두었더니 줄의 단추가 서랍 밑으로 밀려 굴려야 보였다. 줄이 없는 처음에는 셈이 맨 위에 온다
  */

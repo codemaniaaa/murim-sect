@@ -14,6 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import sprites from '../stage/sprites.json';
+import { backdropUrl, costumeFor } from '../stage/stage';
 
 const LOG_LIMIT = 9;
 const BANNER_SECONDS = 2.6;
@@ -111,6 +112,27 @@ type ItemKey = keyof typeof sprites.item;
 /** 주 재화의 이름. 등선한 뒤로는 영력이다 */
 function qiName(s: G.GameState): string {
   return s.ascended ? '영력' : '내공';
+}
+
+/**
+ * 주인공 초상의 크기(rem). 원본에서의 키에 같은 값을 곱한다. 강호의 초상은 머리 위가 낮고 선계의 초상은 관이 높아서,
+ * 띠의 키에 맞춰 늘이면 얼굴 크기가 복장마다 달라진다. 원본의 같은 길이를 같은 크기로 그리면 얼굴이 같은 크기, 같은 자리에 온다
+ */
+const PORTRAIT_REM_PER_PX = 0.0168;
+
+/** 초상 띠의 키(rem). style.css의 .hero-band와 같다 */
+const PORTRAIT_BAND = 9.5;
+/** 초상의 머리끝과 띠 윗변 사이(rem). 선계의 관과 강호의 상투가 잘리지 않게 한다 */
+const PORTRAIT_HEADROOM = 0.375;
+
+/**
+ * 지금 복장의 초상과 놓을 자리. 머리끝이 띠의 윗변 바로 아래에 오게 아랫변을 띠 밖으로 내린다.
+ * 아랫변을 고정하면 관이 높은 선계의 초상은 관이 잘리고, 상투가 낮은 강호의 초상은 머리 위가 빈다
+ */
+function portraitOf(stage: number): { url: string; height: number; bottom: number } {
+  const info = sprites.portraits[costumeFor(stage)];
+  const height = info.sourceHeight * PORTRAIT_REM_PER_PX;
+  return { url: `${import.meta.env.BASE_URL}assets/${info.file}`, height, bottom: PORTRAIT_BAND - PORTRAIT_HEADROOM - height };
 }
 
 function itemUrl(name: ItemKey): string {
@@ -259,6 +281,14 @@ const TEMPLATE = `
           <button data-tab="immortal" hidden>선부<i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel train-panel" data-panel="train" hidden>
+          <div class="hero-band" data-id="hero-band">
+            <img class="hero-band-portrait" data-id="hero-portrait" alt="" />
+            <div class="hero-band-text">
+              <div class="hero-band-name" data-id="hero-band-name"></div>
+              <div class="hero-band-sub" data-id="hero-band-sub"></div>
+              <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
+            </div>
+          </div>
           <div class="row sheet" data-id="meridian-row" hidden>
             <div class="row-title">경맥</div>
             <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
@@ -2380,11 +2410,38 @@ export function createUi(
           `<tr><td>체력</td><td>${formatNumber(hero.hp)}</td></tr>`,
         ].join('')
       : '';
-    const drawn = head + rows.join('') + fight;
+    // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리, 셈의 끝줄을 옆에 적는다
+    const portrait = portraitOf(s.stage);
+    const backdrop = backdropUrl(s) ?? '';
+    const done = G.allFoesBeaten(s);
+    const sub = G.summitReached(s) && !s.ascended
+      ? '천하제일. 등선의 문이 열렸다'
+      : done
+        ? s.ascended
+          ? '선방 1위. 더 꺾을 상대가 없다'
+          : '강호 서열 1위'
+        : G.duelUnlocked(s)
+          ? `${s.ascended ? '선방' : '강호 서열'} ${G.foeRank(s.rank)}위에 도전하고 있다`
+          : '아직 비무에 나서지 않았다';
+    const stats = [
+      `<dt>초당 ${qi}</dt><dd>${formatNumber(G.qiRate(s))}</dd>`,
+      ...(G.duelUnlocked(s) ? [`<dt>공격</dt><dd>${formatNumber(hero.atk)}</dd>`, `<dt>체력</dt><dd>${formatNumber(hero.hp)}</dd>`] : []),
+    ].join('');
+    const band = `${portrait.url}|${backdrop}|${sub}|${stats}`;
+    const drawn = head + rows.join('') + fight + band;
     if (drawn === heroDrawn) return;
     heroDrawn = drawn;
-    setText($('hero-realm'), G.stageName(s.stage));
-    setText($('hero-rate'), `${qi} 생산의 셈`);
+    const img = $<HTMLImageElement>('hero-portrait');
+    if (img.getAttribute('src') !== portrait.url) img.src = portrait.url;
+    img.style.height = `${portrait.height}rem`;
+    img.style.bottom = `${portrait.bottom}rem`;
+    $('hero-band').style.setProperty('--band', backdrop ? `url("${backdrop}")` : 'none');
+    setText($('hero-band-name'), G.stageName(s.stage));
+    setText($('hero-band-sub'), sub);
+    $('hero-band-stats').innerHTML = stats;
+    // 경지의 이름은 띠에 있으므로 셈의 머리에는 무엇의 셈인지만 적는다
+    setText($('hero-realm'), `${qi} 생산의 셈`);
+    setText($('hero-rate'), '');
     $('hero-calc').innerHTML = rows.join('');
     $('hero-fight').innerHTML = fight ? `<tr><th colspan="2">비무에 나서는 몸</th></tr>${fight}` : '';
     setHidden($('hero-fight'), !fight);

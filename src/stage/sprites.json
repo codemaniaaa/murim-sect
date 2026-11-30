@@ -692,5 +692,56 @@
       "sourceHeight": 349,
       "anchorX": 0.501
     }
-  }
+  },
+  "portraits": [
+    {
+      "file": "portrait-1.webp",
+      "width": 310,
+      "height": 502,
+      "sourceHeight": 717,
+      "anchorX": 0.455
+    },
+    {
+      "file": "portrait-2.webp",
+      "width": 273,
+      "height": 489,
+      "sourceHeight": 699,
+      "anchorX": 0.552
+    },
+    {
+      "file": "portrait-3.webp",
+      "width": 296,
+      "height": 496,
+      "sourceHeight": 709,
+      "anchorX": 0.525
+    },
+    {
+      "file": "portrait-4.webp",
+      "width": 298,
+      "height": 494,
+      "sourceHeight": 706,
+      "anchorX": 0.522
+    },
+    {
+      "file": "portrait-5.webp",
+      "width": 358,
+      "height": 558,
+      "sourceHeight": 797,
+      "anchorX": 0.525
+    },
+    {
+      "file": "portrait-6.webp",
+      "width": 367,
+      "height": 561,
+      "sourceHeight": 801,
+      "anchorX": 0.509
+    },
+    {
+      "file": "portrait-7.webp",
+      "width": 370,
+      "height": 588,
+      "sourceHeight": 840,
+      "anchorX": 0.515
+    }
+  ]
 }

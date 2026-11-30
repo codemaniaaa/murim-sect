@@ -376,6 +376,12 @@ const sprites = {
   // 법보와 단약, 연단로 여덟 개도 한 장에 모아 받았다. 윗줄은 청홍검, 취령주, 파사인, 혼원번이고 아랫줄은 건곤권, 호심경, 단약, 연단로다
   // 청홍검과 연단로는 무대에도 그린다
   item: { ...(await sheet('items-sheet', ITEM_NAMES, 0.4)), ...(await sheet('artifacts-sheet', ARTIFACT_NAMES, 0.4)) },
+  // 주인공의 상반신 초상. 주인공 책갈피 맨 위의 띠에 얹는다. 복장의 차례(1~7)대로 강호 넷, 선계 셋을 두 장에 나눠 받았다
+  // 띠는 배율 1.5의 전체 화면에서도 300픽셀이 안 되지만, 띠보다 크게 얹고 화면이 촘촘해서(배율 125%) 원본의 0.7배로 줄인다
+  portraits: [
+    ...Object.values(await sheet('portraits-mortal-sheet', ['portrait-1', 'portrait-2', 'portrait-3', 'portrait-4'], 0.7)),
+    ...Object.values(await sheet('portraits-immortal-sheet', ['portrait-5', 'portrait-6', 'portrait-7'], 0.7)),
+  ],
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
