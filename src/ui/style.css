@@ -1634,6 +1634,82 @@ button.info[aria-expanded='true'] {
   writing-mode: vertical-rl;
 }
 
+/*
+ * 아직 열리지 않은 무공서의 자리. 옅은 종이에 점선 테를 두르고 책등을 흐리게 둔다.
+ * 바로 다음 한 권(next)은 쪽빛 점선에 이름과 조건을, 그 뒤의 것은 자물쇠만 놓는다
+ */
+.book.locked-book {
+  background: rgba(242, 237, 224, 0.55);
+  border: 1px dashed var(--line-deep);
+}
+
+.book.locked-book.next {
+  background: rgba(242, 237, 224, 0.8);
+  border-color: var(--accent);
+}
+
+.locked-book .book-spine {
+  background: rgba(30, 28, 25, 0.12);
+  color: var(--ink-soft);
+}
+
+.locked-book .book-spine::before {
+  opacity: 0.3;
+}
+
+.locked-book-body {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.locked-book-lock {
+  height: 2rem;
+  width: auto;
+  opacity: 0.5;
+}
+
+.locked-book-name {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.15em;
+}
+
+.locked-book.next .locked-book-name {
+  color: var(--accent);
+  letter-spacing: 0;
+}
+
+.locked-book-cond {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.locked-book-name:empty,
+.locked-book-cond:empty {
+  display: none;
+}
+
+.locked-book-bar {
+  width: 80%;
+  height: 0.25rem;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.13);
+  overflow: hidden;
+}
+
+.locked-book-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ink-soft);
+}
+
 /* 책을 꿰맨 실. 다섯 군데를 뚫는 오침 제본이다 */
 .book-spine::before {
   content: '';

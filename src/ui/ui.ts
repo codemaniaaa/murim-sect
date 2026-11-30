@@ -101,6 +101,15 @@ function skillCard(id: SkillId): string {
         </div>
         <button class="buy" data-id="buy-${id}"><span class="buy-label" data-id="buy-label-${id}">강화</span><span class="buy-cost"><i class="buy-glyph" data-id="buy-glyph-${id}" aria-hidden="true">氣</i><span data-id="buy-cost-${id}"></span></span></button>
       </div>
+    </div>
+    <div class="book locked-book" data-id="slot-${id}" hidden>
+      <div class="book-spine" data-id="slot-spine-${id}"></div>
+      <div class="locked-book-body">
+        <img class="locked-book-lock" data-id="slot-lock-${id}" alt="" />
+        <span class="locked-book-name" data-id="slot-name-${id}"></span>
+        <span class="locked-book-cond" data-id="slot-cond-${id}"></span>
+        <span class="locked-book-bar" data-id="slot-bar-${id}" hidden><i data-id="slot-fill-${id}"></i></span>
+      </div>
     </div>`;
 }
 
@@ -1910,10 +1919,40 @@ export function createUi(
 
   // ---------------------------------------------------------------- 그리기
 
+  /**
+   * 아직 열리지 않은 무공서의 자리. 책갈피의 잠금과 같다. 바로 다음 한 권은 이름과 여는 조건을 보이고,
+   * 그 뒤의 것은 자물쇠만 둔다. 처음 몇 분 동안 무공 줄의 4분의 3이 비어 있던 것을 채운다
+   */
+  function updateSkillSlot(s: G.GameState, id: SkillId): void {
+    const slot = $(`slot-${id}`);
+    setHidden(slot, s.skills[id] > 0);
+    if (s.skills[id] > 0) return;
+    const next = B.SKILL_ORDER.find((skill) => s.skills[skill] <= 0) === id;
+    slot.classList.toggle('next', next);
+    // 그 뒤의 것은 자물쇠만 둔다. '？？？'까지 적으면 칸이 시끄럽다(사용자가 골랐다)
+    setText($(`slot-spine-${id}`), next ? B.SKILLS[id].name : '');
+    setText($(`slot-name-${id}`), next ? (id === 'swordArt' ? '검법과 비무' : B.SKILLS[id].name) : '');
+    const lock = $<HTMLImageElement>(`slot-lock-${id}`);
+    setHidden(lock, next);
+    if (!next) {
+      setSrc(lock, SEAL_LOCK_URL);
+      setText($(`slot-cond-${id}`), '');
+      setHidden($(`slot-bar-${id}`), true);
+      return;
+    }
+    // 검법은 심법의 레벨로 열려서 얼마나 다가갔는지 막대로 보인다. 신법과 호체공은 경지로 열린다
+    const sword = id === 'swordArt';
+    const goal = id === 'footwork' ? B.STAGE_FOOTWORK : B.STAGE_BODYGUARD;
+    setText($(`slot-cond-${id}`), sword ? `심법 ${B.SWORD_UNLOCK_LEVEL}레벨에 열린다` : `${G.stageName(goal)}에 오르면 열린다`);
+    setHidden($(`slot-bar-${id}`), !sword);
+    if (sword) setMeter($(`slot-fill-${id}`), unlockProgress(s.skills.mentalArt, B.SWORD_UNLOCK_LEVEL));
+  }
+
   function updateSkill(s: G.GameState, id: SkillId): void {
     const level = s.skills[id];
     const card = $(`card-${id}`);
     reveal(card, level <= 0);
+    updateSkillSlot(s, id);
     if (level <= 0) return;
 
     setText($(`level-${id}`), `${level}레벨`);
