@@ -1636,7 +1636,7 @@ button.info[aria-expanded='true'] {
 
 /*
  * 아직 열리지 않은 무공서의 자리. 옅은 종이에 점선 테를 두르고 책등을 흐리게 둔다.
- * 바로 다음 한 권(next)은 쪽빛 점선에 이름과 조건을, 그 뒤의 것은 자물쇠만 놓는다
+ * 바로 다음 한 권(next)은 쪽빛 점선에 조건과 막대를, 그 뒤의 것은 자물쇠만 놓는다. 이름은 책등에 있다
  */
 .book.locked-book {
   background: rgba(242, 237, 224, 0.55);
@@ -1672,25 +1672,17 @@ button.info[aria-expanded='true'] {
   opacity: 0.5;
 }
 
-.locked-book-name {
-  font-family: var(--font-print);
-  font-weight: 700;
-  font-size: 0.9375rem;
-  color: var(--ink-soft);
-  letter-spacing: 0.15em;
-}
-
-.locked-book.next .locked-book-name {
-  color: var(--accent);
-  letter-spacing: 0;
-}
-
 .locked-book-cond {
   font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
-.locked-book-name:empty,
+/* 다음 한 권의 조건. 이름 줄을 뺀 대신 조금 또렷하게 적는다 */
+.locked-book.next .locked-book-cond {
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
 .locked-book-cond:empty {
   display: none;
 }
