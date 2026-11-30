@@ -123,7 +123,7 @@
 
 .ending-played {
   margin: 0.25rem 0 0;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1.125rem;
   letter-spacing: 0.08em;
   color: var(--gold);
@@ -174,7 +174,7 @@
   align-items: center;
   gap: 0.875rem;
   margin: 0 0 0.875rem;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 1.125rem;
   letter-spacing: 0.24em;
@@ -216,7 +216,7 @@
 }
 
 .ending-ledger b {
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -247,7 +247,7 @@
 }
 
 .ending-credits dd b {
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 1.25rem;
   color: #fff;
@@ -264,7 +264,7 @@
 }
 
 .ending-fonts dt {
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1rem;
   color: #fff;
 }
@@ -306,7 +306,7 @@
 
 .ending-part {
   margin: 0;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1.125rem;
   letter-spacing: 0.1em;
   color: var(--gold);
@@ -335,7 +335,7 @@
   border-color: transparent;
   padding: 0.25rem 0.5rem 0.25rem 0;
   color: #e4dfd0;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.06em;
   text-decoration: underline;
@@ -356,7 +356,7 @@
   background: var(--grain) 0 0 / var(--grain-size), rgba(242, 237, 224, 0.95);
   border: 2px solid var(--ink);
   border-radius: 2px;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1.25rem;
   letter-spacing: 0.12em;
   box-shadow: 0.125rem 0.25rem 1rem rgba(6, 8, 14, 0.5);

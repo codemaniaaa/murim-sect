@@ -154,7 +154,7 @@
 }
 
 .title-enter b {
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-weight: 400;
   font-size: 1.375rem;
   letter-spacing: 0.12em;
@@ -194,7 +194,7 @@
   border-color: transparent;
   padding: 0.25rem 0.5rem;
   color: #e4dfd0;
-  font-family: var(--font-print);
+  font-family: var(--font-display);
   font-size: 1rem;
   letter-spacing: 0.06em;
   text-decoration: underline;

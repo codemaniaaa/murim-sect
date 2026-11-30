@@ -1,4 +1,6 @@
-import '@fontsource/gowun-dodum/400.css';
+import '@fontsource/noto-serif-kr/500.css';
+import '@fontsource/noto-serif-kr/600.css';
+import '@fontsource/noto-serif-kr/700.css';
 import '@fontsource/song-myung/400.css';
 import '@fontsource/east-sea-dokdo/400.css';
 import './ui/style.css';

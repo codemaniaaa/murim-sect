@@ -45,6 +45,6 @@ export const CREDITS: { role: string; name: string; note?: string }[] = [
 /** 실은 글꼴. 셋 다 SIL Open Font License 1.1이다 */
 export const FONTS: { name: string; by: string }[] = [
   { name: '송명', by: 'The Song Myung Project Authors' },
-  { name: '고운돋움', by: 'The Gowun Dodum Project Authors' },
+  { name: 'Noto Serif KR', by: 'Google' },
   { name: 'East Sea Dokdo', by: 'YoonDesign Inc.' },
 ];
