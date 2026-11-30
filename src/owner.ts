@@ -29,6 +29,15 @@ export function claim(store: OwnerStore, id: string): boolean {
 }
 
 /**
+ * 이 창이 진행을 맡는다고 적고, 앞으로 맡고 있는지 견줄 저장소를 돌려준다.
+ * 적지 못했으면(저장소가 가득 찼다) null이다. 그때 견주면 지난번 창의 이름이 남아 있어서 혼자 연 창도 물러나고,
+ * 그 뒤로는 IndexedDB에도 저장하지 못한다. 두 창을 가려내지 못하는 편이 저장을 잃는 것보다 낫다.
+ */
+export function takeOwnership(store: OwnerStore | null, id: string): OwnerStore | null {
+  return store && claim(store, id) ? store : null;
+}
+
+/**
  * 이 창이 아직 진행을 맡고 있는가.
  * 적힌 이름이 없거나(저장소를 비웠다) 읽을 수 없으면 맡고 있는 것으로 본다. 막을 근거가 없을 때는 저장을 잇는 쪽이 낫다.
  */

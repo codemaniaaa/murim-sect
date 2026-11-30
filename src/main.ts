@@ -11,7 +11,7 @@ import { Stage, ambienceFor, endingArtUrl, sceneArtUrl, titleArtUrl } from './st
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
-import { browserStore, claim, newOwnerId, owns, watchOwner } from './owner';
+import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
 import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
@@ -49,7 +49,9 @@ const params = new URLSearchParams(window.location.search);
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
-const skipTitle = params.has('notitle') || takeResume();
+// 표시는 ?notitle이 붙어 있어도 지운다. 남겨 두면 다음에 열 때 타이틀 화면이 까닭 없이 건너뛰어진다
+const resuming = takeResume();
+const skipTitle = params.has('notitle') || resuming;
 /** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
 const previewEnding = params.has('ending');
 /** 큰 순간의 그림을 그 일을 이루지 않고도 본다. 주소 뒤에 ?moment=rebirth처럼 붙인다(rebirth, summit, ascend, kalpa) */
@@ -60,9 +62,9 @@ async function boot(): Promise<void> {
   if (!root) throw new Error('#app이 없다');
 
   // 이 창이 진행을 맡는다고 먼저 적는다. 먼저 열려 있던 창은 이것을 보고 저장을 멈춘다. 그 뒤에 저장을 읽는다
-  const ownerStore = browserStore();
+  // 적지 못했으면 견주지 않는다. 지난번 창의 이름이 남아 있어서 혼자 연 창도 물러나게 된다
   const ownerId = newOwnerId();
-  if (ownerStore) claim(ownerStore, ownerId);
+  const ownerStore = takeOwnership(browserStore(), ownerId);
   /** 다른 창이 진행을 맡아서 이 창이 물러났는가. 물러난 창은 수련도 저장도 하지 않는다 */
   let yielded = false;
 
@@ -75,7 +77,7 @@ async function boot(): Promise<void> {
   let stage: Stage | null = null;
   const sound = new Sound();
   // 타이틀 화면에 머물러 있는 동안에도 다른 창이 진행을 맡으면 바로 물러난다
-  watchOwner(ownerId, () => yieldToOther());
+  if (ownerStore) watchOwner(ownerId, () => yieldToOther());
   // 탭이 가려져 있던 시간도 재려고 벽시계를 쓴다
   let last = Date.now();
   let carry = 0;
@@ -213,6 +215,8 @@ async function boot(): Promise<void> {
 
   /** 진행을 통째로 바꾼다. 처음부터 시작하거나 저장을 가져올 때다. 바꾸기 직전의 진행은 따로 떠 둔다 */
   function replaceState(next: G.GameState): void {
+    // 물러난 창의 낡은 진행으로 떠 둔 진행을 덮지 않는다. 그러면 맡은 창에서 되돌릴 것이 없어진다
+    if (yielded) return;
     void Store.keepBefore(state);
     state = next;
     // 가져온 저장이 오래된 것이어도 그사이의 시간을 폐관으로 셈하지 않는다
@@ -301,7 +305,8 @@ async function boot(): Promise<void> {
     title = showTitle(titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
     // 타이틀 화면에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
     const idle = () => {
-      if (!title) return;
+      // 물러난 창은 화면을 다시 적지 않는다. 가려진 채로 계속 돌 까닭이 없다
+      if (!title || yielded) return;
       ui.update();
       requestAnimationFrame(idle);
     };

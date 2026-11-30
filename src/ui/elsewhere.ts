@@ -16,6 +16,10 @@ export function showElsewhere(onResume: () => void): void {
       <p class="elsewhere-note">여기서 이어 하면 저장된 진행을 다시 읽고, 다른 창이 멈춘다.</p>
       <button class="primary" data-elsewhere="resume">여기서 이어 한다</button>
     </div>`;
+  // 밑의 화면과 타이틀, 설정창을 손대지 못하게 막는다. 덮기만 하면 Tab으로 밑의 단추에 닿아 '처음부터'를 누를 수 있다
+  for (const other of Array.from(document.body.children)) {
+    if (other instanceof HTMLElement) other.inert = true;
+  }
   document.body.appendChild(screen);
   const button = screen.querySelector<HTMLButtonElement>('[data-elsewhere="resume"]')!;
   button.addEventListener('click', onResume);

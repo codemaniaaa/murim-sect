@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claim, newOwnerId, owns, type OwnerStore } from './owner';
+import { claim, newOwnerId, owns, takeOwnership, type OwnerStore } from './owner';
 
 function fakeStore(): OwnerStore & { clear(): void } {
   const kept = new Map<string, string>();
@@ -44,6 +44,24 @@ describe('진행을 맡은 창', () => {
     };
     expect(claim(broken, 'a')).toBe(false);
     expect(owns(broken, 'a')).toBe(true);
+  });
+
+  it('이름을 적지 못하면 지난번 창의 이름이 남아 있어도 막지 않는다', () => {
+    const store = fakeStore();
+    claim(store, 'last-session');
+    // 저장소가 가득 차서 새 이름을 적지 못한다
+    const full: OwnerStore = {
+      getItem: store.getItem,
+      setItem: () => {
+        throw new Error('가득 찼다');
+      },
+    };
+    expect(owns(full, 'now')).toBe(false);
+    expect(takeOwnership(full, 'now')).toBeNull();
+    expect(takeOwnership(null, 'now')).toBeNull();
+    // 적었으면 그 저장소로 견준다
+    expect(takeOwnership(store, 'now')).toBe(store);
+    expect(owns(store, 'now')).toBe(true);
   });
 
   it('창의 이름은 열 때마다 다르다', () => {
