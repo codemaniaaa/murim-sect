@@ -1452,8 +1452,8 @@ button.active:hover {
 /* ---------------------------------------------------------------- 알림과 환골탈태 */
 
 /*
- * 무대 위에 떠 있는 작은 족자(짧은 폐관, 저장이 어긋났을 때). 깊은 폐관의 족자와 같은 틀이다.
- * 위아래의 먹 띠, 붓글씨 제목, 줄마다 이름과 값. 무대 아래쪽 가운데에 뜬다.
+ * 무대 위에 떠 있는 작은 족자(저장이 어긋났을 때). 깊은 폐관의 족자와 같은 틀이다.
+ * 위아래의 먹 띠, 붓글씨 제목, 글 한 줄. 무대 아래쪽 가운데에 뜬다.
  * 화면의 흐름 밖에 있어서 나타나고 걷혀도 다른 것이 움직이지 않는다
  */
 .stage-notice {
@@ -1503,46 +1503,7 @@ button.active:hover {
   font-size: 0.75rem;
 }
 
-/* 줄은 족자와 같다. 이름은 왼쪽, 값은 오른쪽 */
-.notice-lines {
-  margin: 0.125rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.notice-lines:empty {
-  display: none;
-}
-
-.notice-lines li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.625rem;
-  padding: 0.125rem 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  animation: ink-in 0.4s ease-out forwards;
-}
-
-.notice-lines li:last-child {
-  border-bottom: 0;
-}
-
-.notice-lines li span {
-  font-family: var(--font-print);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.notice-lines li b {
-  font-weight: 700;
-  text-align: right;
-}
-
-/* 저장이 어긋났다는 알림처럼 줄이 아닌 글 */
+/* 알림의 글 */
 .notice-text {
   padding-top: 0.25rem;
   font-size: 0.8125rem;
@@ -2429,10 +2390,6 @@ button.active:hover {
     animation: none;
   }
 
-  .notice-lines li {
-    animation: none;
-    opacity: 1;
-  }
 
   .banner.show {
     animation-name: banner-plain;
@@ -2452,10 +2409,6 @@ button.active:hover {
   animation: none;
 }
 
-.calm .notice-lines li {
-  animation: none;
-  opacity: 1;
-}
 
 .calm .banner.show {
   animation-name: banner-plain;
