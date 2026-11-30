@@ -70,6 +70,15 @@ export function stageZoom(room: number, rest: number, width: number): number {
 }
 
 /**
+ * 무대 위에 얹은 다음 해금의 설명을 몇 줄까지 적을까. zoom은 무대를 키운 배율이다.
+ * 주인공의 체력 막대는 무대 위쪽에서 76.6(배율 1의 무대 길이)에 그려진다. 칸은 무대의 키를 따라 내려가지 않고 글자 크기를 따라 커지므로,
+ * 무대를 덜 키우면(125%를 고르면 1.13배) 두 줄짜리 칸이 막대를 덮었다. 두 줄이 막대 위에서 끝나려면 1.2배는 키워야 한다
+ */
+export function nextNoteLines(zoom: number): 1 | 2 {
+  return zoom >= 1.2 ? 2 : 1;
+}
+
+/**
  * 화면 틀을 잰다. rest는 무대를 뺀 화면 한 장의 높이, width는 무대 칸의 너비다(배율 1일 때의 픽셀).
  * 오른쪽 서랍은 왼쪽 단의 키에 맞춰지므로 셈하지 않는다. 서랍의 책갈피를 넘길 때마다 화면 크기가 바뀌면 안 된다.
  */
@@ -138,6 +147,7 @@ export function applyScale(choice: number, frame: HTMLElement | null = null, res
   if (measured) {
     const zoom = stageZoom(window.innerHeight / scale, measured.rest, measured.width);
     document.documentElement.style.setProperty('--stage-zoom', String(zoom));
+    document.documentElement.style.setProperty('--next-lines', String(nextNoteLines(zoom)));
   }
   return scale;
 }

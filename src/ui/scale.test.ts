@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoScale, shouldResettle, stageZoom } from './scale';
+import { autoScale, nextNoteLines, shouldResettle, stageZoom } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 거의 키우지 않는다', () => {
@@ -107,5 +107,15 @@ describe('무대의 크기', () => {
     expect(stageZoom(700, REST, WIDTH)).toBe(1);
     expect(stageZoom(600, REST, WIDTH)).toBe(1);
     expect(stageZoom(2000, REST, 300)).toBe(1);
+  });
+});
+
+describe('무대 위의 다음 해금', () => {
+  it('무대가 넉넉하면 설명을 두 줄까지, 빠듯하면 한 줄만 적는다', () => {
+    // 자동 110%의 무대는 1.46배, 125%를 고르면 1.13배, 150%를 고르면 1배다
+    expect(nextNoteLines(1.46)).toBe(2);
+    expect(nextNoteLines(1.2)).toBe(2);
+    expect(nextNoteLines(1.13)).toBe(1);
+    expect(nextNoteLines(1)).toBe(1);
   });
 });
