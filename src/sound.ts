@@ -13,17 +13,31 @@ export { PATCHES, type Patch };
 
 /** 0은 끔, 1은 큰 순간만(돌파, 해금, 초식 같은 것), 2는 타격과 버튼까지 모두 */
 export type SoundLevel = 0 | 1 | 2;
-export const SOUND_LEVELS: { level: SoundLevel; label: string }[] = [
-  { level: 0, label: '끔' },
-  { level: 1, label: '큰 순간만' },
-  { level: 2, label: '모두' },
-];
 
 /** 가공 스크립트가 적어 둔 효과음 파일. 소리마다 여러 벌일 수 있다 */
 const FILES: Partial<Record<Patch, string[]>> = manifest.files;
 
 const STORE_KEY = 'murim-sect-sound';
 const VOLUME_KEY = 'murim-sect-volume';
+/** 효과음을 끈 동안에도 '큰 순간에만'을 골라 둔 것을 기억한다. 다시 켜면 고른 대로 난다 */
+const MOMENTS_KEY = 'murim-sect-sound-moments';
+/** 모든 소리. 머리 줄의 단추로 껐다 켠다. 꺼도 효과음, 환경음, 음악의 설정은 그대로 남는다 */
+const MUTE_KEY = 'murim-sect-mute';
+
+/**
+ * 효과음의 설정을 켬과 '큰 순간에만'으로 나눠 읽는다. 적힌 것이 없으면 켜고 큰 순간에만 울린다(전부터의 처음 값).
+ * 꺼 둔 때에는 따로 적어 둔 '큰 순간에만'을 읽는다
+ */
+export function readEffects(level: string | null, moments: string | null): { on: boolean; moments: boolean } {
+  if (level === '2') return { on: true, moments: false };
+  if (level === '0') return { on: false, moments: moments === '1' };
+  return { on: true, moments: true };
+}
+
+/** 켬과 '큰 순간에만'을 소리의 단계로 바꾼다 */
+export function effectsLevel(on: boolean, moments: boolean): SoundLevel {
+  return !on ? 0 : moments ? 1 : 2;
+}
 /**
  * 음량은 0부터 100까지 고른다. 처음 값은 70이고, 음량을 따로 고를 수 없던 때와 같은 크기다.
  * 귀는 소리의 세기를 고르게 느끼지 않아서 고른 값의 제곱으로 키운다. 100이면 처음 값의 두 배쯤이다.
@@ -44,16 +58,14 @@ function loadVolume(): number {
   }
 }
 /**
- * 배경 소리. 사건이 없는 동안에도 깔리는 환경음과, 쉬어 가며 나는 음악이다. 효과음과 따로 고르고, 음량도 따로다.
- * 0은 끔, 1은 환경음만, 2는 환경음과 음악이다. 처음 값은 2다.
+ * 배경 소리. 사건이 없는 동안에도 깔리는 환경음과, 쉬어 가며 나는 음악이다. 효과음과 따로 켜고 끄고, 음량도 따로다.
+ * 환경음과 음악도 저마다 켜고 끈다. 처음에는 둘 다 켜져 있다.
  * 음량은 환경음과 음악을 따로 고른다. 둘 다 처음 값은 60이고 효과음보다 한참 작게 깔린다.
  */
-export type BackdropLevel = 0 | 1 | 2;
-export const BACKDROP_LEVELS: { level: BackdropLevel; label: string }[] = [
-  { level: 0, label: '끔' },
-  { level: 1, label: '환경음' },
-  { level: 2, label: '환경음과 음악' },
-];
+export interface Backdrop {
+  ambience: boolean;
+  music: boolean;
+}
 const BACKDROP_KEY = 'murim-sect-backdrop';
 /** 환경음과 음악을 한 막대로 맞추던 때의 음량. 따로 고른 적이 없으면 이것을 둘 다의 값으로 읽는다 */
 const BACKDROP_VOLUME_KEY = 'murim-sect-backdrop-volume';
@@ -62,24 +74,30 @@ const MUSIC_VOLUME_KEY = 'murim-sect-music-volume';
 export const BACKDROP_VOLUME_DEFAULT = 60;
 /** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초) */
 const BACKDROP_GLIDE = 0.15;
-/** 저장소에 적는 이름. 음악이 없던 때에는 '0'과 '1'로 적었다 */
-const BACKDROP_NAMES: Record<BackdropLevel, string> = { 0: 'off', 1: 'ambience', 2: 'all' };
+/**
+ * 저장소에 적는 이름. 음악이 없던 때에는 '0'과 '1'로 적었다.
+ * 고르는 칸이던 때에는 음악만 켤 수 없어서 'music'이 없었다
+ */
+export function backdropName(b: Backdrop): string {
+  return b.ambience ? (b.music ? 'all' : 'ambience') : b.music ? 'music' : 'off';
+}
 
 /**
  * 저장해 둔 배경 소리 설정을 읽는다. 적힌 것이 없으면 환경음과 음악이다.
  * 음악이 없던 때의 '1'(켬)은 그때 고를 수 있던 가장 많은 것이므로 환경음과 음악으로 읽는다.
  */
-export function readBackdrop(saved: string | null): BackdropLevel {
-  if (saved === 'off' || saved === '0') return 0;
-  if (saved === 'ambience') return 1;
-  return 2;
+export function readBackdrop(saved: string | null): Backdrop {
+  if (saved === 'off' || saved === '0') return { ambience: false, music: false };
+  if (saved === 'ambience') return { ambience: true, music: false };
+  if (saved === 'music') return { ambience: false, music: true };
+  return { ambience: true, music: true };
 }
 
-function loadBackdrop(): BackdropLevel {
+function loadBackdrop(): Backdrop {
   try {
     return readBackdrop(window.localStorage.getItem(BACKDROP_KEY));
   } catch {
-    return 2;
+    return { ambience: true, music: true };
   }
 }
 
@@ -201,12 +219,19 @@ function impulse(ctx: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-function loadLevel(): SoundLevel {
+function loadEffects(): { on: boolean; moments: boolean } {
   try {
-    const saved = window.localStorage.getItem(STORE_KEY);
-    return saved === '0' ? 0 : saved === '2' ? 2 : 1;
+    return readEffects(window.localStorage.getItem(STORE_KEY), window.localStorage.getItem(MOMENTS_KEY));
   } catch {
-    return 1;
+    return { on: true, moments: true };
+  }
+}
+
+function loadMuted(): boolean {
+  try {
+    return window.localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    return false;
   }
 }
 
@@ -477,7 +502,8 @@ export class Sound {
   /** 가까운 소리와 먼 소리가 들어가는 곳. 울림으로 보내는 양만 다르다 */
   private near: AudioNode | null = null;
   private far: AudioNode | null = null;
-  private level: SoundLevel = loadLevel();
+  private effects = loadEffects();
+  private muted = loadMuted();
   private volume = loadVolume();
   private master: GainNode | null = null;
   private readonly last = new Map<Patch, number>();
@@ -485,7 +511,7 @@ export class Sound {
   private readonly buffers = new Map<Patch, { buffer: AudioBuffer; gain: number }[]>();
   private loading = false;
   /** 배경 소리. 효과음의 크기와 울림을 거치지 않고 따로 나간다 */
-  private backdrop: BackdropLevel = loadBackdrop();
+  private backdrop: Backdrop = loadBackdrop();
   private ambienceVolume = loadBackdropVolume(AMBIENCE_VOLUME_KEY);
   private musicVolume = loadBackdropVolume(MUSIC_VOLUME_KEY);
   private ambienceOut: GainNode | null = null;
@@ -505,20 +531,49 @@ export class Sound {
     document.addEventListener('visibilitychange', () => this.syncBackdrop());
   }
 
-  getBackdrop(): BackdropLevel {
-    return this.backdrop;
+  getBackdrop(): Backdrop {
+    return { ...this.backdrop };
   }
 
-  /** 배경 소리를 고른다. 끔, 환경음만, 환경음과 음악 */
-  setBackdrop(level: BackdropLevel): void {
-    this.backdrop = level;
+  /** 환경음과 음악을 저마다 켜고 끈다 */
+  setBackdrop(next: Backdrop): void {
+    this.backdrop = { ...next };
+    this.keepText(BACKDROP_KEY, backdropName(next));
+    if (next.ambience || next.music) this.wake();
+    this.syncBackdrop();
+  }
+
+  /** 효과음이 나는 단계. 모든 소리를 꺼 두면 0이다 */
+  private get level(): SoundLevel {
+    return this.muted ? 0 : effectsLevel(this.effects.on, this.effects.moments);
+  }
+
+  /** 지금 나는 배경 소리. 모든 소리를 꺼 두면 아무것도 나지 않는다 */
+  private get liveBackdrop(): Backdrop {
+    return this.muted ? { ambience: false, music: false } : this.backdrop;
+  }
+
+  isMuted(): boolean {
+    return this.muted;
+  }
+
+  /** 모든 소리를 껐다 켠다. 효과음, 환경음, 음악의 설정은 건드리지 않는다 */
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    this.keepText(MUTE_KEY, muted ? '1' : '0');
+    if (!muted) {
+      this.wake();
+      this.play('bell');
+    }
+    this.syncBackdrop();
+  }
+
+  private keepText(key: string, value: string): void {
     try {
-      window.localStorage.setItem(BACKDROP_KEY, BACKDROP_NAMES[level]);
+      window.localStorage.setItem(key, value);
     } catch {
       // 저장소를 쓸 수 없으면 이번에만 그 설정으로 돈다
     }
-    if (level > 0) this.wake();
-    this.syncBackdrop();
   }
 
   getAmbienceVolume(): number {
@@ -589,25 +644,25 @@ export class Sound {
     if (!this.ctx || !this.ambience || !this.music) return;
     const live = this.ctx.state === 'running';
     const hidden = document.visibilityState === 'hidden';
-    this.ambience.set(this.backdrop >= 1 && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : undefined);
-    this.music.set(this.backdrop >= 2 && live ? this.world : null);
+    const on = this.liveBackdrop;
+    this.ambience.set(on.ambience && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : undefined);
+    this.music.set(on.music && live ? this.world : null);
     this.music.hold(hidden);
   }
 
-  getLevel(): SoundLevel {
-    return this.level;
+  /** 효과음의 켬과 '큰 순간에만' */
+  getEffects(): { on: boolean; moments: boolean } {
+    return { ...this.effects };
   }
 
-  setLevel(level: SoundLevel): void {
-    this.level = level;
-    try {
-      window.localStorage.setItem(STORE_KEY, String(level));
-    } catch {
-      // 저장소를 쓸 수 없으면 이번에만 그 설정으로 돈다
-    }
-    if (level > 0) {
+  setEffects(next: { on: boolean; moments: boolean }): void {
+    const wasOn = this.effects.on;
+    this.effects = { ...next };
+    this.keepText(STORE_KEY, String(effectsLevel(next.on, next.moments)));
+    this.keepText(MOMENTS_KEY, next.moments ? '1' : '0');
+    // 켰을 때만 무엇이 나는지 한 번 들려준다
+    if (next.on && !wasOn) {
       this.wake();
-      // 무엇을 골랐는지 들려준다
       this.play('bell');
     }
   }
@@ -626,15 +681,16 @@ export class Sound {
     } catch {
       // 저장소를 쓸 수 없으면 이번에만 그 크기로 난다
     }
+    // 뚝 끊기는 소리가 나지 않게 아주 짧게 옮겨 간다. 꺼 둔 동안에도 크기는 맞춰 두어 켜면 고른 크기로 난다
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(gainFor(this.volume), this.ctx.currentTime, 0.02);
     if (this.level === 0) return;
     this.wake();
-    // 뚝 끊기는 소리가 나지 않게 아주 짧게 옮겨 간다
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(gainFor(this.volume), this.ctx.currentTime, 0.02);
     if (preview) this.play('bell');
   }
 
   private wake(): void {
-    if (this.level === 0 && this.backdrop === 0) return;
+    const back = this.liveBackdrop;
+    if (this.level === 0 && !back.ambience && !back.music) return;
     try {
       if (!this.ctx) {
         const Ctx = window.AudioContext;
