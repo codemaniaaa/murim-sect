@@ -733,12 +733,12 @@ export function foeRank(foe: number): number {
   return B.RANK_BOTTOM - foe;
 }
 
-/** 상대를 부르는 말. '서열 41위 살수', '선방 108위 요호', '선방 96위 백년 요호' */
+/** 상대를 부르는 말. '서열 41위 창수', '선방 108위 요호', '선방 96위 백년 요호' */
 export function foeName(foe: number): string {
   return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
 
-/** 좁은 자리에 적는 짧은 이름. 어느 서열인지는 앞뒤로 알 수 있는 데서 쓴다. '41위 살수' */
+/** 좁은 자리에 적는 짧은 이름. 어느 서열인지는 앞뒤로 알 수 있는 데서 쓴다. '41위 창수' */
 export function foeShortName(foe: number): string {
   return `${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
