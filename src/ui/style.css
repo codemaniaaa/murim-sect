@@ -684,11 +684,39 @@ button.active:hover {
   cursor: pointer;
 }
 
+.toggle {
+  /* 먹으로 그은 체크. 바탕이 먹이라 한지 빛으로 긋는다 */
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 6.6 11.6 12.8 4.6' fill='none' stroke='%23f2ede0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* 브라우저의 체크박스는 기기마다 모양이 달라서 종이 위의 다른 단추와 따로 논다. 한지 칸에 먹을 채우는 모양으로 그린다 */
 .toggle input {
-  accent-color: var(--ink);
+  appearance: none;
+  flex: none;
   margin: 0;
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  background: var(--chip) center / 100% no-repeat;
+  /* 테두리는 글자의 색을 따른다. 먹 바탕(무대 아래 줄)에 놓여도 켜진 칸의 테두리가 바탕에 묻히지 않는다 */
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.toggle input:checked {
+  background-color: var(--ink);
+  background-image: var(--check);
+}
+
+.toggle:hover input:not(:checked) {
+  background-color: var(--paper-deep);
+}
+
+.toggle input:disabled {
+  border-color: var(--line-deep);
+  background-color: var(--worn);
+  cursor: default;
 }
 
 /* ---------------------------------------------------------------- 경지 */
@@ -2148,15 +2176,24 @@ button.active:hover {
   grid-column: 2;
 }
 
+/* 고르는 칸. 브라우저의 모양 대신 한지 위의 칸으로 그리고, 펼침 표시는 먹으로 그은 꺾쇠다 */
 .set-row select {
+  appearance: none;
   justify-self: start;
   min-width: 9rem;
   font: inherit;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--chip)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75 6 6.25 10.5 1.75' fill='none' stroke='%231e1c19' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 0.625rem center / 0.6875rem no-repeat;
   border: 1px solid var(--ink);
   border-radius: 2px;
-  padding: 0.3125rem 0.5rem;
+  padding: 0.3125rem 2rem 0.3125rem 0.625rem;
+  cursor: pointer;
+}
+
+.set-row select:hover {
+  background-color: var(--paper);
 }
 
 .set-row select:focus-visible {

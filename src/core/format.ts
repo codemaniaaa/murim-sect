@@ -40,6 +40,18 @@ export function formatNumber(value: number): string {
   return withCommas(Math.floor(n));
 }
 
+/**
+ * 속도를 적는다. 1.00과 1.80처럼 작을 때는 소수 둘째 자리가 차이를 보여 준다.
+ * 커지면 소수가 뜻이 없고 자리만 늘어서 다른 수처럼 쉼표를 찍고 줄인다(4321.00 → 4,321).
+ */
+export function formatSpeed(value: number): string {
+  if (!Number.isFinite(value)) return '∞';
+  const n = Math.max(0, value);
+  if (n < 100) return n.toFixed(2);
+  if (n < 1000) return n.toFixed(1);
+  return withCommas(Math.floor(n));
+}
+
 /** 초를 '12분 30초'처럼 적는다 */
 export function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));

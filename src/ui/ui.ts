@@ -4,7 +4,7 @@
 import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
-import { formatDuration, formatNumber } from '../core/format';
+import { formatDuration, formatNumber, formatSpeed } from '../core/format';
 import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
 import { BACKDROP_LEVELS, SOUND_LEVELS, type BackdropLevel, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
@@ -468,7 +468,7 @@ const TEMPLATE = `
         <div class="next-name" data-id="next-name"></div>
         <div class="next-cond" data-id="next-cond"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-id="log-panel" hidden>
         <h2>기록</h2>
         <ul class="log" data-id="log"></ul>
       </div>
@@ -1117,6 +1117,7 @@ export function createUi(
       const chosen = importArmed.state;
       importArmed = null;
       logLines.length = 0;
+      showLog();
       $('return').hidden = true;
       returning = false;
       saves.adopt(chosen);
@@ -1161,6 +1162,7 @@ export function createUi(
     if (now < resetArmedUntil) {
       resetArmedUntil = 0;
       logLines.length = 0;
+      showLog();
       onReset();
       closeSettings();
       // 처음부터 시작했으니 길잡이도 처음부터 본다
@@ -1176,7 +1178,13 @@ export function createUi(
     if (logLines[0] === line) return;
     logLines.unshift(line);
     if (logLines.length > LOG_LIMIT) logLines.length = LOG_LIMIT;
+    showLog();
+  }
+
+  /** 기록은 이 창에서 일어난 일만 적는다. 다시 열면 비어 있으므로, 빈 칸은 제목만 덩그러니 남지 않게 감춘다 */
+  function showLog(): void {
     $('log').innerHTML = logLines.map((l) => `<li>${l}</li>`).join('');
+    $('log-panel').hidden = logLines.length === 0;
   }
 
   function banner(title: string, sub: string, picture: ItemKey | null = null): void {
@@ -1549,7 +1557,7 @@ export function createUi(
           ? // 영수가 있으면 주인공의 몫만 적는다. 영수의 몫은 선부에 적힌다
             `공격 ${formatNumber(hero.atk - G.beastAtk(s) * G.artifactMult(s, 'atk'))}`
           : id === 'footwork'
-            ? `속도 ${hero.spd.toFixed(2)}`
+            ? `속도 ${formatSpeed(hero.spd)}`
             : `체력 ${formatNumber(hero.hp)}`;
     setText($(`effect-${id}`), effect);
 
@@ -1622,15 +1630,16 @@ export function createUi(
           ? s.ascended
             ? '선방 1위다. 더 꺾을 상대가 없다'
             : `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`
-          : `${foeLabel(foe)} · ${kind.label}`,
+          : // 이미 꺾은 상대와 다시 겨루는 동안 무대에는 그 상대가, 여기에는 다음 상대가 있다. 둘이 다르다는 것을 적는다
+            `${s.duel?.repeat ? '다음 상대 · ' : ''}${foeLabel(foe)} · ${kind.label}`,
     );
     const hero = G.heroStats(s);
     const f = G.foeStats(foe);
     setText($('my-atk'), formatNumber(hero.atk));
-    setText($('my-spd'), hero.spd.toFixed(2));
+    setText($('my-spd'), formatSpeed(hero.spd));
     setText($('my-hp'), formatNumber(hero.hp));
     setText($('foe-atk'), formatNumber(f.atk));
-    setText($('foe-spd'), f.spd.toFixed(2));
+    setText($('foe-spd'), formatSpeed(f.spd));
     setText($('foe-hp'), formatNumber(f.hp));
 
     const node = $('forecast');
