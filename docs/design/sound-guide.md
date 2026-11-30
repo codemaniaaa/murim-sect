@@ -1,11 +1,11 @@
 # 효과음 제작 안내
 
-효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 뒤쪽에 [배경 소리(환경음과 음악)](#배경-소리-환경음과-음악)를 받는 방법도 있다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
+효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 뒤쪽에 [효과음 보강](#효과음-보강)과 [배경 소리(환경음과 음악)](#배경-소리-환경음과-음악)를 받는 방법도 있다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
 
 ## 원칙
 
-- 효과음은 열한 가지다. 글로 설명하면 소리를 만들어 주는 도구(예: ElevenLabs의 효과음 생성)를 쓴다.
-- 2026-11-29에 열한 가지를 다 받아서 넣었다. 결과는 [아래](#받은-결과)에 있다.
+- 효과음은 열네 가지다. 처음에 열한 가지를 받았고, 뒤에 셋(벼락, 차오르는 울림, 망치)과 검이 닿는 소리 두 벌을 더 받았다([효과음 보강](#효과음-보강)). 글로 설명하면 소리를 만들어 주는 도구(예: ElevenLabs의 효과음 생성)를 쓴다.
+- 2026-11-29에 처음의 열한 가지를 다 받아서 넣었다. 결과는 [아래](#받은-결과)에 있다.
 - 파일이 없는 소리는 합성음으로 난다. 소리 하나만 다시 받아 바꿔 넣어도 된다.
 - 프롬프트는 영어로 적었다. 이런 도구는 영어 설명을 가장 잘 알아듣는다.
 - 한 번에 여러 벌이 나오면 가장 나은 하나를 고른다. 검이 닿는 소리만 두세 벌을 받는다. 자주 나는 소리라 여러 벌을 번갈아 틀어야 덜 물린다.
@@ -22,6 +22,8 @@
 앞뒤의 빈 소리, 크기, 긴 꼬리는 가공할 때 맞춘다. 손볼 필요가 없다.
 
 ## 열한 가지 소리
+
+처음에 받은 것이다. 뒤에 더한 셋은 [효과음 보강](#효과음-보강)에 있다. 아래 표에서 큰 징과 풍경이 나는 때는 보강하면서 줄었다(큰 징은 환골탈태와 천하제일에만, 풍경은 병기를 뺀 나머지에).
 
 | 파일 이름 | 나는 때 | 길이 | 설정 |
 | --- | --- | --- | --- |
@@ -173,6 +175,107 @@ src/sfx.json             어떤 소리가 파일로 나는지 적은 목록. 스
 - 모든 소리에 같은 울림을 조금 싣는다. 따로 만든 소리들이 한 마당에서 나는 것처럼 들리게 한다. 가까이에서 나는 짧은 소리(검, 목탁, 쓰러지는 소리)에는 적게 싣는다
 - 환경음은 효과음의 크기와 울림을 거치지 않고 따로 나간다. 끝과 처음을 2.5초 겹쳐 넘기며 되풀이하고, 겹칠 때 두 쪽의 힘을 더한 것이 그대로이게 넘긴다(곧은 줄로 넘기면 가운데에서 소리가 꺼진다). 다른 탭으로 가면 멎는다
 - 음악은 파일을 받아 가며 트는 요소(`Audio`)를 환경음과 같은 길로 내보낸다. 한 곡이 끝나면 쉬는 시간을 재고, 다 쉬면 그 세계의 다음 곡을 튼다. 다른 탭으로 가면 그 자리에서 멈췄다가 돌아오면 잇는다
+
+## 효과음 보강
+
+완성도 다듬기에서 받은 소리다. AI 생성물로 더 좋아질 곳을 추린 것 가운데 사용자가 골랐다. 2026-11-30에 다섯 개(`hit-2`, `hit-3`, `thunder`, `ascend`, `forge`)를 받아서 넣었다. 결과는 [아래](#보강한-결과)에 있다. `chime`은 다시 받지 않았다. 지금 것을 그대로 쓴다.
+
+열한 가지를 넣고 나서 남은 아쉬움이 둘이다. 자주 나는 소리가 한 벌뿐이라 되풀이가 들리고, 서로 다른 큰 일들이 같은 소리로 난다.
+
+### 보강할 소리
+
+| 파일 이름 | 내용 | 나는 때 | 길이 | 지금은 |
+| --- | --- | --- | --- | --- |
+| `hit-2`, `hit-3` | 검이 닿는 소리 두 벌 더 | 검이 닿을 때. 세 벌 가운데 하나를 골라 튼다 | 0.5초 | 한 벌(`hit`)이 높이만 흔들리며 되풀이된다 |
+| `thunder` | 가까이 떨어지는 벼락과 굴러가는 천둥 | 천겁을 넘길 때 | 4초 | 큰 징 |
+| `ascend` | 위로 차오르는 맑은 울림 | 등선할 때, 선계의 문이 열릴 때 | 5초 | 큰 징 |
+| `forge` | 모루 위의 쇠를 망치로 한 번 | 병기를 벼릴 때, 법보와 호심경을 벼릴 때 | 1.2초 | 풍경 |
+| `chime` (다시) | 작은 방울 두 번 | 기연이 나타났을 때 | 1.5초 | 일곱 번쯤 잘게 울린다 |
+
+- 큰 징은 환골탈태와 천하제일에만 남는다. 지금은 큰 일 다섯(환골탈태, 천하제일, 등선, 천겁, 선계의 문)이 다 큰 징이다.
+- 풍경은 새 기능, 비급, 유물, 영천수, 기연을 잡았을 때에 남는다. 지금은 얻는 것이 다 풍경이라 무엇을 얻었는지 소리로는 갈리지 않는다.
+- `chime`은 지금 것이 어울리면 다시 받지 않아도 된다. 프롬프트(두 번)와 다르게 나와서 적어 둔다.
+- 새 소리 셋(`thunder`, `ascend`, `forge`)에도 합성음이 있다. 파일을 받지 못하면 그것으로 난다.
+
+### 보강의 프롬프트
+
+ElevenLabs의 효과음 생성으로 만든다. 길이를 표의 값으로 정한다. Looping은 끈다.
+
+`hit-2`, `hit-3` (검이 닿는 소리, 0.5초)
+
+처음에 쓴 것과 같은 프롬프트다. 한 번에 여러 벌이 나오면 지금 것(`hit`)과 다르게 들리는 둘을 고른다. 하나는 조금 날카롭고 하나는 조금 둔하면 좋다.
+
+```text
+A single quick sword slash landing on a padded cloth target. A sharp steel swish and a short dull impact. Martial arts film foley, dry and close, very short. One hit only. No voice, no ring-out.
+```
+
+`thunder` (벼락, 4초)
+
+처음에 쓴 프롬프트는 뜻대로 나오지 않았다. 무엇이 언제 나는지를 차례로 적고, 나면 안 되는 것을 하나씩 막았다. 도구의 Prompt influence를 높이면 프롬프트를 더 글자 그대로 따른다.
+
+```text
+One single lightning bolt striking the ground a few meters away. It starts instantly with a loud sharp crack, like a giant whip or a tree splitting, then about two seconds of deep thunder rumbling away into silence. Very close, dry and powerful. Exactly one strike. No second strike, no distant thunder before it, no build-up. No rain, no wind, no storm ambience, no music, no voice.
+```
+
+그래도 어긋나면 증상에 맞는 문장을 맨 뒤에 덧붙인다.
+
+| 증상 | 더할 문장 |
+| --- | --- |
+| 벼락이 여러 번 친다 | Only one crack in the whole clip. After it, nothing but the fading rumble. |
+| 멀리서 우르릉거리기만 한다 | The crack is the loudest part and comes first, at the very beginning. Not distant thunder. |
+| 비나 바람이 깔린다 | Completely dry. Silence before and after. Not a storm recording. |
+| 처음에 한참 뜸을 들인다 | The sound begins at time zero with the crack. No lead-in. |
+| 전기가 지직거린다 | Natural thunder, not an electric zap or spark. |
+| 폭발이나 대포 같다 | Thunder from the sky, not an explosion. A crack, not a boom. |
+
+`ascend` (차오르는 울림, 5초)
+
+```text
+A majestic rising swell of pure shimmering tone, like light pouring through great gates as they open in the sky. It grows and lifts upward, blooms into a bright warm peak, then fades into soft airy sparkle. Ethereal and uplifting, in the style of a Chinese fantasy film. Sound effect only. No drums, no melody, no singing, no voice.
+```
+
+`forge` (망치, 1.2초)
+
+```text
+A single strike of a blacksmith's hammer on a hot steel blade resting on an anvil. A bright, ringing metallic clang with a short clear ring-out. Dry and close. One strike only. No fire crackle, no bellows, no music, no voice.
+```
+
+`chime` (방울 두 번, 1.5초)
+
+```text
+Exactly two tiny bright bell tinkles, one after the other about a quarter of a second apart, like a small brass charm bell tapped twice. Light, clear and delicate. Then silence. No continuous jingling, no shaking, no shimmer, no music.
+```
+
+### 보강한 소리에서 들을 것
+
+- `hit-2`, `hit-3`: 지금 것과 다르게 들리는가. 같으면 벌을 늘린 보람이 없다. 짧고 가벼운가
+- `thunder`: 벼락이 한 번인가. 비나 바람이 섞이지 않았는가. 환경음의 먼 천둥(`amb-storm`)과 달리 가깝고 날카로운가
+- `ascend`: 가락이나 목소리가 붙지 않았는가. 위로 올라가는 느낌인가
+- `forge`: 한 번만 치는가. 풍경(`bell`)과 헷갈리지 않게 쇠가 부딪치는 소리인가
+- `chime`: 두 번에서 끝나는가
+
+### 보강한 소리를 올리는 곳
+
+받은 파일을 위 이름으로 채팅에 첨부하거나 저장소의 `audio/raw/` 폴더에 올린다. WAV나 MP3 어느 쪽이든 된다.
+
+### 보강한 결과
+
+다섯 개를 WAV(48kHz, 두 채널)로 받았다. 만드는 쪽에서는 소리를 듣지 못해서, 아래는 파형을 재서 본 것이다.
+
+| 파일 | 받은 길이 | 넣은 길이 | 잰 것 |
+| --- | --- | --- | --- |
+| `hit-2` | 1초 | 0.39초 | 0.6초쯤에 닿는다. 그 앞에 아주 작은 소리가 깔려 있어서 휙 소리의 끝자락부터만 남겼다 |
+| `hit-3` | 1초 | 0.37초 | 0.7초쯤에 닿는다. 맨 앞에 작은 소리 한 토막이 있어서 함께 잘라 냈다 |
+| `thunder` | 8초 | 4.5초 | 2.5초에 벼락이 친다. 그 앞 2.5초 동안 먼 천둥이 깔려 있어서 벼락부터 남겼다. 벼락 뒤로 2초쯤 크게 구르고 천천히 잦아든다 |
+| `ascend` | 6초 | 2.5초 | 소리가 둘이다. 맑은 소리가 한 번 울려 3.5초에 걸쳐 다 잦아들고, 그 뒤에 차오르는 소리가 따로 시작해 5초에 가장 커지고 파일이 끝난다. 뒤의 것만 쓰고 끝을 흐렸다 |
+| `forge` | 2초 | 0.42초 | 1.2초 동안 빈 소리 뒤에 한 번 친다. 울림이 0.4초쯤이면 다 잦아든다 |
+
+- **검이 닿는 소리**: 세 벌이 됐다. 새 두 벌은 처음 것보다 낮고 둔하다(소리의 무게중심이 1kHz쯤, 처음 것은 3.5kHz). 다르게 들릴 것이다. 같은 크기로 맞춰도 작게 재어져서 벌마다 크기를 따로 올렸다(`TAKE_GAIN`. `hit-2`는 1.1배, `hit-3`은 1.45배).
+- 닿기 앞의 작은 소리를 잘라 내는 기준을 검 소리 모두에 걸었다. 처음 것(`hit`)도 휙 소리의 앞쪽 0.05초쯤이 잘렸다(닿는 순간이 0.09초에서 0.04초로 당겨졌다). 닿는 순간이 무대의 타격과 더 가까워진다.
+- **벼락**: 청한 것은 4초였고 8초로 나왔다. 벼락 앞의 먼 천둥을 잘라 벼락이 누르자마자 치게 했다. 벼락 뒤 3.5초쯤에 한 번 더 커지는 데가 있는데, 4.5초에서 끊고 끝 1.4초를 흐려서 묻히게 했다.
+- **차오르는 울림**: 받은 파일의 3.4초부터 쓴다(`tools/sfx/process.ts`의 `FROM`). 앞의 맑은 소리가 더 어울리면 그쪽을 쓰게 바꿀 수 있다. 차오르는 소리가 가장 클 때 파일이 끝나서, 끝 0.7초를 흐려 잦아들게 했다. 1.7초 동안 차오르고 0.7초에 잦아든다. 청한 '차올랐다가 잦아드는' 모양과는 다르다. 거슬리면 다시 받는다.
+- **크기**: 벼락은 큰 징만큼(1.0), 차오르는 울림은 높고 또렷해서 크게 재어져 절반쯤(0.52), 망치는 풍경과 북 사이로 재어져 그대로(1.0) 뒀다. 귀로 맞춘 값이 아니다.
+- 가공한 결과는 효과음 파일 열여섯 개에 264KB다.
 
 ## 배경 소리: 환경음과 음악
 

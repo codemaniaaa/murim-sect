@@ -1,5 +1,8 @@
 {
   "files": {
+    "ascend": [
+      "ascend.mp3"
+    ],
     "bell": [
       "bell.mp3"
     ],
@@ -12,10 +15,15 @@
     "drum": [
       "drum.mp3"
     ],
+    "forge": [
+      "forge.mp3"
+    ],
     "gong": [
       "gong.mp3"
     ],
     "hit": [
+      "hit-2.mp3",
+      "hit-3.mp3",
       "hit.mp3"
     ],
     "note": [
@@ -29,6 +37,9 @@
     ],
     "thud": [
       "thud.mp3"
+    ],
+    "thunder": [
+      "thunder.mp3"
     ],
     "ult": [
       "ult.mp3"
