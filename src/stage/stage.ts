@@ -3,6 +3,7 @@
  * 코어의 상태를 읽기만 한다. 여기의 난수와 시간은 연출에만 쓰이고 게임 결과에 닿지 않는다.
  * 그림을 아직 읽지 못했거나 읽지 못하는 환경에서는 도형만으로 그린다.
  */
+import type { AmbienceName } from '../ambience-names';
 import * as B from '../core/balance';
 import type { FoeKind } from '../core/balance';
 import { formatNumber } from '../core/format';
@@ -69,6 +70,18 @@ export function backgroundFor(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'
   }
   const peak = s.peak;
   return peak < B.STAGE_SECT ? 0 : peak < B.STAGE_REBIRTH ? 1 : peak < B.STAGE_CAVE ? 2 : 3;
+}
+
+/**
+ * 지금 무대에 깔리는 환경음. 배경을 따른다.
+ * 강호의 산자락(뒤뜰, 담장을 두른 문파, 산 중턱의 문파)은 솔바람, 구름 위의 대문파와 선계는 높은 바람이다.
+ * 선계의 별밤은 풀벌레, 겁운이 모인 하늘은 거센 바람과 먼 천둥이다.
+ */
+export function ambienceFor(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'>): AmbienceName {
+  const background = backgroundFor(s);
+  if (background === BACKGROUND_NIGHT) return 'night';
+  if (background === BACKGROUND_KALPA) return 'storm';
+  return background >= 3 ? 'cloud' : 'hill';
 }
 
 /** 배경이 바뀔 때 겹쳐 넘어가는 시간(밀리초) */

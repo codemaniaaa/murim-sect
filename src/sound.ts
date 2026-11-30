@@ -3,6 +3,7 @@
  * 합성음은 징, 북, 풍경, 현악기의 뜯는 소리처럼 들리게 사인파와 잡음을 몇 겹 겹친 것이다.
  * 코어의 사건을 받아 어떤 소리를 낼지 고르고, 같은 소리가 지나치게 겹치지 않게 사이를 둔다.
  */
+import { Ambience, type AmbienceName } from './ambience';
 import type { GameEvent, GameState } from './core/game';
 import manifest from './sfx.json';
 import { PATCHES, type Patch } from './sfx-names';
@@ -41,6 +42,34 @@ function loadVolume(): number {
     return VOLUME_DEFAULT;
   }
 }
+/**
+ * 배경 소리. 사건이 없는 동안에도 계속 깔리는 환경음이다. 효과음과 따로 켜고 끄고, 음량도 따로다.
+ * 처음 값은 켬이고 음량은 60이다. 효과음보다 한참 작게 깔린다.
+ */
+const BACKDROP_KEY = 'murim-sect-backdrop';
+const BACKDROP_VOLUME_KEY = 'murim-sect-backdrop-volume';
+export const BACKDROP_VOLUME_DEFAULT = 60;
+/** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초). 탭을 떠나거나 돌아올 때도 이만큼 걸린다 */
+const BACKDROP_GLIDE = 0.15;
+
+function loadBackdrop(): boolean {
+  try {
+    return window.localStorage.getItem(BACKDROP_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function loadBackdropVolume(): number {
+  try {
+    const saved = window.localStorage.getItem(BACKDROP_VOLUME_KEY);
+    const value = saved === null ? NaN : Number(saved);
+    return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : BACKDROP_VOLUME_DEFAULT;
+  } catch {
+    return BACKDROP_VOLUME_DEFAULT;
+  }
+}
+
 /** 같은 소리를 다시 내기까지 두는 시간(초). 환골탈태한 뒤처럼 사건이 몰릴 때 소리가 뭉개지지 않게 한다 */
 const GAP: Record<Patch, number> = {
   tap: 0.05,
@@ -282,12 +311,71 @@ export class Sound {
   /** 받아서 풀어 둔 효과음. 다 받기 전이나 받지 못한 소리는 합성음으로 난다 */
   private readonly buffers = new Map<Patch, AudioBuffer[]>();
   private loading = false;
+  /** 배경 소리. 효과음의 크기와 울림을 거치지 않고 따로 나간다 */
+  private backdrop = loadBackdrop();
+  private backdropVolume = loadBackdropVolume();
+  private backdropOut: GainNode | null = null;
+  private ambience: Ambience | null = null;
+  /** 지금 무대에 어울리는 환경음. 게임이 알려 준다 */
+  private scene: AmbienceName | null = null;
 
   constructor() {
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 내지 않는다. 처음 누를 때 소리 낼 준비를 한다
     const wake = () => this.wake();
     window.addEventListener('pointerdown', wake, { passive: true });
     window.addEventListener('keydown', wake, { passive: true });
+    // 다른 탭으로 가면 환경음이 잦아들고, 돌아오면 다시 올라온다
+    document.addEventListener('visibilitychange', () => this.syncBackdrop());
+  }
+
+  getBackdrop(): boolean {
+    return this.backdrop;
+  }
+
+  /** 배경 소리를 켜거나 끈다 */
+  setBackdrop(on: boolean): void {
+    this.backdrop = on;
+    try {
+      window.localStorage.setItem(BACKDROP_KEY, on ? '1' : '0');
+    } catch {
+      // 저장소를 쓸 수 없으면 이번에만 그 설정으로 돈다
+    }
+    if (on) this.wake();
+    this.syncBackdrop();
+  }
+
+  getBackdropVolume(): number {
+    return this.backdropVolume;
+  }
+
+  /** 배경 소리의 음량을 바꾼다. 깔려 있는 소리가 바로 따라 바뀌므로 따로 들려주지 않는다 */
+  setBackdropVolume(volume: number): void {
+    this.backdropVolume = Math.max(0, Math.min(100, Math.round(volume)));
+    try {
+      window.localStorage.setItem(BACKDROP_VOLUME_KEY, String(this.backdropVolume));
+    } catch {
+      // 저장소를 쓸 수 없으면 이번에만 그 크기로 난다
+    }
+    if (this.backdropOut && this.ctx) this.backdropOut.gain.setTargetAtTime(gainFor(this.backdropVolume), this.ctx.currentTime, BACKDROP_GLIDE);
+  }
+
+  /** 지금 무대에 어울리는 환경음을 알린다. 게임이 화면을 그릴 때마다 부른다. 같은 것을 거듭 알려도 된다 */
+  setScene(scene: AmbienceName | null): void {
+    if (scene === this.scene) return;
+    this.scene = scene;
+    this.syncBackdrop();
+  }
+
+  /** 지금 깔려 있는 환경음. 화면 없이 확인할 때 쓴다 */
+  playing(): AmbienceName | null {
+    return this.ambience?.current() ?? null;
+  }
+
+  /** 켜져 있고, 탭이 보이고, 소리를 낼 수 있을 때에만 무대의 환경음을 깐다 */
+  private syncBackdrop(): void {
+    if (!this.ctx || !this.ambience) return;
+    const on = this.backdrop && document.visibilityState !== 'hidden' && this.ctx.state === 'running';
+    this.ambience.set(on ? this.scene : null);
   }
 
   getLevel(): SoundLevel {
@@ -330,7 +418,7 @@ export class Sound {
   }
 
   private wake(): void {
-    if (this.level === 0) return;
+    if (this.level === 0 && !this.backdrop) return;
     try {
       if (!this.ctx) {
         const Ctx = window.AudioContext;
@@ -358,15 +446,25 @@ export class Sound {
         };
         this.near = bus(SEND_NEAR);
         this.far = bus(SEND_FAR);
+        // 배경 소리는 효과음의 크기, 누름, 울림을 거치지 않는다
+        const backdropOut = this.ctx.createGain();
+        backdropOut.gain.value = gainFor(this.backdropVolume);
+        backdropOut.connect(this.ctx.destination);
+        this.backdropOut = backdropOut;
+        this.ambience = new Ambience(this.ctx, backdropOut);
+        this.ctx.addEventListener('statechange', () => this.syncBackdrop());
         void this.loadFiles(this.ctx);
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this.syncBackdrop();
     } catch {
       // 소리를 낼 수 없는 환경이면 소리 없이 돈다
       this.ctx = null;
       this.near = null;
       this.far = null;
       this.master = null;
+      this.backdropOut = null;
+      this.ambience = null;
     }
   }
 

@@ -1,6 +1,6 @@
 # 효과음 제작 안내
 
-효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
+효과음을 AI 도구로 만들어 게임에 넣는 방법이다. 뒤쪽에 [배경 소리(환경음과 음악)](#배경-소리-환경음과-음악)를 받는 방법도 있다. 그림과 같은 방식이다. 만들어서 채팅에 첨부하거나 저장소의 `audio/raw/`에 올리면 가공해서 넣는다.
 
 ## 원칙
 
@@ -171,6 +171,144 @@ src/sfx.json             어떤 소리가 파일로 나는지 적은 목록. 스
 - 틀 때마다 높이를 조금씩 흔든다. 같은 소리가 되풀이돼도 똑같이 들리지 않는다. 음이 뚜렷한 현의 소리는 흔들지 않는다
 - 여러 벌을 받은 소리는 틀 때마다 하나를 고른다
 - 모든 소리에 같은 울림을 조금 싣는다. 따로 만든 소리들이 한 마당에서 나는 것처럼 들리게 한다. 가까이에서 나는 짧은 소리(검, 목탁, 쓰러지는 소리)에는 적게 싣는다
+- 환경음은 효과음의 크기와 울림을 거치지 않고 따로 나간다. 끝과 처음을 2.5초 겹쳐 넘기며 되풀이하고, 겹칠 때 두 쪽의 힘을 더한 것이 그대로이게 넘긴다(곧은 줄로 넘기면 가운데에서 소리가 꺼진다). 다른 탭으로 가면 멎는다
+
+## 배경 소리: 환경음과 음악
+
+완성도 다듬기에서 받을 소리다. 환경음 넷과 음악 넷이다. AI 생성물로 더 좋아질 곳을 추린 것 가운데 사용자가 골랐다(2026-11-30). 환경음 넷은 같은 날 받아서 넣었다. 결과는 [아래](#받은-환경음)에 있다. 음악은 아직 받지 않았다.
+
+지금은 효과음만 있다. 사건이 없는 동안에는 아무 소리도 나지 않는다. 켜 두는 게임이라 그 시간이 대부분이다.
+
+### 무엇을 받는가
+
+| 파일 이름 | 내용 | 나는 때 | 도구 | 길이 |
+| --- | --- | --- | --- | --- |
+| `amb-hill` | 산속의 솔바람과 먼 새소리, 물소리 | 강호. 뒤뜰부터 산 중턱의 문파까지 | 효과음 생성 | 30초, 이어 붙는 소리 |
+| `amb-cloud` | 구름 위의 높은 바람과 먼 폭포 | 구름 위의 대문파, 선계의 맑은 하늘·서광·걷힌 하늘 | 효과음 생성 | 30초, 이어 붙는 소리 |
+| `amb-night` | 밤의 풀벌레와 잔바람 | 선계의 별밤(금단과 원영) | 효과음 생성 | 30초, 이어 붙는 소리 |
+| `amb-storm` | 거센 바람과 먼 천둥 | 선계의 겁운(대승과 도겁) | 효과음 생성 | 30초, 이어 붙는 소리 |
+| `bgm-mortal-1` | 고금과 퉁소. 느리고 성기다 | 강호 | 음악 생성 | 2분 30초 |
+| `bgm-mortal-2` | 고쟁과 대금, 비파. 걷는 빠르기 | 강호 | 음악 생성 | 2분 30초 |
+| `bgm-immortal-1` | 퉁소와 고쟁의 배음. 떠 있는 듯하다 | 선계 | 음악 생성 | 2분 30초 |
+| `bgm-immortal-2` | 공후와 얼후, 낮은 현. 고요하고 장중하다 | 선계 | 음악 생성 | 2분 30초 |
+
+- 환경음은 무대의 배경을 따르고, 음악은 세계(강호, 선계)를 따른다.
+- 줄이려면 `amb-night`와 `amb-storm`을 뺀다. 그러면 별밤과 겁운에서도 구름 위의 바람이 난다. 음악은 세계마다 한 곡씩만 받아도 된다. 다만 한 곡이면 같은 가락이 몇 분마다 돌아온다.
+
+### 넣을 때의 계획
+
+- **환경음은 계속 깔린다.** 30초짜리를 되풀이한다. 끝과 처음을 2초쯤 겹쳐서 넘기므로 이음매가 조금 어긋나도 들리지 않는다. 배경이 바뀌면 환경음도 겹쳐 넘어간다.
+- **음악은 계속 틀지 않는다.** 한 곡이 끝나면 한동안(1~2분) 환경음만 들리다가 다음 곡이 난다. 몇 시간씩 켜 두는 게임이라 음악이 쉬지 않으면 물린다. 그래서 곡은 이어 붙게 만들 필요가 없고, 조용히 시작해서 잦아들며 끝나면 된다.
+- 세계마다 두 곡을 번갈아 튼다.
+- 설정창의 소리 책갈피에 '배경 소리'(끔, 환경음, 환경음과 음악)와 그 음량을 효과음과 따로 둔다.
+- 음악은 틀 때 받는다. 한 곡이 2MB쯤이라 처음에 다 받지 않는다.
+- 만드는 쪽에서는 소리를 듣지 못한다. 크기는 효과음 때처럼 재서 맞추고, 들어 보고 어긋난 것을 고친다.
+
+### 환경음의 프롬프트
+
+ElevenLabs의 효과음 생성으로 만든다. 길이를 30초(가장 긴 값)로 하고 **Looping을 켠다**. 켜면 끝이 처음으로 이어지게 만들어 준다. 프롬프트는 450자까지다.
+
+`amb-hill` (산속)
+
+```text
+Quiet mountain forest ambience at a remote hillside temple in the daytime. A soft steady breeze through pine trees, a faint stream trickling far away, and a few sparse distant birdsong calls. Calm, natural, wide stereo field recording. Even and continuous with no sudden loud events. No music, no voices, no footsteps, no bells, no insects.
+```
+
+`amb-cloud` (구름 위)
+
+```text
+High mountain peak above a sea of clouds. A soft airy high-altitude wind, steady and gentle, with a very distant waterfall as a faint continuous hiss far below. Vast, open, serene and weightless. Wide stereo field recording. Even and continuous with no gusts or sudden events. No birds, no music, no voices, no bells, no thunder.
+```
+
+`amb-night` (별밤)
+
+```text
+Calm clear night on a high mountain terrace. Soft sparse crickets and night insects in the distance, a very gentle cool breeze, and faint water trickling far away. Peaceful, spacious, starlit stillness. Wide stereo field recording. Even and continuous with no sudden events. No owls, no frogs, no music, no voices, no bells.
+```
+
+`amb-storm` (겁운)
+
+```text
+A storm gathering high above the clouds, heard from an open mountain terrace. A strong steady wind with slow swelling gusts, and low thunder rolling far away every several seconds. Ominous, vast and heavy, but distant. Wide stereo field recording. No rain, no close lightning cracks, no music, no voices.
+```
+
+### 음악의 프롬프트
+
+ElevenLabs의 음악 생성(Eleven Music)으로 만든다. 길이를 정할 수 있으면 2분 30초로 하고, 가사 없는 곡(instrumental)으로 정하는 설정이 있으면 켠다. 프롬프트에도 적어 두었다.
+
+`bgm-mortal-1` (강호: 산중의 수련)
+
+```text
+Instrumental only, no vocals. A slow, sparse, meditative piece of traditional Chinese music for a lone martial artist training on a quiet mountain. A solo guqin plucks a simple pentatonic melody with long pauses between phrases, joined after a while by a soft, breathy xiao bamboo flute that answers the guqin. Very calm, 60 BPM or slower, with lots of space and silence. Warm and intimate, dry natural room sound. No drums, no percussion, no string section, no synthesizers, no modern instruments. This is background music for a calm idle game: it stays gentle and unobtrusive from start to end and never builds to a climax. It begins softly with a single guqin note and ends by fading away on a long held note.
+```
+
+`bgm-mortal-2` (강호: 문파의 아침)
+
+```text
+Instrumental only, no vocals. A gentle, flowing piece of traditional Chinese music for a small martial arts school on a mountainside in the morning. A guzheng plays rippling pentatonic arpeggios at an easy walking pace, a bright but soft dizi bamboo flute carries a simple hopeful melody, and a pipa adds light plucked accents. Around 76 BPM, relaxed, warm and unhurried. No orchestra, no big drums, no synthesizers, no modern instruments. This is background music for a calm idle game: it stays gentle and unobtrusive throughout, with no dramatic climax. It starts quietly with solo guzheng and ends with a slow final arpeggio that rings out.
+```
+
+`bgm-immortal-1` (선계: 구름 위)
+
+```text
+Instrumental only, no vocals. A slow, ethereal, weightless piece in the style of Chinese xianxia fantasy, for an immortal meditating on a terrace above a sea of clouds. A xiao bamboo flute plays long, floating phrases with deep hall reverb over a soft sustained string pad, while a guzheng adds sparse shimmering harmonics and slow glissandi. Free and almost without rhythm, around 50 BPM. Vast, serene, luminous and otherworldly. No drums, no percussion, no choir, no bells, no synthesizer leads. This is background music for a calm idle game: it stays gentle and unobtrusive and never builds to a climax. It fades in from silence and fades out slowly at the end.
+```
+
+`bgm-immortal-2` (선계: 하늘의 궁)
+
+```text
+Instrumental only, no vocals. A calm, majestic, slow piece in the style of Chinese xianxia fantasy, for a celestial palace floating among the clouds. A konghou harp plays slow, wide arpeggios, an erhu sings a noble and tender melody, and warm low strings hold long chords underneath. Around 58 BPM. Spacious, dignified and peaceful, with a sense of great height and quiet wonder. No drums, no percussion, no choir, no bells, no brass, no synthesizer leads. This is background music for a calm idle game: it stays gentle and unobtrusive throughout, with only a soft swell in the middle and no dramatic climax. It begins softly and ends on a long, fading chord.
+```
+
+### 받은 소리에서 들을 것
+
+- 환경음: 30초를 잇달아 틀었을 때 이음매에서 뚝 끊기거나 튀지 않는가. 조금 어긋나는 것은 겹쳐 넘기므로 괜찮다
+- 환경음: 한 번 크게 나는 소리(가까운 새 한 마리, 큰 천둥 한 번)가 있는가. 30초마다 똑같이 돌아와서 금방 귀에 걸린다. 있으면 다시 받는다
+- 환경음: 음악이나 종소리, 사람 소리가 섞이지 않았는가. 종소리는 게임의 효과음(풍경)과 헷갈린다
+- 음악: 목소리나 노래가 없는가
+- 음악: 북이나 큰 소리로 치닫는 대목이 없는가. 뒤에 깔리는 음악이다
+- 음악: 강호의 두 곡과 선계의 두 곡이 서로 다른 세계로 들리는가. 강호는 가깝고 마른 소리, 선계는 멀고 울리는 소리다
+- 음악: 끝이 뚝 끊기지 않고 잦아드는가. 끊기면 가공할 때 끝을 흐린다
+
+### 잘 안 나올 때
+
+| 증상 | 더할 문장 |
+| --- | --- |
+| 환경음에 새나 천둥이 한 번 크게 난다 | Nothing stands out. No single loud event. A constant, even texture. |
+| 환경음에 음악이나 종이 섞인다 | Nature sound only. No instruments, no bells, no chimes. |
+| 환경음이 시끄럽다 | Very quiet and soft. Low intensity. |
+| 음악에 목소리가 나온다 | Purely instrumental. No singing, no humming, no choir, no spoken words. |
+| 음악이 웅장해진다 | Stay quiet and sparse the whole time. No crescendo, no drums, no full orchestra. |
+| 음악이 현대적으로 들린다 | Traditional acoustic Chinese instruments only. No piano, no guitar, no electronic sounds. |
+
+### 올리는 곳
+
+받은 파일을 위 이름으로 채팅에 첨부하거나 저장소의 `audio/raw/` 폴더에 올린다. MP3로 받으면 된다. 이어 붙는 효과음은 MP3로만 내려받을 수 있다.
+
+```text
+audio/raw/amb-이름       받은 환경음. 손대지 않는다
+public/assets/ambience/  크기를 맞춘 결과. 스크립트가 만든다
+src/ambience.json        받은 환경음의 목록. 스크립트가 만든다
+```
+
+가공은 `npm run sfx`가 효과음에 이어서 한다(`tools/sfx/ambience.ts`). 길이는 받은 그대로 두고, 들리는 크기(통합 음량)만 -24 LUFS로 같게 맞춰 두 채널의 MP3(96kbps)로 저장한다. 앞뒤를 자르거나 흐리지 않는다. 게임이 겹쳐 넘긴다.
+
+### 받은 환경음
+
+네 가지를 받았다. 만드는 쪽에서는 소리를 듣지 못해서, 아래는 재서 본 것이다.
+
+| 파일 | 받은 것 | 받은 크기 | 0.5초마다의 세기의 폭 | 잰 것 |
+| --- | --- | --- | --- | --- |
+| `amb-hill` | WAV, 25초 | -44.1 LUFS | -0.7 ~ +2.2dB | 고르다. 좌우가 서로 닮지 않아 넓게 들린다 |
+| `amb-cloud` | MP3, 25초 | -40.9 LUFS | -0.9 ~ +1.6dB | 고르다. 낮은 소리가 많다 |
+| `amb-night` | MP3, 30초 | -45.4 LUFS | -2.1 ~ +4.2dB | 8초쯤에 한 번 4dB 커진다. 좌우가 거의 같다 |
+| `amb-storm` | MP3, 30초 | -25.4 LUFS | -12.9 ~ +8.6dB | 천둥이 처음과 9~17초에 굴러오고 21~28초는 잦아든다. 200Hz 아래가 대부분이다 |
+
+- 받은 크기가 제각각이라(20dB 차이) 가공할 때 같게 맞췄다. 게임에서의 크기는 `src/ambience.ts`의 `GAIN`이 정한다. 풀벌레는 귀가 예민한 높은 소리라 0.8, 구름 위의 바람은 가장 오래 듣는 소리라 0.9로 조금 줄였다. 귀로 맞춘 값이 아니다. 들어 보고 어긋난 것을 고친다.
+- `amb-hill`은 WAV라 이어 붙게 만든 것이 아닐 수 있다. 겹쳐 넘기므로 상관없다.
+- 겹쳐 넘기는 것을 80초 그려서 이음매 둘레의 세기를 쟀다. 산속, 구름 위, 별밤은 이음매에서 1.5dB 안쪽으로만 움직인다. 소리 자체의 흔들림과 같은 크기다. 꺼지거나 튀는 데가 없다.
+- 겁운은 파일이 큰 천둥으로 시작해서, 되풀이할 때마다 잦아든 끝에서 천둥이 2.5초에 걸쳐 올라온다. 30초에 두 번 천둥이 지나가는 셈이다. 이것이 거슬리면 다시 받는다.
+- 가공한 결과는 네 개에 1.3MB다. 그 배경에 처음 갈 때 하나씩 받는다.
 
 ## 관련 문서
 

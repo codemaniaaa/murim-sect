@@ -48,6 +48,8 @@ src/
   timing.ts    화면과 무대가 함께 맞추는 연출의 시간, 연출 줄이기
   sound.ts     소리. 효과음 파일을 틀고, 없는 소리는 Web Audio로 만든다. 코어의 사건을 받아 고른다
   sfx.json     어떤 소리가 파일로 나는지. 효과음 가공 스크립트가 만든다
+  ambience.ts  환경음. 무대의 배경을 따라 깔리는 소리를 겹쳐 넘기며 되풀이한다
+  ambience.json  받은 환경음의 목록. 환경음 가공 스크립트가 만든다
   stage/       무대 렌더링. sprites.json은 그림 가공 스크립트가 만든다
   ui/          숫자, 버튼, 패널 (DOM)
     ui.ts      게임 화면과 설정창
@@ -61,7 +63,7 @@ src/
 tools/
   sim/         밸런스 봇
   art/         그림 가공 스크립트. process.ts는 인물과 배경, textures.ts는 가득 까는 그림과 한지, 붓 자국
-  sfx/         효과음 가공 스크립트
+  sfx/         효과음과 환경음의 가공 스크립트
   brand/       아이콘과 공유 그림을 만드는 스크립트. glyphs.json은 글꼴에서 뽑아 둔 글자의 윤곽선이다
 art/raw/       그림 원본
 audio/raw/     효과음 원본
