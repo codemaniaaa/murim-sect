@@ -111,6 +111,68 @@ export function resumeStep(stored: string | null, fresh: boolean): number {
   return Number.isInteger(step) && step >= 0 && step < GUIDE_STEPS.length ? step : -1;
 }
 
+/** 화면에서 잰 자리. 창의 왼쪽 위에서 잰 픽셀이다 */
+interface Spot {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface NotePlace {
+  /** 쪽지를 기준점에서 얼마나 옮기는가(픽셀) */
+  left: number;
+  top: number;
+  /** 쪽지가 짚을 것의 어느 쪽에 놓였는가. none이면 곁에 놓지 않고 띠로 붙였다 */
+  side: 'above' | 'below' | 'none';
+  /** 화살표가 쪽지의 왼쪽 끝에서 얼마나 떨어져 있는가(픽셀). 짚을 것의 가운데를 가리킨다 */
+  arrow: number;
+}
+
+/**
+ * 쪽지를 놓을 자리를 셈한다. 받는 자리는 모두 화면에서 잰 것이고, 돌려주는 left와 top만 기준점(origin)에서 잰 것이다.
+ * 기준점은 쪽지가 옮겨지기 전에 놓이는 곳이다. 화면 틀이 창 한가운데에 놓여 왼쪽에 빈자리가 있어도,
+ * 기준점이 틀의 것이든 문서의 것이든 쪽지는 짚을 것 곁에 놓인다.
+ * 좁은 화면에서는 곁에 놓을 자리가 없어서 보이는 자리의 위나 아래 끝에 띠처럼 붙인다.
+ */
+export function placeNote(o: {
+  origin: { left: number; top: number };
+  /** 화면 틀. 쪽지가 이 너비를 벗어나지 않게 한다 */
+  frame: { left: number; width: number };
+  /** 짚을 것. 화면에 보이지 않으면 null */
+  target: Spot | null;
+  note: { width: number; height: number };
+  viewHeight: number;
+  prefer: 'above' | 'below';
+}): NotePlace {
+  const gap = 12;
+  const { width, height } = o.note;
+  const rect = o.target;
+  // 아래의 x와 y는 화면에서 잰 쪽지의 왼쪽 위다
+  let x: number;
+  let y: number;
+  let side: NotePlace['side'];
+  let arrow = 0;
+  if (rect && o.frame.width >= NARROW_PX) {
+    const mid = rect.left + rect.width / 2;
+    x = o.frame.left + Math.max(8, Math.min(o.frame.width - width - 8, mid - o.frame.left - width / 2));
+    // 정해 둔 쪽에 자리가 없으면 반대쪽에 놓는다
+    const bottom = rect.top + rect.height;
+    const fitsBelow = bottom + gap + height <= o.viewHeight;
+    const fitsAbove = rect.top - gap - height >= 0;
+    side = o.prefer === 'below' ? (fitsBelow || !fitsAbove ? 'below' : 'above') : fitsAbove || !fitsBelow ? 'above' : 'below';
+    y = side === 'below' ? bottom + gap : rect.top - gap - height;
+    arrow = Math.max(14, Math.min(width - 14, mid - x));
+  } else {
+    // 띠로 붙인다. 짚을 것이 화면의 아래쪽에 있으면 위 끝에, 아니면 아래 끝에 붙여서 그것을 가리지 않는다
+    side = 'none';
+    x = o.frame.left + Math.max(8, (o.frame.width - width) / 2);
+    const low = !!rect && rect.top + rect.height / 2 > o.viewHeight / 2;
+    y = low ? 8 : o.viewHeight - height - 8;
+  }
+  return { left: Math.round(x - o.origin.left), top: Math.round(y - o.origin.top), side, arrow: Math.round(arrow) };
+}
+
 export interface GuideHandle {
   /** 화면을 다시 적을 때마다 부른다. 쪽지의 자리를 맞추고, 짚은 일을 했으면 넘긴다 */
   update(s: G.GameState): void;
@@ -137,6 +199,11 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
       <button class="ghost" data-guide="off">길잡이 끄기</button>
       <button data-guide="next"></button>
     </div>`;
+  // 쪽지의 기준점. 쪽지와 같은 곳에 같은 방식으로 놓은 빈 점이라, 이 점이 화면의 어디에 있는지를 재면 쪽지를 얼마나 옮길지 알 수 있다
+  const origin = document.createElement('i');
+  origin.className = 'guide-origin';
+  origin.setAttribute('aria-hidden', 'true');
+  host.appendChild(origin);
   host.appendChild(note);
   const part = <T extends HTMLElement>(selector: string) => note.querySelector<T>(selector)!;
 
@@ -165,44 +232,25 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
     } else if (act === 'next') goto(step + 1);
   });
 
-  /**
-   * 쪽지를 짚을 것 곁에 놓는다. 틀(host) 안의 자리로 셈한다.
-   * 좁은 화면에서는 곁에 놓을 자리가 없어서 보이는 자리의 위나 아래 끝에 띠처럼 붙인다.
-   */
+  /** 쪽지를 짚을 것 곁에 놓는다. 자리는 화면에서 재고, 쪽지의 기준점에서 잰 거리로 바꿔 적는다 */
   const place = (target: HTMLElement | null, prefer: 'above' | 'below') => {
-    const box = host.getBoundingClientRect();
-    const gap = 12;
-    const width = note.offsetWidth;
-    const height = note.offsetHeight;
+    const frame = host.getBoundingClientRect();
     const rect = target?.getBoundingClientRect();
     const seen = !!rect && rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
-    let left: number;
-    let top: number;
-    let side: 'below' | 'above' | 'none';
-    let arrow = 0;
-    const narrow = box.width < NARROW_PX;
-    if (rect && seen && !narrow) {
-      const mid = rect.left + rect.width / 2;
-      left = Math.max(8, Math.min(box.width - width - 8, mid - box.left - width / 2));
-      // 정해 둔 쪽에 자리가 없으면 반대쪽에 놓는다
-      const fitsBelow = rect.bottom + gap + height <= window.innerHeight;
-      const fitsAbove = rect.top - gap - height >= 0;
-      side = prefer === 'below' ? (fitsBelow || !fitsAbove ? 'below' : 'above') : fitsAbove || !fitsBelow ? 'above' : 'below';
-      top = side === 'below' ? rect.bottom - box.top + gap : rect.top - box.top - gap - height;
-      arrow = Math.max(14, Math.min(width - 14, mid - box.left - left));
-    } else {
-      // 띠로 붙인다. 짚을 것이 화면의 아래쪽에 있으면 위 끝에, 아니면 아래 끝에 붙여서 그것을 가리지 않는다
-      side = 'none';
-      left = Math.max(8, (box.width - width) / 2);
-      const low = !!rect && seen && rect.top + rect.height / 2 > window.innerHeight / 2;
-      top = low ? 8 - box.top : window.innerHeight - box.top - height - 8;
-    }
-    const key = `${Math.round(left)},${Math.round(top)},${side},${Math.round(arrow)}`;
+    const { left, top, side, arrow } = placeNote({
+      origin: origin.getBoundingClientRect(),
+      frame,
+      target: rect && seen ? rect : null,
+      note: { width: note.offsetWidth, height: note.offsetHeight },
+      viewHeight: window.innerHeight,
+      prefer,
+    });
+    const key = `${left},${top},${side},${arrow}`;
     if (key === placed) return;
     placed = key;
-    note.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    note.style.transform = `translate(${left}px, ${top}px)`;
     note.dataset.side = side;
-    note.style.setProperty('--arrow', `${Math.round(arrow)}px`);
+    note.style.setProperty('--arrow', `${arrow}px`);
   };
 
   return {
