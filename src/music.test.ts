@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REST_MAX, REST_MIN, WORLDS, nextTrack, restFor } from './music';
 import manifest from './music.json';
-import { BACKDROP_VOLUME_DEFAULT, readBackdrop, readBackdropVolume } from './sound';
+import { BACKDROP_VOLUME_DEFAULT, backdropName, effectsLevel, readBackdrop, readBackdropVolume, readEffects } from './sound';
 
 describe('음악', () => {
   it('세계마다 곡을 차례로 돌려 튼다', () => {
@@ -37,19 +37,44 @@ describe('음악', () => {
 });
 
 describe('배경 소리 설정', () => {
+  const both = { ambience: true, music: true };
   it('적힌 것이 없으면 환경음과 음악이다', () => {
-    expect(readBackdrop(null)).toBe(2);
+    expect(readBackdrop(null)).toEqual(both);
   });
 
-  it('고른 것을 그대로 읽는다', () => {
-    expect(readBackdrop('off')).toBe(0);
-    expect(readBackdrop('ambience')).toBe(1);
-    expect(readBackdrop('all')).toBe(2);
+  it('고른 것을 그대로 읽는다. 음악만 켠 것도 읽는다', () => {
+    expect(readBackdrop('off')).toEqual({ ambience: false, music: false });
+    expect(readBackdrop('ambience')).toEqual({ ambience: true, music: false });
+    expect(readBackdrop('music')).toEqual({ ambience: false, music: true });
+    expect(readBackdrop('all')).toEqual(both);
+  });
+
+  it('적은 이름을 다시 읽으면 같다', () => {
+    for (const ambience of [false, true]) for (const music of [false, true]) expect(readBackdrop(backdropName({ ambience, music }))).toEqual({ ambience, music });
   });
 
   it('음악이 없던 때의 끔과 켬을 읽는다. 켬은 그때 고를 수 있던 가장 많은 것이었다', () => {
-    expect(readBackdrop('0')).toBe(0);
-    expect(readBackdrop('1')).toBe(2);
+    expect(readBackdrop('0')).toEqual({ ambience: false, music: false });
+    expect(readBackdrop('1')).toEqual(both);
+  });
+});
+
+describe('효과음 설정', () => {
+  it('적힌 것이 없으면 켜고 큰 순간에만 울린다', () => {
+    expect(readEffects(null, null)).toEqual({ on: true, moments: true });
+  });
+
+  it('고르는 칸이던 때의 세 단계를 켬과 큰 순간에만으로 옮겨 읽는다', () => {
+    expect(readEffects('1', null)).toEqual({ on: true, moments: true });
+    expect(readEffects('2', null)).toEqual({ on: true, moments: false });
+    expect(readEffects('0', null)).toEqual({ on: false, moments: false });
+  });
+
+  it('꺼 둔 동안에도 큰 순간에만을 기억해서 다시 켜면 그대로 난다', () => {
+    expect(readEffects('0', '1')).toEqual({ on: false, moments: true });
+    expect(effectsLevel(true, true)).toBe(1);
+    expect(effectsLevel(true, false)).toBe(2);
+    expect(effectsLevel(false, true)).toBe(0);
   });
 });
 

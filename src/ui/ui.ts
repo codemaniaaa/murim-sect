@@ -6,7 +6,7 @@ import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { NOTATIONS, UNITS, formatDuration, formatNumber, formatSpeed, getNotation, setNotation, type Notation } from '../core/format';
 import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
-import { BACKDROP_LEVELS, SOUND_LEVELS, type BackdropLevel, type SoundLevel } from '../sound';
+import type { Backdrop } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
 import { momentOf, MOMENTS, type MomentId } from './moment';
@@ -315,7 +315,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴"><button class="ghost" data-id="annals-open">강호 기록</button><button class="ghost" data-id="settings-open">설정</button></nav>
+    <nav class="top-menu" aria-label="메뉴"><button class="ghost" data-id="annals-open">강호 기록</button><button class="ghost sound-quick" data-id="mute-quick"></button><button class="ghost" data-id="settings-open">설정</button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -685,6 +685,26 @@ const TEMPLATE = `
     </div>
   </div>`;
 
+/** 스피커. 켜져 있으면 소리 물결을, 꺼져 있으면 X를 긋는다 */
+const SPEAKER_ON = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const SPEAKER_OFF = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+/**
+ * 소리 책갈피의 한 줄. 이름, 켜고 끄는 스피커 단추, 음량 막대다.
+ * 고르는 칸(끔, 큰 순간만, 모두)과 막대가 따로 놀아 복잡하던 것을 줄마다 단추 하나와 막대 하나로 줄였다
+ */
+function soundRow(id: 'fx' | 'ambience' | 'music', name: string, extra = ''): string {
+  return `<div class="sound-row" data-id="${id}-row">
+    <span class="set-name">${name}</span>
+    <button class="sound-toggle" data-id="${id}-on" aria-label="${name} 켜고 끄기"></button>
+    <span class="set-range">
+      <input type="range" data-id="${id}-volume" min="0" max="100" step="5" aria-label="${name} 음량" />
+      <span class="volume-text" data-id="${id}-volume-text"></span>
+    </span>
+    ${extra}
+  </div>`;
+}
+
 /** 설정창의 책갈피 */
 export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
@@ -736,40 +756,16 @@ const SETTINGS_TEMPLATE = `
         </div>
       </div>
       <div class="set-panel" data-set-panel="sound" hidden>
-        <label class="set-row">
-          <span class="set-name">소리</span>
-          <select data-id="sound-level">${SOUND_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
-          <span class="set-hint">'큰 순간만'은 돌파와 환골탈태 같은 때에만 울린다</span>
-        </label>
-        <label class="set-row" data-id="sound-volume-box">
-          <span class="set-name">효과음 음량</span>
-          <span class="set-range">
-            <input type="range" data-id="sound-volume" min="0" max="100" step="5" />
-            <span class="volume-text" data-id="sound-volume-text"></span>
-          </span>
-          <span class="set-hint">손을 떼면 그 크기로 한 번 들려준다</span>
-        </label>
-        <label class="set-row">
-          <span class="set-name">배경 소리</span>
-          <select data-id="backdrop">${BACKDROP_LEVELS.map((c) => `<option value="${c.level}">${c.label}</option>`).join('')}</select>
-          <span class="set-hint">환경음은 계속 깔리고 음악은 곡 사이에 잠깐 쉬며 난다. 다른 탭으로 가면 멎는다</span>
-        </label>
-        <label class="set-row" data-id="ambience-volume-box">
-          <span class="set-name">환경음 음량</span>
-          <span class="set-range">
-            <input type="range" data-id="ambience-volume" min="0" max="100" step="5" />
-            <span class="volume-text" data-id="ambience-volume-text"></span>
-          </span>
-          <span class="set-hint">깔려 있는 바람과 물소리의 크기다</span>
-        </label>
-        <label class="set-row" data-id="music-volume-box">
-          <span class="set-name">음악 음량</span>
-          <span class="set-range">
-            <input type="range" data-id="music-volume" min="0" max="100" step="5" />
-            <span class="volume-text" data-id="music-volume-text"></span>
-          </span>
-          <span class="set-hint">곡이 쉬는 중이면 다음 곡부터 그 크기로 난다</span>
-        </label>
+        <div class="sound-master">
+          <span class="sound-master-name">모든 소리<span class="set-hint" data-id="mute-hint"></span></span>
+          <button class="sound-master-button" data-id="mute-all"><span class="sound-icon" data-id="mute-all-icon"></span><span data-id="mute-all-text"></span></button>
+        </div>
+        <div class="sound-rows" data-id="sound-rows">
+          ${soundRow('fx', '효과음', `<label class="toggle sound-sub" title="돌파, 해금, 초식처럼 큰 일이 있을 때에만 울린다"><input type="checkbox" data-id="fx-moments" /> 큰 순간에만 울린다</label>`)}
+          ${soundRow('ambience', '환경음')}
+          ${soundRow('music', '음악')}
+        </div>
+        <p class="set-hint sound-note">막대에서 손을 떼면 그 크기로 한 번 들려준다. 다른 탭으로 가면 배경 소리는 멎는다</p>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
         <div class="save-body">
@@ -987,14 +983,16 @@ export function createUi(
   /** 무공을 직접 강화했을 때 무대가 답하게 한다 */
   onUpgrade: () => void,
   saves: SaveActions,
-  /** 소리의 설정. 0은 끔, 1은 큰 순간만, 2는 모두 */
+  /** 소리의 설정. 모든 소리, 효과음(켬과 큰 순간에만), 환경음, 음악 */
   sound: {
-    level(): SoundLevel;
-    setLevel(level: SoundLevel): void;
+    muted(): boolean;
+    setMuted(muted: boolean): void;
+    effects(): { on: boolean; moments: boolean };
+    setEffects(next: { on: boolean; moments: boolean }): void;
     volume(): number;
     setVolume(volume: number, preview: boolean): void;
-    backdrop(): BackdropLevel;
-    setBackdrop(level: BackdropLevel): void;
+    backdrop(): Backdrop;
+    setBackdrop(next: Backdrop): void;
     ambienceVolume(): number;
     setAmbienceVolume(volume: number): void;
     musicVolume(): number;
@@ -1288,56 +1286,86 @@ export function createUi(
     // 배율을 직접 골랐어도 무대의 크기는 남는 키를 보고 다시 맞춘다. 처음 한 번만 재면 무대를 그리기 전의 높이로 셈해서 화면이 넘쳤다
     new ResizeObserver(() => showScale(false)).observe(root);
   }
-  const soundSelect = $<HTMLSelectElement>('sound-level');
-  soundSelect.value = String(sound.level());
-  // 음량. 끄는 동안 크기가 따라 바뀌고, 손을 떼면 그 크기로 한 번 들려준다. 소리를 꺼 두면 쓸 수 없다
-  const volume = $<HTMLInputElement>('sound-volume');
-  const showVolume = () => {
-    setText($('sound-volume-text'), volume.value);
-    volume.disabled = sound.level() === 0;
-    $('sound-volume-box').classList.toggle('off', volume.disabled);
-  };
-  volume.value = String(sound.volume());
-  showVolume();
-  volume.addEventListener('input', () => {
-    sound.setVolume(Number(volume.value), false);
-    showVolume();
-  });
-  volume.addEventListener('change', () => sound.setVolume(Number(volume.value), true));
-  soundSelect.addEventListener('change', () => {
-    const picked = Number(soundSelect.value);
-    sound.setLevel(picked === 0 ? 0 : picked === 2 ? 2 : 1);
-    showVolume();
-  });
-  // 배경 소리. 효과음과 따로 고른다. 음량은 환경음과 음악이 따로이고, 막대를 끄는 동안 나고 있는 소리의 크기가 따라 바뀐다.
-  // 고르지 않은 것의 막대는 쓸 수 없다. 환경음만 고르면 음악의 막대가 흐려진다
-  const backdropSelect = $<HTMLSelectElement>('backdrop');
+  // 소리. 맨 위의 '모든 소리'와 머리 줄의 단추는 같은 것을 껐다 켠다. 꺼도 아래 세 줄에서 고른 것은 그대로 남는다.
+  // 줄마다 스피커 단추로 켜고 끄고 막대로 크기를 고른다. 꺼진 줄의 막대를 움직이면 그 소리가 켜진다
+  const fxVolume = $<HTMLInputElement>('fx-volume');
   const ambienceVolume = $<HTMLInputElement>('ambience-volume');
   const musicVolume = $<HTMLInputElement>('music-volume');
-  const showBackdrop = () => {
-    setText($('ambience-volume-text'), ambienceVolume.value);
-    setText($('music-volume-text'), musicVolume.value);
-    ambienceVolume.disabled = sound.backdrop() < 1;
-    musicVolume.disabled = sound.backdrop() < 2;
-    $('ambience-volume-box').classList.toggle('off', ambienceVolume.disabled);
-    $('music-volume-box').classList.toggle('off', musicVolume.disabled);
+  const showSound = () => {
+    const muted = sound.muted();
+    const fx = sound.effects();
+    const back = sound.backdrop();
+    const rows: ['fx' | 'ambience' | 'music', boolean, HTMLInputElement][] = [
+      ['fx', fx.on, fxVolume],
+      ['ambience', back.ambience, ambienceVolume],
+      ['music', back.music, musicVolume],
+    ];
+    for (const [id, on, range] of rows) {
+      const button = $(`${id}-on`);
+      button.innerHTML = on ? SPEAKER_ON : SPEAKER_OFF;
+      button.classList.toggle('off', !on);
+      button.setAttribute('aria-pressed', String(on));
+      $(`${id}-row`).classList.toggle('off', !on);
+      setText($(`${id}-volume-text`), range.value);
+    }
+    $<HTMLInputElement>('fx-moments').checked = fx.moments;
+    $('sound-rows').classList.toggle('muted', muted);
+    $('mute-all').classList.toggle('off', muted);
+    $('mute-all').setAttribute('aria-pressed', String(!muted));
+    $('mute-all-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
+    setText($('mute-all-text'), muted ? '꺼짐' : '켜짐');
+    setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '머리 줄의 스피커로도 껐다 켠다');
+    const quick = $('mute-quick');
+    quick.innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
+    quick.title = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
+    quick.setAttribute('aria-label', quick.title);
+    quick.classList.toggle('off', muted);
   };
-  backdropSelect.value = String(sound.backdrop());
+  fxVolume.value = String(sound.volume());
   ambienceVolume.value = String(sound.ambienceVolume());
   musicVolume.value = String(sound.musicVolume());
-  showBackdrop();
-  backdropSelect.addEventListener('change', () => {
-    const picked = Number(backdropSelect.value);
-    sound.setBackdrop(picked === 0 ? 0 : picked === 1 ? 1 : 2);
-    showBackdrop();
+  showSound();
+  const toggleMute = () => {
+    sound.setMuted(!sound.muted());
+    showSound();
+  };
+  $('mute-all').addEventListener('click', toggleMute);
+  $('mute-quick').addEventListener('click', toggleMute);
+  $('fx-on').addEventListener('click', () => {
+    const fx = sound.effects();
+    sound.setEffects({ ...fx, on: !fx.on });
+    showSound();
   });
+  $<HTMLInputElement>('fx-moments').addEventListener('change', (e) => {
+    sound.setEffects({ ...sound.effects(), moments: (e.target as HTMLInputElement).checked });
+    showSound();
+  });
+  $('ambience-on').addEventListener('click', () => {
+    const back = sound.backdrop();
+    sound.setBackdrop({ ...back, ambience: !back.ambience });
+    showSound();
+  });
+  $('music-on').addEventListener('click', () => {
+    const back = sound.backdrop();
+    sound.setBackdrop({ ...back, music: !back.music });
+    showSound();
+  });
+  // 막대를 끄는 동안 크기가 따라 바뀐다. 효과음은 손을 떼면 그 크기로 한 번 들려준다
+  fxVolume.addEventListener('input', () => {
+    if (!sound.effects().on) sound.setEffects({ ...sound.effects(), on: true });
+    sound.setVolume(Number(fxVolume.value), false);
+    showSound();
+  });
+  fxVolume.addEventListener('change', () => sound.setVolume(Number(fxVolume.value), true));
   ambienceVolume.addEventListener('input', () => {
+    if (!sound.backdrop().ambience) sound.setBackdrop({ ...sound.backdrop(), ambience: true });
     sound.setAmbienceVolume(Number(ambienceVolume.value));
-    showBackdrop();
+    showSound();
   });
   musicVolume.addEventListener('input', () => {
+    if (!sound.backdrop().music) sound.setBackdrop({ ...sound.backdrop(), music: true });
     sound.setMusicVolume(Number(musicVolume.value));
-    showBackdrop();
+    showSound();
   });
 
   // ---------------------------------------------------------------- 저장 관리
