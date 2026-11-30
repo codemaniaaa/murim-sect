@@ -882,6 +882,20 @@ export function ladderAhead(s: GameState, count: number): number[] {
   return foes;
 }
 
+/**
+ * 서열의 꼭대기를 다 꺾었으면 1위부터 아래로 count명을 돌려준다. 아직이면 빈 목록이다.
+ * 하계에서는 천하오절까지 꺾어 천하제일이 된 때, 선계에서는 선방 1위를 꺾은 때다.
+ * 비무 책갈피에서 서열표가 사라진 자리에 세운다
+ */
+export function peakFoes(s: GameState, count: number): number[] {
+  const top = s.ascended ? foeLimit(s) : B.FOE_COUNT;
+  if (s.rank < top) return [];
+  const bottom = s.ascended ? B.IMMORTAL_FOE : 0;
+  const foes: number[] = [];
+  for (let foe = top - 1; foe >= bottom && foes.length < count; foe--) foes.push(foe);
+  return foes;
+}
+
 /** 마지막으로 꺾은 상대. 되풀이해 겨룰 상대다. 아직 아무도 꺾지 못했으면 -1. 선계에서는 선방의 상대만 센다 */
 export function lastBeaten(s: GameState): number {
   return s.rank > (s.ascended ? B.IMMORTAL_FOE : 0) ? s.rank - 1 : -1;

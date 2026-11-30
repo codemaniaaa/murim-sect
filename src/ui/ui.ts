@@ -505,6 +505,17 @@ const TEMPLATE = `
             <div class="ladder-head"><span class="ladder-title" data-id="ladder-title"></span><span class="ladder-sub" data-id="ladder-sub"></span></div>
             <div data-id="ladder-rows"></div>
           </div>
+          <div class="peak" data-id="peak" hidden>
+            <div class="ladder-head"><span class="ladder-title" data-id="peak-title"></span><span class="ladder-sub" data-id="peak-sub"></span></div>
+            <div class="peak-main">
+              <div class="peak-figure" aria-hidden="true"><img data-id="peak-img" alt="" /><span class="seal peak-seal" data-id="peak-seal"></span></div>
+              <div class="peak-body">
+                <div class="peak-name" data-id="peak-name"></div>
+                <div class="peak-text" data-id="peak-text"></div>
+              </div>
+            </div>
+            <div class="peak-row" data-id="peak-row"></div>
+          </div>
         </div>
         <div class="tab-panel" data-panel="sect" hidden>
           <div class="tab-note">
@@ -2100,8 +2111,11 @@ export function createUi(
    */
   function updateLadder(s: G.GameState, hero: { atk: number; spd: number; hp: number }): void {
     const foes = G.ladderAhead(s, LADDER_ROWS);
-    reveal($('ladder'), foes.length === 0);
-    if (foes.length === 0 || activeTab !== 'duel') return;
+    const peak = G.peakFoes(s, PEAK_COUNT);
+    // 1위만 남으면 늘어설 상대가 없어도 머리는 남겨 마지막 상대임을 알린다. 1위를 꺾으면 꼭대기가 그 자리에 선다
+    reveal($('ladder'), peak.length > 0);
+    updatePeak(s, peak);
+    if (peak.length > 0 || activeTab !== 'duel') return;
     const limit = G.foeLimit(s);
     const key = `${s.rank}|${limit}|${s.stage}|${hero.atk}|${hero.spd}|${hero.hp}|${G.ultReady(s) && s.autoUlt}`;
     if (key === ladderDrawn) return;
@@ -2113,7 +2127,9 @@ export function createUi(
       $('ladder-sub'),
       left <= 0
         ? `천하오절 ${foes.length}명`
-        : `남은 상대 ${left} · ${wins > 0 ? `지금 힘으로 ${G.foeRank(s.rank + wins - 1)}위까지 이긴다` : '지금 힘으로는 다음 상대도 어렵다'}`,
+        : foes.length === 0
+          ? `남은 상대 ${left} · 마지막 상대다`
+          : `남은 상대 ${left} · ${wins > 0 ? `지금 힘으로 ${G.foeRank(s.rank + wins - 1)}위까지 이긴다` : '지금 힘으로는 다음 상대도 어렵다'}`,
     );
     // 처음 지는 상대 한 줄만 벽으로 붉게 적고, 그 뒤는 흐리게 둔다. 지는 줄마다 붉으면 막혀 있을 때 표 전체가 경고처럼 시끄러웠다
     let walled = false;
@@ -2133,6 +2149,39 @@ export function createUi(
           <span class="ladder-out${outcome ? ` ${outcome}` : ''}">${label}</span>
         </div>`;
       })
+      .join('');
+  }
+
+  /** 꼭대기에 세우는 상대의 수. 1위를 크게, 그 아래 넷을 작게 세운다 */
+  const PEAK_COUNT = 5;
+  let peakDrawn = '';
+
+  /**
+   * 서열의 꼭대기. 1위까지 다 꺾으면 서열표가 사라진 자리에 1위의 초상과 그 아래 넷을 세운다.
+   * 전에는 아래가 통째로 비었다. 하계에서는 천하제일, 선계에서는 선방 제일이다
+   */
+  function updatePeak(s: G.GameState, foes: number[]): void {
+    reveal($('peak'), foes.length === 0);
+    const key = foes.length === 0 ? '' : `${s.ascended}|${foes[0]}`;
+    if (key === peakDrawn) return;
+    peakDrawn = key;
+    if (foes.length === 0) return;
+    const file = (foe: number) => `${import.meta.env.BASE_URL}assets/${foeLook(foe).info.file}`;
+    const total = s.ascended ? B.IMMORTAL_FOE_COUNT : B.FOE_COUNT;
+    const [first, ...rest] = foes;
+    setText($('peak-title'), s.ascended ? '선방의 정상' : '강호 서열의 정상');
+    setText($('peak-sub'), `${total}명을 모두 꺾었다`);
+    $<HTMLImageElement>('peak-img').src = file(first);
+    setText($('peak-seal'), s.ascended ? '仙榜' : '天下');
+    setText($('peak-name'), s.ascended ? '선방 제일' : '천하제일');
+    $('peak-text').innerHTML = `${G.foeName(first)}까지 꺾었다<br />${s.ascended ? '더 오를 서열이 없다' : '등선하면 선방이 열린다'}`;
+    $('peak-row').innerHTML = rest
+      .map(
+        (foe) => `<div class="peak-card">
+          <div class="peak-card-figure" aria-hidden="true"><img src="${file(foe)}" alt="" /><span class="seal">勝</span></div>
+          <b>${s.ascended ? '선방' : '서열'} ${G.foeRank(foe)}위</b><span>${G.foeTitle(foe)}</span>
+        </div>`,
+      )
       .join('');
   }
 

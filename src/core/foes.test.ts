@@ -89,6 +89,28 @@ describe('서열표', () => {
     expect(G.ladderAhead(s, 6)).toEqual([limit - 2, limit - 1]);
   });
 
+  it('꼭대기는 1위를 꺾어야 선다. 1위가 다음 상대일 때는 아직이다', () => {
+    const s = G.createState();
+    s.stage = B.STAGE_FINAL_FIVE;
+    s.rank = B.FOE_COUNT - 1;
+    expect(G.peakFoes(s, 5)).toEqual([]);
+    s.rank = B.FOE_COUNT;
+    const top = G.peakFoes(s, 5);
+    expect(top.map(G.foeRank)).toEqual([1, 2, 3, 4, 5]);
+    // 하계의 꼭대기 다섯은 천하오절이다
+    expect(top.every((foe) => G.isFinalFoe(foe))).toBe(true);
+  });
+
+  it('선계의 꼭대기는 선방이고 강호의 상대가 섞이지 않는다', () => {
+    const s = G.createState();
+    s.ascended = true;
+    s.rank = G.foeLimit(s);
+    const top = G.peakFoes(s, 5);
+    expect(top.map(G.foeRank)).toEqual([1, 2, 3, 4, 5]);
+    expect(top.every((foe) => foe >= B.IMMORTAL_FOE)).toBe(true);
+    expect(G.peakFoes(s, 1000).length).toBe(B.IMMORTAL_FOE_COUNT);
+  });
+
   it('이어서 이기는 수는 처음으로 지는 상대 앞에서 멈춘다', () => {
     const s = G.createState();
     expect(G.winStreak(s)).toBe(0);
