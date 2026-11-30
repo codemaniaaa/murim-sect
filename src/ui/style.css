@@ -2489,3 +2489,51 @@ button.active:hover {
 .calm .guide-target {
   animation: none;
 }
+
+/* ---------------------------------------------------------------- 다른 창에서 이어 하고 있을 때 */
+
+/* 타이틀 화면과 설정창보다 위에 덮는다. 이 창에서는 더 할 수 있는 것이 없다 */
+.elsewhere {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(22, 24, 23, 0.82);
+}
+
+.elsewhere-sheet {
+  width: min(100%, 27rem);
+  padding: 1.25rem 1.375rem 1.375rem;
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 0.1875rem 0 var(--seal),
+    0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.elsewhere-sheet h2 {
+  margin: 0 0 0.625rem;
+  font-family: var(--font-print);
+  font-size: 1.375rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.elsewhere-sheet p {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.elsewhere-sheet .elsewhere-note {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.elsewhere-sheet button {
+  margin-top: 0.625rem;
+}

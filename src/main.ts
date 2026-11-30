@@ -11,6 +11,8 @@ import { Stage, ambienceFor, endingArtUrl, sceneArtUrl, titleArtUrl } from './st
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
+import { browserStore, claim, newOwnerId, owns, watchOwner } from './owner';
+import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
 import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
@@ -30,11 +32,24 @@ const ENDING_AFTER_GATE_MS = 3200;
 /** 문이 이미 열린 진행을 열었을 때 끝맺음 장면까지 두는 틈(밀리초) */
 const ENDING_AFTER_LOAD_MS = 1200;
 
+/** 물러난 창에서 '여기서 이어 한다'를 눌러 다시 읽는 중임을 적는 자리. 이 탭에서 한 번만 쓴다 */
+const RESUME_KEY = 'murim-sect-resume';
+/** 다시 읽는 중이면 타이틀 화면을 건너뛴다. 방금 이어 하겠다고 눌렀기 때문이다 */
+function takeResume(): boolean {
+  try {
+    const set = window.sessionStorage.getItem(RESUME_KEY) !== null;
+    window.sessionStorage.removeItem(RESUME_KEY);
+    return set;
+  } catch {
+    return false;
+  }
+}
+
 const params = new URLSearchParams(window.location.search);
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
 const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
-const skipTitle = params.has('notitle');
+const skipTitle = params.has('notitle') || takeResume();
 /** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
 const previewEnding = params.has('ending');
 /** 큰 순간의 그림을 그 일을 이루지 않고도 본다. 주소 뒤에 ?moment=rebirth처럼 붙인다(rebirth, summit, ascend, kalpa) */
@@ -44,6 +59,13 @@ async function boot(): Promise<void> {
   const root = document.getElementById('app');
   if (!root) throw new Error('#app이 없다');
 
+  // 이 창이 진행을 맡는다고 먼저 적는다. 먼저 열려 있던 창은 이것을 보고 저장을 멈춘다. 그 뒤에 저장을 읽는다
+  const ownerStore = browserStore();
+  const ownerId = newOwnerId();
+  if (ownerStore) claim(ownerStore, ownerId);
+  /** 다른 창이 진행을 맡아서 이 창이 물러났는가. 물러난 창은 수련도 저장도 하지 않는다 */
+  let yielded = false;
+
   // 저장을 읽을 수 없으면 처음부터 시작한다
   const loaded = await Store.load();
   let state = loaded?.state ?? G.createState();
@@ -52,6 +74,8 @@ async function boot(): Promise<void> {
   // 무대는 화면 틀이 만들어진 뒤에 생기므로 이름만 먼저 잡아 둔다
   let stage: Stage | null = null;
   const sound = new Sound();
+  // 타이틀 화면에 머물러 있는 동안에도 다른 창이 진행을 맡으면 바로 물러난다
+  watchOwner(ownerId, () => yieldToOther());
   // 탭이 가려져 있던 시간도 재려고 벽시계를 쓴다
   let last = Date.now();
   let carry = 0;
@@ -161,7 +185,28 @@ async function boot(): Promise<void> {
     });
   }
 
+  /** 다른 창이 진행을 맡았다. 이 창의 수련과 저장을 멈추고 알린다. 마지막으로 저장한 뒤의 몇 초는 버린다 */
+  function yieldToOther(): void {
+    if (yielded) return;
+    yielded = true;
+    sound.setScene(null, null);
+    showElsewhere(() => {
+      try {
+        window.sessionStorage.setItem(RESUME_KEY, '1');
+      } catch {
+        // 적지 못하면 타이틀 화면을 거쳐 들어간다
+      }
+      window.location.reload();
+    });
+  }
+
   function saveState(): void {
+    if (yielded) return;
+    // 알림을 놓쳤을 때를 대비해 적기 전에 한 번 더 본다
+    if (ownerStore && !owns(ownerStore, ownerId)) {
+      yieldToOther();
+      return;
+    }
     const now = Date.now();
     if (Store.save(state, now)) savedAt = now;
   }
@@ -277,6 +322,8 @@ async function boot(): Promise<void> {
   else if (previewMoment) window.setTimeout(() => openMoment(previewMoment), ENDING_AFTER_LOAD_MS);
 
   function frame(now: number): void {
+    // 물러난 창은 그 자리에서 멈춘다
+    if (yielded) return;
     const wall = Date.now();
     const elapsed = Math.max(0, (wall - last) / 1000);
     last = wall;
