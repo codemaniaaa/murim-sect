@@ -112,7 +112,8 @@ async function boot(): Promise<void> {
   };
   /** 끝맺음 장면을 띄운다. 게임은 그 밑에서 계속 돈다 */
   function openEnding(preview = false): void {
-    if (endingUp || (!preview && !G.trueSummitReached(state))) return;
+    // 물러난 창은 새 장면을 띄우지 않는다. 알림을 띄운 뒤에 붙은 장면은 막히지 않아서 Tab으로 닿는다
+    if (yielded || endingUp || (!preview && !G.trueSummitReached(state))) return;
     endingUp = true;
     // 미리 보는 것은 본 것으로 적지 않는다
     if (!preview) {
@@ -175,7 +176,8 @@ async function boot(): Promise<void> {
     const at = state.annals[id];
     const when = at !== undefined && at > 0 ? `플레이 ${formatDuration(at)}째` : '';
     void loadMomentArt(art).then((ok) => {
-      if (!ok) {
+      // 그림을 받는 사이에 물러났으면 띄우지 않는다. 알림보다 뒤에 붙어서 막히지 않는다
+      if (!ok || yielded) {
         momentUp = false;
         return;
       }
