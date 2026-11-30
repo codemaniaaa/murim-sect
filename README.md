@@ -68,4 +68,4 @@ docs/         기획, 디자인, 기술 문서
 
 ## 글꼴
 
-송명(Song Myung), 고운돋움(Gowun Dodum), East Sea Dokdo를 쓴다. 셋 다 SIL 오픈 폰트 라이선스이고 [Fontsource](https://fontsource.org) 패키지로 함께 싣는다.
+Noto Serif KR(본문과 이름), 송명(Song Myung, 큰 글씨), East Sea Dokdo(붓글씨)를 쓴다. 셋 다 SIL 오픈 폰트 라이선스이고 [Fontsource](https://fontsource.org) 패키지로 함께 싣는다.

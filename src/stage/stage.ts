@@ -105,9 +105,11 @@ export function ambienceFor(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'>)
 const BACKGROUND_FADE_MS = 1800;
 
 /** 무대 위의 작은 글자와 붓글씨. 화면의 글꼴과 맞춘다 */
-const LABEL_FONT = '"Gowun Dodum", system-ui, sans-serif';
+/** 무대 위의 작은 글(상대의 이름, 남은 초). 화면의 본문과 같은 명조다. 고운돋움은 가늘어서 그림 위에서 묻혔다 */
+const LABEL_FONT = '"Noto Serif KR", "Nanum Myeongjo", serif';
 const BRUSH_FONT = '"East Sea Dokdo", "Song Myung", "Nanum Myeongjo", serif';
-const PRINT_FONT = '"Song Myung", "Nanum Myeongjo", serif';
+/** 피해 숫자. 굵은 명조로 또렷하게 적는다 */
+const PRINT_FONT = '"Noto Serif KR", "Nanum Myeongjo", serif';
 
 const PAPER = '#f2ede0';
 const INK = '#26231f';
@@ -628,8 +630,8 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
-    void document.fonts?.load(`12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
-    void document.fonts?.load(`15px ${PRINT_FONT}`, '0123456789.,만억조경해');
+    void document.fonts?.load(`500 12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
+    void document.fonts?.load(`700 15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
   private loadArt(): void {
@@ -1981,7 +1983,7 @@ export class Stage {
     const ctx = this.ctx;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `12px ${LABEL_FONT}`;
+    ctx.font = `500 12px ${LABEL_FONT}`;
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
@@ -2101,7 +2103,7 @@ export class Stage {
       const p = (now - f.born) / lifeOf(f);
       const big = f.size >= 40;
       ctx.globalAlpha = 1 - p * p;
-      ctx.font = `${f.size}px ${big ? BRUSH_FONT : PRINT_FONT}`;
+      ctx.font = big ? `${f.size}px ${BRUSH_FONT}` : `700 ${f.size}px ${PRINT_FONT}`;
       ctx.textAlign = 'center';
       // 작은 숫자는 크게 떠올라서, 1초에 두 번 때릴 때 앞의 숫자가 사라지기 전에 뜬 다음 숫자와 겹치지 않는다.
       // 26픽셀이면 0.5초 뒤에 21픽셀만 올라 글자 높이(15)와 테두리를 합친 것보다 모자라 포개져 보였다
