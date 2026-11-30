@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
-import { CREDITS, FONTS, journeyLines, tallyLines, whenText } from './record';
+import { CREDITS, FONTS, journeyLines, REALM_SEALS, realmSeal, tallyLines, whenText } from './record';
 
 describe('지나온 길과 지금까지의 셈', () => {
   it('때를 모르는 일과 처음의 일을 가려 적는다', () => {
@@ -39,5 +39,19 @@ describe('지나온 길과 지금까지의 셈', () => {
     for (const c of CREDITS) expect(c.name.length).toBeGreaterThan(0);
     expect(CREDITS.map((c) => c.name)).toContain('ElevenLabs');
     expect(FONTS.length).toBe(3);
+  });
+});
+
+describe('경지의 낙관', () => {
+  it('경지마다 한 자씩, 하계 여덟과 선계 아홉이다', () => {
+    expect(REALM_SEALS).toHaveLength(B.REALM_NAMES.length + B.IMMORTAL_REALM_NAMES.length);
+    expect(new Set(REALM_SEALS).size).toBe(REALM_SEALS.length);
+  });
+
+  it('경지의 열쇠에만 낙관을 찍는다', () => {
+    expect(realmSeal('realm-0')).toBe('三');
+    expect(realmSeal('realm-16')).toBe('仙');
+    expect(realmSeal('rebirth')).toBeNull();
+    expect(realmSeal('realm-99')).toBeNull();
   });
 });

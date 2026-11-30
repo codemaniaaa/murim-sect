@@ -9,8 +9,8 @@ import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCa
 import { BACKDROP_LEVELS, SOUND_LEVELS, type BackdropLevel, type SoundLevel } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
-import { momentOf, type MomentId } from './moment';
-import { CREDITS, FONTS, tallyLines, whenText } from './record';
+import { momentOf, MOMENTS, type MomentId } from './moment';
+import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
@@ -198,6 +198,20 @@ function meridianBead(name: string, index: number): string {
   const hanja = MERIDIAN_HANJA[index];
   return `<li class="bead${gate ? ' gate' : ''}" data-bead="${index}"${gate ? ' data-id="death-gate" hidden' : ''}><span class="bead-stone${hanja.length > 1 ? ' two' : ''}"><img src="${gate ? BEAD_URL.gate : BEAD_URL.stone}" alt="" /><span>${hanja}</span></span><span class="bead-name">${name}</span></li>`;
 }
+
+/** 강호 기록의 셈 딱지에 붙이는 그림. 그 셈을 대표하는 물건이나 사람이다. 그림이 없는 셈은 글만 적는다 */
+const TALLY_ICON: Record<string, string> = {
+  '무림대회 최고': itemUrl('item-token'),
+  제자: assetUrl(sprites.tiers[0].file),
+  비급: itemUrl('item-manual'),
+  유물: itemUrl('item-relic-0'),
+  영천수: itemUrl('item-spring'),
+  '복속한 문파': assetUrl(sprites.banners[0].file),
+  법보: itemUrl('item-artifact-0'),
+  단약: itemUrl('item-pill'),
+  '하계 분파': assetUrl(sprites.gates[0].file),
+  금제: assetUrl(sprites.root['seal-talisman'].file),
+};
 
 /** 처음으로 돌아가는 줄의 머리 그림. 그 일을 처음 했을 때 보이는 큰 순간의 그림을 띠로 잘라 쓴다 */
 const RESET_ART = { rebirth: 'scene-rebirth.jpg', summit: 'scene-ascend.jpg', kalpa: 'scene-tribulation.jpg' } as const;
@@ -529,11 +543,10 @@ const TEMPLATE = `
             </div>
             <button class="buy" data-id="explore"></button>
           </div>
-          <div class="vault">
-            <div class="vault-title">비고</div>
-            <div class="hint" data-id="vault-empty">아직 가져온 유물이 없다</div>
-            ${B.RELICS.map((relic, i) => `<div class="relic" data-relic="${i}" hidden>${item(`item-relic-${i}` as ItemKey)}<span class="relic-name">${relic.name}</span><span class="relic-effect">${relicEffect(relic)}</span></div>`).join('')}
-            <div class="relic" data-id="spring-row" hidden>${item('item-spring')}<span class="relic-name" data-id="spring-count"></span><span class="relic-effect" data-id="spring-effect"></span></div>
+          <div class="vault board">
+            <div class="vault-title">비고<span class="vault-count" data-id="relic-count"></span></div>
+            ${B.RELICS.map((_, i) => `<div class="relic" data-relic="${i}">${item(`item-relic-${i}` as ItemKey)}<span class="relic-name"></span><span class="relic-effect"></span></div>`).join('')}
+            <div class="relic spring" data-id="spring-row" hidden>${item('item-spring')}<span class="relic-name" data-id="spring-count"></span><span class="relic-effect" data-id="spring-effect"></span></div>
           </div>
         </div>
         <div class="tab-panel" data-panel="war" hidden>
@@ -621,10 +634,9 @@ const TEMPLATE = `
             <div class="card-milestone"><span data-id="kalpa-note"></span></div>
             <button class="buy" data-id="guard-forge"></button>
           </div>
-          <div class="vault">
-            <div class="vault-title">법보</div>
-            <div class="hint" data-id="artifact-empty">아직 벼린 법보가 없다</div>
-            ${B.ARTIFACTS.map((artifact, i) => `<div class="relic" data-artifact="${i}" hidden>${item(`item-artifact-${i}` as ItemKey)}<span class="relic-name">${artifact.name}</span><span class="relic-effect">${artifactEffect(artifact)}</span></div>`).join('')}
+          <div class="vault board five">
+            <div class="vault-title">법보<span class="vault-count" data-id="artifact-shelf-count"></span></div>
+            ${B.ARTIFACTS.map((_, i) => `<div class="relic" data-artifact="${i}">${item(`item-artifact-${i}` as ItemKey)}<span class="relic-name"></span><span class="relic-effect"></span></div>`).join('')}
           </div>
         </div>
         <div class="tab-panel" data-panel="log" hidden>
@@ -642,18 +654,15 @@ const TEMPLATE = `
     </aside>
   </main>
   <div class="annals-modal" data-id="annals-panel" role="dialog" aria-label="강호 기록" hidden>
-    <div class="row sheet annals-panel">
-      <div class="row-title">강호 기록</div>
-      <div class="annals-body">
-        <div class="annals-cols">
-          <ol class="annals-list" data-id="annals-list"></ol>
-          <dl class="annals-tally" data-id="annals-tally"></dl>
-        </div>
-        <div class="save-actions">
-          <span class="hint" data-id="annals-count"></span>
-          <button class="ghost" data-id="annals-close">닫기</button>
-        </div>
+    <div class="sheet annals-panel">
+      <div class="annals-head">
+        <h2 class="annals-title">강호 기록</h2>
+        <span class="annals-sub" data-id="annals-count"></span>
+        <button class="ghost" data-id="annals-close">닫기</button>
       </div>
+      <div class="annals-strip" data-id="annals-strip"></div>
+      <ol class="annals-list" data-id="annals-list"></ol>
+      <div class="annals-tally" data-id="annals-tally"></div>
     </div>
   </div>`;
 
@@ -1199,8 +1208,8 @@ export function createUi(
       $('annals-close').focus();
     }
   });
-  // 그림이 있는 일은 그 줄의 단추로 그림을 다시 본다
-  $('annals-list').addEventListener('click', (e) => {
+  // 큰 순간의 그림 띠를 누르면 그 그림을 다시 본다
+  $('annals-strip').addEventListener('click', (e) => {
     const id = momentOf((e.target as HTMLElement).closest<HTMLElement>('[data-moment]')?.dataset.moment ?? '')?.id;
     if (id) onMoment(id);
   });
@@ -2259,14 +2268,34 @@ export function createUi(
     }
   }
 
+  /**
+   * 비고와 법보의 진열판. 칸은 처음부터 다 놓는다. 가진 것은 빛깔 그대로, 다음에 얻을 것은 흐린 그림과 이름으로,
+   * 그 뒤의 것은 그림자와 '？？？'로 둔다(veinState). 무엇이 남았는지는 보이되 무엇인지는 하나씩 드러난다
+   */
+  function updateShelf(selector: string, key: 'relic' | 'artifact', owned: number, info: [string, string][]): void {
+    for (const cell of root.querySelectorAll<HTMLElement>(selector)) {
+      const index = Number(cell.dataset[key]);
+      const state = veinState(index, owned);
+      if (cell.dataset.state === state) continue;
+      // 방금 손에 넣은 칸은 빛이 번지며 드러난다. 처음 그릴 때는 그대로 놓는다
+      if (booted && cell.dataset.state && state === 'open') {
+        cell.classList.remove('appear');
+        void cell.offsetWidth;
+        cell.classList.add('appear');
+      }
+      cell.dataset.state = state;
+      const [name, effect] = info[index];
+      setText(cell.querySelector<HTMLElement>('.relic-name')!, state === 'shut' ? '？？？' : name);
+      setText(cell.querySelector<HTMLElement>('.relic-effect')!, state === 'shut' ? '' : effect);
+    }
+  }
+
   /** 비동 탐험과 비고. 다음 층 하나와 지금까지 가져온 유물을 보여 준다 */
   function updateCave(s: G.GameState): void {
     if (!G.caveUnlocked(s)) return;
     setText($('cave-count'), `유물 ${s.relics}/${B.RELICS.length}점`);
-    for (const row of root.querySelectorAll<HTMLElement>('[data-relic]')) {
-      reveal(row, Number(row.dataset.relic) >= s.relics);
-    }
-    setHidden($('vault-empty'), s.relics > 0);
+    updateShelf('[data-relic]', 'relic', s.relics, B.RELICS.map((relic) => [relic.name, relicEffect(relic)]));
+    setText($('relic-count'), `${s.relics}/${B.RELICS.length}`);
 
     reveal($('cave-auto-note'), !G.automationUnlocked(s));
     $<HTMLInputElement>('auto-explore').checked = s.autoExplore;
@@ -2587,20 +2616,33 @@ export function createUi(
   function updateAnnals(s: G.GameState): void {
     if ($('annals-panel').hidden) return;
     const done = G.annals(s);
-    // 큰 순간(환골탈태, 천하제일, 등선, 천겁)의 줄에는 그림을 다시 보는 단추가 붙는다
+    // 맨 위의 띠. 큰 순간 넷의 그림이다. 아직 겪지 않은 것은 어둡게 가리고 이름도 감춘다
+    const strip = MOMENTS.map((m) => {
+      const at = s.annals[m.id];
+      const reached = at !== undefined;
+      return `<button class="annal-card${reached ? '' : ' unknown'}" data-moment="${m.id}" style="background-image: url('${assetUrl(m.file)}')"${reached ? ` title="${m.title}의 그림을 다시 본다"` : ' disabled'}><b>${reached ? m.title : '？？？'}</b><span>${reached ? whenText(at) : '아직'}</span></button>`;
+    }).join('');
+    // 이룬 일은 두 단의 연대기다. 경지에 오른 줄에는 그 경지의 낙관을 찍는다
     const list = done
       .map((e) => {
-        const art = momentOf(e.key) ? `<button class="ghost annal-art" data-moment="${e.key}" title="${e.label}의 그림을 다시 본다">그림</button>` : '';
-        return `<li><span class="annal-at">${whenText(e.at)}</span><span>${e.label}</span>${art}</li>`;
+        const seal = realmSeal(e.key);
+        return `<li class="${seal ? 'realm' : ''}"><span class="annal-at">${whenText(e.at)}</span>${seal ? `<i class="annal-seal">${seal}</i>` : '<i class="annal-dot"></i>'}<span class="annal-label">${e.label}</span></li>`;
       })
       .join('');
-    const tally = tallyLines(s);
-    const count = `적힌 일 ${done.length}/${G.annalTotal()}`;
-    const drawn = list + tally.map((t) => t.join(':')).join('|') + count;
+    // 지금까지의 셈은 그림 딱지로 늘어놓는다. 플레이 시간은 머리에 적는다
+    const [play, ...tally] = tallyLines(s);
+    const chips = tally
+      .map(([k, v]) => `<span class="annal-chip">${TALLY_ICON[k] ? `<img src="${TALLY_ICON[k]}" alt="" />` : ''}${k} <b>${v}</b></span>`)
+      .join('');
+    const count = `${play[0]} ${play[1]} · 적힌 일 ${done.length}/${G.annalTotal()}`;
+    const drawn = strip + list + chips + count;
     if (drawn === annalsDrawn) return;
     annalsDrawn = drawn;
+    $('annals-strip').innerHTML = strip;
     $('annals-list').innerHTML = list;
-    $('annals-tally').innerHTML = tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    // 줄이 적으면 두 단으로 나누지 않는다. 처음에는 서너 줄이라 오른쪽 단이 비어 보였다
+    $('annals-list').classList.toggle('few', done.length < 8);
+    $('annals-tally').innerHTML = chips;
     setText($('annals-count'), count);
   }
 
@@ -2677,10 +2719,8 @@ export function createUi(
   function updateImmortal(s: G.GameState): void {
     if (!G.artifactUnlocked(s)) return;
     setText($('artifact-count'), `법보 ${s.artifacts}/${B.ARTIFACTS.length}점`);
-    for (const row of root.querySelectorAll<HTMLElement>('[data-artifact]')) {
-      reveal(row, Number(row.dataset.artifact) >= s.artifacts);
-    }
-    setHidden($('artifact-empty'), s.artifacts > 0);
+    updateShelf('[data-artifact]', 'artifact', s.artifacts, B.ARTIFACTS.map((artifact) => [artifact.name, artifactEffect(artifact)]));
+    setText($('artifact-shelf-count'), `${s.artifacts}/${B.ARTIFACTS.length}`);
     const next = G.nextArtifact(s);
     const forge = $<HTMLButtonElement>('artifact-forge');
     if (next) {
