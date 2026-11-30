@@ -477,7 +477,6 @@ const TEMPLATE = `
               (rival, i) => `<div class="banner-cell" data-id="rival-banner-${i}">
                 <div class="banner-flag"><img src="${import.meta.env.BASE_URL}assets/${sprites.banners[i].file}" alt="" /><span class="banner-stamp" aria-hidden="true">服</span></div>
                 <div class="banner-name">${rival.name}</div>
-                <div class="banner-cap" data-id="rival-cap-${i}"></div>
               </div>`,
             ).join('')}</div>
           </div>
@@ -485,7 +484,7 @@ const TEMPLATE = `
             <div class="vault-title">하계 분파</div>
             <div class="relic" data-id="branch-row" hidden><span class="relic-name">향화</span><span class="relic-effect" data-id="branch-mult"></span></div>
             <div class="gate-board">${B.BRANCHES.map(
-              (branch, i) => `<div class="gate-cell" data-id="branch-gate-${i}"><img src="${itemUrl('item-gate')}" alt="" /><span>${branch.name.replace(/ 분파$/, '')}</span><div class="gate-bar" data-id="branch-gate-bar-${i}" hidden><i></i></div></div>`,
+              (branch, i) => `<div class="gate-cell" data-id="branch-gate-${i}"><img src="${itemUrl('item-gate')}" alt="" /><span>${branch.name.replace(/ 분파$/, '')}</span></div>`,
             ).join('')}</div>
           </div>
         </div>
@@ -2110,15 +2109,12 @@ export function createUi(
     reveal($('branch-row'), s.branches <= 0);
     setText($('branch-mult'), `${multText(G.branchMult(s))} · 초당 +${formatNumber(G.incenseRate(s))}`);
     const branch = G.nextBranch(s);
-    // 분파 열 곳을 산문으로 세운다. 세운 곳은 빛이 들고, 세우는 곳은 반쯤 옅고 아래에 공사 막대가 붙는다
+    // 분파 열 곳을 산문으로 세운다. 세운 곳은 빛이 들고, 세우는 곳은 반쯤 옅다.
+    // 공사가 얼마나 남았는지는 위의 분파 칸에 막대와 글로 있어서 산문 아래에는 적지 않는다
     B.BRANCHES.forEach((_, i) => {
       const cell = $(`branch-gate-${i}`);
-      const building = i === s.branches && s.building;
       cell.classList.toggle('built', i < s.branches);
-      cell.classList.toggle('building', building);
-      const bar = $(`branch-gate-bar-${i}`);
-      setHidden(bar, !building);
-      if (building && branch) (bar.firstElementChild as HTMLElement).style.width = `${Math.min(100, (s.buildProgress / branch.work) * 100).toFixed(1)}%`;
+      cell.classList.toggle('building', i === s.branches && s.building);
     });
     const button = $<HTMLButtonElement>('branch-build');
     if (!branch) {
@@ -2156,12 +2152,12 @@ export function createUi(
     );
     setText($('war-count'), `복속 ${s.rivals}/${B.RIVALS.length}곳`);
     reveal($('tribute-row'), s.rivals <= 0);
-    // 맞수 열 곳의 깃발. 복속한 곳에는 붉은 '服' 낙관이 찍히고, 다음 맞수는 빛깔 그대로 붉은 테를 두르고, 남은 곳은 빛을 뺀다
+    // 맞수 열 곳의 깃발. 복속한 곳에는 붉은 '服' 낙관이 찍히고, 다음 맞수는 빛깔 그대로 이름을 붉게 하고, 남은 곳은 빛을 뺀다.
+    // 다음 맞수인지, 공략하는 중인지는 위의 대전 칸에 있어서 깃발 아래에는 이름만 적는다
     B.RIVALS.forEach((_, i) => {
       const cell = $(`rival-banner-${i}`);
       cell.classList.toggle('done', i < s.rivals);
       cell.classList.toggle('next', i === s.rivals);
-      setText($(`rival-cap-${i}`), i === s.rivals ? (s.warring ? '공략하는 중' : '다음 맞수') : '');
     });
     setText($('tribute-effect'), `은자 수입 ${multText(G.tributeSilverMult(s))} · 내공 생산 ${multText(G.tributeQiMult(s))}`);
 

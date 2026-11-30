@@ -2240,7 +2240,8 @@ button.active:hover {
 /* 복속한 문파의 이름을 장부에 이어 적는다 */
 /*
  * 복속한 문파의 깃발 판. 맞수 열 곳의 깃발을 다섯씩 두 줄로 세운다. 처음부터 열 개가 다 보여서 채워 가는 판이 된다.
- * 복속한 곳에는 붉은 '服' 낙관이 찍힌다. 다음 맞수는 빛깔 그대로 두고 이름을 붉게 한다. 남은 곳은 빛을 빼 옅게 둔다
+ * 복속한 곳에는 붉은 '服' 낙관이 찍힌다. 다음 맞수는 빛깔 그대로 두고 이름을 붉게 한다. 남은 곳은 빛을 빼 옅게 둔다.
+ * 깃발 아래에는 이름만 적는다. 다음 맞수인지, 공략하는 중인지는 위의 대전 칸에 있다
  */
 .banner-board,
 .gate-board {
@@ -2325,16 +2326,6 @@ button.active:hover {
   opacity: 1;
 }
 
-/* 다음 맞수 아래에만 글이 있다 */
-.banner-cap {
-  font-size: 0.6875rem;
-  color: var(--seal);
-}
-
-.banner-cap:empty {
-  display: none;
-}
-
 /* 하계 분파. 열 곳을 산문으로 세운다. 세운 곳은 빛이 들고, 세우는 곳은 반쯤 옅고, 아직인 곳은 흐린 회색이다 */
 .gate-board {
   gap: 0.5rem;
@@ -2376,22 +2367,6 @@ button.active:hover {
   font-weight: 700;
   color: var(--ink);
   opacity: 1;
-}
-
-.gate-bar {
-  width: 2.75rem;
-  height: 3px;
-  background: var(--line);
-}
-
-.gate-bar[hidden] {
-  display: none;
-}
-
-.gate-bar i {
-  display: block;
-  height: 100%;
-  background: var(--ink);
 }
 
 /* 경지 줄의 자동 돌파 칸은 줄바꿈되지 않게 한다 */
