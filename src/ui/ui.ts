@@ -1999,6 +1999,9 @@ export function createUi(
     reveal($('realm-row'), !unlocked);
     reveal($('challenge'), !unlocked);
     reveal($('auto-box'), !G.autoDuelUnlocked(s));
+    // 절초와 무림대회는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 남지 않는다
+    updateUltimate(s);
+    updateTour(s);
     if (!unlocked) {
       setText($('duel-hint'), '');
       nextOutcome = null;
@@ -2022,9 +2025,6 @@ export function createUi(
     challenge.classList.toggle('far', s.ascended);
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
-
-    updateUltimate(s);
-    updateTour(s);
 
     // 누구와 겨루는지는 무대의 상대 위에 적힌다. 이 줄에는 자동 진행이 열리기 전의 안내만 둔다.
     // 단추가 늘어난 뒤로는 글이 길면 다음 줄로 넘어가 아래의 줄들이 밀렸다
@@ -2525,6 +2525,10 @@ export function createUi(
     reveal($('root-row'), !s.ascended);
     reveal($('root-box'), !s.ascended);
     reveal($('incense-box'), !s.ascended);
+    // 천겁, 금제, 선계의 문, 이룬 것은 아래에서 일찍 빠져나가기 전에 맞춘다.
+    // 뒤에 두었더니 끝까지 간 진행에서 처음부터 시작했을 때 숨기지 못하고 남았다
+    updateTribulation(s, now);
+    reveal($('done-group'), $('seal-done').hidden === true && $('true-row').hidden === true);
     if (!s.ascended) {
       if (!G.summitReached(s)) return;
       fillReset('summit', {
@@ -2560,8 +2564,6 @@ export function createUi(
     setText($('root-have'), `향화 ${formatNumber(s.incense)}`);
     setText($('root-cost'), formatNumber(cost));
     $<HTMLButtonElement>('root-grow').disabled = !G.canGrowRoot(s);
-    updateTribulation(s, now);
-    reveal($('done-group'), $('seal-done').hidden === true && $('true-row').hidden === true);
   }
 
   /** 천겁과 선골, 선계의 문. 도겁에 오르면 영근 아래에 천겁의 줄이 생긴다 */
@@ -2573,6 +2575,8 @@ export function createUi(
     $('top').classList.toggle('crowded', open && s.sbone > 0);
     reveal($('true-row'), !G.trueSummitReached(s));
     if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
+    // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
+    updateSeal(s, now);
     if (!open) return;
     setText($('sbone'), formatNumber(s.sbone));
     setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : multText(G.sboneMult(s)));
@@ -2603,7 +2607,6 @@ export function createUi(
     setText(button, armed ? '한 번 더 누르면 넘긴다' : '천겁을 넘긴다');
     button.disabled = !can;
     button.classList.toggle('ready', armed);
-    updateSeal(s, now);
   }
 
   /**
@@ -2756,6 +2759,8 @@ export function createUi(
 
   /** 선부. 다음에 벼릴 법보 하나와 지금까지 벼린 법보, 금단부터는 연단로를 보여 준다 */
   function updateImmortal(s: G.GameState): void {
+    // 영수와 분신은 저마다 열렸는지 본다. 분신에게 맡기는 칸은 문파 책갈피에 있어서, 일찍 빠져나가기 전에 맞춘다
+    updateBeast(s);
     if (!G.artifactUnlocked(s)) return;
     setText($('artifact-count'), `법보 ${s.artifacts}/${B.ARTIFACTS.length}점`);
     updateShelf('[data-artifact]', 'artifact', s.artifacts, B.ARTIFACTS.map((artifact) => [artifact.name, artifactEffect(artifact)]));
@@ -2785,7 +2790,6 @@ export function createUi(
     }
     setHidden(forge, !next);
 
-    updateBeast(s);
     const open = G.furnaceUnlocked(s);
     reveal($('furnace-entry'), !open);
     if (!open) return;
