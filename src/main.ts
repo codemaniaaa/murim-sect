@@ -64,7 +64,10 @@ async function boot(): Promise<void> {
   // 이 창이 진행을 맡는다고 먼저 적는다. 먼저 열려 있던 창은 이것을 보고 저장을 멈춘다. 그 뒤에 저장을 읽는다
   // 적지 못했으면 견주지 않는다. 지난번 창의 이름이 남아 있어서 혼자 연 창도 물러나게 된다
   const ownerId = newOwnerId();
-  const ownerStore = takeOwnership(browserStore(), ownerId);
+  const browser = browserStore();
+  const ownerStore = takeOwnership(browser, ownerId);
+  /** 물러난 창에서 이어 하려 했는데 이름을 적지 못했다. 다른 창은 이것을 모르고 계속 돈다 */
+  const resumeUnclaimed = resuming && browser !== null && ownerStore === null;
   /** 다른 창이 진행을 맡아서 이 창이 물러났는가. 물러난 창은 수련도 저장도 하지 않는다 */
   let yielded = false;
 
@@ -319,6 +322,8 @@ async function boot(): Promise<void> {
   }
 
   if (loaded?.from === 'backup') ui.notify('저장을 읽을 수 없어서 예비본에서 이어 간다');
+  // 알림은 다른 창이 멈춘다고 했지만 멈추지 못했다. 그대로 두면 두 창의 저장이 서로를 덮는다
+  if (resumeUnclaimed) ui.notify('저장 공간이 가득 차서 다른 창을 멈추지 못했다. 두 창이 서로의 진행을 덮으니 다른 창을 닫는다');
   // 저장한 뒤로 지난 시간은 폐관 수련이 된다
   if (awaySince > 0) {
     const away = awaySeconds();
