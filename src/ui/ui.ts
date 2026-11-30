@@ -14,6 +14,7 @@ import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
+import { climbProgress, rootStage, sealSlot } from './hero';
 import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
@@ -155,6 +156,63 @@ const HALL_SPRITE: Record<B.HallId, keyof typeof sprites.hall> = {
 
 function hallImage(id: B.HallId): string {
   return `<img class="item" src="${import.meta.env.BASE_URL}assets/${sprites.hall[HALL_SPRITE[id]].file}" alt="" />`;
+}
+
+function assetUrl(file: string): string {
+  return `${import.meta.env.BASE_URL}assets/${file}`;
+}
+
+/** 영근 칸의 액자와 금제의 봉근 칸에 놓는 그림. 영근이 오를수록 자란다(rootStage) */
+function rootSprite(stage: number) {
+  return sprites.root[`root-${stage}` as keyof typeof sprites.root];
+}
+
+function rootUrl(stage: number): string {
+  return assetUrl(rootSprite(stage).file);
+}
+
+/** 영근 그림의 1픽셀이 몇 rem인가. 다섯째 나무가 액자 안(4rem)을 채우고 첫 새싹은 그 3분의 1쯤이다 */
+const ROOT_REM_PER_PX = 0.027;
+
+/** 금제 다섯 칸의 그림. 봉한 것의 그림을 그대로 쓴다. 영수, 법보, 단약은 그 책갈피의 그림과 같다 */
+const SEAL_ART: Record<B.SealKind, string> = {
+  beast: assetUrl(sprites.beast.sit.file),
+  artifact: itemUrl('item-artifact-0'),
+  pill: itemUrl('item-pill'),
+  root: rootUrl(5),
+  sbone: assetUrl(sprites.root['item-sbone'].file),
+};
+const TALISMAN_URL = assetUrl(sprites.root['seal-talisman'].file);
+
+/** 처음으로 돌아가는 줄의 머리 그림. 그 일을 처음 했을 때 보이는 큰 순간의 그림을 띠로 잘라 쓴다 */
+const RESET_ART = { rebirth: 'scene-rebirth.jpg', summit: 'scene-ascend.jpg', kalpa: 'scene-tribulation.jpg' } as const;
+
+/**
+ * 처음으로 돌아가는 줄(환골탈태, 등선의 문, 천겁). 머리 그림 띠, 지금과 넘긴 뒤의 배수, 다시 올라야 하는 길,
+ * 돌아가는 것과 남는 것의 딱지, 단추가 차례로 놓인다. 설명 글을 읽지 않아도 무엇을 잃고 얻는지 보이게 한다
+ */
+function resetCard(id: keyof typeof RESET_ART, title: string, button: string, loseLabel: string, lose: string[], keep: string[], toggle = ''): string {
+  const chips = (names: string[]) => names.map((name) => `<span>${name}</span>`).join('');
+  return `<div class="row sheet card reset" data-id="${id}-row" hidden>
+            <div class="reset-banner" data-art="${id}"><img data-id="${id}-art" alt="" /><span class="reset-title">${title}</span></div>
+            <div class="reset-cmp" data-id="${id}-cmp">
+              <span class="reset-num"><small data-id="${id}-now-cap"></small><b data-id="${id}-now"></b></span>
+              <span class="reset-arrow" data-id="${id}-arrow" aria-hidden="true">→</span>
+              <span class="reset-num after" data-id="${id}-after-box"><small data-id="${id}-gain"></small><b data-id="${id}-after"></b></span>
+            </div>
+            <div class="card-line wide" data-id="${id}-line"></div>
+            <div class="card-bar" data-id="${id}-wait"><i data-id="${id}-bar"></i></div>
+            <dl class="reset-sets"><dt>${loseLabel}</dt><dd class="lose">${chips(lose)}</dd><dt>남음</dt><dd>${chips(keep)}</dd></dl>
+            <div class="card-act">${toggle}<button class="primary" data-id="${button}"></button></div>
+          </div>`;
+}
+
+/** 금제 다섯 칸. 넘긴 것에는 풀린 도장을, 지금 건 것에는 부적을 붙인다(sealSlot) */
+function sealSlots(): string {
+  return B.SEALS.map(
+    (seal, i) =>
+      `<li class="seal-slot" data-slot="${i}"><span class="seal-box"><img class="seal-obj" data-kind="${seal.kind}" src="${SEAL_ART[seal.kind]}" alt="" /><img class="seal-talisman" src="${TALISMAN_URL}" alt="" /></span><span class="seal-name">${seal.name}</span></li>`,
+  ).join('');
 }
 
 function hallCard(id: B.HallId): string {
@@ -312,62 +370,60 @@ const TEMPLATE = `
               <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
             </div>
           </div>
-          <div class="row sheet" data-id="meridian-row" hidden>
-            <div class="row-title">경맥</div>
+          <div class="row sheet card" data-id="meridian-row" hidden>
+            <div class="card-head"><span class="row-title">경맥</span><span class="card-stat" data-id="meridian-effect"></span></div>
             <ol class="chain" data-id="meridian-chain">${B.MERIDIANS.map((name, i) => `<li class="node" data-node="${i}"><i></i><span>${name}</span></li>`).join('')}<li class="node gate" data-node="${B.MERIDIANS.length}" data-id="death-gate" hidden><i></i><span>${B.DEATH_GATE_NAME}</span></li></ol>
-            <span class="hint" data-id="meridian-effect"></span>
-            <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
-            <button data-id="meridian-open"></button>
-          </div>
-          <div class="row sheet" data-id="rebirth-row" hidden>
-            <div class="row-title">환골탈태</div>
-            <div class="notice-body">
-              <div data-id="rebirth-gain"></div>
-              <div class="hint" data-id="rebirth-note"></div>
+            <div class="card-act">
+              <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
+              <button data-id="meridian-open"></button>
             </div>
-            <button class="primary" data-id="rebirth"></button>
           </div>
-          <div class="row sheet notice" data-id="summit-row" hidden>
-            <div class="row-title">등선의 문</div>
-            <div class="notice-body">
-              <div data-id="summit-text"></div>
-              <div class="hint" data-id="summit-note"></div>
+          ${resetCard('rebirth', '환골탈태', 'rebirth', '돌아감', ['내공', '무공', '경지', '경맥', '서열'], ['문파', '병기', '비급'])}
+          ${resetCard('summit', '등선의 문', 'ascend', '사라짐', ['내공', '무공', '경지', '경맥', '서열', '근골'], ['문파', '병기', '비급', '유물'])}
+          <div class="row sheet card grow" data-id="root-row" hidden>
+            <div class="grow-frame"><img data-id="root-art" alt="" /></div>
+            <div class="grow-body">
+              <div class="card-head">
+                <span class="row-title">영근</span>
+                <button class="info" data-info="root-note" aria-label="영근이란" aria-expanded="false">i</button>
+                <b class="grow-num" data-id="root-num"></b>
+                <span class="card-stat" data-id="root-text"></span>
+              </div>
+              <div class="card-bar"><i data-id="root-bar"></i></div>
+              <div class="card-line"><span data-id="root-have"></span><span data-id="root-cost"></span></div>
             </div>
-            <button class="primary" data-id="ascend"></button>
+            <p class="card-note" data-id="root-note" hidden>향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자가 많을수록, 복속시킨 문파가 많을수록 많다. 영근 하나마다 영력 생산이 늘어난다</p>
+            <div class="card-act"><button data-id="root-grow">영근을 기른다</button></div>
           </div>
-          <div class="row sheet" data-id="root-row" hidden>
-            <div class="row-title">영근</div>
-            <div class="notice-body">
-              <div data-id="root-text"></div>
-              <div class="hint" data-id="root-note"></div>
+          ${resetCard('kalpa', '천겁', 'tribulate', '돌아감', ['영력', '공법', '경지', '서열'], ['법보', '단약', '영수', '영근', '하계'], '<label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 저절로</label>')}
+          <div class="row sheet card" data-id="seal-row" hidden>
+            <div class="card-head">
+              <span class="row-title">금제</span>
+              <button class="info" data-info="seal-rule" aria-label="금제란" aria-expanded="false">i</button>
+              <span class="card-stat" data-id="seal-count"></span>
             </div>
-            <button data-id="root-grow"></button>
+            <p class="card-note" data-id="seal-rule" hidden>선계에서 얻은 것 하나를 봉한 채로 천겁을 넘기고, ${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 풀린다. 하나 넘길 때마다 영력 생산이 ${B.SEAL_MULT}배가 된다. 중간에 풀면 넘긴 것으로 치지 않는다</p>
+            <ol class="seal-slots" data-id="seal-slots">${sealSlots()}</ol>
+            <div class="card-line wide" data-id="seal-text"></div>
+            <div class="card-bar" data-id="seal-wait"><i data-id="seal-bar"></i></div>
+            <div class="card-act">
+              <button class="ghost" data-id="seal-lift" hidden></button>
+              <button class="primary" data-id="seal-start"></button>
+            </div>
           </div>
-          <div class="row sheet" data-id="kalpa-row" hidden>
-            <div class="row-title">천겁</div>
-            <div class="notice-body">
-              <div data-id="kalpa-gain"></div>
-              <div class="hint" data-id="kalpa-rule"></div>
+          <div class="done-group" data-id="done-group" hidden>
+            <div class="done-label">이룬 것</div>
+            <div class="done-strip" data-id="seal-done" hidden>
+              <span class="row-title">금제</span>
+              <ol class="seal-slots mini">${sealSlots()}</ol>
+              <span class="done-text" data-id="seal-done-text"></span>
             </div>
-            <label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 저절로 넘는다</label>
-            <button class="primary" data-id="tribulate"></button>
-          </div>
-          <div class="row sheet" data-id="seal-row" hidden>
-            <div class="row-title">금제</div>
-            <div class="notice-body">
-              <div data-id="seal-text"></div>
-              <div class="hint" data-id="seal-note"></div>
+            <div class="done-strip" data-id="true-row" hidden>
+              <img class="done-thumb" src="${assetUrl(sprites.gateTrue.file)}" alt="" />
+              <span class="row-title">선계의 문</span>
+              <span class="done-text" data-id="true-text"></span>
+              <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
             </div>
-            <button class="ghost" data-id="seal-lift" hidden></button>
-            <button class="primary" data-id="seal-start"></button>
-          </div>
-          <div class="row sheet notice" data-id="true-row" hidden>
-            <div class="row-title">선계의 문</div>
-            <div class="notice-body">
-              <div data-id="true-text"></div>
-              <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 머리 줄 끝의 강호 기록에 있다</div>
-            </div>
-            <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
           </div>
           <div class="hero-sheet">
             <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span><span class="hero-rate" data-id="hero-rate"></span></div>
@@ -1062,6 +1118,14 @@ export function createUi(
     }
   });
   $('root-grow').addEventListener('click', () => act(G.growRoot(getState())));
+  // 줄의 설명은 접어 두고 i를 누르면 펼친다. 늘 읽을 글이 아니라서다
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button.info')) {
+    button.addEventListener('click', () => {
+      const note = $(button.dataset.info ?? '');
+      note.hidden = !note.hidden;
+      button.setAttribute('aria-expanded', String(!note.hidden));
+    });
+  }
   // 천겁도 처음으로 돌아가는 일이라 두 번 눌러야 한다
   $('tribulate').addEventListener('click', () => {
     const now = performance.now();
@@ -2314,6 +2378,41 @@ export function createUi(
     }
   }
 
+  /** 배수를 생산의 셈과 같은 꼴(×11.6)로 적는다 */
+  function timesText(mult: number): string {
+    return `×${mult < 10 ? mult.toFixed(2) : formatNumber(mult)}`;
+  }
+
+  function setSrc(node: HTMLImageElement, url: string): void {
+    if (node.getAttribute('src') !== url) node.setAttribute('src', url);
+  }
+
+  /**
+   * 처음으로 돌아가는 줄 하나를 채운다. 얻을 것이 없으면 넘긴 뒤의 배수를 감추고, 아직 넘길 수 없으면 흐리게 둔다.
+   * 다시 올라야 하는 길이 남았으면 막대로 보인다. 머리 그림은 줄이 보일 때 처음 받는다
+   */
+  function fillReset(
+    id: keyof typeof RESET_ART,
+    o: { nowCap: string; now: string; gainCap: string | null; after: string; ready: boolean; line: string; warn?: boolean; climb: number | null },
+  ): void {
+    setSrc($<HTMLImageElement>(`${id}-art`), assetUrl(RESET_ART[id]));
+    setText($(`${id}-now-cap`), o.nowCap);
+    setText($(`${id}-now`), o.now);
+    setHidden($(`${id}-arrow`), o.gainCap === null);
+    setHidden($(`${id}-after-box`), o.gainCap === null);
+    if (o.gainCap !== null) {
+      setText($(`${id}-gain`), o.gainCap);
+      setText($(`${id}-after`), o.after);
+    }
+    $(`${id}-cmp`).classList.toggle('off', !o.ready);
+    const line = $(`${id}-line`);
+    setText(line, o.line);
+    setHidden(line, o.line === '');
+    line.classList.toggle('warn', o.warn === true);
+    setHidden($(`${id}-wait`), o.climb === null);
+    if (o.climb !== null) setMeter($(`${id}-bar`), o.climb);
+  }
+
   /**
    * 등선의 문과 영근. 천하제일이 되면 문이 생기고, 넘으면 문 자리에 영근이 놓인다.
    * 재화 줄의 내공은 영력으로 바뀌고 영근과 향화가 더해진다.
@@ -2328,29 +2427,41 @@ export function createUi(
     reveal($('incense-box'), !s.ascended);
     if (!s.ascended) {
       if (!G.summitReached(s)) return;
-      const root = G.rootFor(s.bone);
-      setText($('summit-text'), `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에`);
-      setText(
-        $('summit-note'),
-        `문을 넘으면 내공, 무공, 경지, 경맥, 서열, 근골이 사라지고 영근 ${root}(근골의 자릿수)을 얻는다. 문파는 하계에 남아 향화를 올려 보낸다`,
-      );
+      fillReset('summit', {
+        nowCap: '지금 근골',
+        now: formatNumber(s.bone),
+        gainCap: '넘으면 얻는 영근',
+        after: String(G.rootFor(s.bone)),
+        ready: true,
+        line: `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에. 영근은 근골의 자릿수다`,
+        climb: null,
+      });
       const armed = now < ascendArmedUntil;
       const button = $<HTMLButtonElement>('ascend');
       setText(button, armed ? '한 번 더 누르면 등선' : '문을 넘는다');
       button.classList.toggle('ready', armed);
       return;
     }
+    const sealedRoot = G.sealed(s, 'root');
     setText($('root'), formatNumber(s.root));
     // 선골이 생기면 재화 줄이 좁다. 배수만 적는다
-    setText($('root-mult'), G.sealed(s, 'root') ? '봉인' : s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
+    setText($('root-mult'), sealedRoot ? '봉인' : s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
     setText($('incense'), formatNumber(s.incense));
     setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
-    setText($('root-text'), G.sealed(s, 'root') ? `영근 ${s.root} · 금제로 봉해져 있다` : `영근 ${s.root} · 영력 생산 ${multText(G.rootMult(s))}`);
-    setText($('root-note'), `향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자가 많을수록, 복속시킨 문파가 많을수록 많다`);
-    const grow = $<HTMLButtonElement>('root-grow');
-    setText(grow, `영근을 기른다 · 향화 ${formatNumber(G.rootCost(s))}`);
-    grow.disabled = !G.canGrowRoot(s);
+    const art = $<HTMLImageElement>('root-art');
+    const stage = rootStage(s.root);
+    setSrc(art, rootUrl(stage));
+    art.style.height = `${rootSprite(stage).height * ROOT_REM_PER_PX}rem`;
+    art.classList.toggle('sealed', sealedRoot);
+    setText($('root-num'), String(s.root));
+    setText($('root-text'), sealedRoot ? '금제로 봉해져 있다' : `영력 ${timesText(G.rootMult(s))}`);
+    const cost = G.rootCost(s);
+    setMeter($('root-bar'), s.incense / cost);
+    setText($('root-have'), `향화 ${formatNumber(s.incense)}`);
+    setText($('root-cost'), formatNumber(cost));
+    $<HTMLButtonElement>('root-grow').disabled = !G.canGrowRoot(s);
     updateTribulation(s, now);
+    reveal($('done-group'), $('seal-done').hidden === true && $('true-row').hidden === true);
   }
 
   /** 천겁과 선골, 선계의 문. 도겁에 오르면 영근 아래에 천겁의 줄이 생긴다 */
@@ -2361,7 +2472,7 @@ export function createUi(
     // 선골까지 여섯 칸이 한 줄에 놓이도록 사이를 좁힌다
     $('top').classList.toggle('crowded', open && s.sbone > 0);
     reveal($('true-row'), !G.trueSummitReached(s));
-    if (G.trueSummitReached(s)) setText($('true-text'), `선계의 문이 열렸다 · 플레이 ${formatDuration(s.trueAt)} 만에`);
+    if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
     if (!open) return;
     setText($('sbone'), formatNumber(s.sbone));
     setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : multText(G.sboneMult(s)));
@@ -2369,17 +2480,24 @@ export function createUi(
     $<HTMLInputElement>('auto-kalpa').checked = s.autoKalpa;
     const gain = G.tribulationGain(s);
     const can = G.canTribulate(s);
-    if (s.stage < B.STAGE_TRIBULATION) {
-      setText($('kalpa-gain'), `${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 넘을 수 있다`);
-    } else if (!G.withstandsKalpa(s)) {
-      const forecast = G.kalpaForecast(s);
-      setText($('kalpa-gain'), `지금 체력으로는 ${ORDINALS[forecast.withstood]}째 줄기에서 쓰러진다. 금신결을 올리거나 호심경을 벼린다`);
-    } else if (gain < 1) {
-      setText($('kalpa-gain'), '아직 얻을 선골이 없다. 영력을 더 쌓는다');
-    } else {
-      setText($('kalpa-gain'), `지금 넘기면 선골 +${formatNumber(gain)} · 영력 생산 ${multText(G.sboneMult(s))} → ${multText(G.sboneMultAfter(s))}`);
-    }
-    setText($('kalpa-rule'), '영력, 공법, 선계의 경지, 선방의 서열이 처음으로 돌아간다. 법보와 단약, 영수, 영근, 하계는 남는다');
+    const low = s.stage < B.STAGE_TRIBULATION;
+    const weak = !low && !G.withstandsKalpa(s);
+    fillReset('kalpa', {
+      nowCap: G.sealed(s, 'sbone') ? '지금 선골 · 봉인' : '지금 선골',
+      now: timesText(G.sboneMult(s)),
+      gainCap: gain >= 1 ? `넘기면 · 선골 +${formatNumber(gain)}` : null,
+      after: timesText(G.sboneMultAfter(s)),
+      ready: can,
+      line: low
+        ? `${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 넘을 수 있다`
+        : weak
+          ? `지금 체력으로는 ${ORDINALS[G.kalpaForecast(s).withstood]}째 줄기에서 쓰러진다. 금신결을 올리거나 호심경을 벼린다`
+          : gain < 1
+            ? '아직 얻을 선골이 없다. 영력을 더 쌓는다'
+            : '',
+      warn: weak,
+      climb: low ? climbProgress(s.stage, B.IMMORTAL_STAGE, B.STAGE_TRIBULATION) : null,
+    });
     const armed = can && now < kalpaArmedUntil;
     const button = $<HTMLButtonElement>('tribulate');
     setText(button, armed ? '한 번 더 누르면 넘긴다' : '천겁을 넘긴다');
@@ -2388,37 +2506,44 @@ export function createUi(
     updateSeal(s, now);
   }
 
-  /** 금제 수련. 진선 숙련에 오르면 천겁 아래에 줄이 생긴다 */
+  /**
+   * 금제 수련. 진선 숙련에 오르면 천겁 아래에 다섯 칸이 생긴다. 다 넘기면 아래의 '이룬 것'에 한 줄로 접힌다.
+   * 봉근 칸의 그림은 지금의 영근 그림이다
+   */
   function updateSeal(s: G.GameState, now: number): void {
     const open = G.sealUnlocked(s);
-    reveal($('seal-row'), !open);
-    if (!open) return;
     const seal = G.nextSeal(s);
+    reveal($('seal-row'), !(open && seal));
+    reveal($('seal-done'), !(open && !seal));
+    if (!open) return;
+    for (const slot of document.querySelectorAll<HTMLElement>('.seal-slot')) {
+      const state = sealSlot(Number(slot.dataset.slot), s.seals, s.sealing);
+      if (slot.dataset.state !== state) slot.dataset.state = state;
+    }
+    const rootArt = rootUrl(rootStage(s.root));
+    for (const img of document.querySelectorAll<HTMLImageElement>('.seal-obj[data-kind=root]')) setSrc(img, rootArt);
+    if (!seal) {
+      setText($('seal-done-text'), `영력 ${timesText(G.sealMult(s))}`);
+      return;
+    }
+    setText($('seal-count'), `넘긴 것 ${s.seals}/${B.SEALS.length}${s.seals > 0 ? ` · 영력 ${timesText(G.sealMult(s))}` : ''}`);
     const start = $<HTMLButtonElement>('seal-start');
     const lift = $<HTMLButtonElement>('seal-lift');
     const goal = G.stageName(B.STAGE_TRIBULATION);
-    const done = `넘긴 금제 ${s.seals}/${B.SEALS.length}${s.seals > 0 ? ` · 영력 생산 ${multText(G.sealMult(s))}` : ''}`;
-    setHidden(start, s.sealing || !seal);
+    setHidden(start, s.sealing);
     setHidden(lift, !s.sealing);
-    if (!seal) {
-      setText($('seal-text'), `금제 다섯을 다 넘겼다 · 영력 생산 ${multText(G.sealMult(s))}`);
-      setText($('seal-note'), '봉했던 것을 모두 되찾았다');
-      return;
-    }
+    setHidden($('seal-wait'), !s.sealing);
     if (s.sealing) {
-      setText($('seal-text'), `${seal.name} 금제 중 · ${seal.rule}`);
-      setText($('seal-note'), `${goal}에 오르면 풀리고 영력 생산이 ${B.SEAL_MULT}배가 된다 · 건 지 ${formatDuration(s.lifeTime)}`);
+      setText($('seal-text'), `${seal.name} 금제 중 · ${seal.rule}. ${goal}에 다시 오르면 풀리고 영력이 ${B.SEAL_MULT}배가 된다`);
+      setMeter($('seal-bar'), climbProgress(s.stage, B.IMMORTAL_STAGE, B.STAGE_TRIBULATION));
       const armed = now < liftArmedUntil;
       setText(lift, armed ? '한 번 더 누르면 푼다' : '금제를 푼다');
       return;
     }
     const can = G.canStartSeal(s);
-    setText($('seal-text'), `${ORDINALS[s.seals]}째 금제 · ${seal.name}: ${seal.rule}`);
     setText(
-      $('seal-note'),
-      s.stage < B.STAGE_TRIBULATION
-        ? `${goal}에 올라 있어야 건다 · ${done}`
-        : `건 채로 천겁을 넘기고 ${goal}에 다시 오르면 풀린다. 넘기면 영력 생산이 ${B.SEAL_MULT}배가 된다 · ${done}`,
+      $('seal-text'),
+      `${ORDINALS[s.seals]}째는 ${seal.name} · ${seal.rule}. ${s.stage < B.STAGE_TRIBULATION ? `${goal}에 올라 있어야 건다` : '걸면 천겁을 함께 넘긴다'}`,
     );
     const armed = can && now < sealArmedUntil;
     setText(start, armed ? '한 번 더 누르면 건다' : '금제를 건다');
@@ -2590,14 +2715,16 @@ export function createUi(
     const button = $<HTMLButtonElement>('rebirth');
     const gain = G.rebirthGain(s);
     const can = G.canRebirth(s);
-    if (s.stage < B.STAGE_REBIRTH) {
-      setText($('rebirth-gain'), `${G.stageName(B.STAGE_REBIRTH)}에 다시 오르면 할 수 있다`);
-    } else if (gain < 1) {
-      setText($('rebirth-gain'), '아직 얻을 근골이 없다. 내공을 더 쌓는다');
-    } else {
-      setText($('rebirth-gain'), `지금 하면 근골 +${formatNumber(gain)} · 내공 생산 ${multText(G.boneMult(s))} → ${multText(G.boneMultAfter(s))}`);
-    }
-    setText($('rebirth-note'), '내공, 무공, 경지, 경맥, 서열이 처음으로 돌아간다. 문파와 병기, 비급은 남는다');
+    const low = s.stage < B.STAGE_REBIRTH;
+    fillReset('rebirth', {
+      nowCap: '지금 근골',
+      now: timesText(G.boneMult(s)),
+      gainCap: gain >= 1 ? `하면 · 근골 +${formatNumber(gain)}` : null,
+      after: timesText(G.boneMultAfter(s)),
+      ready: can,
+      line: low ? `${G.stageName(B.STAGE_REBIRTH)}에 다시 오르면 할 수 있다` : gain < 1 ? '아직 얻을 근골이 없다. 내공을 더 쌓는다' : '',
+      climb: low ? climbProgress(s.stage, 0, B.STAGE_REBIRTH) : null,
+    });
     const armed = can && now < rebirthArmedUntil;
     setText(button, armed ? '한 번 더 누르면 환골탈태' : '환골탈태');
     button.disabled = !can;
@@ -2789,7 +2916,7 @@ export function createUi(
       node.classList.toggle('open', index < s.meridians);
       node.classList.toggle('next', index === s.meridians);
     }
-    setText($('meridian-effect'), `내공 생산 ${G.meridianMult(s).toFixed(2)}배`);
+    setText($('meridian-effect'), `내공 생산 ${timesText(G.meridianMult(s))}`);
     const cost = G.meridianCost(s);
     const button = $<HTMLButtonElement>('meridian-open');
     if (cost === null) {

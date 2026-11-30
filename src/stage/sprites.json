@@ -961,5 +961,56 @@
       "sourceHeight": 429,
       "anchorX": 0.775
     }
+  },
+  "root": {
+    "root-1": {
+      "file": "root-1.webp",
+      "width": 44,
+      "height": 53,
+      "sourceHeight": 178,
+      "anchorX": 0.488
+    },
+    "root-2": {
+      "file": "root-2.webp",
+      "width": 45,
+      "height": 80,
+      "sourceHeight": 265,
+      "anchorX": 0.513
+    },
+    "root-3": {
+      "file": "root-3.webp",
+      "width": 81,
+      "height": 96,
+      "sourceHeight": 319,
+      "anchorX": 0.533
+    },
+    "root-4": {
+      "file": "root-4.webp",
+      "width": 104,
+      "height": 115,
+      "sourceHeight": 384,
+      "anchorX": 0.529
+    },
+    "root-5": {
+      "file": "root-5.webp",
+      "width": 146,
+      "height": 134,
+      "sourceHeight": 447,
+      "anchorX": 0.45
+    },
+    "item-sbone": {
+      "file": "item-sbone.webp",
+      "width": 109,
+      "height": 94,
+      "sourceHeight": 312,
+      "anchorX": 0.208
+    },
+    "seal-talisman": {
+      "file": "seal-talisman.webp",
+      "width": 68,
+      "height": 110,
+      "sourceHeight": 368,
+      "anchorX": 0.379
+    }
   }
 }
