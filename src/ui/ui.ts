@@ -375,7 +375,7 @@ const TEMPLATE = `
           </table>
           <div class="forecast" data-id="forecast"></div>
           <div class="entry" data-id="tour-card" hidden>
-            <div class="card-head">${mark('會')}<span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
+            <div class="card-head">${item('item-token')}<span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
             <div class="card-effect" data-id="tour-effect"></div>
             <div class="card-milestone"><span data-id="tour-note"></span></div>
             <label class="toggle" data-id="auto-tour-box" hidden><input type="checkbox" data-id="auto-tour" /> 자동 출전</label>
@@ -440,7 +440,7 @@ const TEMPLATE = `
             <label class="toggle" data-id="auto-war-box" hidden><input type="checkbox" data-id="auto-war" /> 자동 출정</label>
           </div>
           <div class="entry" data-id="war-entry">
-            <div class="card-head">${mark('戰')}<span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
+            <div class="card-head">${item('item-drum')}<span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
             <div class="card-effect" data-id="war-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="war-meter"><div class="meter-fill ink" data-id="war-bar"></div></div>
@@ -449,7 +449,7 @@ const TEMPLATE = `
             <button class="buy" data-id="march"></button>
           </div>
           <div class="entry" data-id="branch-entry" hidden>
-            <div class="card-head">${mark('支')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
+            <div class="card-head">${item('item-gate')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
             <div class="card-effect" data-id="branch-effect"></div>
             <div class="card-milestone">
               <div class="meter small" data-id="branch-meter"><div class="meter-fill ink" data-id="branch-bar"></div></div>
