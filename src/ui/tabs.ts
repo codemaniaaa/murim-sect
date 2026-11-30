@@ -25,3 +25,13 @@ export function tabStates<T extends string>(order: readonly T[], open: (id: T) =
   }
   return states;
 }
+
+/**
+ * 다음 목표 책갈피의 진행 막대가 얼마나 찼는가(0~1). 지금 값을 여는 값으로 나눈 것이다.
+ * 처음부터 0이면 막대가 없는 것처럼 보여서, 조금이라도 다가갔으면 아주 짧게라도 보인다
+ */
+export function unlockProgress(current: number, target: number): number {
+  if (target <= 0) return 1;
+  const ratio = Math.min(1, Math.max(0, current / target));
+  return ratio > 0 ? Math.max(0.04, ratio) : 0;
+}
