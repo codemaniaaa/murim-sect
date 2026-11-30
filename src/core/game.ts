@@ -581,6 +581,42 @@ export function steadyQiRate(s: GameState): number {
   );
 }
 
+/** 내공 생산에 곱하는 배수 하나 */
+export interface QiFactor {
+  label: string;
+  mult: number;
+}
+
+/**
+ * 내공(선계에서는 영력) 생산의 셈. 심법이 주는 바탕에 배수들을 곱한다. 곱하면 qiRate와 같다.
+ * 화면의 주인공 책갈피가 이것을 펼쳐 보인다. 무엇이 생산을 끌어올렸는지 알 수 있게 하려는 것이다
+ */
+export function qiBreakdown(s: GameState): { base: number; factors: QiFactor[] } {
+  const factors: QiFactor[] = [];
+  const add = (label: string, mult: number) => factors.push({ label, mult });
+  if (s.ascended) {
+    add('경지', realmMult(s.stage));
+    add('영근', rootMult(s));
+    add('법보', artifactMult(s, 'qi'));
+    add('단약', pillMult(s));
+    add('선골', sealed(s, 'sbone') ? 1 : sboneMult(s));
+    add('금제', sealMult(s));
+  } else {
+    add('비급', manualMult(s, 'mentalArt'));
+    add('경지', realmMult(s.stage));
+    add('문파', sectMult(s));
+    add('경맥', meridianMult(s));
+    add('근골', boneMult(s));
+    add('유물', relicMult(s, 'qi'));
+    add('무림대회', tourMult(s));
+    add('영천수', springMult(s));
+    add('조공', tributeQiMult(s));
+  }
+  add('영약', elixirMult(s));
+  if (breathActive(s)) add('호흡 가속', B.BREATH_MULT);
+  return { base: B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt), factors };
+}
+
 /** 호흡 가속을 뺀 초당 내공 생산 */
 export function baseQiRate(s: GameState): number {
   return steadyQiRate(s) * elixirMult(s);

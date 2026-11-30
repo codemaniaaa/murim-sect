@@ -449,7 +449,56 @@ button.active:hover {
   }
 }
 
-/* 수련 책갈피. 주인공의 몸에 남는 줄들이 종이 조각으로 쌓인다 */
+/*
+ * 주인공 책갈피. 위에는 손이 가는 줄들(경맥, 환골탈태, 천겁…)이 종이 조각으로 쌓이고, 그 아래에 주인공의 셈이 있다.
+ * 셈을 위에 두었더니 줄의 단추가 서랍 밑으로 밀려 굴려야 보였다. 줄이 없는 처음에는 셈이 맨 위에 온다
+ */
+.hero-sheet {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.train-panel > .row + .hero-sheet {
+  margin-top: 0.375rem;
+}
+
+.hero-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.hero-realm {
+  font-family: var(--font-print);
+  font-size: 1.1875rem;
+}
+
+.hero-rate {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.hero-sheet .compare {
+  margin-top: 0;
+}
+
+/* 셈의 끝줄. 위의 것을 다 곱한 값이다 */
+.hero-calc tr.sum td {
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+}
+
+.hero-fight th {
+  text-align: left;
+  padding-top: 0.25rem;
+}
+
+/* 줄들의 자리 */
 .train-panel {
   display: grid;
   gap: 0.625rem;

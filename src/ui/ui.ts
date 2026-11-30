@@ -246,9 +246,9 @@ const TEMPLATE = `
       <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
     </section>
     <aside class="right">
-      <div class="ledger" data-id="ledger" hidden>
+      <div class="ledger" data-id="ledger">
         <div class="tabs" data-id="tabs">
-          <button data-tab="train" hidden>수련<i class="dot" hidden></i></button>
+          <button data-tab="train" hidden>주인공<i class="dot" hidden></i></button>
           <button data-tab="duel">비무<i class="dot" hidden></i></button>
           <button data-tab="sect" hidden>문파<i class="dot" hidden></i></button>
           <button data-tab="halls" hidden>전각<i class="dot" hidden></i></button>
@@ -313,6 +313,11 @@ const TEMPLATE = `
               <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
             </div>
             <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
+          </div>
+          <div class="hero-sheet">
+            <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span><span class="hero-rate" data-id="hero-rate"></span></div>
+            <table class="compare hero-calc" data-id="hero-calc"></table>
+            <table class="compare hero-fight" data-id="hero-fight" hidden></table>
           </div>
         </div>
         <div class="tab-panel" data-panel="duel">
@@ -640,7 +645,10 @@ const SETTINGS_TEMPLATE = `
     </div>
   </div>`;
 
-/** 오른쪽의 책갈피. 맨 앞의 수련은 주인공의 몸에 남는 줄(경맥, 환골탈태, 등선, 영근, 천겁, 금제)을 모은다 */
+/**
+ * 오른쪽의 책갈피. 맨 앞의 주인공은 처음부터 있다. 주인공의 셈(내공 생산과 전투)을 적고,
+ * 그 아래에 몸에 남는 줄(경맥, 환골탈태, 등선, 영근, 천겁, 금제)을 모은다
+ */
 type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
 const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
 
@@ -1452,7 +1460,7 @@ export function createUi(
         }
         log(`탐험대가 영천수를 길어 왔다. 모두 ${e.count}병, 내공 생산 ${mult}배`);
       } else if (e.type === 'summit') {
-        // 등선의 문은 수련 책갈피에 있다
+        // 등선의 문은 주인공 책갈피에 있다
         activeTab = 'train';
         turned = true;
         title = '천하제일';
@@ -1667,7 +1675,6 @@ export function createUi(
     const unlocked = G.duelUnlocked(s);
     reveal($('fame-box'), !unlocked);
     reveal($('realm-row'), !unlocked);
-    reveal($('ledger'), !unlocked);
     reveal($('challenge'), !unlocked);
     reveal($('auto-box'), !G.autoDuelUnlocked(s));
     if (!unlocked) {
@@ -2345,11 +2352,47 @@ export function createUi(
     button.classList.toggle('ready', armed);
   }
 
+  /** 마지막으로 그린 주인공의 셈. 같으면 다시 그리지 않는다 */
+  let heroDrawn = '';
+
+  /**
+   * 주인공 책갈피의 셈. 내공 생산을 바탕(심법)과 배수들로 펼치고, 비무가 열리면 전투의 셈을 붙인다.
+   * 배수는 1이 아닌 것만 적는다. 경지는 늘 적어서 처음에도 셈의 모양이 보인다
+   */
+  function updateHero(s: G.GameState): void {
+    if (activeTab !== 'train') return;
+    const qi = qiName(s);
+    const { base, factors } = G.qiBreakdown(s);
+    const times = (m: number) => `×${m < 10 ? m.toFixed(2) : formatNumber(m)}`;
+    const rows = [
+      `<tr><td>${s.ascended ? '공법' : '심법'} ${s.skills.mentalArt}레벨</td><td>초당 ${formatNumber(base)}</td></tr>`,
+      ...factors.filter((f) => f.label === '경지' || Math.abs(f.mult - 1) > 1e-9).map((f) => `<tr><td>${f.label}</td><td>${times(f.mult)}</td></tr>`),
+      `<tr class="sum"><td>초당 ${qi}</td><td>${formatNumber(G.qiRate(s))}</td></tr>`,
+    ];
+    const head = `${G.stageName(s.stage)}|${qi}`;
+    const hero = G.heroStats(s);
+    const fight = G.duelUnlocked(s)
+      ? [
+          `<tr><td>공격</td><td>${formatNumber(hero.atk)}</td></tr>`,
+          `<tr><td>속도</td><td>${formatSpeed(hero.spd)}</td></tr>`,
+          `<tr><td>체력</td><td>${formatNumber(hero.hp)}</td></tr>`,
+        ].join('')
+      : '';
+    const drawn = head + rows.join('') + fight;
+    if (drawn === heroDrawn) return;
+    heroDrawn = drawn;
+    setText($('hero-realm'), G.stageName(s.stage));
+    setText($('hero-rate'), `${qi} 생산의 셈`);
+    $('hero-calc').innerHTML = rows.join('');
+    $('hero-fight').innerHTML = fight ? `<tr><th colspan="2">비무에 나서는 몸</th></tr>${fight}` : '';
+    setHidden($('hero-fight'), !fight);
+  }
+
   /** 오른쪽의 책갈피. 열린 기능만 보이고, 안에 지금 살 수 있는 것이 있으면 점을 찍는다 */
   function updateTabs(s: G.GameState): void {
     const open: Record<TabId, boolean> = {
-      // 줄이 하나라도 생기면 연다. 등선한 뒤에는 영근이 늘 있다
-      train: G.meridianUnlocked(s) || G.rebirthUnlocked(s) || G.summitReached(s) || s.ascended,
+      // 처음부터 있다. 서랍이 비어 있는 때가 없다
+      train: true,
       duel: G.duelUnlocked(s),
       sect: G.sectUnlocked(s),
       halls: G.weaponUnlocked(s),
@@ -2523,6 +2566,7 @@ export function createUi(
     updateImmortal(s);
     updateFortune(s);
     updateTabs(s);
+    updateHero(s);
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));
