@@ -309,7 +309,7 @@ const TEMPLATE = `
   <header class="top" data-id="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
     <div class="res"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-    <div class="res" data-id="fame-box" hidden><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
+    <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
     <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
     <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
@@ -358,7 +358,7 @@ const TEMPLATE = `
           <div class="notice-text" data-id="seclusion-text"></div>
         </div>
       </div>
-      <div class="row sheet" data-id="realm-row" hidden>
+      <div class="row sheet" data-id="realm-row">
         <div class="row-title" data-id="realm-goal"></div>
         <div class="realm-meters">
           <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
@@ -1993,8 +1993,8 @@ export function createUi(
 
   function updateDuel(s: G.GameState): void {
     const unlocked = G.duelUnlocked(s);
-    reveal($('fame-box'), !unlocked);
-    reveal($('realm-row'), !unlocked);
+    // 명성과 경지 줄은 처음부터 둔다. 비무가 열리는 순간에 줄이 생기면 무대가 53픽셀 줄며 화면이 출렁였다.
+    // 명성은 비무로 쌓이므로 그전에는 0이고 돌파 단추도 누를 수 없다(사용자가 골랐다)
     reveal($('challenge'), !unlocked);
     reveal($('auto-box'), !G.autoDuelUnlocked(s));
     // 절초와 무림대회는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 남지 않는다
