@@ -3891,8 +3891,9 @@ button.info[aria-expanded='true'] {
   background: linear-gradient(transparent 40%, rgba(15, 15, 20, 0.75));
 }
 
+/* 단추의 공통 hover는 배경을 통째로 먹으로 바꾼다. 그대로 두면 그림이 cover를 잃고 원래 크기로 커져 왼쪽 위만 보였다. 밝기만 올린다 */
 .annal-card:hover:not(:disabled) {
-  background-color: var(--slab);
+  background: var(--slab) center / cover no-repeat;
   filter: brightness(1.08);
 }
 
