@@ -24,8 +24,13 @@ const FIRST_WAIT = 10;
 const WORLD_WAIT = 14;
 /** 세계가 바뀌거나 꺼질 때 나던 곡이 잦아드는 시간(초) */
 const LEAVE_SECONDS = 4;
-/** 탭을 떠나거나 돌아올 때 멈추고 잇는 시간(초) */
-const HOLD_SECONDS = 0.6;
+/**
+ * 탭을 떠날 때 잦아드는 시간(초). 사용자가 더 빨리 꺼지기를 바랐다.
+ * 한순간에 끊으면 '틱' 하는 잡음이 나서 아주 짧게 줄인다
+ */
+export const HIDE_SECONDS = 0.12;
+/** 탭에 돌아와 멈춘 자리부터 이을 때 커지는 시간(초) */
+const RETURN_SECONDS = 0.6;
 /** 살피는 간격(밀리초) */
 const TICK_MS = 500;
 /**
@@ -113,12 +118,12 @@ export class Music {
     playing.gain.gain.cancelScheduledValues(now);
     playing.gain.gain.setValueAtTime(playing.gain.gain.value, now);
     if (held) {
-      playing.gain.gain.linearRampToValueAtTime(0, now + HOLD_SECONDS);
+      playing.gain.gain.linearRampToValueAtTime(0, now + HIDE_SECONDS);
       window.setTimeout(() => {
         if (this.held && this.playing === playing) playing.element.pause();
-      }, HOLD_SECONDS * 1000);
+      }, HIDE_SECONDS * 1000);
     } else {
-      playing.gain.gain.linearRampToValueAtTime(GAIN, now + HOLD_SECONDS);
+      playing.gain.gain.linearRampToValueAtTime(GAIN, now + RETURN_SECONDS);
       void playing.element.play().catch(() => this.finish(playing));
     }
   }

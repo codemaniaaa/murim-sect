@@ -93,12 +93,12 @@ export class Ambience {
     return this.bed && this.bed.buffer ? this.bed.name : null;
   }
 
-  /** 깔 소리를 정한다. null이면 잦아들고 멈춘다 */
-  set(name: AmbienceName | null): void {
+  /** 깔 소리를 정한다. null이면 잦아들고 멈춘다. fade는 앞의 소리가 잦아드는 시간(초)이다 */
+  set(name: AmbienceName | null, fade = SWITCH_SECONDS): void {
     const wanted = name && FILES[name] ? name : null;
     if (wanted === this.want) return;
     this.want = wanted;
-    if (this.bed) this.leave(this.bed);
+    if (this.bed) this.leave(this.bed, fade);
     this.bed = null;
     if (!wanted) {
       window.clearInterval(this.timer);
@@ -150,12 +150,12 @@ export class Ambience {
   }
 
   /** 잦아들게 하고, 다 잦아들면 멈춘다 */
-  private leave(bed: Bed): void {
+  private leave(bed: Bed, fade: number): void {
     bed.leaving = true;
     const now = this.ctx.currentTime;
     bed.gain.gain.cancelScheduledValues(now);
     bed.gain.gain.setValueAtTime(bed.gain.gain.value, now);
-    bed.gain.gain.linearRampToValueAtTime(0, now + SWITCH_SECONDS);
+    bed.gain.gain.linearRampToValueAtTime(0, now + fade);
     window.setTimeout(
       () => {
         for (const source of bed.sources) {
@@ -169,7 +169,7 @@ export class Ambience {
         bed.gain.disconnect();
         bed.buffer = null;
       },
-      SWITCH_SECONDS * 1000 + 200,
+      fade * 1000 + 200,
     );
   }
 }
