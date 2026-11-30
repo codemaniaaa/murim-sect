@@ -14,13 +14,15 @@ describe('음악', () => {
     expect(nextTrack(0, -1)).toBe(-1);
   });
 
-  it('곡 사이에 1분 넘게 쉰다', () => {
+  it('곡 사이에 쉰다. 쉬는 길이는 그때그때 다르다', () => {
     expect(restFor(0)).toBe(REST_MIN);
     expect(restFor(1)).toBe(REST_MAX);
     expect(restFor(0.5)).toBe((REST_MIN + REST_MAX) / 2);
     expect(restFor(-3)).toBe(REST_MIN);
     expect(restFor(7)).toBe(REST_MAX);
-    expect(REST_MIN).toBeGreaterThan(60);
+    // 바로 잇지는 않는다. 곡이 끝난 것이 들릴 만큼은 쉰다
+    expect(REST_MIN).toBeGreaterThanOrEqual(10);
+    expect(REST_MAX).toBeGreaterThan(REST_MIN);
   });
 
   it('적어 둔 곡이 모두 있다', () => {

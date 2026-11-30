@@ -12,9 +12,12 @@ export { WORLDS, type World };
 /** 가공 스크립트가 적어 둔 곡. 받지 않은 세계는 비어 있다 */
 const TRACKS: Record<World, { file: string; seconds: number }[]> = manifest.tracks;
 
-/** 곡과 곡 사이에 쉬는 시간(초). 이 사이에서 고른다 */
-export const REST_MIN = 70;
-export const REST_MAX = 130;
+/**
+ * 곡과 곡 사이에 쉬는 시간(초). 이 사이에서 고른다.
+ * 처음에는 70초에서 130초였다. 사용자가 들어 보고 줄여 달라고 했다.
+ */
+export const REST_MIN = 20;
+export const REST_MAX = 40;
 /** 처음 들어와서 첫 곡이 날 때까지(초). 환경음이 먼저 깔리고 나서 음악이 얹힌다 */
 const FIRST_WAIT = 10;
 /** 세계가 바뀐 뒤 그 세계의 곡이 날 때까지(초). 등선의 연출과 그림이 지나가고 난다 */
