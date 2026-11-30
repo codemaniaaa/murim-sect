@@ -39,7 +39,7 @@ export const CREDITS: { role: string; name: string; note?: string }[] = [
   { role: '기획 · 개발', name: 'codemaniaaa' },
   { role: '개발 도움', name: 'Claude', note: 'Anthropic' },
   { role: '그림', name: 'ChatGPT', note: '수묵 담채풍의 배경, 인물, 전각, 물건' },
-  { role: '효과음', name: 'ElevenLabs', note: '열한 가지 소리' },
+  { role: '소리', name: 'ElevenLabs', note: '효과음 열한 가지, 환경음 넷' },
 ];
 
 /** 실은 글꼴. 셋 다 SIL Open Font License 1.1이다 */

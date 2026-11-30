@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import sprites from './sprites.json';
-import { backgroundFor, costumeFor } from './stage';
+import { ambienceFor, backgroundFor, costumeFor } from './stage';
 
 const n = B.SUBSTAGE_NAMES.length;
 /** 선계의 경지 번호(연기 0, 진선 8)와 소단계로 무대의 단계를 만든다 */
@@ -57,5 +57,21 @@ describe('배경', () => {
     }
     expect(sprites.backgrounds).toHaveLength(9);
     expect(sprites.heroes).toHaveLength(7);
+  });
+});
+
+describe('환경음', () => {
+  const at = (realm: number) => ambienceFor({ ascended: true, stage: immortal(realm), peak: immortal(8, 2) });
+
+  it('강호의 산자락은 솔바람, 구름 위의 대문파는 높은 바람이다', () => {
+    const mortal = (peak: number) => ambienceFor({ ascended: false, stage: 0, peak });
+    expect(mortal(0)).toBe('hill');
+    expect(mortal(B.STAGE_SECT)).toBe('hill');
+    expect(mortal(B.STAGE_REBIRTH)).toBe('hill');
+    expect(mortal(B.STAGE_CAVE)).toBe('cloud');
+  });
+
+  it('선계에서는 하늘을 따른다. 별밤은 풀벌레, 겁운은 천둥, 나머지는 높은 바람이다', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((realm) => at(realm))).toEqual(['cloud', 'cloud', 'night', 'night', 'cloud', 'cloud', 'storm', 'storm', 'cloud']);
   });
 });

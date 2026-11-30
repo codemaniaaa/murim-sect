@@ -547,6 +547,22 @@ const SETTINGS_TEMPLATE = `
           </span>
           <span class="set-hint">손을 떼면 그 크기로 한 번 들려준다</span>
         </label>
+        <label class="set-row">
+          <span class="set-name">배경 소리</span>
+          <select data-id="backdrop">
+            <option value="0">끔</option>
+            <option value="1">환경음</option>
+          </select>
+          <span class="set-hint">무대의 배경을 따라 바람과 물소리가 깔린다. 다른 탭으로 가면 멎는다</span>
+        </label>
+        <label class="set-row" data-id="backdrop-volume-box">
+          <span class="set-name">배경 음량</span>
+          <span class="set-range">
+            <input type="range" data-id="backdrop-volume" min="0" max="100" step="5" />
+            <span class="volume-text" data-id="backdrop-volume-text"></span>
+          </span>
+          <span class="set-hint">효과음과 따로 맞춘다</span>
+        </label>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
         <div class="save-body">
@@ -674,7 +690,16 @@ export function createUi(
   onUpgrade: () => void,
   saves: SaveActions,
   /** 소리의 설정. 0은 끔, 1은 큰 순간만, 2는 모두 */
-  sound: { level(): SoundLevel; setLevel(level: SoundLevel): void; volume(): number; setVolume(volume: number, preview: boolean): void },
+  sound: {
+    level(): SoundLevel;
+    setLevel(level: SoundLevel): void;
+    volume(): number;
+    setVolume(volume: number, preview: boolean): void;
+    backdrop(): boolean;
+    setBackdrop(on: boolean): void;
+    backdropVolume(): number;
+    setBackdropVolume(volume: number): void;
+  },
   /** 끝맺음 장면을 다시 본다 */
   onEnding: () => void,
   /** 큰 순간의 그림을 다시 본다 */
@@ -932,6 +957,25 @@ export function createUi(
     const picked = Number(soundSelect.value);
     sound.setLevel(picked === 0 ? 0 : picked === 2 ? 2 : 1);
     showVolume();
+  });
+  // 배경 소리. 효과음과 따로 켜고 끄고, 음량도 따로다. 막대를 끄는 동안 깔려 있는 소리의 크기가 따라 바뀐다
+  const backdropSelect = $<HTMLSelectElement>('backdrop');
+  const backdropVolume = $<HTMLInputElement>('backdrop-volume');
+  const showBackdrop = () => {
+    setText($('backdrop-volume-text'), backdropVolume.value);
+    backdropVolume.disabled = !sound.backdrop();
+    $('backdrop-volume-box').classList.toggle('off', backdropVolume.disabled);
+  };
+  backdropSelect.value = sound.backdrop() ? '1' : '0';
+  backdropVolume.value = String(sound.backdropVolume());
+  showBackdrop();
+  backdropSelect.addEventListener('change', () => {
+    sound.setBackdrop(backdropSelect.value === '1');
+    showBackdrop();
+  });
+  backdropVolume.addEventListener('input', () => {
+    sound.setBackdropVolume(Number(backdropVolume.value));
+    showBackdrop();
   });
 
   // ---------------------------------------------------------------- 저장 관리

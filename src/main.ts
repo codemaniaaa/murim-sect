@@ -7,9 +7,10 @@ import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
+import { Stage, ambienceFor, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
 import * as Store from './storage';
 import { formatDuration } from './core/format';
+import { playOnce } from './ambience';
 import { showEnding } from './ui/ending';
 import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
@@ -201,6 +202,10 @@ async function boot(): Promise<void> {
     {
       level: () => sound.getLevel(),
       setLevel: (level) => sound.setLevel(level),
+      backdrop: () => sound.getBackdrop(),
+      setBackdrop: (on) => sound.setBackdrop(on),
+      backdropVolume: () => sound.getBackdropVolume(),
+      setBackdropVolume: (volume) => sound.setBackdropVolume(volume),
       volume: () => sound.getVolume(),
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
     },
@@ -290,6 +295,8 @@ async function boot(): Promise<void> {
     noteMoments(events);
     ui.update();
     stage?.draw(state, now);
+    // 무대의 배경에 맞는 환경음을 깐다
+    sound.setScene(ambienceFor(state));
     // 큰 순간의 그림은 무대의 연출이 끝나고, 화면을 덮은 것이 없을 때 띄운다
     if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) openMoment(momentQueue.shift()!.id);
     // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
@@ -324,7 +331,15 @@ async function boot(): Promise<void> {
       G,
       seclude,
       // 소리를 화면 없이 그려 볼 때 쓴다
-      sound: { PATCHES, renderPatch, loaded: () => sound.loaded(), play: (patch: (typeof PATCHES)[number]) => sound.play(patch, 0) },
+      sound: {
+        PATCHES,
+        renderPatch,
+        loaded: () => sound.loaded(),
+        play: (patch: (typeof PATCHES)[number]) => sound.play(patch, 0),
+        // 지금 깔려 있는 환경음과, 겹쳐 넘기는 것을 그려 볼 때 쓰는 것
+        playing: () => sound.playing(),
+        playOnce,
+      },
     },
   });
 }
