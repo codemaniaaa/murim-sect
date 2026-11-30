@@ -393,6 +393,8 @@ const sprites = {
   // 제자의 네 계층. 왼쪽부터 삼대 제자, 이대 제자, 일대 제자, 장로를 한 장에 받았다. 문파 책갈피의 제자 칸 왼쪽 액자에 세운다
   // 액자에서는 무릎 위만 보여서 원본의 0.35배로도 넉넉하다
   tiers: Object.values(await sheet('disciple-tiers-sheet', ['tier-1', 'tier-2', 'tier-3', 'tier-4'], 0.35)),
+  // 맞수 문파 열 곳의 깃발. 공략하는 차례대로 다섯씩 두 줄로 받았다. 대전 책갈피의 복속한 문파 판에 세운다
+  banners: Object.values(await sheet('rival-banners-sheet', Array.from({ length: 10 }, (_, i) => `banner-${i + 1}`), 0.3)),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);
