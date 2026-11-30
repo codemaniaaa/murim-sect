@@ -499,7 +499,8 @@ button.active:hover {
   margin-bottom: 0.125rem;
   overflow: hidden;
   border: 1px solid var(--ink);
-  background: var(--band, none) center 35% / cover no-repeat, var(--paper-deep);
+  /* 그림은 src/ui/ui.ts가 요소에 바로 적는다(background-image) */
+  background: var(--paper-deep) center 35% / cover no-repeat;
 }
 
 .hero-band::after {

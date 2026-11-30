@@ -2435,7 +2435,9 @@ export function createUi(
     if (img.getAttribute('src') !== portrait.url) img.src = portrait.url;
     img.style.height = `${portrait.height}rem`;
     img.style.bottom = `${portrait.bottom}rem`;
-    $('hero-band').style.setProperty('--band', backdrop ? `url("${backdrop}")` : 'none');
+    // 그림은 요소에 바로 적는다. CSS 변수에 담아 스타일시트에서 쓰면 빌드한 판에서 상대 주소가 스타일시트(assets/) 기준으로 풀려
+    // assets/assets/bg-9.jpg가 되어 그림이 빠졌다. 개발 서버는 CSS를 페이지에 넣어서 드러나지 않았다
+    $('hero-band').style.backgroundImage = backdrop ? `url("${backdrop}")` : 'none';
     setText($('hero-band-name'), G.stageName(s.stage));
     setText($('hero-band-sub'), sub);
     $('hero-band-stats').innerHTML = stats;
