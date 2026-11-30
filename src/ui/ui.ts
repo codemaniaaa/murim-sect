@@ -102,11 +102,6 @@ function skillCard(id: SkillId): string {
     </div>`;
 }
 
-/** 책갈피 안의 항목 앞에 찍는 한자. 재화 옆의 것과 같은 먹 도장이다 */
-function mark(hanja: string): string {
-  return `<span class="glyph" aria-hidden="true">${hanja}</span>`;
-}
-
 type ItemKey = keyof typeof sprites.item;
 
 /** 주 재화의 이름. 등선한 뒤로는 영력이다 */
@@ -150,13 +145,22 @@ function setItem(node: HTMLImageElement, name: ItemKey): void {
   node.src = itemUrl(name);
 }
 
-const HALL_MARK: Record<B.HallId, string> = { trainingGround: '武', escortAgency: '鏢', seclusionRoom: '關' };
+/** 전각 칸 앞의 그림. 무대의 뜰에 서는 전각 그림을 작게 줄여 쓴다. 칸의 이름과 무대의 건물이 같은 것으로 이어진다 */
+const HALL_SPRITE: Record<B.HallId, keyof typeof sprites.hall> = {
+  trainingGround: 'hall-training',
+  escortAgency: 'hall-escort',
+  seclusionRoom: 'hall-seclusion',
+};
+
+function hallImage(id: B.HallId): string {
+  return `<img class="item" src="${import.meta.env.BASE_URL}assets/${sprites.hall[HALL_SPRITE[id]].file}" alt="" />`;
+}
 
 function hallCard(id: B.HallId): string {
   const def = B.HALLS[id];
   return `
     <div class="entry" data-id="hall-${id}" hidden>
-      <div class="card-head">${mark(HALL_MARK[id])}<span class="card-name">${def.name}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
+      <div class="card-head">${hallImage(id)}<span class="card-name">${def.name}</span><span class="card-level" data-id="hall-level-${id}"></span></div>
       <div class="card-effect" data-id="hall-effect-${id}"></div>
       <div class="card-milestone"><span data-id="hall-note-${id}"></span></div>
       <button class="buy" data-id="hall-buy-${id}"></button>
