@@ -175,6 +175,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
+    <nav class="top-menu" aria-label="메뉴"><button class="ghost" data-id="annals-open">강호 기록</button><button class="ghost" data-id="settings-open">설정</button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -310,12 +311,13 @@ const TEMPLATE = `
             <div class="row-title">선계의 문</div>
             <div class="notice-body">
               <div data-id="true-text"></div>
-              <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 맨 아래의 강호 기록에 있다</div>
+              <div class="hint">선방 1위에 올랐다. 선협편의 끝이다. 문 너머는 아직 없다. 지나온 길은 머리 줄 끝의 강호 기록에 있다</div>
             </div>
             <button class="ghost" data-id="ending-again">끝맺음 다시 본다</button>
           </div>
           <div class="hero-sheet">
             <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span><span class="hero-rate" data-id="hero-rate"></span></div>
+            <div class="hero-time" data-id="clock"></div>
             <table class="compare hero-calc" data-id="hero-calc"></table>
             <table class="compare hero-fight" data-id="hero-fight" hidden></table>
           </div>
@@ -496,13 +498,7 @@ const TEMPLATE = `
         </div>
       </div>
     </div>
-  </div>
-  <footer class="foot">
-    <span class="res-sub" data-id="clock"></span>
-    <span class="res-sub" data-id="save-status"></span>
-    <button class="ghost" data-id="annals-open">강호 기록</button>
-    <button class="ghost" data-id="settings-open">설정</button>
-  </footer>`;
+  </div>`;
 
 /** 설정창의 책갈피 */
 export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
@@ -2181,7 +2177,7 @@ export function createUi(
     start.classList.toggle('ready', armed);
   }
 
-  /** 강호 기록. 맨 아래 줄의 단추로 여는 판이다. 처음 이룬 일과 그때, 지금까지의 셈이 적힌다 */
+  /** 강호 기록. 머리 줄 끝의 단추로 여는 판이다. 처음 이룬 일과 그때, 지금까지의 셈이 적힌다 */
   function updateAnnals(s: G.GameState): void {
     if ($('annals-panel').hidden) return;
     const done = G.annals(s);
@@ -2578,7 +2574,6 @@ export function createUi(
 
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
     const saved = saves.savedAt();
-    setText($('save-status'), saved > 0 ? `저장함 · ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '');
     if (!$('settings').hidden) setText($('save-state'), saved > 0 ? `10초마다 이 브라우저에 저장한다 · 마지막 저장 ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '10초마다 이 브라우저에 저장한다');
     setText($('save-import'), importArmed?.button === 'save-import' && now < importArmed.until ? '한 번 더 누르면 불러온다' : '불러오기');
     setText($('save-undo'), importArmed?.button === 'save-undo' && now < importArmed.until ? '한 번 더 누르면 되돌린다' : '직전 진행으로 되돌리기');
