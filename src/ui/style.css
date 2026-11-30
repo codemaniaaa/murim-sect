@@ -2981,9 +2981,27 @@ button.info[aria-expanded='true'] {
   color: var(--accent);
 }
 
-.ladder-out.defeated,
-.ladder-out.timeout {
+/* 지는 줄은 담묵이고, 처음 지는 상대(벽) 한 줄만 붉게 적고 옅은 붉은 띠를 깐다 */
+.ladder-row.wall {
+  background: linear-gradient(90deg, rgba(156, 58, 37, 0.07), transparent 70%);
+}
+
+.ladder-row.wall .ladder-out {
   color: var(--warn);
+  font-weight: 700;
+}
+
+/* 벽 뒤의 상대는 아직 먼 일이라 흐리게 둔다 */
+.ladder-row.after .ladder-out {
+  opacity: 0.75;
+}
+
+.ladder-row.after .ladder-name {
+  opacity: 0.6;
+}
+
+.ladder-row.after:not(.sealed) .ladder-figure img {
+  filter: grayscale(0.7) opacity(0.6);
 }
 
 .log {
