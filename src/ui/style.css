@@ -1677,6 +1677,12 @@ button.active:hover {
   flex: none;
 }
 
+/* 분신은 주인공의 좌선 그림을 옅게 놓는다. 무대의 분신과 같은 푸른 빛이 둘러 있다 */
+.avatar-item {
+  opacity: 0.72;
+  filter: drop-shadow(0 0 0.1875rem rgba(150, 196, 232, 0.9));
+}
+
 /* 비고의 줄은 그림, 이름, 효과 순이다. 효과만 오른쪽 끝으로 민다 */
 .relic .item {
   width: 1.625rem;
