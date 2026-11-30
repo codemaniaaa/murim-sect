@@ -13,10 +13,10 @@ import { momentOf, type MomentId } from './moment';
 import { CREDITS, FONTS, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
 import { attachInkScroll } from './inkscroll';
+import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
-const LOG_LIMIT = 9;
 const BANNER_SECONDS = 2.6;
 
 type BuyAmount = 1 | 10 | 'max';
@@ -300,6 +300,7 @@ const TEMPLATE = `
           <button data-tab="cave" hidden>비동<i class="dot" hidden></i></button>
           <button data-tab="war" hidden>대전<i class="dot" hidden></i></button>
           <button data-tab="immortal" hidden>선부<i class="dot" hidden></i></button>
+          <button data-tab="log" hidden>기록<i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel train-panel" data-panel="train" hidden>
           <div class="hero-band" data-id="hero-band">
@@ -543,10 +544,9 @@ const TEMPLATE = `
             ${B.ARTIFACTS.map((artifact, i) => `<div class="relic" data-artifact="${i}" hidden>${item(`item-artifact-${i}` as ItemKey)}<span class="relic-name">${artifact.name}</span><span class="relic-effect">${artifactEffect(artifact)}</span></div>`).join('')}
           </div>
         </div>
-      </div>
-      <div class="panel" data-id="log-panel" hidden>
-        <h2>기록</h2>
-        <ul class="log" data-id="log"></ul>
+        <div class="tab-panel" data-panel="log" hidden>
+          <ul class="log" data-id="log"></ul>
+        </div>
       </div>
     </aside>
   </main>
@@ -711,8 +711,8 @@ const SETTINGS_TEMPLATE = `
  * 오른쪽의 책갈피. 맨 앞의 주인공은 처음부터 있다. 주인공의 셈(내공 생산과 전투)을 적고,
  * 그 아래에 몸에 남는 줄(경맥, 환골탈태, 등선, 영근, 천겁, 금제)을 모은다
  */
-type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
-const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal'];
+type TabId = 'train' | 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal' | 'log';
+const TAB_ORDER: TabId[] = ['train', 'duel', 'sect', 'halls', 'cave', 'war', 'immortal', 'log'];
 
 /** 번개의 줄기를 세는 말. '셋째 줄기'처럼 쓴다 */
 const ORDINALS = ['첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
@@ -773,6 +773,15 @@ function josa(word: string, withFinal: string, withoutFinal: string): string {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   const hasFinal = code >= 0 && code <= 11171 && code % 28 !== 0;
   return word + (hasFinal ? withFinal : withoutFinal);
+}
+
+/** 브라우저의 저장소. 막혀 있으면(사생활 보호 창 따위) 없는 것으로 본다 */
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 const NOTATION_KEY = 'murim-sect-notation';
@@ -852,7 +861,12 @@ export function createUi(
   let nextOutcome: G.DuelOutcome | null = null;
   /** 복귀 화면이 펼쳐져 있는가. 그동안은 무대 가운데의 큰 글씨를 띄우지 않는다. 같은 내용이 복귀 화면에 적힌다 */
   let returning = false;
-  const logLines: string[] = [];
+  /** 기록. 창을 다시 열어도 남도록 브라우저에 따로 둔다 */
+  let logLines: LogLine[] = loadLog(storage());
+  /** 기록 책갈피를 열어 보지 않은 새 줄의 수. 있으면 책갈피에 점을 찍는다 */
+  let unseenLog = 0;
+  /** 기록 책갈피에 마지막으로 그린 것. 줄이 늘거나 '몇 분 전'이 바뀔 때만 다시 그린다 */
+  let logDrawn = '';
   const pending: G.GameEvent[] = [];
 
   /** 기능이 열려 화면에 나타나는 요소. 처음 나타날 때 먹이 번지듯 드러난다 */
@@ -1060,12 +1074,11 @@ export function createUi(
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
   });
-  // 서랍과 기록 칸의 굴림. 브라우저의 막대 대신 먹 막대와 흐림을 얹는다. 서랍에는 아래로 내리는 꺾쇠도 단다
+  // 서랍의 굴림. 브라우저의 막대 대신 먹 막대와 흐림을 얹고, 아래로 내리는 꺾쇠를 단다. 기록도 서랍의 책갈피라 따로 두지 않는다
   const ledgerScroll = attachInkScroll($('ledger'), root.querySelector<HTMLElement>('.right')!, {
     more: true,
     top: () => $('tabs').offsetHeight,
   });
-  const logScroll = attachInkScroll($('log'), $('log-panel'));
   // 진행이 깊어지면 왼쪽 단에 줄이 늘어 화면이 길어진다. 그때마다 한 장에 들어오게 다시 맞춘다
   if (typeof ResizeObserver !== 'undefined') {
     // 배율을 직접 골랐어도 무대의 크기는 남는 키를 보고 다시 맞춘다. 처음 한 번만 재면 무대를 그리기 전의 높이로 셈해서 화면이 넘쳤다
@@ -1268,8 +1281,7 @@ export function createUi(
     if (importArmed && importArmed.button === button && now < importArmed.until) {
       const chosen = importArmed.state;
       importArmed = null;
-      logLines.length = 0;
-      showLog();
+      clearLog();
       $('return').hidden = true;
       returning = false;
       saves.adopt(chosen);
@@ -1313,8 +1325,7 @@ export function createUi(
     const now = performance.now();
     if (now < resetArmedUntil) {
       resetArmedUntil = 0;
-      logLines.length = 0;
-      showLog();
+      clearLog();
       onReset();
       closeSettings();
       // 처음부터 시작했으니 길잡이도 처음부터 본다
@@ -1327,16 +1338,30 @@ export function createUi(
   // ---------------------------------------------------------------- 기록과 알림
 
   function log(line: string): void {
-    if (logLines[0] === line) return;
-    logLines.unshift(line);
-    if (logLines.length > LOG_LIMIT) logLines.length = LOG_LIMIT;
-    showLog();
+    const next = pushLine(logLines, line, Date.now());
+    if (next[0] === logLines[0]) return;
+    logLines = next;
+    if (activeTab !== 'log') unseenLog++;
+    saveLog(storage(), logLines);
   }
 
-  /** 기록은 이 창에서 일어난 일만 적는다. 다시 열면 비어 있으므로, 빈 칸은 제목만 덩그러니 남지 않게 감춘다 */
-  function showLog(): void {
-    $('log').innerHTML = logLines.map((l) => `<li>${l}</li>`).join('');
-    $('log-panel').hidden = logLines.length === 0;
+  /** 진행을 불러오거나 처음부터 시작하면 기록도 비운다. 다른 진행의 일이 섞이지 않게 */
+  function clearLog(): void {
+    logLines = [];
+    unseenLog = 0;
+    saveLog(storage(), logLines);
+  }
+
+  /** 기록 책갈피. 줄마다 오른쪽에 얼마 전인지 적는다. 책갈피가 열려 있을 때만 그린다 */
+  function updateLog(): void {
+    if (activeTab !== 'log') return;
+    unseenLog = 0;
+    const now = Date.now();
+    const rows = logLines.map((line) => [line.text, agoText((now - line.at) / 1000)] as const);
+    const key = rows.map(([text, ago]) => `${text}|${ago}`).join('\n');
+    if (key === logDrawn) return;
+    logDrawn = key;
+    $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${text}</span><span class="log-ago">${ago}</span></li>`).join('');
   }
 
   function banner(title: string, sub: string, picture: ItemKey | null = null): void {
@@ -2558,6 +2583,8 @@ export function createUi(
       cave: G.caveUnlocked(s),
       war: G.warUnlocked(s),
       immortal: G.artifactUnlocked(s),
+      // 적힌 일이 생기면 열린다. 창을 다시 열어도 기록이 남아 있으면 그대로 있다
+      log: logLines.length > 0,
     };
     if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'duel';
     const buyable: Record<TabId, boolean> = {
@@ -2587,11 +2614,20 @@ export function createUi(
         (G.canBake(s) && !s.autoBake) ||
         // 대리 강화를 켜 두면 영수는 손이 가지 않는다
         (G.beastUnlocked(s) && !s.autoUpgrade && G.affordableBeast(s, 1).count > 0),
+      // 열어 보지 않은 새 줄이 있다
+      log: unseenLog > 0,
     };
+    // 책갈피가 다섯을 넘으면 두 줄로 나눈다. 윗줄의 책갈피에는 아랫줄과 가르는 선을 긋는다
+    const shown = TAB_ORDER.filter((id) => open[id]);
+    const columns = tabColumns(shown.length);
+    $('tabs').style.setProperty('--tab-cols', String(columns));
+    $('tabs').classList.toggle('two-rows', shown.length > columns);
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
       reveal(button, !open[id]);
       button.classList.toggle('on', id === activeTab);
+      button.classList.toggle('upper', shown.length > columns && shown.indexOf(id) >= 0 && shown.indexOf(id) < columns);
+      button.classList.toggle('row-end', (shown.indexOf(id) + 1) % columns === 0 || shown.indexOf(id) === shown.length - 1);
       const dot = button.querySelector<HTMLElement>('.dot');
       if (dot) setHidden(dot, !buyable[id] || id === activeTab);
     }
@@ -2725,9 +2761,9 @@ export function createUi(
     updateImmortal(s);
     updateFortune(s);
     updateTabs(s);
+    updateLog();
     updateHero(s);
     ledgerScroll.refresh();
-    logScroll.refresh();
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));
