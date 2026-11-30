@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { climbProgress, rootStage, sealSlot } from './hero';
+import { climbProgress, DAN_MIN, danSize, rootStage, sealSlot, veinState } from './hero';
 
 describe('영근의 그림 단계', () => {
   it('등선한 직후(13~15)는 새싹이다', () => {
@@ -40,5 +40,28 @@ describe('금제의 다섯 칸', () => {
 
   it('다 넘겼으면 다섯 모두 풀렸다', () => {
     expect([0, 1, 2, 3, 4].every((i) => sealSlot(i, 5, false) === 'done')).toBe(true);
+  });
+});
+
+describe('경락도의 맥', () => {
+  it('뚫은 맥은 빛나고 다음 하나만 미리 보이고 그 뒤는 감춘다', () => {
+    expect([0, 1, 2, 3].map((i) => veinState(i, 2))).toEqual(['open', 'open', 'next', 'shut']);
+  });
+
+  it('하나도 뚫지 않았으면 첫 맥이 다음 차례다', () => {
+    expect(veinState(0, 0)).toBe('next');
+  });
+});
+
+describe('단전의 빛', () => {
+  it('처음에도 작게 있고 팔맥을 다 뚫으면 두 배다', () => {
+    expect(danSize(0, 8)).toBe(DAN_MIN);
+    expect(danSize(8, 8)).toBe(DAN_MIN * 2);
+  });
+
+  it('앞의 맥일수록 많이 자라고, 생사현관까지 뚫어도 더 커지지 않는다', () => {
+    const steps = Array.from({ length: 8 }, (_, i) => danSize(i + 1, 8) - danSize(i, 8));
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeLessThanOrEqual(steps[i - 1] + 1e-9);
+    expect(danSize(9, 8)).toBe(DAN_MIN * 2);
   });
 });

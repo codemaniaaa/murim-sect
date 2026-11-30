@@ -1012,5 +1012,91 @@
       "sourceHeight": 368,
       "anchorX": 0.379
     }
+  },
+  "meridian": {
+    "bead-stone": {
+      "file": "bead-stone.webp",
+      "width": 121,
+      "height": 120,
+      "sourceHeight": 301,
+      "anchorX": 0.5
+    },
+    "bead-jade": {
+      "file": "bead-jade.webp",
+      "width": 121,
+      "height": 119,
+      "sourceHeight": 298,
+      "anchorX": 0.5
+    },
+    "bead-gate": {
+      "file": "bead-gate.webp",
+      "width": 116,
+      "height": 114,
+      "sourceHeight": 286,
+      "anchorX": 0.5
+    },
+    "meridian-body": {
+      "file": "meridian-body.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-0": {
+      "file": "meridian-0.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-1": {
+      "file": "meridian-1.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-2": {
+      "file": "meridian-2.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-3": {
+      "file": "meridian-3.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-4": {
+      "file": "meridian-4.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-5": {
+      "file": "meridian-5.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-6": {
+      "file": "meridian-6.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    },
+    "meridian-7": {
+      "file": "meridian-7.webp",
+      "width": 581,
+      "height": 677,
+      "sourceHeight": 1354,
+      "anchorX": 0.5
+    }
   }
 }

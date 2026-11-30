@@ -1862,69 +1862,267 @@ button.info[aria-expanded='true'] {
 
 /* ---------------------------------------------------------------- 경맥 */
 
-/* 혈도 그림. 줄 하나에 여덟 자리가 차례로 놓인다 */
-.chain {
-  flex: 1 1 22.5rem;
+/*
+ * 경맥 카드. 왼쪽 액자에 경락도를 놓고, 뚫은 맥이 단전에서 뻗어 나가 쪽빛으로 빛난다. 몸은 칠하지 않는다.
+ * 맥은 받은 그림에서 색으로 떼어 낸 가림판(mask)이다. 액자는 빛이 잘 보이게 어두운 남색이다
+ */
+.row.card.meridian {
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  column-gap: 0.875rem;
+}
+
+.meridian .card-act {
+  grid-column: 1 / -1;
+}
+
+.meridian-frame {
+  align-self: start;
+  padding: 0.375rem;
+  border: 1px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 0.1875rem var(--paper),
+    inset 0 0 0 0.25rem var(--line);
+  background: #2f3540;
+  overflow: hidden;
+}
+
+/* 받은 그림과 같은 비율이다. 맥과 단전의 자리를 그림에 대한 %로 놓는다 */
+.meridian-fig {
+  position: relative;
+  aspect-ratio: 581 / 677;
+}
+
+.meridian-body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vein {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.vein i {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--vein) center / 100% 100% no-repeat;
+  mask: var(--vein) center / 100% 100% no-repeat;
+}
+
+/* 빛은 가림판을 씌운 안쪽이 아니라 바깥 겹에 둔다. 가림판이 빛까지 잘라 내지 않게 한다 */
+.vein[data-state='open'] {
+  display: block;
+  filter: drop-shadow(0 0 0.0625rem rgba(170, 205, 255, 1)) drop-shadow(0 0 0.25rem rgba(90, 145, 235, 0.95)) drop-shadow(0 0 0.5rem rgba(60, 110, 220, 0.6));
+}
+
+.vein[data-state='open'] i {
+  background: #eef4ff;
+}
+
+/* 다음에 뚫을 맥. 옅게 숨 쉰다 */
+.vein[data-state='next'] {
+  display: block;
+  animation: vein-breathe 2.6s ease-in-out infinite;
+}
+
+.vein[data-state='next'] i {
+  background: rgba(140, 180, 240, 0.6);
+}
+
+@keyframes vein-breathe {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* 방금 뚫은 맥은 단전에서 둥글게 번져 나가며 드러난다 */
+.vein.spread {
+  animation: vein-spread 1.8s cubic-bezier(0.35, 0.1, 0.45, 1);
+}
+
+@keyframes vein-spread {
+  from {
+    clip-path: circle(0% at 50.3% 67.6%);
+  }
+  to {
+    clip-path: circle(110% at 50.3% 67.6%);
+  }
+}
+
+/* 단전. 받은 그림에서 맥이 모이는 자리(배꼽 아래)다 */
+.meridian-dan {
+  position: absolute;
+  left: 50.3%;
+  top: 67.6%;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(230, 240, 255, 1) 0%, rgba(140, 185, 250, 0.9) 16%, rgba(80, 130, 225, 0.5) 40%, rgba(70, 120, 210, 0) 70%);
+  transition:
+    width 0.8s ease-out,
+    height 0.8s ease-out;
+}
+
+.meridian-dan.pulse {
+  animation: dan-pulse 1.2s ease-out;
+}
+
+@keyframes dan-pulse {
+  30% {
+    transform: translate(-50%, -50%) scale(1.6);
+    filter: brightness(1.4);
+  }
+}
+
+/* 정수리. 팔맥을 다 뚫으면 생사현관의 자리가 옅게 보이고, 열면 붉은 빛이 핀다 */
+.meridian-crown {
+  position: absolute;
+  left: 50.2%;
+  top: 6.8%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px dashed #e0907a;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.meridian-crown.lit {
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0;
+  background: radial-gradient(circle, rgba(255, 248, 232, 1) 0%, rgba(255, 170, 120, 0.95) 14%, rgba(235, 90, 60, 0.55) 36%, rgba(235, 90, 60, 0) 70%);
+  animation: crown-bloom 1.4s ease-out;
+}
+
+@keyframes crown-bloom {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.meridian-side {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.meridian-mult {
+  font-family: var(--font-print);
+  font-size: 1.125rem;
+  color: var(--accent);
+}
+
+/* 혈도의 인장. 넷씩 두 줄이고 생사현관은 아래에 따로 놓는다 */
+.meridian-beads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem 0.125rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.node {
-  position: relative;
+.bead {
   display: grid;
   justify-items: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
+}
+
+.bead.gate {
+  grid-column: 1 / -1;
+}
+
+.bead-stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-family: var(--font-hanja);
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.bead.gate .bead-stone {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.bead-stone img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bead-stone span {
+  position: relative;
+  color: rgba(242, 237, 224, 0.75);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.bead-stone.two span {
+  font-size: 0.6875rem;
+  letter-spacing: -0.04em;
+}
+
+.bead.gate .bead-stone span {
   font-size: 0.8125rem;
+}
+
+/* 생사현관은 열기 전에는 빛을 뺀다 */
+.bead.gate:not([data-state='open']) img {
+  filter: grayscale(1) brightness(1.05);
+}
+
+.bead[data-state='open'] .bead-stone span {
+  color: #fff;
+  text-shadow: 0 0 0.25rem rgba(20, 40, 80, 0.6);
+}
+
+.bead[data-state='next'] .bead-stone::after {
+  content: '';
+  position: absolute;
+  inset: -0.1875rem;
+  border: 2px dashed var(--accent);
+  border-radius: 50%;
+}
+
+.bead.gate[data-state='next'] .bead-stone::after {
+  border-color: var(--seal);
+  border-radius: 0.375rem;
+}
+
+.bead-name {
+  font-size: 0.6875rem;
   color: var(--ink-soft);
   white-space: nowrap;
 }
 
-.node::before {
-  content: '';
-  position: absolute;
-  top: 0.3125rem;
-  left: -50%;
-  width: 100%;
-  height: 1px;
-  background: var(--line);
-}
-
-.node:first-child::before {
-  display: none;
-}
-
-.node i {
-  position: relative;
-  width: 0.6875rem;
-  height: 0.6875rem;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.node.open {
+.bead[data-state='open'] .bead-name {
   color: var(--ink);
+  font-weight: 700;
 }
 
-.node.open::before {
-  background: var(--accent);
-  height: 2px;
-}
-
-.node.open i {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.node.next {
+.bead[data-state='next'] .bead-name {
   color: var(--accent);
+  font-weight: 700;
 }
 
-.node.next i {
-  border: 2px solid var(--accent);
+.bead.gate[data-state='next'] .bead-name {
+  color: var(--seal);
 }
 
 /* ---------------------------------------------------------------- 알림과 환골탈태 */
@@ -2875,6 +3073,10 @@ button.info[aria-expanded='true'] {
 }
 
 /* 설정에서 연출을 줄였을 때. 기기의 설정과 같은 것을 멈춘다 */
+.calm .vein[data-state='next'],
+.calm .vein.spread,
+.calm .meridian-dan.pulse,
+.calm .meridian-crown.lit,
 .calm .act.active,
 .calm .act.charged:not(:disabled),
 .calm .appear,
@@ -2886,7 +3088,6 @@ button.info[aria-expanded='true'] {
 .calm .stage-notice.show {
   animation: none;
 }
-
 
 .calm .banner.show {
   animation-name: banner-plain;
@@ -2922,15 +3123,6 @@ button.info[aria-expanded='true'] {
 
   .banner-title {
     font-size: 4rem;
-  }
-
-  .chain {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: 0.5rem;
-  }
-
-  .node:nth-child(5)::before {
-    display: none;
   }
 }
 
@@ -3100,46 +3292,10 @@ button.info[aria-expanded='true'] {
 
 /* ---------------------------------------------------------------- 생사경 */
 
-/* 생사현관이 보이면 혈도 그림이 아홉 자리가 된다. 아홉째는 인주색이다 */
-.chain.nine {
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-}
-
-.node.gate.next {
-  color: var(--seal);
-}
-
-.node.gate.next i {
-  border-color: var(--seal);
-}
-
-.node.gate.open i {
-  background: var(--seal);
-  border-color: var(--seal);
-}
-
-.node.gate.open::before {
-  background: var(--seal);
-}
-
 /* 무림대회의 자동 출전 칸은 설명 아래에 놓는다 */
 .entry > .toggle {
   grid-column: 1;
   margin-top: 0.25rem;
-}
-
-@container app (max-width: 38rem) {
-  .chain.nine {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .chain.nine .node:nth-child(5)::before {
-    display: block;
-  }
-
-  .chain.nine .node:nth-child(6)::before {
-    display: none;
-  }
 }
 
 /* ---------------------------------------------------------------- 복귀 화면 */
