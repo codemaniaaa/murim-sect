@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import * as B from './balance';
+import * as G from './game';
+
+/** 강호 서열의 순위로 상대의 번호를 만든다 */
+const ranked = (rank: number) => B.RANK_BOTTOM - rank;
+/** 선방의 순위로 상대의 번호를 만든다 */
+const listed = (rank: number) => B.IMMORTAL_FOE + (B.IMMORTAL_RANK_BOTTOM - rank);
+
+describe('상대의 단계', () => {
+  it('강호는 절정과 현경에서 바뀐다', () => {
+    expect(G.foeTier(ranked(100))).toBe(0);
+    expect(G.foeTier(ranked(66))).toBe(0);
+    expect(G.foeTier(ranked(65))).toBe(1);
+    expect(G.foeTier(ranked(30))).toBe(1);
+    expect(G.foeTier(ranked(29))).toBe(2);
+    expect(G.foeTier(ranked(6))).toBe(2);
+  });
+
+  it('바뀌는 자리는 경지의 첫 상대다', () => {
+    const n = B.SUBSTAGE_NAMES.length;
+    for (let foe = 1; foe < B.LADDER_FOE_COUNT; foe++) {
+      if (G.foeTier(foe) === G.foeTier(foe - 1)) continue;
+      expect(G.foeStage(foe) % n, `상대 ${foe}`).toBe(0);
+      expect(G.foeStage(foe - 1) % n, `상대 ${foe - 1}`).toBe(n - 1);
+    }
+  });
+
+  it('선방은 원영과 대승에서 바뀐다. 주인공의 옷이 바뀌는 때와 같다', () => {
+    expect(G.foeTier(listed(108))).toBe(0);
+    expect(G.foeTier(listed(73))).toBe(0);
+    expect(G.foeTier(listed(72))).toBe(1);
+    expect(G.foeTier(listed(37))).toBe(1);
+    expect(G.foeTier(listed(36))).toBe(2);
+    expect(G.foeTier(listed(1))).toBe(2);
+  });
+});
+
+describe('상대의 칭호', () => {
+  it('강호의 칭호는 체형과 단계를 따른다', () => {
+    const titles = (from: number, to: number) => {
+      const seen: Record<string, Set<string>> = { tough: new Set(), fast: new Set(), heavy: new Set() };
+      for (let rank = from; rank >= to; rank--) seen[G.foeKind(ranked(rank))].add(G.foeTitle(ranked(rank)));
+      return [seen.tough, seen.fast, seen.heavy].map((set) => [...set].join(','));
+    };
+    expect(titles(100, 66)).toEqual(['산적', '낭인', '도객']);
+    expect(titles(65, 30)).toEqual(['표사', '살수', '창수']);
+    expect(titles(29, 6)).toEqual(['권사', '검객', '협객']);
+  });
+
+  it('천하오절과 선방의 이름은 그대로다', () => {
+    expect([5, 4, 3, 2, 1].map((rank) => G.foeTitle(ranked(rank)))).toEqual(B.FINAL_FOE_TITLES);
+    expect(G.foeName(listed(108))).toMatch(/^선방 108위 (야차|요호|귀선)$/);
+    expect(G.foeName(listed(1))).toBe('선방 1위 태고 야차');
+  });
+
+  it('칭호를 바꿔도 능력치와 체형의 차례는 그대로다', () => {
+    // 체형은 번호를 셋으로 나눈 나머지로 정한다. 칭호와 그림은 이것을 따를 뿐이다
+    for (let foe = 0; foe < B.FOE_COUNT; foe++) expect(G.foeKind(foe)).toBe(B.FOE_KIND_ORDER[foe % 3]);
+  });
+});

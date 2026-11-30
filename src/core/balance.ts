@@ -208,7 +208,21 @@ export const FOE_KINDS: Record<FoeKind, FoeKindDef> = {
 };
 export const FOE_KIND_ORDER: FoeKind[] = ['tough', 'fast', 'heavy'];
 
-export const FOE_TITLES = ['산적', '낭인', '표사', '도객', '검객', '권사', '창수', '협객', '살수', '고수'];
+/**
+ * 강호 서열 6위 아래 상대의 칭호. 그림이 체형마다 세 단계라 칭호도 체형과 단계를 따른다.
+ * 앞에서부터 서열의 아래쪽, 가운데, 위쪽이다. 위쪽의 권사와 검객은 천하오절의 권황과 검신으로 이어진다.
+ */
+export const FOE_TITLES: Record<FoeKind, string[]> = {
+  tough: ['산적', '표사', '권사'],
+  fast: ['낭인', '살수', '검객'],
+  heavy: ['도객', '창수', '협객'],
+};
+/**
+ * 상대의 그림과 칭호가 바뀌는 경지. 이 번호의 경지부터 다음 단계다.
+ * 강호는 절정과 현경에서, 선계는 원영과 대승에서 바뀐다. 선계는 주인공의 옷이 바뀌는 때와 같다.
+ */
+export const FOE_TIER_REALMS = [3, 6];
+export const IMMORTAL_FOE_TIER_REALMS = [3, 6];
 
 /** 강호 서열의 가장 아래 순위 */
 export const RANK_BOTTOM = 100;

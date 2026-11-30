@@ -733,12 +733,12 @@ export function foeRank(foe: number): number {
   return B.RANK_BOTTOM - foe;
 }
 
-/** 상대를 부르는 말. '서열 41위 고수', '선방 108위 요호', '선방 96위 백년 요호' */
+/** 상대를 부르는 말. '서열 41위 살수', '선방 108위 요호', '선방 96위 백년 요호' */
 export function foeName(foe: number): string {
   return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
 
-/** 좁은 자리에 적는 짧은 이름. 어느 서열인지는 앞뒤로 알 수 있는 데서 쓴다. '41위 고수' */
+/** 좁은 자리에 적는 짧은 이름. 어느 서열인지는 앞뒤로 알 수 있는 데서 쓴다. '41위 살수' */
 export function foeShortName(foe: number): string {
   return `${foeRank(foe)}위 ${foeTitle(foe)}`;
 }
@@ -750,7 +750,20 @@ export function foeTitle(foe: number): string {
     return `${age} ${B.IMMORTAL_FOE_TITLES[foeKind(foe)]}`.trim();
   }
   if (isFinalFoe(foe)) return B.FINAL_FOE_TITLES[foe - B.LADDER_FOE_COUNT];
-  return B.FOE_TITLES[foe % B.FOE_TITLES.length];
+  return B.FOE_TITLES[foeKind(foe)][foeTier(foe)];
+}
+
+/**
+ * 상대의 그림과 칭호의 단계(0, 1, 2). 상대가 속한 경지로 정한다.
+ * 강호는 삼류부터 일류, 절정부터 화경, 현경과 생사경으로 나뉘고, 선계는 세 경지씩이다.
+ * 능력치와는 상관이 없다.
+ */
+export function foeTier(foe: number): number {
+  const n = B.SUBSTAGE_NAMES.length;
+  const far = immortalFoe(foe);
+  const realm = Math.floor((far ? foeStage(foe) - B.IMMORTAL_STAGE : foeStage(foe)) / n);
+  const [second, third] = far ? B.IMMORTAL_FOE_TIER_REALMS : B.FOE_TIER_REALMS;
+  return realm >= third ? 2 : realm >= second ? 1 : 0;
 }
 
 /** 상대를 처음 꺾었을 때 받는 명성 */

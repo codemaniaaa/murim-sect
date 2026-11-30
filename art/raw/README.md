@@ -2,6 +2,8 @@
 
 ChatGPT로 만든 그림의 원본을 받은 그대로 이 폴더에 올린다. 파일 이름과 규격은 [그림 제작 안내](../../docs/design/art-guide.md)에 있다.
 
+상대의 그림은 `foe-*.png`(처음의 세 장)와 `foes-*-sheet.png`(한 장에 여럿)다. 한 장에 셋씩 받은 것은 왼쪽부터 버티는 쪽, 날랜 쪽, 한 방이 무거운 쪽이다.
+
 가공한 결과는 `public/assets/`에 들어간다. 이 폴더의 파일은 고치지 않는다.
 
 이 가운데 `title.png`, `ending.png`, `scene-*.png`(큰 순간의 그림 네 장), `paper.png`, `strokes-sheet.png`는 `tools/art/textures.ts`가 가공한다. 한지의 결과 제목 밑의 붓 자국은 `src/ui/textures/`에도 들어간다.
