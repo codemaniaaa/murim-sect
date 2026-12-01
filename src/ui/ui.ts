@@ -250,13 +250,14 @@ function resetCard(id: keyof typeof RESET_ART, title: string, button: string, lo
               <span class="reset-num"><small data-id="${id}-now-cap"></small><b data-id="${id}-now"></b></span>
               <span class="reset-arrow" data-id="${id}-arrow" aria-hidden="true">→</span>
               <span class="reset-num after" data-id="${id}-after-box"><small data-id="${id}-gain"></small><b data-id="${id}-after"></b></span>
+              ${toggle}
             </div>
             <div class="card-line wide" data-id="${id}-line"></div>
             <div class="card-bar" data-id="${id}-wait"><i data-id="${id}-bar"></i></div>
             <dl class="reset-sets"><dt>${loseLabel}</dt><dd class="lose">${chips(lose)}</dd></dl>
             <div class="reset-foot">
               <dl class="reset-sets"><dt>남음</dt><dd>${chips(keep)}</dd></dl>
-              <div class="card-act">${toggle}<button class="primary" data-id="${button}"></button></div>
+              <div class="card-act"><button class="primary" data-id="${button}"></button></div>
             </div>
           </div>`;
 }
@@ -2813,7 +2814,7 @@ export function createUi(
     });
     const armed = can && now < kalpaArmedUntil;
     const button = $<HTMLButtonElement>('tribulate');
-    setText(button, armed ? ARMED_LABEL : '천겁을 넘긴다');
+    setText(button, armed ? ARMED_LABEL : '천겁');
     button.disabled = !can;
     button.classList.toggle('ready', armed);
   }

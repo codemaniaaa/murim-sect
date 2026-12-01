@@ -831,14 +831,14 @@ button.info[aria-expanded='true'] {
 
 /*
  * 남는 것의 줄 오른쪽에 단추를 둔다. 전에는 단추가 맨 아래에 한 줄을 따로 차지해 카드가 위아래로 길었다(사용자가 짚었다).
- * 돌아가는 것의 줄은 칸이 대여섯이라 단추와 나란히 들지 않는다. 남는 것도 많아 나란히 들지 않으면(천겁) 단추가 아래로 내려간다
+ * 돌아가는 것의 줄은 칸이 대여섯이라 단추와 나란히 들지 않는다. 좁아서 나란히 들지 않으면 단추가 아래로 내려간다
  */
 .reset-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.375rem 0.75rem;
+  gap: 0.375rem 0.5rem;
 }
 
 .reset-foot .reset-sets {
@@ -848,6 +848,25 @@ button.info[aria-expanded='true'] {
 .reset-foot .card-act {
   flex: none;
   margin-left: auto;
+}
+
+/* 단추 좌우의 여백을 조금 줄인다. 남는 것이 다섯 칸인 천겁에서도 단추가 줄 옆에 들어간다 */
+.sheet .reset-foot .primary {
+  margin: 0 0.375rem 0 0.125rem;
+  padding-left: 1rem;
+  padding-right: 1.25rem;
+}
+
+/*
+ * 천겁의 '저절로'는 숫자 줄의 오른쪽 빈자리에 둔다. 전에는 단추 옆에 있어서 남는 것의 줄과 나란히 들지 못해 단추가 아래로 내려갔다(사용자가 고른 B안).
+ * 종이 위의 다른 저절로 칸(자동 돌파, 대리 강화)과 같은 체크 칸이다
+ */
+.reset-cmp .toggle {
+  margin-left: auto;
+  align-self: flex-end;
+  padding-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
 }
 
 /* 돌아가는 것과 남는 것. 돌아가는 것은 점선에 줄을 긋는다 */
@@ -868,12 +887,12 @@ button.info[aria-expanded='true'] {
 .reset-sets dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.1875rem;
   margin: 0;
 }
 
 .reset-sets span {
-  padding: 0.0625rem 0.4375rem;
+  padding: 0.0625rem 0.3125rem;
   border: 1px solid var(--ink);
   background: var(--chip);
 }
