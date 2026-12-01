@@ -735,9 +735,10 @@ button.info[aria-expanded='true'] {
 }
 
 /* 처음으로 돌아가는 줄. 머리에 그 순간의 그림을 띠로 두른다 */
+/* 띠는 무엇을 하는 카드인지만 알리면 된다. 5.5rem이었을 때 카드가 위아래로 길다고 사용자가 짚어 줄였다 */
 .reset-banner {
   position: relative;
-  height: 5.5rem;
+  height: 4.25rem;
   margin: -0.625rem -0.875rem 0.125rem;
   overflow: hidden;
   border-bottom: 1px solid var(--ink);
@@ -828,10 +829,32 @@ button.info[aria-expanded='true'] {
   opacity: 0.7;
 }
 
+/*
+ * 남는 것의 줄 오른쪽에 단추를 둔다. 전에는 단추가 맨 아래에 한 줄을 따로 차지해 카드가 위아래로 길었다(사용자가 짚었다).
+ * 돌아가는 것의 줄은 칸이 대여섯이라 단추와 나란히 들지 않는다. 남는 것도 많아 나란히 들지 않으면(천겁) 단추가 아래로 내려간다
+ */
+.reset-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+
+.reset-foot .reset-sets {
+  flex: 0 1 auto;
+}
+
+.reset-foot .card-act {
+  flex: none;
+  margin-left: auto;
+}
+
 /* 돌아가는 것과 남는 것. 돌아가는 것은 점선에 줄을 긋는다 */
 .reset-sets {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* 돌아가는 것과 남는 것이 두 목록으로 나뉘어서, 이름 칸의 너비를 정해 칸들의 왼쪽 끝을 맞춘다 */
+  grid-template-columns: 2.75rem minmax(0, 1fr);
   align-items: center;
   gap: 0.3125rem 0.5rem;
   margin: 0;
