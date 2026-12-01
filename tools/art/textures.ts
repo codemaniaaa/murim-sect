@@ -391,6 +391,46 @@ async function auraSwirl(): Promise<void> {
   console.log(`aura-swirl.webp ${AURA_SIZE}×${AURA_SIZE} (눈 ${cx},${cy}, 반지름 ${half}) ${Math.round(out.size / 1024)}KB`);
 }
 
+/** 경지 낙관의 바탕 크기. 화면에서 한 변이 80픽셀 안팎이라 배율 2.5까지 넉넉하다 */
+const SEAL_SIZE = 256;
+
+/**
+ * 경지 낙관의 바탕(seal-base.png). 글자 없는 빈 인장이다. 먹의 짙기를 불투명도로 바꿔 화면이 가림판(mask)으로 쓰고 인주색을 칠한다.
+ * 먹이 찍힌 테두리까지 잘라 정사각으로 줄인다. 화면은 이것을 낙관의 크기대로 늘여 쓴다
+ */
+async function sealBase(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/seal-base.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] >= INK_WHITE - 6) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  }
+  if (x1 < 0) throw new Error('seal-base: 먹이 없다');
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ink = data[(y0 + y) * width + x0 + x];
+      rgba[(y * w + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - ink) / (INK_WHITE - INK_BLACK))));
+    }
+  }
+  const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+    .resize(SEAL_SIZE, SEAL_SIZE, { fit: 'fill' })
+    .webp({ quality: 85, alphaQuality: 90, effort: 6 })
+    .toFile(`${OUT}/seal-base.webp`);
+  console.log(`seal-base.webp ${SEAL_SIZE}×${SEAL_SIZE} (먹 ${w}×${h}) ${Math.round(out.size / 1024)}KB`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -401,6 +441,7 @@ async function main(): Promise<void> {
   await inkFx();
   await slashArcs();
   await auraSwirl();
+  await sealBase();
 }
 
 void main();

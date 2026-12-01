@@ -1192,6 +1192,18 @@ export function createUi(
     window.setTimeout(() => node.classList.remove(name), ms);
   }
 
+  // 낙관의 바탕은 받은 빈 인장 그림을 가림판으로 써서 인주색으로 칠한다. 그림을 읽은 뒤에만 바꾼다.
+  // 읽기 전이나 읽지 못하면 가림판이 낙관을 통째로 지우므로, 그동안은 코드로 그린 바탕(번짐 필터를 건 단색)을 둔다
+  {
+    const url = assetUrl('seal-base.webp');
+    const art = new Image();
+    art.onload = () => {
+      $('realm').querySelector<HTMLElement>('.stage-seal-base')!.style.cssText = `-webkit-mask-image:url('${url}');mask-image:url('${url}')`;
+      $('realm').classList.add('inked');
+    };
+    art.src = url;
+  }
+
   /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다 */
   function stamp(): void {
     const node = $('realm');
