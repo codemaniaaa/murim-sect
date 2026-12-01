@@ -786,6 +786,13 @@ const HELP_CARDS: [string, string][] = [
   ['자리를 비우면', '다른 탭을 봐도 수련은 이어진다. 창을 닫거나 10분 넘게 떠나 있으면 그동안을 폐관 수련으로 셈한다. 진행은 10초마다 저장한다.'],
 ];
 
+/**
+ * 되돌릴 수 없는 일(환골탈태, 등선, 천겁, 금제, 처음부터)의 단추를 한 번 누른 뒤에 적는 말. 모두 같은 말을 쓴다.
+ * 전에는 '한 번 더 누르면 환골탈태'처럼 길어서, 남는 것의 줄 옆에 붙인 단추가 누르는 순간 넓어져 아래로 떨어지고 카드가 들썩였다.
+ * 단추는 달아올라 한 번 더 누르라는 것이 보이므로 두 글자로 줄인다(사용자가 골랐다)
+ */
+const ARMED_LABEL = '확인';
+
 /** 설정창의 책갈피 */
 export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
@@ -2743,7 +2750,7 @@ export function createUi(
       });
       const armed = now < ascendArmedUntil;
       const button = $<HTMLButtonElement>('ascend');
-      setText(button, armed ? '한 번 더 누르면 등선' : '문을 넘는다');
+      setText(button, armed ? ARMED_LABEL : '등선');
       button.classList.toggle('ready', armed);
       return;
     }
@@ -2806,7 +2813,7 @@ export function createUi(
     });
     const armed = can && now < kalpaArmedUntil;
     const button = $<HTMLButtonElement>('tribulate');
-    setText(button, armed ? '한 번 더 누르면 넘긴다' : '천겁을 넘긴다');
+    setText(button, armed ? ARMED_LABEL : '천겁을 넘긴다');
     button.disabled = !can;
     button.classList.toggle('ready', armed);
   }
@@ -2842,7 +2849,7 @@ export function createUi(
       setText($('seal-text'), `${seal.name} 금제 중 · ${seal.rule}. ${goal}에 다시 오르면 풀리고 영력이 ${B.SEAL_MULT}배가 된다`);
       setMeter($('seal-bar'), climbProgress(s.stage, B.IMMORTAL_STAGE, B.STAGE_TRIBULATION));
       const armed = now < liftArmedUntil;
-      setText(lift, armed ? '한 번 더 누르면 푼다' : '금제를 푼다');
+      setText(lift, armed ? ARMED_LABEL : '금제를 푼다');
       return;
     }
     const can = G.canStartSeal(s);
@@ -2851,7 +2858,7 @@ export function createUi(
       `${ORDINALS[s.seals]}째는 ${seal.name} · ${seal.rule}. ${s.stage < B.STAGE_TRIBULATION ? `${goal}에 올라 있어야 건다` : '걸면 천겁을 함께 넘긴다'}`,
     );
     const armed = can && now < sealArmedUntil;
-    setText(start, armed ? '한 번 더 누르면 건다' : '금제를 건다');
+    setText(start, armed ? ARMED_LABEL : '금제를 건다');
     start.disabled = !can;
     start.classList.toggle('ready', armed);
   }
@@ -3043,7 +3050,7 @@ export function createUi(
       climb: low ? climbProgress(s.stage, 0, B.STAGE_REBIRTH) : null,
     });
     const armed = can && now < rebirthArmedUntil;
-    setText(button, armed ? '한 번 더 누르면 환골탈태' : '환골탈태');
+    setText(button, armed ? ARMED_LABEL : '환골탈태');
     button.disabled = !can;
     button.classList.toggle('ready', armed);
   }
@@ -3393,7 +3400,7 @@ export function createUi(
     const tip = `다음 해금 · ${next.name}: ${next.cond}`;
     if ($('realm-next').title !== tip) $('realm-next').title = tip;
 
-    setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
+    setText($('reset'), now < resetArmedUntil ? ARMED_LABEL : '처음부터');
     const saved = saves.savedAt();
     if (!$('settings').hidden && settingsTab === 'save') {
       const ago = savedAgo(saved, Date.now());
