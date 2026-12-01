@@ -4671,13 +4671,8 @@ button.info[aria-expanded='true'] {
 }
 
 @media (max-width: 30rem) {
-  .set-row,
   .credits-list div {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .set-row .set-hint {
-    grid-column: 1;
   }
 
   .set-danger {
@@ -4688,24 +4683,177 @@ button.info[aria-expanded='true'] {
 
 /* ---------------------------------------------------------------- 도움말 */
 
-.help-list dd {
+/* 길잡이는 도움말에서 가장 쓸모 있어 맨 위에 둔다. 전에는 맨 아래에 있어 굴려야 보였다 */
+.help-guide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--paper-deep);
+  border: 1px solid var(--line-deep);
+}
+
+.help-guide b {
+  display: block;
+  font-family: var(--font-print);
+  font-size: 1rem;
+}
+
+.help-guide button {
+  flex: none;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-print);
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+  border-radius: 3px;
+}
+
+.help-head {
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.25rem;
+  font-family: var(--font-print);
+  font-size: 1rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+/* 하는 일의 네 칸. 칸 사이의 화살표는 칸 앞에 붙인다 */
+.help-loop {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-loop li {
+  position: relative;
+  padding: 0.5rem 0.25rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  background: var(--chip);
+  border: 1px solid var(--ink);
+}
+
+.help-loop li + li::before {
+  content: '→';
+  position: absolute;
+  left: -1.125rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+}
+
+.help-loop b {
+  display: block;
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+}
+
+.help-loop .last {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.help-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.help-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}
+
+.help-card {
+  padding: 0.5rem 0.75rem;
+  background: var(--chip);
+  border: 1px solid var(--line-deep);
+}
+
+.help-card b {
+  display: block;
+  margin-bottom: 0.125rem;
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+}
+
+.help-card p {
+  margin: 0;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
-.help-list div:first-child {
-  border-top: 0;
+/* 책갈피의 붉은 점을 글 속에 작게 그린다 */
+.help-dot {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: 0 0.125rem 0 0.1875rem;
+  vertical-align: 0.0625rem;
+  border-radius: 50%;
+  background: var(--seal);
 }
 
-/* 길잡이를 다시 보는 단추는 위험한 일이 아니다. 먹색으로 둔다 */
-.help-again button {
-  color: var(--ink);
-  border-color: var(--ink);
-  box-shadow: 0 0.125rem 0 #121110;
+/* 기연의 금빛 도장(인연 연 緣)을 글 속에 작게 그린다 */
+.help-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 0.125rem 0 0.1875rem;
+  vertical-align: -0.1875rem;
+  font-family: var(--font-print);
+  font-size: 0.6875rem;
+  color: #fff8e6;
+  background: rgb(186, 138, 32);
+  border-radius: 2px;
 }
 
-.help-again button:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
+/* 큰 수의 단위. 칸의 너비를 맞춰 가장 긴 이름(무량대수)도 한 칸에 든다 */
+.help-units {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: 0.25rem;
+}
+
+.help-units span {
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem;
+  padding: 0.1875rem 0.4375rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  background: var(--chip);
+  border: 1px solid var(--line);
+}
+
+.help-units b {
+  font-family: var(--font-print);
+}
+
+.help-units i {
+  font-style: normal;
+}
+
+/* 좁으면 네 칸이 두 줄이 된다. 한 줄에 두면 칸마다 글이 두세 줄로 꺾였다 */
+@media (max-width: 36rem) {
+  .help-loop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 두 줄이 되면 셋째 칸의 화살표는 줄 끝에서 넘어가니 뺀다 */
+  .help-loop li:nth-child(3)::before {
+    content: none;
+  }
 }
 
 /* ---------------------------------------------------------------- 길잡이 */
@@ -4904,32 +5052,6 @@ button.info[aria-expanded='true'] {
 /* 전체 화면 단추. 소리 책갈피의 '모든 소리'와 같은 모양이라 줄 끝에 붙는다 */
 .set-power {
   margin-left: auto;
-}
-
-/* 큰 수의 단위를 작은 칸으로 늘어놓는다. 단위와 10의 몇 제곱인지가 한 칸이다 */
-.unit-table {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
-  gap: 0.25rem 0.5rem;
-}
-
-.unit-table span {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.unit-table b {
-  display: inline-block;
-  min-width: 1.25rem;
-  font-family: var(--font-print);
-  font-weight: 600;
-}
-
-.unit-table .unit-note {
-  grid-column: 1 / -1;
-  margin-top: 0.25rem;
-  white-space: normal;
-  color: var(--ink-soft);
 }
 
 /* ---------------------------------------------------------------- 먹 굴림 (src/ui/inkscroll.ts) */

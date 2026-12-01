@@ -760,6 +760,29 @@ function bindSegments(group: HTMLElement, pick: (value: string) => void): (value
   };
 }
 
+/**
+ * 도움말의 '하는 일'. 한 문단으로 적었을 때는 무엇을 되풀이하는지 한눈에 들어오지 않아 네 칸의 흐름으로 그린다
+ */
+const HELP_LOOP: [string, string][] = [
+  ['내공', '저절로 쌓인다'],
+  ['무공', '내공으로 올린다'],
+  ['비무', '명성을 얻는다'],
+  ['돌파', '새 기능이 열린다'],
+];
+
+/**
+ * 도움말의 '알아 둘 것'. 제목을 굵게 두고 카드로 나눠 훑어볼 수 있게 한다.
+ * 화면에 보이는 표시(책갈피의 붉은 점, 기연의 금빛 도장)는 글 속에 작게 그려 넣는다
+ */
+const HELP_CARDS: [string, string][] = [
+  ['화면 읽기', '왼쪽은 주인공의 몸(무대, 돌파, 무공), 오른쪽은 몸 밖의 일이다. 책갈피의 붉은 점<span class="help-dot" aria-hidden="true"></span>은 지금 살 수 있는 것이 있다는 표시다.'],
+  ['다음 해금', '무대 왼쪽 위에 다음에 열릴 것과 조건이 늘 적혀 있다. 잠긴 책갈피를 눌러도 보인다. 무엇을 할지 모르겠으면 여기를 본다.'],
+  ['누르는 것', '강화는 1레벨, 10레벨, 최대에서 고른다. 호흡 가속은 잠깐 내공을 두 배로 쌓는다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.'],
+  ['비무에서 지면', '먼저 쓰러지면 호체공을, 시간 안에 못 쓰러뜨리면 검법과 신법을 올린다. 진 까닭은 비무 책갈피에 적힌다.'],
+  ['두 번 누르기', '환골탈태, 등선, 천겁, 금제, 처음부터처럼 되돌릴 수 없는 일은 단추를 두 번 눌러야 한다.'],
+  ['자리를 비우면', '다른 탭을 봐도 수련은 이어진다. 창을 닫거나 10분 넘게 떠나 있으면 그동안을 폐관 수련으로 셈한다. 진행은 10초마다 저장한다.'],
+];
+
 /** 설정창의 책갈피 */
 export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
@@ -866,26 +889,28 @@ const SETTINGS_TEMPLATE = `
         </div>
       </div>
       <div class="set-panel help" data-set-panel="help" hidden>
-        <dl class="credits-list help-list">
-          <div><dt>하는 일</dt><dd>장문인 한 사람을 키운다. 내공을 쌓아 무공을 올리고, 비무로 명성을 얻고, 둘이 차면 돌파한다. 이 셋을 되풀이하면 새 기능이 하나씩 열린다.</dd></div>
-          <div><dt>화면</dt><dd>왼쪽은 주인공의 몸이다. 무대, 돌파, 무공이 있다. 오른쪽은 몸 밖의 일이고 책갈피로 나뉜다. 책갈피의 붉은 점은 그 안에 지금 살 수 있는 것이 있다는 표시다.</dd></div>
-          <div><dt>다음 해금</dt><dd>무대의 왼쪽 위, 낙관 옆에 다음에 열릴 것과 그 조건이 늘 적혀 있다. 잠긴 책갈피를 눌러도 여는 조건이 보인다. 무엇을 할지 모르겠으면 여기를 본다.</dd></div>
-          <div><dt>누르는 것</dt><dd>강화는 1레벨, 10레벨, 최대 가운데 골라 누른다. 호흡 가속은 잠깐 내공을 두 배로 쌓는다. 무대에 금빛 도장이 뜨면 기연이다. 사라지기 전에 누른다.</dd></div>
-          <div><dt>두 번 누르기</dt><dd>환골탈태, 등선, 천겁, 처음부터처럼 되돌릴 수 없는 일은 단추를 두 번 눌러야 한다.</dd></div>
-          <div><dt>비무에서 지면</dt><dd>비무 책갈피에 진 까닭이 적힌다. 먼저 쓰러지면 호체공을, 시간 안에 못 쓰러뜨리면 검법과 신법을 올린다.</dd></div>
-          <div><dt>큰 수의 단위</dt><dd class="unit-table">${[...UNITS]
-            .reverse()
-            .map(([size, unit]) => `<span><b>${unit}</b> 10<sup>${Math.round(Math.log10(size))}</sup></span>`)
-            .join('')}<span class="unit-note">낯설면 설정의 화면에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</span></dd></div>
-          <div><dt>자리를 비우면</dt><dd>다른 탭을 보는 동안에도 수련은 이어진다. 창을 닫거나 10분 넘게 멈췄다 돌아오면 그동안을 폐관 수련으로 셈하고 쌓인 것을 알려 준다. 진행은 10초마다 이 브라우저에 저장한다.</dd></div>
-        </dl>
-        <div class="set-danger help-again">
+        <div class="help-guide">
           <div>
-            <div class="set-name">길잡이</div>
-            <div class="set-hint">처음에 보았던 쪽지 여섯 장을 차례로 다시 본다</div>
+            <b>길잡이</b>
+            <span class="set-hint">처음에 보았던 쪽지 여섯 장을 차례로 다시 본다</span>
           </div>
           <button data-id="guide-again">다시 본다</button>
         </div>
+        <h3 class="help-head">하는 일</h3>
+        <ol class="help-loop" aria-label="장문인 한 사람을 키우는 고리">
+          ${HELP_LOOP.map(([name, line], i) => `<li${i === HELP_LOOP.length - 1 ? ' class="last"' : ''}><b>${name}</b>${line}</li>`).join('')}
+        </ol>
+        <p class="help-note">장문인 한 사람을 키운다. 되풀이할 때마다 새 기능이 하나씩 열린다.</p>
+        <h3 class="help-head">알아 둘 것</h3>
+        <div class="help-cards">
+          ${HELP_CARDS.map(([title, body]) => `<div class="help-card"><b>${title}</b><p>${body}</p></div>`).join('')}
+        </div>
+        <h3 class="help-head">큰 수의 단위</h3>
+        <div class="help-units">${[...UNITS]
+          .reverse()
+          .map(([size, unit]) => `<span><b>${unit}</b><i>10<sup>${Math.round(Math.log10(size))}</sup></i></span>`)
+          .join('')}</div>
+        <p class="help-note">낯설면 설정의 화면에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</p>
       </div>
       <div class="set-panel credits" data-set-panel="credits" hidden>
         <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><b>무림 문파</b><span class="set-hint">${__APP_VERSION__}판</span></div>
