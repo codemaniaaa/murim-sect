@@ -121,6 +121,14 @@ const WARN = '#a8432f';
 const FOE_BAR = '#a33a26';
 /** 겨루기가 시작될 때 상대가 짙어지며 들어서는 시간(초) */
 const FOE_ENTER_SECONDS = 0.35;
+/** 이름패의 키와, 한지 판 안에서 글의 양옆에 두는 여백 */
+const PLATE_H = 21;
+const PLATE_PAD = 7;
+/** 자리가 빠듯할 때 줄일 수 있는 데까지의 여백 */
+const PLATE_PAD_MIN = 3;
+/** 받은 이름패 그림(350×75)에서 한지 판의 왼쪽 끝과, 오른쪽 끝에서 그림 끝까지 */
+const PLATE_INNER_LEFT = 50;
+const PLATE_INNER_RIGHT = 43;
 
 /** 경지별 기운의 색 */
 const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66',
@@ -2284,18 +2292,24 @@ export class Stage {
     const ctx = this.ctx;
     const plate = this.hud.get('hud-plate');
     const info = sprites.hud['hud-plate'];
-    const h = 17;
+    const h = PLATE_H;
     const k = h / info.height;
     const capSrc = 52;
     const cap = capSrc * k;
+    // 받은 그림에서 한지 판이 시작하고 끝나는 자리(양 끝의 구름무늬를 뺀 안쪽). 글은 이 안의 가운데에 여백을 두고 적는다.
+    // 전에는 글의 너비에 구름무늬만 더해서 글이 틀에 딱 붙어 보였다(사용자가 짚었다)
+    const innerL = PLATE_INNER_LEFT * k;
+    const innerR = PLATE_INNER_RIGHT * k;
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 패가 막대보다 길어 원판을 덮지 않게, 넘치면 글을 한 단계 줄이고 그래도 넘치면 끝을 '…'로 줄인다
-    const fit = room - cap * 2 + 2;
+    // 패가 막대보다 길어 원판을 덮지 않게 한다. 넘치면 여백을 먼저 줄이고, 그래도 넘치면 글을 한 단계 줄이고, 그래도 넘치면 끝을 '…'로 줄인다
+    const inside = room - innerL - innerR;
     ctx.font = `600 11px ${LABEL_FONT}`;
-    if (ctx.measureText(text).width > fit) ctx.font = `600 10px ${LABEL_FONT}`;
-    while (text.length > 2 && ctx.measureText(text).width > fit) text = `${text.slice(0, -2)}…`;
-    const width = Math.max(cap * 2 + 12, ctx.measureText(text).width + cap * 2 - 2);
+    if (ctx.measureText(text).width > inside - PLATE_PAD_MIN * 2) ctx.font = `600 10px ${LABEL_FONT}`;
+    while (text.length > 2 && ctx.measureText(text).width > inside - PLATE_PAD_MIN * 2) text = `${text.slice(0, -2)}…`;
+    const textWidth = ctx.measureText(text).width;
+    const pad = Math.max(PLATE_PAD_MIN, Math.min(PLATE_PAD, (inside - textWidth) / 2));
+    const width = Math.max(cap * 2 + 12, textWidth + pad * 2 + innerL + innerR);
     let x0 = align === 'center' ? x - width / 2 : align === 'left' ? x : x - width;
     // 좁은 무대에서 긴 이름이 밖으로 나가지 않게 안쪽으로 민다
     x0 = Math.max(2, Math.min(this.width - width - 2, x0));
@@ -2310,7 +2324,7 @@ export class Stage {
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, x0 + width / 2, y + 0.5);
+    ctx.fillText(text, x0 + innerL + (width - innerL - innerR) / 2, y + 0.5);
     ctx.restore();
   }
 
