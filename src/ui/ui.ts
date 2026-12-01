@@ -17,7 +17,7 @@ import { foldMenu } from './topmenu';
 import { goalLine, josa, nextUnlock } from './nextgoal';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
-import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
+import { climbProgress, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
 import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
@@ -3092,16 +3092,7 @@ export function createUi(
     // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리, 셈의 끝줄을 옆에 적는다
     const portrait = portraitOf(s.stage);
     const backdrop = backdropUrl(s) ?? '';
-    const done = G.allFoesBeaten(s);
-    const sub = G.summitReached(s) && !s.ascended
-      ? '천하제일. 등선의 문이 열렸다'
-      : done
-        ? s.ascended
-          ? '선방 1위. 더 꺾을 상대가 없다'
-          : '강호 서열 1위'
-        : G.duelUnlocked(s)
-          ? `${s.ascended ? '선방' : '강호 서열'} ${G.foeRank(s.rank)}위에 도전하고 있다`
-          : '아직 비무에 나서지 않았다';
+    const sub = standingLine(s);
     const stats = [
       `<dt>초당 ${qi}</dt><dd>${formatNumber(G.qiRate(s))}</dd>`,
       ...(G.duelUnlocked(s) ? [`<dt>공격</dt><dd>${formatNumber(hero.atk)}</dd>`, `<dt>체력</dt><dd>${formatNumber(hero.hp)}</dd>`] : []),
