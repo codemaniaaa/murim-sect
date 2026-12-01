@@ -491,12 +491,12 @@ const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'aur
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 type StrokeName = (typeof STROKES)[number];
 
-/** 기운의 소용돌이가 기운의 반지름보다 얼마나 넓게 그려지는가. 그림의 바깥 줄기는 옅어서 넉넉히 키운다 */
-const AURA_SWIRL_REACH = 1.35;
+/** 기운의 소용돌이가 기운의 반지름보다 얼마나 넓게 그려지는가. 처음에는 1.35배로 짙기와 함께 몸 둘레를 크게 덮어 무거웠다(사용자가 짚었다) */
+const AURA_SWIRL_REACH = 1.05;
 /** 기운의 짙기에 곱하는 소용돌이의 짙기 */
-const AURA_SWIRL_ALPHA = 1.15;
+const AURA_SWIRL_ALPHA = 0.6;
 /** 소용돌이 아래에 까는 둥근 빛의 짙기. 지금까지의 원반을 이만큼만 남긴다 */
-const AURA_UNDER = 0.35;
+const AURA_UNDER = 0.3;
 
 /**
  * 검기의 호 두 벌. 받은 그림에서 먹 픽셀에 원을 맞춰(최소제곱) 잰 호의 중심(그림 폭·높이의 비)과 반지름(폭의 비),
