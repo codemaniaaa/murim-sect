@@ -218,7 +218,9 @@ const BEAD_URL = {
 function meridianBead(name: string, index: number): string {
   const gate = index === B.MERIDIANS.length;
   const hanja = MERIDIAN_HANJA[index];
-  return `<li class="bead${gate ? ' gate' : ''}" data-bead="${index}"${gate ? ' data-id="death-gate" hidden' : ''}><span class="bead-stone${hanja.length > 1 ? ' two' : ''}"><img src="${gate ? BEAD_URL.gate : BEAD_URL.stone}" alt="" /><span>${hanja}</span></span><span class="bead-name">${name}</span></li>`;
+  // 생사현관은 인장 목록 밖, 아래 줄의 왼쪽에 놓여서 목록의 칸(li)이 아니다
+  const tag = gate ? 'div' : 'li';
+  return `<${tag} class="bead${gate ? ' gate' : ''}" data-bead="${index}"${gate ? ' data-id="death-gate" hidden' : ''}><span class="bead-stone${hanja.length > 1 ? ' two' : ''}"><img src="${gate ? BEAD_URL.gate : BEAD_URL.stone}" alt="" /><span>${hanja}</span></span><span class="bead-name">${name}</span></${tag}>`;
 }
 
 /** 강호 기록의 셈 딱지에 붙이는 그림. 그 셈을 대표하는 물건이나 사람이다. 그림이 없는 셈은 글만 적는다 */
@@ -434,10 +436,10 @@ const TEMPLATE = `
             </div>
             <div class="meridian-side">
               <div class="card-head"><span class="row-title">경맥</span><span class="card-stat">내공 생산 <b class="meridian-mult" data-id="meridian-effect"></b></span></div>
-              <ol class="meridian-beads">${[...B.MERIDIANS, B.DEATH_GATE_NAME].map((name, i) => meridianBead(name, i)).join('')}</ol>
+              <ol class="meridian-beads">${B.MERIDIANS.map((name, i) => meridianBead(name, i)).join('')}</ol>
             </div>
             <div class="card-act">
-              <span class="card-line" data-id="meridian-done" hidden></span>
+              ${meridianBead(B.DEATH_GATE_NAME, B.MERIDIANS.length)}
               <label class="toggle" data-id="auto-meridian-box" hidden><input type="checkbox" data-id="auto-meridian" /> 자동 타통</label>
               <button data-id="meridian-open"></button>
             </div>
@@ -3280,11 +3282,11 @@ export function createUi(
     const cost = G.meridianCost(s);
     const button = $<HTMLButtonElement>('meridian-open');
     setHidden(button, cost === null);
-    setHidden($('meridian-done'), cost !== null);
-    if (cost === null) {
-      setText($('meridian-done'), s.meridians > eight ? `기경팔맥과 ${B.DEATH_GATE_NAME}을 모두 뚫었다` : '기경팔맥을 모두 뚫었다');
-    } else {
-      setText(button, `${G.meridianName(s.meridians)} 타통 · ${formatNumber(cost)}`);
+    // 다 뚫었다는 글은 적지 않는다. 인장이 모두 빛나는 것이 같은 말을 한다. 전에는 '기경팔맥과 생사현관을 모두 뚫었다'가 한 줄을 차지했다.
+    // 생사현관을 뚫을 차례에는 바로 옆에 그 인장이 있어 단추에 이름을 적지 않는다. 적으면 단추가 넓어져 아래로 떨어졌다
+    if (cost !== null) {
+      const name = s.meridians >= eight ? '' : `${G.meridianName(s.meridians)} `;
+      setText(button, `${name}타통 · ${formatNumber(cost)}`);
       button.disabled = !G.canOpenMeridian(s);
     }
   }
