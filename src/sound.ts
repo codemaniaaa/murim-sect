@@ -74,6 +74,8 @@ const MUSIC_VOLUME_KEY = 'murim-sect-music-volume';
 export const BACKDROP_VOLUME_DEFAULT = 60;
 /** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초) */
 const BACKDROP_GLIDE = 0.15;
+/** 모든 소리를 끌 때 효과음이 잦아드는 빠르기(초, 시정수). 뚝 끊기는 소리가 나지 않을 만큼만 둔다 */
+const MUTE_GLIDE = 0.02;
 /**
  * 저장소에 적는 이름. 음악이 없던 때에는 '0'과 '1'로 적었다.
  * 고르는 칸이던 때에는 음악만 켤 수 없어서 'music'이 없었다
@@ -537,10 +539,12 @@ export class Sound {
 
   /** 환경음과 음악을 저마다 켜고 끈다 */
   setBackdrop(next: Backdrop): void {
+    // 하나를 끌 때도 모든 소리를 끌 때처럼 바로 멎는다
+    const off = (this.backdrop.ambience && !next.ambience) || (this.backdrop.music && !next.music);
     this.backdrop = { ...next };
     this.keepText(BACKDROP_KEY, backdropName(next));
     if (next.ambience || next.music) this.wake();
-    this.syncBackdrop();
+    this.syncBackdrop(off ? HIDE_SECONDS : undefined);
   }
 
   /** 효과음이 나는 단계. 모든 소리를 꺼 두면 0이다 */
@@ -561,11 +565,15 @@ export class Sound {
   setMuted(muted: boolean): void {
     this.muted = muted;
     this.keepText(MUTE_KEY, muted ? '1' : '0');
+    // 끌 때는 바로 멎어야 한다. 장면이 바뀔 때처럼 환경음을 3초, 음악을 4초에 걸쳐 잦아들게 하면
+    // 껐는데도 한참 들려서 꺼지지 않은 것처럼 느껴졌다(사용자가 짚었다). 탭을 가릴 때와 같이 아주 짧게 잦아든다.
+    // 울리고 있던 효과음도 같이 끊는다
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : gainFor(this.volume), this.ctx.currentTime, MUTE_GLIDE);
     if (!muted) {
       this.wake();
       this.play('bell');
     }
-    this.syncBackdrop();
+    this.syncBackdrop(muted ? HIDE_SECONDS : undefined);
   }
 
   private keepText(key: string, value: string): void {
@@ -640,13 +648,13 @@ export class Sound {
    * 탭이 가려지면 환경음은 곧바로 잦아들어 멎고, 음악은 그 자리에서 멈췄다가 돌아오면 이어서 난다.
    * 가려질 때는 음악과 같이 아주 짧게 잦아든다. 장면이 바뀔 때는 천천히 넘긴다
    */
-  private syncBackdrop(): void {
+  private syncBackdrop(fade?: number): void {
     if (!this.ctx || !this.ambience || !this.music) return;
     const live = this.ctx.state === 'running';
     const hidden = document.visibilityState === 'hidden';
     const on = this.liveBackdrop;
-    this.ambience.set(on.ambience && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : undefined);
-    this.music.set(on.music && live ? this.world : null);
+    this.ambience.set(on.ambience && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : fade);
+    this.music.set(on.music && live ? this.world : null, fade);
     this.music.hold(hidden);
   }
 
@@ -682,7 +690,7 @@ export class Sound {
       // 저장소를 쓸 수 없으면 이번에만 그 크기로 난다
     }
     // 뚝 끊기는 소리가 나지 않게 아주 짧게 옮겨 간다. 꺼 둔 동안에도 크기는 맞춰 두어 켜면 고른 크기로 난다
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(gainFor(this.volume), this.ctx.currentTime, 0.02);
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : gainFor(this.volume), this.ctx.currentTime, 0.02);
     if (this.level === 0) return;
     this.wake();
     if (preview) this.play('bell');
@@ -701,7 +709,7 @@ export class Sound {
         squash.threshold.value = -14;
         squash.ratio.value = 6;
         const master = this.ctx.createGain();
-        master.gain.value = gainFor(this.volume);
+        master.gain.value = this.muted ? 0 : gainFor(this.volume);
         squash.connect(master).connect(this.ctx.destination);
         this.master = master;
         // 울림. 소리마다 조금씩 실어서 한 공간에서 나는 것처럼 들리게 한다

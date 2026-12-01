@@ -90,13 +90,13 @@ export class Music {
     };
   }
 
-  /** 음악이 따를 세계를 정한다. null이면 나던 곡이 잦아들고 멈춘다 */
-  set(world: World | null): void {
+  /** 음악이 따를 세계를 정한다. null이면 나던 곡이 잦아들고 멈춘다. fade는 나던 곡이 잦아드는 시간(초)이다 */
+  set(world: World | null, fade = LEAVE_SECONDS): void {
     const wanted = world && TRACKS[world].length > 0 ? world : null;
     if (wanted === this.world) return;
     const before = this.world;
     this.world = wanted;
-    if (this.playing && this.playing.world !== wanted) this.leave(this.playing);
+    if (this.playing && this.playing.world !== wanted) this.leave(this.playing, fade);
     if (!wanted) {
       window.clearInterval(this.timer);
       this.timer = 0;
@@ -174,20 +174,20 @@ export class Music {
   }
 
   /** 나던 곡을 잦아들게 하고 멈춘다 */
-  private leave(playing: Playing): void {
+  private leave(playing: Playing, fade: number): void {
     playing.leaving = true;
     this.playing = null;
     const now = this.ctx.currentTime;
     playing.gain.gain.cancelScheduledValues(now);
     playing.gain.gain.setValueAtTime(playing.gain.gain.value, now);
-    playing.gain.gain.linearRampToValueAtTime(0, now + LEAVE_SECONDS);
+    playing.gain.gain.linearRampToValueAtTime(0, now + fade);
     window.setTimeout(
       () => {
         playing.element.pause();
         playing.element.removeAttribute('src');
         playing.gain.disconnect();
       },
-      LEAVE_SECONDS * 1000 + 100,
+      fade * 1000 + 100,
     );
   }
 
