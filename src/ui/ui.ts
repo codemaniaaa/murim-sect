@@ -13,6 +13,7 @@ import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
 import { saveSummary, savedAgo } from './savecard';
+import { foldMenu } from './topmenu';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
@@ -327,7 +328,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴"><button class="ghost" data-id="annals-open">강호 기록</button><button class="ghost sound-quick" data-id="mute-quick"></button><button class="ghost" data-id="settings-open">설정</button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -1448,7 +1449,7 @@ export function createUi(
     setText($('mute-all-text'), muted ? '꺼짐' : '켜짐');
     setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '머리 줄의 스피커로도 껐다 켠다');
     const quick = $('mute-quick');
-    quick.innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
+    $('mute-quick-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     quick.title = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
     quick.setAttribute('aria-label', quick.title);
     quick.classList.toggle('off', muted);
@@ -1499,6 +1500,37 @@ export function createUi(
     sound.setMusicVolume(Number(musicVolume.value));
     showSound();
   });
+
+  /**
+   * 머리 줄의 메뉴를 접을지 다시 잰다. 이름을 단 채로 재야 하므로 접힌 것을 잠깐 펴고 잰 뒤 정한다.
+   * 같은 그림 안에서 끝나니 펴진 모양이 화면에 보이지는 않는다
+   */
+  let menuFoldKey = '';
+  function foldTopMenu(): void {
+    const top = $('top');
+    const menu = $('top-menu');
+    const before = menu.previousElementSibling;
+    const shown = [...top.children].filter((child) => child !== menu && !(child as HTMLElement).hidden).length;
+    const key = `${window.innerWidth}|${document.documentElement.style.getPropertyValue('--ui-scale')}|${shown}|${top.classList.contains('crowded')}`;
+    if (key === menuFoldKey) return;
+    menuFoldKey = key;
+    let last: Element | null = before;
+    while (last && (last as HTMLElement).hidden) last = last.previousElementSibling;
+    menu.classList.remove('folded');
+    if (!last) return;
+    if (!foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) return;
+    menu.classList.add('folded');
+    // 접어도 다음 줄로 밀리면(재화가 많아 머리 줄이 이미 두 줄이면) 그 줄은 비어 있으니 이름을 다시 단다
+    if (foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) menu.classList.remove('folded');
+  }
+  window.addEventListener('resize', foldTopMenu);
+  // 숫자가 자라 재화 칸이 넓어지면 창의 크기가 그대로여도 메뉴가 밀린다. 머리 줄의 키가 바뀌면 다시 잰다
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      menuFoldKey = '';
+      foldTopMenu();
+    }).observe($('top'));
+  }
 
   // ---------------------------------------------------------------- 저장 관리
 
@@ -2839,6 +2871,7 @@ export function createUi(
     reveal($('sbone-box'), !(open && s.sbone > 0));
     // 선골까지 여섯 칸이 한 줄에 놓이도록 사이를 좁힌다
     $('top').classList.toggle('crowded', open && s.sbone > 0);
+    foldTopMenu();
     reveal($('true-row'), !G.trueSummitReached(s));
     if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
     // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
