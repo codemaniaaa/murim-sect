@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { climbProgress, DAN_MIN, danSize, rootStage, sealSlot, veinState } from './hero';
+import * as B from '../core/balance';
+import * as G from '../core/game';
+import { climbProgress, DAN_MIN, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
 
 describe('영근의 그림 단계', () => {
   it('등선한 직후(13~15)는 새싹이다', () => {
@@ -63,5 +65,36 @@ describe('단전의 빛', () => {
     const steps = Array.from({ length: 8 }, (_, i) => danSize(i + 1, 8) - danSize(i, 8));
     for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeLessThanOrEqual(steps[i - 1] + 1e-9);
     expect(danSize(9, 8)).toBe(DAN_MIN * 2);
+  });
+});
+
+describe('초상 띠의 서열 줄', () => {
+  /** 비무가 열린 강호의 진행. 꺾은 상대의 수(rank)와 경지만 맞춘다 */
+  function mortal(rank: number, stage: number): G.GameState {
+    const s = G.createState();
+    s.skills.swordArt = 1;
+    s.stage = stage;
+    s.peak = stage;
+    s.rank = rank;
+    return s;
+  }
+
+  it('천하오절이 나오기 전에 6위까지 꺾었으면 6위라고 적는다', () => {
+    // 전에는 더 꺾을 상대가 없다는 것만 보고 '강호 서열 1위'라고 적었다
+    const s = mortal(B.LADDER_FOE_COUNT, B.STAGE_FINAL_FIVE - 1);
+    expect(G.allFoesBeaten(s)).toBe(true);
+    expect(standingLine(s)).toBe('강호 서열 6위까지 꺾었다');
+  });
+
+  it('도전하는 중이면 다음 상대의 자리를 적는다', () => {
+    expect(standingLine(mortal(87, 19))).toBe(`강호 서열 ${G.foeRank(87)}위에 도전하고 있다`);
+  });
+
+  it('천하오절이 나온 뒤에는 5위부터 도전한다', () => {
+    expect(standingLine(mortal(B.LADDER_FOE_COUNT, B.STAGE_FINAL_FIVE))).toBe('강호 서열 5위에 도전하고 있다');
+  });
+
+  it('비무가 열리기 전이면 나서지 않았다고 적는다', () => {
+    expect(standingLine(G.createState())).toBe('아직 비무에 나서지 않았다');
   });
 });
