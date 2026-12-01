@@ -170,6 +170,16 @@ function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
 }
 
+/**
+ * 경락도의 맥 하나를 가리는 그림. 요소에 바로 적는다.
+ * 전에는 CSS 변수(--vein)로 넘겼는데, 변수에 담긴 상대 주소는 그 변수를 쓰는 스타일시트의 자리에서 풀린다.
+ * 빌드한 판은 상대 경로(./assets/)로 나가서 스타일시트가 있는 assets/ 아래의 assets/를 찾았고, 맥이 하나도 보이지 않았다
+ */
+function veinMask(index: number): string {
+  const url = assetUrl(sprites.meridian[`meridian-${index}` as keyof typeof sprites.meridian].file);
+  return `-webkit-mask-image:url('${url}');mask-image:url('${url}')`;
+}
+
 /** 영근 칸의 액자와 금제의 봉근 칸에 놓는 그림. 영근이 오를수록 자란다(rootStage) */
 function rootSprite(stage: number) {
   return sprites.root[`root-${stage}` as keyof typeof sprites.root];
@@ -411,7 +421,7 @@ const TEMPLATE = `
             <div class="meridian-frame" aria-hidden="true">
               <div class="meridian-fig">
                 <img class="meridian-body" src="${assetUrl(sprites.meridian['meridian-body'].file)}" alt="" />
-                ${B.MERIDIANS.map((_, i) => `<span class="vein" data-vein="${i}" style="--vein:url('${assetUrl(sprites.meridian[`meridian-${i}` as keyof typeof sprites.meridian].file)}')"><i></i></span>`).join('')}
+                ${B.MERIDIANS.map((_, i) => `<span class="vein" data-vein="${i}"><i style="${veinMask(i)}"></i></span>`).join('')}
                 <span class="meridian-dan" data-id="meridian-dan"></span>
                 <span class="meridian-crown" data-id="meridian-crown" hidden></span>
               </div>
