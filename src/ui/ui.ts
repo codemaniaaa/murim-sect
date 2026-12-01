@@ -12,6 +12,7 @@ import { createGuide } from './guide';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
+import { saveSummary, savedAgo } from './savecard';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
@@ -819,18 +820,43 @@ const SETTINGS_TEMPLATE = `
         <p class="set-hint sound-note">막대에서 손을 떼면 그 크기로 한 번 들려준다. 다른 탭으로 가면 배경 소리는 멎는다</p>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
-        <div class="save-body">
-          <div class="set-hint" data-id="save-state"></div>
-          <div class="hint" data-id="save-hint"></div>
-          <textarea data-id="save-text" rows="3" spellcheck="false" aria-label="저장한 진행"></textarea>
-          <div class="save-actions">
-            <button data-id="save-copy">복사</button>
-            <button data-id="save-file">파일로 받기</button>
-            <label class="file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일 고르기</label>
-            <button data-id="save-import">불러오기</button>
-            <button data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
+        <div class="save-now">
+          <div>
+            <span class="save-label">지금의 진행</span>
+            <b class="save-stage" data-id="save-stage"></b>
+            <span class="set-hint" data-id="save-detail"></span>
+          </div>
+          <div class="save-auto" data-id="save-state"></div>
+        </div>
+        <div class="save-cols" data-id="save-cols">
+          <section class="save-col">
+            <h3>간직하기</h3>
+            <span class="set-hint">다른 브라우저나 기기에서 이어 간다</span>
+            <button class="save-main" data-id="save-file">파일로 받기</button>
+            <button data-id="save-copy">글자로 복사</button>
+          </section>
+          <section class="save-col">
+            <h3>불러오기</h3>
+            <span class="set-hint">받아 둔 파일이나 글자로 이어 간다</span>
+            <label class="save-main file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일에서 불러오기</label>
+            <textarea data-id="save-text" rows="2" spellcheck="false" placeholder="받아 둔 글자를 여기에 붙여 넣는다" aria-label="받아 둔 진행의 글자"></textarea>
+            <button class="save-link" data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
+          </section>
+        </div>
+        <div class="save-confirm" data-id="save-confirm" role="alertdialog" aria-labelledby="save-confirm-title" hidden>
+          <b class="set-name" id="save-confirm-title" data-id="save-confirm-title"></b>
+          <div class="save-cmp">
+            <div><span>지금</span><b data-id="cmp-now-stage"></b><span data-id="cmp-now-detail"></span></div>
+            <span class="save-arrow" aria-hidden="true">→</span>
+            <div><span data-id="cmp-next-from"></span><b data-id="cmp-next-stage"></b><span data-id="cmp-next-detail"></span></div>
+          </div>
+          <span class="set-hint">지금의 진행은 덮어쓴다. 바꾼 뒤에도 한 번 되돌릴 수 있다</span>
+          <div class="save-acts">
+            <button class="save-main" data-id="save-adopt">바꾼다</button>
+            <button data-id="save-cancel">그만둔다</button>
           </div>
         </div>
+        <div class="hint save-hint" data-id="save-hint" aria-live="polite"></div>
         <div class="set-danger">
           <div>
             <div class="set-name">처음부터</div>
@@ -1451,18 +1477,44 @@ export function createUi(
 
   // ---------------------------------------------------------------- 저장 관리
 
-  const SAVE_HINT =
-    '아래 글자가 지금의 진행이다. 복사하거나 파일로 받아 두면 다른 브라우저에서 이어 갈 수 있다. 불러오려면 받아 둔 글자를 여기에 붙여 넣거나 파일을 고른 뒤 불러오기를 누른다';
-  /** 불러오려고 읽어 둔 진행. 되돌릴 수 없어서 한 번 더 눌러야 바뀐다 */
-  let importArmed: { state: G.GameState; until: number; button: 'save-import' | 'save-undo' } | null = null;
+  /**
+   * 불러오려고 읽어 둔 진행. 확인 카드에 지금 진행과 나란히 보이고, '바꾼다'를 눌러야 바뀐다.
+   * 전에는 같은 단추를 6초 안에 한 번 더 눌러야 했고, 무엇을 덮어쓰는지는 작은 설명 줄에만 떠서 놓치기 쉬웠다
+   */
+  let toAdopt: { state: G.GameState; what: string } | null = null;
   const saveText = $<HTMLTextAreaElement>('save-text');
-  const describe = (s: G.GameState) =>
-    `${G.stageName(s.stage)} · 플레이 ${formatDuration(s.time)}${s.rebirths > 0 ? ` · 환골탈태 ${s.rebirths}회` : ''}`;
+  const showSummary = (prefix: string, s: G.GameState) => {
+    const summary = saveSummary(s);
+    setText($(`${prefix}-stage`), summary.stage);
+    setText($(`${prefix}-detail`), summary.detail);
+  };
+  const closeConfirm = () => {
+    toAdopt = null;
+    $('save-confirm').hidden = true;
+    $('save-cols').hidden = false;
+  };
+  /** 읽은 진행을 확인 카드에 띄운다. 읽지 못했으면 까닭을 적는다 */
+  const askAdopt = (next: G.GameState | null, what: string, failed: string) => {
+    if (!next) {
+      closeConfirm();
+      setText($('save-hint'), failed);
+      return;
+    }
+    toAdopt = { state: next, what };
+    setText($('save-confirm-title'), what === '직전 진행' ? '직전 진행으로 되돌릴까?' : '이 진행으로 바꿀까?');
+    showSummary('cmp-now', getState());
+    setText($('cmp-next-from'), what);
+    showSummary('cmp-next', next);
+    setText($('save-hint'), '');
+    $('save-cols').hidden = true;
+    $('save-confirm').hidden = false;
+    $('save-adopt').focus();
+  };
   const openSaves = () => {
-    importArmed = null;
-    setText($('save-hint'), SAVE_HINT);
-    saveText.value = saves.exportText();
-    // 떠 둔 직전 진행이 있으면 되돌리는 버튼을 보인다
+    closeConfirm();
+    saveText.value = '';
+    setText($('save-hint'), '');
+    // 떠 둔 직전 진행이 있으면 되돌리는 단추를 보인다
     void saves.before().then((before) => setHidden($('save-undo'), before === null));
   };
 
@@ -1491,7 +1543,7 @@ export function createUi(
   const closeSettings = () => {
     if ($('settings').hidden) return;
     $('settings').hidden = true;
-    importArmed = null;
+    closeConfirm();
     settingsReturn?.focus();
     settingsReturn = null;
   };
@@ -1568,12 +1620,15 @@ export function createUi(
   }
   $('save-copy').addEventListener('click', () => {
     const text = saves.exportText();
-    saveText.value = text;
-    saveText.select();
-    const done = () => setText($('save-hint'), '복사했다. 메모장 같은 곳에 붙여 넣어 간직한다');
-    // 클립보드를 못 쓰는 환경이면 글자를 골라 둔 채로 둔다. 직접 복사하면 된다
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => setText($('save-hint'), '글자를 골라 두었다. 직접 복사한다'));
-    else setText($('save-hint'), '글자를 골라 두었다. 직접 복사한다');
+    // 클립보드를 못 쓰는 환경이면 붙여 넣는 칸에 글자를 담아 골라 둔다. 직접 복사하면 된다
+    const fallback = () => {
+      saveText.value = text;
+      saveText.select();
+      setText($('save-hint'), '글자를 아래 칸에 골라 두었다. 직접 복사한다');
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => setText($('save-hint'), '복사했다. 메모장 같은 곳에 붙여 넣어 간직한다'), fallback);
+    } else fallback();
   });
   $('save-file').addEventListener('click', () => {
     const stamp = new Date();
@@ -1586,51 +1641,48 @@ export function createUi(
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     setText($('save-hint'), `${name}로 받았다`);
   });
+  // 파일을 고르면 바로 읽어 확인 카드를 띄운다. 전에는 고른 뒤 불러오기를 한 번 더 눌러야 했다
   $<HTMLInputElement>('save-pick').addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
     void file.text().then((text) => {
-      saveText.value = text.trim();
-      importArmed = null;
-      setText($('save-hint'), `${file.name}을 읽었다. 불러오기를 누른다`);
       input.value = '';
+      askAdopt(saves.preview(text.trim()), file.name, `${josa(file.name, '은', '는')} 읽을 수 없는 파일이다. 파일로 받기로 받은 것인지 본다`);
     });
   });
-  /** 읽어 둔 진행으로 바꾼다. 처음 누르면 무엇이 들어 있는지 알리고, 한 번 더 누르면 바꾼다 */
-  const adoptAfterConfirm = (next: G.GameState | null, button: 'save-import' | 'save-undo', what: string) => {
-    const now = performance.now();
-    if (importArmed && importArmed.button === button && now < importArmed.until) {
-      const chosen = importArmed.state;
-      importArmed = null;
-      clearLog();
-      $('return').hidden = true;
-      returning = false;
-      saves.adopt(chosen);
-      saveText.value = saves.exportText();
-      setText($('save-hint'), `${what}을 불러왔다. ${describe(chosen)}`);
-      log(`${what}을 불러왔다`);
+  // 글자를 붙여 넣으면 바로 읽어 본다. 아직 덜 붙였으면 아무것도 띄우지 않는다
+  saveText.addEventListener('input', () => {
+    const text = saveText.value.trim();
+    if (!text) {
+      setText($('save-hint'), '');
       return;
     }
-    if (!next) {
-      importArmed = null;
-      setText($('save-hint'), button === 'save-undo' ? '떠 둔 진행이 없다' : '읽을 수 없는 글자다. 내보낸 글자를 처음부터 끝까지 붙여 넣었는지 본다');
-      return;
-    }
-    importArmed = { state: next, until: now + 6000, button };
-    setText($('save-hint'), `${what}: ${describe(next)}. 지금의 진행(${describe(getState())})을 덮어쓴다. 한 번 더 누르면 불러온다`);
-  };
-  $('save-import').addEventListener('click', () => {
-    const armed = importArmed?.button === 'save-import' && performance.now() < importArmed.until;
-    adoptAfterConfirm(armed ? null : saves.preview(saveText.value), 'save-import', '붙여 넣은 진행');
+    const next = saves.preview(text);
+    if (next) askAdopt(next, '붙여 넣은 글자', '');
+    else setText($('save-hint'), '읽을 수 없는 글자다. 받아 둔 글자를 처음부터 끝까지 붙여 넣었는지 본다');
   });
   $('save-undo').addEventListener('click', () => {
-    const armed = importArmed?.button === 'save-undo' && performance.now() < importArmed.until;
-    if (armed) adoptAfterConfirm(null, 'save-undo', '직전 진행');
-    else void saves.before().then((before) => adoptAfterConfirm(before, 'save-undo', '직전 진행'));
+    void saves.before().then((before) => askAdopt(before, '직전 진행', '떠 둔 진행이 없다'));
   });
-  saveText.addEventListener('input', () => {
-    importArmed = null;
+  $('save-adopt').addEventListener('click', () => {
+    if (!toAdopt) return;
+    const { state: chosen, what } = toAdopt;
+    closeConfirm();
+    clearLog();
+    $('return').hidden = true;
+    returning = false;
+    saves.adopt(chosen);
+    saveText.value = '';
+    const summary = saveSummary(chosen);
+    setText($('save-hint'), `${josa(what, '을', '를')} 불러왔다. ${summary.stage} · ${summary.detail}`);
+    log(`${josa(what, '을', '를')} 불러왔다`);
+    void saves.before().then((before) => setHidden($('save-undo'), before === null));
+  });
+  $('save-cancel').addEventListener('click', () => {
+    closeConfirm();
+    saveText.value = '';
+    setText($('save-hint'), '');
   });
 
   $('tabs').addEventListener('click', (e) => {
@@ -3382,9 +3434,11 @@ export function createUi(
 
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
     const saved = saves.savedAt();
-    if (!$('settings').hidden) setText($('save-state'), saved > 0 ? `10초마다 이 브라우저에 저장한다 · 마지막 저장 ${Math.max(0, Math.round((Date.now() - saved) / 1000))}초 전` : '10초마다 이 브라우저에 저장한다');
-    setText($('save-import'), importArmed?.button === 'save-import' && now < importArmed.until ? '한 번 더 누르면 불러온다' : '불러오기');
-    setText($('save-undo'), importArmed?.button === 'save-undo' && now < importArmed.until ? '한 번 더 누르면 되돌린다' : '직전 진행으로 되돌리기');
+    if (!$('settings').hidden && settingsTab === 'save') {
+      const ago = savedAgo(saved, Date.now());
+      setText($('save-state'), ago ? `✓ 이 브라우저에 저장됨 · ${ago}\n10초마다 저절로 저장한다` : '10초마다 저절로 저장한다');
+      showSummary('save', getState());
+    }
     if (bannerUntil > 0 && now > bannerUntil) {
       $('banner').hidden = true;
       bannerUntil = 0;
