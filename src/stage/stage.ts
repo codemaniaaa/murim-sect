@@ -1346,8 +1346,8 @@ export class Stage {
 
     if (duel) {
       const f = G.duelFoeStats(duel);
-      // 이미 꺾은 상대와 되풀이해 겨룰 때는 그렇다고 적는다
-      const name = duel.tour ? `${duel.foe + 1}번째 판 · ${G.tourFoeName(duel.foe)}` : `${G.foeName(duel.foe)}${duel.repeat ? ' · 다시' : ''}`;
+      // 이미 꺾은 상대와 되풀이해 겨룰 때도 이름만 적는다. 전에는 '· 다시'를 붙였는데 뜻이 잘 와닿지 않았다(사용자가 빼자고 했다)
+      const name = duel.tour ? `${duel.foe + 1}번째 판 · ${G.tourFoeName(duel.foe)}` : G.foeName(duel.foe);
       this.drawDuelBand(s, w, heroX, foeX, Math.max(0, duel.heroHp) / hero.hp, Math.max(0, duel.foeHp) / f.hp, Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed), `rgb(${auraOf(realm)})`, name, `${duel.foe}|${duel.tour ? 1 : 0}`, now);
     }
 
