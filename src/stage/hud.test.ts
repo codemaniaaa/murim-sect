@@ -8,8 +8,8 @@ describe('비무 대결 띠의 자리', () => {
     expect(at.cx).toBe(672);
   });
 
-  it('다음 해금 판과 겹치지 않게 오른쪽으로 민다', () => {
-    // 사용자의 창(2048×983)에서 잰 값이다. 무대의 너비 839, 다음 해금 판의 오른쪽 끝 324
+  it('왼쪽 위에 얹힌 것과 겹치지 않게 오른쪽으로 민다', () => {
+    // 사용자의 창(2048×983)에서 잰 값이다. 무대의 너비 839, 그때 무대 왼쪽 위에 얹혀 있던 다음 해금 판의 오른쪽 끝 324
     const at = bandLayout(839, 336, 604, 324 + 8);
     expect(at.heroRing - RING_D / 2).toBeGreaterThanOrEqual(332);
     expect(at.foeRing + RING_D / 2).toBeLessThanOrEqual(839);
