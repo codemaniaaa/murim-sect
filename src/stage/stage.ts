@@ -486,10 +486,20 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-ring', 'stroke-slash', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
+const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 /** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 type StrokeName = (typeof STROKES)[number];
+
+/**
+ * 검기의 호 두 벌. 받은 그림에서 먹 픽셀에 원을 맞춰(최소제곱) 잰 호의 중심(그림 폭·높이의 비)과 반지름(폭의 비),
+ * 붓이 지나간 각도(그림 좌표에서 시계 방향, 도)다. 붓이 가늘게 들어가 굵어졌다가 먹 방울을 튀기며 빠지는 쪽으로 쓸어 간다.
+ * 0은 머리 위에서 앞으로 부풀어 발치로 내려베고, 1은 받은 그대로면 주인공 쪽으로 부풀어 좌우를 뒤집어 앞 아래에서 머리 위로 올려벤다
+ */
+const SLASH_ARCS: readonly { name: StrokeName; cx: number; cy: number; r: number; from: number; to: number; flip: boolean }[] = [
+  { name: 'slash-arc-0', cx: 0.431, cy: 0.396, r: 0.418, from: -145, to: 128, flip: false },
+  { name: 'slash-arc-1', cx: 0.544, cy: 0.568, r: 0.435, from: 115, to: 315, flip: true },
+];
 
 /** 무대에 찍혔다가 마르며 사라지는 붓 자국 하나 */
 interface Stamp {
@@ -969,12 +979,14 @@ export class Stage {
     let foeShift = 0;
     let foeStruck = false;
     let swing = -1;
+    let slashTurn = 0;
     if (duel) {
       const heroBeat = Math.min(hero.spd, 2);
       const foeBeat = Math.min(G.duelFoeStats(duel).spd, 1.8);
       const hp = (t * heroBeat) % 1;
       const fp = (t * foeBeat + 0.5) % 1;
       if (hp >= 0.08 && hp < 0.34) swing = (hp - 0.08) / 0.26;
+      slashTurn = Math.floor(t * heroBeat) % 2;
 
       // 검이 닿는 순간마다 먹물이 튀고 그 한 번의 피해가 뜬다
       const heroBeatIndex = Math.floor(t * heroBeat);
@@ -1278,25 +1290,33 @@ export class Stage {
       ctx.stroke();
     }
 
-    // 검기. 검이 지나간 자리에 받은 붓 자국 한 획이 남는다. 머리 위에서 상대 쪽 아래로 베어 내리며 검이 지나간 만큼 드러난다.
-    // 병기가 좋을수록 크고 짙고, 목검은 먹색이다. 전에는 코드로 그은 얇은 초승달이라 다른 그림과 어울리지 않았다
+    // 검기. 검끝이 지나간 궤적이 받은 반달형 붓 자국으로 남는다. 내려베기와 올려베기가 한 번씩 번갈아 나오고,
+    // 둘 다 상대 쪽으로 부푼다. 호의 중심에서 부채꼴로 잘라 시작점에서 끝점까지 쓸어 가며 드러내서 검이 실제로 지나가는 것처럼 보인다.
+    // 병기가 좋을수록 크고 짙고, 목검은 먹색이다. 전에는 곧은 사선 붓 자국(stroke-slash)을 네모로 잘라 드러내서 그어 놓은 것처럼 보였다
     if (swing >= 0) {
       const color = s.weapon > 0 ? `rgb(${auraOf(realm)})` : INK;
-      const brush = this.ink('stroke-slash', color);
+      const arc = SLASH_ARCS[slashTurn];
+      const brush = this.ink(arc.name, color);
       const fade = Math.sin(Math.min(1, swing) * Math.PI);
       if (brush) {
-        const width = (118 + s.weapon * 10) * fit;
-        const height = (width * brush.height) / brush.width;
+        const radius = (64 + s.weapon * 5) * fit;
+        const k = radius / (arc.r * brush.width);
         const reach = this.calm ? 1 : Math.min(1, swing * 1.8);
         ctx.save();
-        ctx.translate(heroX + heroShift + 100 * fit, ground - 92 * fit);
-        // 받은 획은 왼쪽 아래가 굵고 오른쪽 위로 빠진다. 위아래를 뒤집어 굵은 끝이 머리 위에 오게 한다
-        ctx.scale(1, -1);
+        ctx.translate(heroX + heroShift + 34 * fit, ground - 100 * fit);
+        // 올려베는 호는 받은 그림이 주인공 쪽으로 부풀어 좌우를 뒤집는다
+        ctx.scale(arc.flip ? -k : k, k);
+        const cx = arc.cx * brush.width;
+        const cy = arc.cy * brush.height;
+        const from = (arc.from * Math.PI) / 180;
+        const to = from + (((arc.to - arc.from) * Math.PI) / 180) * reach;
         ctx.beginPath();
-        ctx.rect(-width / 2, -height / 2, width * reach, height);
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, brush.width + brush.height, from, to);
+        ctx.closePath();
         ctx.clip();
-        ctx.globalAlpha = (s.weapon > 0 ? 0.62 : 0.4) * fade;
-        ctx.drawImage(brush, -width / 2, -height / 2, width, height);
+        ctx.globalAlpha = (s.weapon > 0 ? 0.66 : 0.42) * fade;
+        ctx.drawImage(brush, -cx, -cy);
         ctx.restore();
         ctx.globalAlpha = 1;
       }
