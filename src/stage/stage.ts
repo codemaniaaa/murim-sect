@@ -121,6 +121,9 @@ const WARN = '#a8432f';
 const FOE_BAR = '#a33a26';
 /** 겨루기가 시작될 때 상대가 짙어지며 들어서는 시간(초) */
 const FOE_ENTER_SECONDS = 0.35;
+/** 맞은 상대에 스치는 붉은 기의 시간(밀리초)과 처음의 짙기 */
+const FOE_FLASH_MS = 140;
+const FOE_FLASH_ALPHA = 0.18;
 /** 원영의 키. 주인공 머리 위에 앉는다 */
 const NASCENT_SIZE = 30;
 /** 이름패의 키와, 한지 판 안에서 글의 양옆에 두는 여백 */
@@ -978,6 +981,8 @@ export class Stage {
       if (hp >= 0.2 && heroBeatIndex !== this.lastHeroBeat) {
         this.lastHeroBeat = heroBeatIndex;
         this.onHit?.();
+        // 검이 닿는 그 순간에만 붉은 기가 잠깐 스친다
+        this.foeFlash = now;
         this.splash(foeX, ground - 92 * fit, 1, 8, fit, now);
         this.floaters.push({
           text: formatNumber((hero.atk * hero.spd) / heroBeat),
@@ -998,9 +1003,10 @@ export class Stage {
       pose = attacking ? 'attack' : struck ? 'hit' : 'stance';
       heroShift = attacking ? Math.sin((hp / 0.34) * Math.PI) * 12 : struck ? -6 : 0;
       foeShift = fp < 0.25 ? Math.sin((fp / 0.25) * Math.PI) * 16 : 0;
-      if (hp > 0.12 && hp < 0.3) this.foeFlash = now;
       if (struck) this.heroFlash = now;
-      foeStruck = now - this.foeFlash < 110;
+      // 전에는 검을 휘두르는 동안 매 프레임 붉은 기를 새로 걸어서, 비무하는 시간의 40%쯤 상대가 통째로 붉게 덮여 있었다(사용자가 짚었다).
+      // 이제 검이 닿는 순간에만 걸고 짧게 옅어진다. 맞은 자리는 먹물 자국이 보여 준다
+      foeStruck = now - this.foeFlash < FOE_FLASH_MS;
     }
 
     // 생사경에서는 기운이 화면 전체를 덮는다. 숨 쉬듯 짙어졌다 옅어진다
@@ -1320,8 +1326,8 @@ export class Stage {
       if (foeArt) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다
         this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, enter, look.unit);
-        // 맞는 순간에는 붉은 기를 살짝 얹는다
-        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, 0.35, look.unit);
+        // 맞는 순간에는 붉은 기를 아주 옅게 스치고 사라지게 얹는다
+        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, FOE_FLASH_ALPHA * (1 - Math.max(0, now - this.foeFlash) / FOE_FLASH_MS), look.unit);
       } else {
         ctx.globalAlpha = enter;
         this.drawFigure(foeX - foeShift, ground, {
