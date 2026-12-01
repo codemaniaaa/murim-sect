@@ -2073,15 +2073,15 @@ export function createUi(
     challenge.disabled = done || s.duel !== null;
     $<HTMLInputElement>('auto').checked = s.autoDuel;
 
-    // 누구와 겨루는지는 무대의 상대 위에 적힌다. 이 줄에는 자동 진행이 열리기 전의 안내만 둔다.
+    // 누구와 겨루는지는 무대의 대결 띠에 적힌다. 이 줄에는 자동 진행이 열리기 전의 안내만 둔다.
     // 단추가 늘어난 뒤로는 글이 길면 다음 줄로 넘어가 아래의 줄들이 밀렸다
     setText($('duel-hint'), !s.duel && !G.autoDuelUnlocked(s) ? '도전을 눌러 다음 상대와 겨룬다' : '');
 
-    const kind = B.FOE_KINDS[G.foeKind(foe)];
     // 다 꺾었으면 마지막으로 꺾은 상대를 보이고, 더 없다는 말은 아래의 한 줄에 적는다.
     // 이미 꺾은 상대와 다시 겨루는 동안 무대에는 그 상대가, 여기에는 다음 상대가 있다. 머리의 '다음 상대'가 둘이 다르다는 것을 알린다
     setText($('next-foe-tag'), done ? '마지막으로 꺾은 상대' : '다음 상대');
-    setText($('foe-name'), `${foeLabel(foe)} · ${kind.label}`);
+    // 성향(빠르다, 단단하다)은 적지 않는다. 서열표의 줄마다 있고, 이름 줄을 길게만 했다(사용자가 짚었다)
+    setText($('foe-name'), foeLabel(foe));
     const look = foeLook(foe).info.file;
     const figure = $<HTMLImageElement>('next-foe-img');
     if (figure.dataset.file !== look) {
