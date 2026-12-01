@@ -119,6 +119,8 @@ const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
 /** 대결 띠에서 상대의 체력. 검은 옻칠 틀 안에서 먹색은 보이지 않아 짙은 주홍으로 칠한다 */
 const FOE_BAR = '#a33a26';
+/** 겨루기가 시작될 때 상대가 짙어지며 들어서는 시간(초) */
+const FOE_ENTER_SECONDS = 0.35;
 
 /** 경지별 기운의 색 */
 const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66',
@@ -1236,11 +1238,15 @@ export class Stage {
 
     // 상대
     const top = ground - 205 * fit;
-    if (duel || (G.duelUnlocked(s) && !G.allFoesBeaten(s))) {
-      const foe = duel ? duel.foe : s.rank;
+    // 상대는 겨루는 동안에만 선다. 전에는 겨루기 전에도 다음 상대를 옅게 세우고 머리 위에 이름을 달았는데,
+    // 누구와 겨룰지는 비무 책갈피에 있고 겨루면 대결 띠에 이름이 뜨니 무대가 붐비기만 했다(사용자가 짚었다).
+    // 겨루기가 시작되면 잠깐 사이에 짙어지며 들어선다
+    if (duel) {
+      const foe = duel.foe;
       const kind = G.foeKind(foe);
+      const enter = this.calm ? 1 : Math.min(1, duel.elapsed / FOE_ENTER_SECONDS);
       // 상대마다의 그림을 고른다. 아직 받지 못했으면 같은 체형의 처음 그림을 대신 그린다
-      const tour = !!duel?.tour;
+      const tour = !!duel.tour;
       let look = foeLook(foe, tour);
       let foeArt = art ? this.wantFoe(look.info) : null;
       if (art && !foeArt) {
@@ -1252,12 +1258,12 @@ export class Stage {
         }
       }
       if (foeArt) {
-        // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다. 겨루기 전에는 옅게 보인다
-        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, duel ? 1 : 0.4, look.unit);
+        // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다
+        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, enter, look.unit);
         // 맞는 순간에는 붉은 기를 살짝 얹는다
         if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, 0.35, look.unit);
       } else {
-        ctx.globalAlpha = duel ? 1 : 0.38;
+        ctx.globalAlpha = enter;
         this.drawFigure(foeX - foeShift, ground, {
           color: INK,
           seated: false,
@@ -1269,13 +1275,8 @@ export class Stage {
         });
         ctx.globalAlpha = 1;
       }
-      // 겨루기 전에는 상대의 머리 바로 위에 이름패를 단다. 전에는 상대의 키와 상관없이 같은 높이에 떠서 웅크린 상대는 이름이 머리에서 한참 떨어졌다.
-      // 겨루는 동안에는 이름이 대결 띠로 올라간다
+      // 이름은 대결 띠에 뜬다. 상대의 그림은 띠의 초상에서 얼굴을 잘라 쓴다
       this.duelFoeArt = foeArt ? { image: foeArt.image, file: look.info.file } : null;
-      if (!duel) {
-        const head = foeArt ? ground + 2 - look.info.sourceHeight * look.unit * fit : top;
-        this.drawPlate(G.foeName(foe), foeX - foeShift, head - 14, 0.85);
-      }
     }
 
     // 절초. 주인공에게서 상대까지 굵은 붓 자국 하나가 지나가고, 그 한 번의 피해가 크게 뜬다
