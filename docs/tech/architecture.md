@@ -71,6 +71,11 @@ src/
     hero.ts    주인공 책갈피 카드의 막대와 그림 단계(영근, 금제, 경맥)
     inkscroll.ts 서랍의 먹 굴림
     elsewhere.ts 다른 창에서 열렸을 때의 알림
+    nextgoal.ts 다음 해금과 돌파 줄의 한 줄(다음 경지 밑에 적는 것)
+    savecard.ts 저장 책갈피의 진행 요약과 마지막 저장의 글
+    topmenu.ts 머리 줄 메뉴를 접을지(좁은 창에서 이름을 숨긴다)
+    amount.ts  강화와 영입의 단위(1, 10, 최대)
+    sectcalc.ts 문파의 셈
     textures/  스타일이 끌어다 쓰는 한지의 결과 붓 자국. 그림 가공 스크립트가 만든다
 tools/
   sim/         밸런스 봇
