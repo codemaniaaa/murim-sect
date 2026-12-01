@@ -600,6 +600,8 @@ const sprites = {
   // 비무 대결 띠. 윗줄은 체력 막대의 틀, 아랫줄은 초상의 둥근 테, 청동 원판, 이름패다. 틀과 테의 안쪽은 비어 있다
   // 무대에서 작게 쓰이지만 막대의 틀이 길어서, 끝의 구름무늬가 뭉개지지 않게 절반으로만 줄인다
   hud: await sheet('duel-hud-sheet', ['hud-bar', 'hud-ring', 'hud-dial', 'hud-plate'], 0.5),
+  // 원영. 주인공의 머리 위에 작게 앉는다. 무대에서 키 30픽셀 남짓이라 많이 줄인다
+  nascent: await sheet('nascent', ['nascent'], 0.16),
 };
 writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);

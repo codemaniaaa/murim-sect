@@ -200,6 +200,95 @@ async function strokes(): Promise<void> {
   }
 }
 
+/**
+ * 먹의 연출(ink-fx-sheet.png). 절초의 획 하나, 번개 둘, 기운 방울 셋이다. 칸이 고르지 않아서 먹 덩어리를 찾아 자른다.
+ * 가까운 티끌(획 끝에 튄 먹)은 한 덩어리로 묶는다. 붓 자국처럼 먹의 짙기를 투명도로 바꾸고 색은 쓰는 쪽에서 입힌다
+ */
+async function inkFx(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/ink-fx-sheet.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const alpha = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    alpha[i] = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - data[i]) / (INK_WHITE - INK_BLACK))));
+  }
+  // 8픽셀 칸으로 줄여 먹이 있는 칸을 찾고, 둘레 셋 칸까지 이어 본다
+  const cell = 8;
+  const join = 3;
+  const gw = Math.ceil(width / cell);
+  const gh = Math.ceil(height / cell);
+  const solid = new Uint8Array(gw * gh);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (alpha[y * width + x] > INK_SEEN) solid[Math.floor(y / cell) * gw + Math.floor(x / cell)] = 1;
+  const label = new Int32Array(gw * gh).fill(-1);
+  const boxes: { id: number; x0: number; y0: number; x1: number; y1: number; area: number }[] = [];
+  for (let start = 0; start < gw * gh; start++) {
+    if (!solid[start] || label[start] >= 0) continue;
+    const id = boxes.length;
+    const box = { id, x0: gw, y0: gh, x1: -1, y1: -1, area: 0 };
+    const queue = [start];
+    label[start] = id;
+    while (queue.length > 0) {
+      const at = queue.pop()!;
+      const cx = at % gw;
+      const cy = Math.floor(at / gw);
+      box.area++;
+      box.x0 = Math.min(box.x0, cx);
+      box.y0 = Math.min(box.y0, cy);
+      box.x1 = Math.max(box.x1, cx);
+      box.y1 = Math.max(box.y1, cy);
+      for (let dy = -join; dy <= join; dy++) {
+        for (let dx = -join; dx <= join; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          const next = ny * gw + nx;
+          if (solid[next] && label[next] < 0) {
+            label[next] = id;
+            queue.push(next);
+          }
+        }
+      }
+    }
+    boxes.push(box);
+  }
+  const pieces = boxes.filter((b) => b.area >= 4);
+  if (pieces.length !== 6) throw new Error(`ink-fx-sheet: 먹 덩어리가 ${pieces.length}개다. 여섯이어야 한다`);
+  // 가장 넓은 것이 절초의 획, 키가 큰 둘이 번개(왼쪽부터), 남은 작은 셋이 기운 방울(왼쪽부터)이다
+  const byWidth = [...pieces].sort((a, b) => b.x1 - b.x0 - (a.x1 - a.x0));
+  const slash = byWidth[0];
+  const rest = pieces.filter((p) => p !== slash).sort((a, b) => b.y1 - b.y0 - (a.y1 - a.y0));
+  const bolts = rest.slice(0, 2).sort((a, b) => a.x0 - b.x0);
+  const motes = rest.slice(2).sort((a, b) => a.x0 - b.x0);
+  const named: [string, (typeof pieces)[number]][] = [
+    ['fx-ult', slash],
+    ['fx-bolt-0', bolts[0]],
+    ['fx-bolt-1', bolts[1]],
+    ['fx-mote-0', motes[0]],
+    ['fx-mote-1', motes[1]],
+    ['fx-mote-2', motes[2]],
+  ];
+  for (const [name, box] of named) {
+    const left = Math.max(0, box.x0 * cell - INK_PAD);
+    const top = Math.max(0, box.y0 * cell - INK_PAD);
+    const right = Math.min(width - 1, (box.x1 + 1) * cell + INK_PAD);
+    const bottom = Math.min(height - 1, (box.y1 + 1) * cell + INK_PAD);
+    const w = right - left + 1;
+    const h = bottom - top + 1;
+    const id = box.id;
+    const rgba = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = left + x;
+        const sy = top + y;
+        // 이 덩어리의 칸에 든 먹만 옮긴다. 옆 덩어리가 상자 안으로 들어와도 묻어나지 않는다
+        if (label[Math.floor(sy / cell) * gw + Math.floor(sx / cell)] !== id) continue;
+        rgba[(y * w + x) * 4 + 3] = alpha[sy * width + sx];
+      }
+    }
+    const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 80, alphaQuality: 88, effort: 6 }).toFile(`${OUT}/${name}.webp`);
+    console.log(`${name}.webp ${w}×${h} ${Math.round(out.size / 1024)}KB`);
+  }
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -207,6 +296,7 @@ async function main(): Promise<void> {
   for (const name of MOMENT_SCENES) await scene(name);
   await paper();
   await strokes();
+  await inkFx();
 }
 
 void main();
