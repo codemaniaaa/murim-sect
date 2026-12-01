@@ -494,7 +494,7 @@ type StrokeName = (typeof STROKES)[number];
 /** 기운의 소용돌이가 기운의 반지름보다 얼마나 넓게 그려지는가. 처음에는 1.35배로 짙기와 함께 몸 둘레를 크게 덮어 무거웠다(사용자가 짚었다) */
 const AURA_SWIRL_REACH = 1.05;
 /** 기운의 짙기에 곱하는 소용돌이의 짙기 */
-const AURA_SWIRL_ALPHA = 0.6;
+const AURA_SWIRL_ALPHA = 0.72;
 /** 소용돌이 아래에 까는 둥근 빛의 짙기. 지금까지의 원반을 이만큼만 남긴다 */
 const AURA_UNDER = 0.3;
 
