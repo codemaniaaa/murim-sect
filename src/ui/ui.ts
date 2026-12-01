@@ -253,8 +253,11 @@ function resetCard(id: keyof typeof RESET_ART, title: string, button: string, lo
             </div>
             <div class="card-line wide" data-id="${id}-line"></div>
             <div class="card-bar" data-id="${id}-wait"><i data-id="${id}-bar"></i></div>
-            <dl class="reset-sets"><dt>${loseLabel}</dt><dd class="lose">${chips(lose)}</dd><dt>남음</dt><dd>${chips(keep)}</dd></dl>
-            <div class="card-act">${toggle}<button class="primary" data-id="${button}"></button></div>
+            <dl class="reset-sets"><dt>${loseLabel}</dt><dd class="lose">${chips(lose)}</dd></dl>
+            <div class="reset-foot">
+              <dl class="reset-sets"><dt>남음</dt><dd>${chips(keep)}</dd></dl>
+              <div class="card-act">${toggle}<button class="primary" data-id="${button}"></button></div>
+            </div>
           </div>`;
 }
 
