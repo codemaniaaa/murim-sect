@@ -2746,9 +2746,13 @@ export function createUi(
         gainCap: '넘으면 얻는 영근',
         after: String(G.rootFor(s.bone)),
         ready: true,
-        line: `천하제일에 올랐다 · 플레이 ${formatDuration(s.summitAt)} 만에. 영근은 근골의 자릿수다`,
+        // 다른 두 카드처럼 막혔을 때만 까닭을 적는다. 등선의 문은 생기는 순간부터 넘을 수 있어 적을 것이 없다.
+        // 전에는 '천하제일에 올랐다 · 플레이 … 만에. 영근은 근골의 자릿수다'가 늘 있었다. 오른 때는 강호 기록에 남고, 영근의 풀이는 숫자에 마우스를 올리면 보인다
+        line: '',
         climb: null,
       });
+      const after = $('summit-after-box');
+      if (!after.title) after.title = '영근은 넘을 때의 근골의 자릿수다';
       const armed = now < ascendArmedUntil;
       const button = $<HTMLButtonElement>('ascend');
       setText(button, armed ? ARMED_LABEL : '등선');
