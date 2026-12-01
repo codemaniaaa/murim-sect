@@ -108,26 +108,6 @@ body {
   container: app / inline-size;
 }
 
-/*
- * 화면 뒤에 무대의 배경을 흐리게 깐다(src/main.ts). 먹색 여백 대신 무대가 놓인 곳이 화면 끝까지 이어진다.
- * 가장자리는 어둡게 눌러 가운데의 무대와 종이에 눈이 가게 한다
- */
-.backdrop {
-  position: fixed;
-  inset: -2.5rem;
-  z-index: 0;
-  background: var(--slab) center / cover no-repeat;
-  filter: blur(0.875rem) brightness(0.5) saturate(0.85);
-  pointer-events: none;
-}
-
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55));
-}
-
 .defs {
   position: absolute;
   width: 0;

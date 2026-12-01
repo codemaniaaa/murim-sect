@@ -335,14 +335,16 @@ const TEMPLATE = `
   </svg>
   <header class="top" data-id="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
-    <div class="res"><span class="inventory-art res-art art-qi" aria-hidden="true"></span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-    <div class="res" data-id="fame-box"><span class="inventory-art res-art art-fame" aria-hidden="true"></span><span class="res-label">명성</span><b data-id="fame"></b></div>
-    <div class="res" data-id="silver-box" hidden><span class="inventory-art res-art art-silver" aria-hidden="true"></span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
-    <div class="res" data-id="bone-box" hidden><span class="inventory-art res-art art-bone" aria-hidden="true"></span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
-    <div class="res" data-id="root-box" hidden><span class="inventory-art res-art art-root" aria-hidden="true"></span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
-    <div class="res" data-id="sbone-box" hidden><span class="inventory-art res-art art-sbone" aria-hidden="true"></span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
-    <div class="res" data-id="incense-box" hidden><span class="inventory-art res-art art-incense" aria-hidden="true"></span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
+    <div class="treasury" data-id="treasury">
+      <div class="res"><span class="inventory-art res-art art-qi" aria-hidden="true"></span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
+      <div class="res" data-id="fame-box"><span class="inventory-art res-art art-fame" aria-hidden="true"></span><span class="res-label">명성</span><b data-id="fame"></b></div>
+      <div class="res" data-id="silver-box" hidden><span class="inventory-art res-art art-silver" aria-hidden="true"></span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
+      <div class="res" data-id="bone-box" hidden><span class="inventory-art res-art art-bone" aria-hidden="true"></span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
+      <div class="res" data-id="root-box" hidden><span class="inventory-art res-art art-root" aria-hidden="true"></span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
+      <div class="res" data-id="sbone-box" hidden><span class="inventory-art res-art art-sbone" aria-hidden="true"></span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
+      <div class="res" data-id="incense-box" hidden><span class="inventory-art res-art art-incense" aria-hidden="true"></span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
+    </div>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -393,10 +395,10 @@ const TEMPLATE = `
         <button class="primary" data-id="break"></button>
       </div>
       <div class="row actions">
-        <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
-        <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true">戰</i><span class="act-text"><b data-id="challenge-label">도전</b><small data-id="challenge-sub"></small></span></button>
-        <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
+        <button class="act" data-id="breath"><i class="act-emb" aria-hidden="true"></i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
+        <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true"></i><span class="act-text"><b data-id="challenge-label">도전</b><small data-id="challenge-sub"></small></span></button>
         <button class="act" data-id="ult" hidden><i class="act-emb" data-id="ult-emb" aria-hidden="true">絶</i><span class="act-text"><b>절초</b><small data-id="ult-sub"></small></span></button>
+        <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
         <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
@@ -1535,13 +1537,12 @@ export function createUi(
   function foldTopMenu(): void {
     const top = $('top');
     const menu = $('top-menu');
-    const before = menu.previousElementSibling;
-    const shown = [...top.children].filter((child) => child !== menu && !(child as HTMLElement).hidden).length;
+    const resources = $('treasury').querySelectorAll('.res:not([hidden])');
+    const shown = resources.length;
     const key = `${window.innerWidth}|${document.documentElement.style.getPropertyValue('--ui-scale')}|${shown}|${top.classList.contains('crowded')}`;
     if (key === menuFoldKey) return;
     menuFoldKey = key;
-    let last: Element | null = before;
-    while (last && (last as HTMLElement).hidden) last = last.previousElementSibling;
+    const last = resources[shown - 1];
     menu.classList.remove('folded');
     if (!last) return;
     if (!foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) return;
@@ -3375,7 +3376,6 @@ export function createUi(
 
     const breath = $('breath');
     const breathing = G.breathActive(s);
-    setText($('breath-emb'), s.ascended ? '靈' : '氣');
     setText($('breath-sub'), breathing ? `${Math.ceil(s.breath)}초 남았다` : `${B.BREATH_DURATION}초 동안 ${qiName(s)} ×${B.BREATH_MULT}`);
     breath.classList.toggle('active', breathing);
     // 두 배가 된 것은 재화 줄의 초당 숫자다. 켜져 있는 동안 그 숫자도 쪽빛으로 둔다

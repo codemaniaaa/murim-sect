@@ -32,10 +32,6 @@
   --spine: #415e55;
   --edge-glow: rgba(239, 255, 246, .68);
 }
-[data-world='immortal'] .backdrop {
-  filter: blur(.65rem) brightness(.72) saturate(.82);
-}
-
 .inventory-art {
   display: block;
   background: url('./textures/premium-inventory.webp') var(--icon-x, 0%) var(--icon-y, 0%) / 400% 300% no-repeat;
@@ -47,179 +43,321 @@
 .art-bone, .art-root, .art-sbone, .art-incense { --icon-y: 50%; }
 .manual-art { --icon-y: 100%; }
 
-/* 칸 사이로 어두운 판이 조금 보이고, 끝의 메뉴와 처음의 인장은 따로 놓인다. */
-.top {
-  align-items: center;
-  gap: .3rem;
-  padding: .2rem;
-  border: 1px solid var(--rim);
-  border-radius: .25rem;
-  background: linear-gradient(105deg, var(--spine), #292a26 62%, var(--spine));
-  box-shadow: inset 0 1px 0 var(--edge-glow), 0 .15rem .32rem #17171055;
+/* 매화와 산줄기는 창에 고정하고, 무대 안에서만 경지의 풍경을 바꾼다. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #25231f url('./textures/ink-landscape.webp') center / cover no-repeat;
 }
-.top .brand, .top .res, .top .top-menu {
-  background-color: var(--paper);
-  background-image: var(--grain), linear-gradient(180deg, #fff8e580, transparent 42%, #8063411c);
-  background-size: var(--grain-size), auto;
-  border: 1px solid var(--rim);
-  border-radius: .18rem;
-  box-shadow: inset 0 0 0 1px var(--edge-glow);
+#app { max-width: 120rem; }
+@container app (min-width: 58.01rem) {
+  .layout { grid-template-columns: minmax(0, 1fr) clamp(24rem, 28%, 33.25rem); }
 }
-.top .brand {
-  align-items: center;
-  padding: .15rem .75rem;
-  min-height: 2.85rem;
-  margin-right: 0;
-}
-.top .res {
-  display: grid;
-  grid-template-columns: auto auto auto;
-  align-content: center;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: .25rem;
-  row-gap: 0;
-  min-height: 2.85rem;
-  padding: .15rem .55rem;
-}
-.res .res-art {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  width: 1.8rem;
-  height: 1.8rem;
-  align-self: center;
-  margin-right: .08rem;
-}
-.res .res-label { grid-column: 2; grid-row: 1; }
-.res b { grid-column: 3; grid-row: 1; line-height: 1.04; }
-.res .res-sub { grid-column: 2 / span 2; grid-row: 2; line-height: 1.05; }
-.res .res-sub:empty { display: none; }
-.top .top-menu { margin-inline-start: auto; align-items: center; padding: .3rem .55rem; min-height: 2.85rem; }
-.top.crowded { column-gap: .25rem; }
-.top.crowded .res { column-gap: .2rem; }
 
-.stage-wrap, .right > .ledger {
-  border-color: var(--rim);
-  box-shadow: 0 0 0 1px var(--glint), 0 0 0 .16rem var(--metal), 0 .2rem .6rem #17171055;
+.top, .top.crowded {
+  align-items: center;
+  gap: .45rem .65rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
-/* 아홉 칸 가운데 네 모서리에만 그림이 있다. 낙관, 족자와 기연은 그 위에 놓인다. */
-.stage-wrap::before {
+.top .brand, .treasury, .top .menu-btn, .actions .act, .sheet[data-id='realm-row'] {
+  position: relative;
+  isolation: isolate;
+}
+.top .brand::before, .treasury::before, .top .menu-btn::before, .actions .act::before,
+.sheet[data-id='realm-row']::before {
   content: '';
   position: absolute;
   inset: 0;
-  border: 0 solid transparent;
-  border-image: var(--stage-corners) 96 / 2.55rem stretch;
+  pointer-events: none;
+  z-index: -1;
+  border-image: url('/assets/hud-plate.webp') 14 48 fill / .43rem 1.08rem stretch;
+}
+.top .brand {
+  gap: .55rem;
+  justify-content: center;
+  margin: 0;
+  min-height: 3.65rem;
+  padding: .14rem 1.65rem;
+  filter: drop-shadow(0 .18rem .12rem #100c0b99);
+}
+.top .brand::before { border-image-width: .46rem 1.65rem; }
+.brand-name { font-size: 1.7rem; }
+.brand .seal-brand { width: 2.15rem; height: 2.5rem; font-size: 1rem; }
+.treasury {
+  flex: 1 1 max-content;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  padding: .24rem .75rem;
+  filter: drop-shadow(0 .18rem .13rem #100c0b99);
+}
+.treasury::before { border-image: url('./textures/tab-mortal.webp') 18 46 fill / .50rem 1.15rem stretch; }
+.top .res, .top.crowded .res {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: baseline;
+  align-content: center;
+  justify-content: center;
+  gap: 0 .32rem;
+  min-height: 3.18rem;
+  padding: .14rem .5rem;
+}
+.top .res ~ .res::before {
+  content: '';
+  position: absolute;
+  top: 16%;
+  bottom: 16%;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(transparent, #927751 28% 72%, transparent);
+}
+.res .res-art { grid-area: 1 / 1 / span 2; align-self: center; width: 2.28rem; height: 2.28rem; }
+.res .res-label { grid-area: 1 / 2; font-weight: 700; color: #483c31; }
+.res b { grid-area: 1 / 3; line-height: 1.06; font-size: 1.55rem; }
+.res .res-sub { grid-area: 2 / 2 / auto / span 2; line-height: 1.1; }
+.res .res-sub:empty { display: none; }
+.top .top-menu { gap: .3rem; }
+.top .menu-btn { padding: .48rem .9rem; font-weight: 700; }
+.top .menu-btn::before { border-image-width: .31rem .65rem; }
+.top .menu-btn:hover::before, .actions .act:hover:not(:disabled)::before { filter: brightness(1.08); }
+
+.stage-wrap {
+  border: .18rem solid #52402b;
+  border-radius: .65rem;
+  box-shadow: 0 0 0 1px #d9be87, 0 .16rem .52rem #0f0c08be;
+  margin: .13rem;
+}
+.stage-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -.04rem;
+  z-index: 1;
+  border-image: url('./textures/bronze-frame.webp') 126 / 3.8rem / .35rem stretch;
   pointer-events: none;
 }
+.stage-seal { top: 1.3rem; left: 1.45rem; }
 
-.set-tabs button {
-  background: linear-gradient(180deg, var(--paper), var(--paper-deep));
-  box-shadow: inset 0 1px 0 var(--edge-glow);
+.right {
+  position: relative;
+  isolation: isolate;
+  padding: .85rem 1.02rem .9rem .85rem;
+  grid-template-columns: minmax(0, 1fr);
+  background: #efe3ca;
+  overflow: clip;
+  border-radius: .55rem;
+  box-shadow: 0 .2rem .5rem #120d08ba;
 }
-.set-tabs button.on {
-  background: var(--grain), linear-gradient(180deg, var(--chip), var(--paper));
-  background-size: var(--grain-size), auto;
-  box-shadow: inset 0 -.16rem 0 var(--rim), inset 0 0 0 1px var(--metal);
+.right::before, .right::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
 }
-
+.right::before {
+  z-index: -1;
+  inset: 0;
+  border-image: url('./textures/folio.webp') 105 106 105 106 / 3rem 3.15rem stretch;
+}
+.right::after {
+  right: 0;
+  top: 1.35rem;
+  width: 1.15rem;
+  height: 8.2rem;
+  background: url('./textures/silk-tassel.webp') center top / contain no-repeat;
+  filter: drop-shadow(.08rem .13rem .09rem #28150c85);
+}
+.right > .ledger {
+  min-width: 0;
+  border: 1px solid #ad926c;
+  box-shadow: inset 0 0 .8rem #81623536;
+  background: linear-gradient(to bottom, var(--paper), transparent 55%) left bottom / 100% 7rem no-repeat,
+    url('./textures/folio-hills.webp') left bottom / 100% auto no-repeat, var(--paper);
+}
 .right > .ledger > .tabs {
   display: grid;
   grid-template-columns: repeat(var(--tab-cols, 4), minmax(0, 1fr));
-  gap: .12rem;
-  padding: .23rem;
-  margin-inline: 0;
-  background: var(--spine);
-  border-color: var(--rim);
-  box-shadow: 0 1px 0 var(--metal);
+  margin: 0;
+  padding: .12rem;
+  gap: .1rem;
+  background: #ac987a;
+  border-color: #9a815e;
+  box-shadow: 0 1px .15rem #4a382655;
 }
 .ledger .tabs button[data-tab] {
   isolation: isolate;
   border: 0;
-  padding: .46rem .34rem;
+  border-radius: .18rem;
+  padding: .58rem .3rem;
   background: transparent;
   box-shadow: none;
+  font-size: 1.08rem;
   color: var(--ink);
 }
-/* 이름패의 양 끝 구름을 같은 폭으로 보존하고 가운데 한지·옥만 늘린다. */
 .ledger .tabs button::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  border: 0 solid transparent;
-  border-image: var(--tab-plaque) 18 46 fill / .42rem .92rem stretch;
-  filter: saturate(.68) brightness(.90);
+  border-image: var(--tab-plaque) 18 46 fill / .32rem .55rem stretch;
+  filter: saturate(.58) brightness(.91);
   pointer-events: none;
 }
-.ledger .tabs button:hover::before,
-.ledger .tabs button:focus-visible::before { filter: brightness(1.03); }
-.ledger .tabs button.on::before { filter: brightness(1.08); }
-.ledger .tabs button[data-tab].on {
-  font-weight: 700;
-  color: var(--tab-mark);
-}
-/* 자물쇠와 다음 목표 막대도 선택할 수 있어, 선택 표시는 이름과 별도로 위에 둔다. */
+.ledger .tabs button:hover::before, .ledger .tabs button:focus-visible::before { filter: brightness(1.03); }
+.ledger .tabs button[data-tab].on { font-weight: 700; color: var(--tab-mark); }
+.ledger .tabs button.on::before { filter: sepia(.23) brightness(1.12); }
 .ledger .tabs button.on::after {
   content: '';
   position: absolute;
-  inset: .20rem 34% auto;
-  height: .13rem;
-  border-radius: 0 0 .12rem .12rem;
+  inset: auto 28% .18rem;
+  height: .12rem;
   background: var(--tab-mark);
   pointer-events: none;
 }
-.ledger .tabs button:focus-visible {
-  z-index: 1;
-  outline: .13rem solid var(--tab-mark);
-  outline-offset: -.25rem;
-}
-.ledger .tabs .tab-progress { bottom: .39rem; left: .92rem; right: .92rem; }
-.ledger .tabs .dot { top: .31rem; right: .52rem; box-shadow: 0 0 0 1px var(--chip); }
-/* 한 단에서는 서랍도 본문과 함께 굴린다. 지난 너비로 남은 서랍 안내가 창 밖을 밀지 않게 한다. */
-@container app (max-width: 58rem) {
-  .right > :is(.ink-fade, .ink-thumb, .ink-more) { display: none; }
-}
-@container app (max-width: 38rem) {
-  .stage-wrap::before { border-image-width: 1.65rem; }
+.ledger .tabs button:focus-visible { z-index: 1; outline: .13rem solid var(--tab-mark); outline-offset: -.24rem; }
+.ledger .tabs .tab-progress { bottom: .37rem; left: .85rem; right: .85rem; }
+.ledger .tabs .dot { right: .42rem; top: .35rem; }
+.hero-band, .train-panel > .sheet {
+  border: 1px solid #a68d68;
+  border-radius: .24rem;
+  box-shadow: inset 0 0 0 .13rem #fff2d574, inset 0 0 0 .19rem #96795360;
 }
 .hero-band::after {
-  background: linear-gradient(to right, rgba(var(--surface-rgb), 0) 30%, rgba(var(--surface-rgb), .94) 58%);
+  background: linear-gradient(to right, transparent 27%, rgba(var(--surface-rgb), .84) 52%, rgba(var(--surface-rgb), .96));
 }
+.hero-band-name { font-size: 1.7rem; }
+.hero-band-stats { font-size: .9rem; }
+.train-panel > .sheet { background-color: rgba(var(--surface-rgb), .94); }
+
+.sheet[data-id='realm-row'] {
+  padding: .75rem 1.2rem;
+  border: 0;
+  border-radius: .3rem;
+  background: var(--paper);
+  box-shadow: 0 .16rem .25rem #130e09a0;
+}
+.sheet[data-id='realm-row']::before { border-image: url('./textures/tab-mortal.webp') 18 46 fill / .34rem .88rem stretch; }
+[data-world='immortal'] .realm-meter .meter { border-radius: .5rem; background: #d0dcd4; box-shadow: inset 0 0 0 1px #879c91; }
+[data-world='immortal'] .realm-meter .meter-fill { border-radius: inherit; }
+.actions .act {
+  border: 0;
+  border-radius: .34rem;
+  min-height: 3.05rem;
+  padding: .3rem 1rem .3rem .85rem;
+  background: var(--paper);
+  box-shadow: 0 .18rem .24rem #120c08a0;
+}
+.actions .act::before { border-image: var(--tab-plaque) 18 46 fill / .34rem .72rem stretch; }
+.actions .act[data-id='breath']::before { border-image: url('./textures/tab-mortal.webp') 18 46 / .34rem .72rem stretch; }
+.actions .act[data-id='breath'] {
+  color: #fbefcf;
+  background: var(--grain) 0 0 / var(--grain-size), linear-gradient(120deg, #355568, #243c4e);
+}
+.actions .act[data-id='breath'] .act-text small { color: #efe2ca; }
+.actions .act[data-id='breath'] .act-emb, .actions .act[data-id='challenge'] .act-emb {
+  filter: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: url('./textures/breath-cloud.webp') center / contain no-repeat;
+}
+.actions .act[data-id='challenge'] .act-emb { background-image: url('./textures/duel-swords.webp'); }
+.actions .act.active[data-id='breath'] { background: var(--grain) 0 0 / var(--grain-size), linear-gradient(105deg,#357693,#244b6b); }
+.actions .act:disabled:not(.active) { filter: saturate(.52); }
+.actions .act.charged:not(:disabled) { box-shadow: inset 0 0 0 .13rem #a13025, 0 .15rem .3rem #20140d; }
+.actions .act.active { color: #fff8df; background: #294e64; }
+.actions .act.active .act-text small { color: #fff2d5; }
+.actions .act.charged .act-emb { color: #ffedc2; background: #a13025; }
+.actions .act-text b { font-size: 1.08rem; }
+
 .book:not(.locked-book) {
-  border-color: var(--rim);
-  border-radius: .16rem;
-  box-shadow: 0 .12rem .32rem #1717104d;
+  display: block;
+  border: .16rem solid #806a4b;
+  border-radius: .43rem;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px #e6d2a7, 0 .2rem .21rem #100b07b3;
+}
+.book:not(.locked-book)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  border-image: var(--stage-corners) 96 / 1.1rem stretch;
 }
 .book:not(.locked-book) .book-spine {
-  background: linear-gradient(90deg, var(--spine), var(--slate) 70%, var(--rim));
-  border-inline-end: 1px solid var(--metal);
+  position: absolute;
+  z-index: 1;
+  inset: .13rem auto auto .37rem;
+  width: 1.5rem;
+  min-height: 4.05rem;
+  padding: .38rem .12rem .65rem;
+  background: linear-gradient(90deg, #8f744b 0, var(--spine) 11% 82%, #92734c);
+  color: #fff1d5;
+  font-size: .94rem;
+  letter-spacing: .12em;
+  clip-path: polygon(0 0,100% 0,100% 100%,52% 91%,0 100%);
 }
-.book-body { box-shadow: inset 0 0 0 1px var(--edge-glow); }
-.manual-summary {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: .42rem;
-  align-items: center;
-}
-.manual-art { width: 2.5rem; height: 2.5rem; }
+.book:not(.locked-book) .book-spine::before { display: none; }
+.book-body { height: 100%; padding: .52rem .72rem .62rem; gap: .44rem; box-shadow: inset 0 0 0 1px #ecd6a4, inset 0 0 0 .15rem #a389655c; }
+.manual-summary { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr); align-items: center; gap: .4rem; margin-left: 1.45rem; min-height: 3.8rem; }
+.manual-art { width: 3.3rem; height: 3.3rem; filter: drop-shadow(.09rem .12rem .07rem #48331f55); }
 .manual-copy { min-width: 0; }
 .manual-copy .card-head { flex-wrap: wrap; row-gap: 0; }
-.manual-copy .card-role { flex: 1 0 max-content; max-width: 100%; font-weight: 700; color: var(--ink); }
-[data-world='immortal'] .realm-meter .meter {
-  border-radius: .5rem;
-  background: linear-gradient(180deg, #96aaa1, #d4e0d8 60%, #e7ede7);
-  box-shadow: inset 0 0 0 1px #82988b;
+.manual-copy .card-role { flex: 1 0 max-content; max-width: 100%; font-family: var(--font-print); font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.book .card-effect { margin-top: .15rem; }
+.book .card-milestone { margin-top: auto; }
+.book .buy { border-color: #957d57; box-shadow: inset 0 0 0 1px #fff4d4, 0 1px 0 #594a39; }
+.book .buy-label { flex: 1 1 auto; background: linear-gradient(#574d3f,#322b25); }
+
+@container app (min-width: 82rem) {
+  .top .brand { padding-inline: 2.05rem; }
+  .brand-name { font-size: 1.95rem; }
+  .res .res-label { font-size: .99rem; }
+  .res b { font-size: 1.75rem; }
+  .res .res-art { width: 2.5rem; height: 2.5rem; }
+  .actions .act { min-height: 3.38rem; }
+  .actions .act-text b, .skills-head .row-title, .sheet[data-id='realm-row'] .row-title { font-size: 1.24rem; }
+  .sheet[data-id='realm-row'] .primary { font-size: 1.37rem; }
+  .realm-meter, .hero-band-stats, .book .card-effect { font-size: .97rem; }
+  .ledger .tabs button[data-tab] { font-size: 1.2rem; }
+  .manual-summary { min-height: 4.25rem; grid-template-columns: 3.8rem minmax(0,1fr); }
+  .manual-art { width: 3.8rem; height: 3.8rem; }
+  .manual-copy .card-role { font-size: 1.28rem; }
+  .manual-copy .card-level { font-size: 1.04rem; }
+  .book .buy { min-height: 2.2rem; }
 }
-[data-world='immortal'] .realm-meter .meter-fill {
-  border-radius: inherit;
+@container column (max-width: 52rem) {
+  .manual-summary { grid-template-columns: 2.35rem minmax(0, 1fr); gap: .25rem; margin-left: 1.18rem; }
+  .manual-art { width: 2.35rem; height: 2.35rem; }
+  .book-body { padding-inline: .45rem; }
+  .book:not(.locked-book) .book-spine { left: .15rem; width: 1.25rem; }
+  .manual-copy .card-role { font-size: 1rem; }
 }
-@container column (max-width: 46.5rem) {
-  .manual-summary { grid-template-columns: 1.75rem minmax(0, 1fr); gap: .2rem; }
-  .manual-art { width: 1.75rem; height: 1.75rem; }
+@container app (max-width: 58rem) {
+  .right > :is(.ink-fade, .ink-thumb, .ink-more) { display: none; }
+  .top .brand { min-height: 2.8rem; }
 }
 @container app (max-width: 38rem) {
-  .top, .top.crowded { gap: .2rem; }
-  .top .brand, .top .top-menu { min-height: 2.2rem; padding: .12rem .35rem; }
-  .top .res { min-height: 2.2rem; padding-inline-end: .32rem; }
-  .res .res-art { width: 1.35rem; height: 1.35rem; }
+  .top { display: grid; grid-template-columns: auto 1fr; gap: .28rem; }
+  .top .brand { padding-inline: .95rem; gap: .24rem; }
+  .brand-name { font-size: 1.16rem; }
+  .brand .seal-brand { height: 1.6rem; width: 1.26rem; font-size: .65rem; }
+  .top .top-menu { grid-area: 1 / 2; gap: .12rem; }
+  .top .menu-btn { padding: .35rem; }
+  .top .menu-label { display: none; }
+  .treasury { grid-area: 2 / 1 / auto / -1; padding-inline: .36rem; }
+  .top .res { min-height: 2.4rem; padding: .18rem .25rem; }
+  .res .res-art { width: 1.42rem; height: 1.42rem; }
+  .res b { font-size: 1.12rem; }
+  .stage-wrap::before { border-image-width: 1.9rem; }
+  .stage-seal { top: .74rem; left: .74rem; }
+  .right { padding-inline: .65rem .78rem; }
+  .right::after { right: 0; width: .85rem; }
+  .actions .act { padding-inline: .47rem; }
 }
