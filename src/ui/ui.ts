@@ -494,12 +494,15 @@ const TEMPLATE = `
             </div>
           </div>
           <div class="forecast" data-id="forecast"></div>
-          <div class="entry" data-id="tour-card" hidden>
+          <div class="entry tour" data-id="tour-card" hidden>
             <div class="card-head">${item('item-token')}<span class="card-name">무림대회</span><span class="card-level" data-id="tour-best"></span></div>
-            <div class="card-effect" data-id="tour-effect"></div>
-            <div class="card-milestone"><span data-id="tour-note"></span></div>
+            <div class="tour-line"><span data-id="tour-effect"></span><span>지금 <b data-id="tour-mult"></b></span></div>
+            <div class="tour-state">
+              <span class="tour-note" data-id="tour-note"></span>
+              <div class="meter small tour-bar" data-id="tour-bar-box"><div class="meter-fill ink" data-id="tour-bar"></div></div>
+              <button class="buy" data-id="tour-enter">출전</button>
+            </div>
             <label class="toggle" data-id="auto-tour-box" hidden><input type="checkbox" data-id="auto-tour" /> 자동 출전</label>
-            <button class="buy" data-id="tour-enter"></button>
           </div>
           <div class="ladder" data-id="ladder" hidden>
             <div class="ladder-head"><span class="ladder-title" data-id="ladder-title"></span><span class="ladder-sub" data-id="ladder-sub"></span></div>
@@ -2240,19 +2243,25 @@ export function createUi(
     reveal($('auto-tour-box'), !G.autoTourUnlocked(s));
     $<HTMLInputElement>('auto-tour').checked = s.autoTour;
     setText($('tour-best'), s.tourBest > 0 ? `최고 ${s.tourBest}연승` : '기록 없음');
-    setText($('tour-effect'), `연승 기록마다 내공 생산 ×${B.TOUR_RECORD_MULT} · 지금 ×${G.tourMult(s).toFixed(2)}`);
+    // 지금의 배수는 오른쪽 끝에 따로 적는다. 한 줄에 다 적으면 배수만 다음 줄로 꺾였다
+    setText($('tour-effect'), `연승 기록마다 내공 생산 ×${B.TOUR_RECORD_MULT}`);
+    setText($('tour-mult'), `×${G.tourMult(s).toFixed(2)}`);
+    // 대회는 몇 분마다 열려서 대부분의 시간을 기다린다. 기다리는 동안 누를 수 없는 단추를 흐리게 남기던 것을 걷고,
+    // 남은 시간을 줄어드는 막대로 보인다. 단추는 출전할 수 있을 때만 나온다
     const button = $<HTMLButtonElement>('tour-enter');
-    if (G.tourActive(s)) {
-      setText($('tour-note'), `${s.tourWins}연승 중. 체력은 판이 바뀌어도 회복되지 않는다`);
-      setText(button, '겨루는 중');
-      button.disabled = true;
-    } else if (s.tourCooldown > 0) {
-      setText($('tour-note'), `다음 대회까지 ${formatDuration(Math.ceil(s.tourCooldown))}`);
-      setText(button, '대회 준비 중');
-      button.disabled = true;
+    const note = $('tour-note');
+    const active = G.tourActive(s);
+    const waiting = !active && s.tourCooldown > 0;
+    reveal(button, active || waiting);
+    reveal($('tour-bar-box'), !waiting);
+    if (active) {
+      const live = `<b class="tour-live">${s.tourWins}연승 중</b> · 체력은 판이 바뀌어도 회복되지 않는다`;
+      if (note.innerHTML !== live) note.innerHTML = live;
+    } else if (waiting) {
+      setText(note, `다음 대회까지 ${formatDuration(Math.ceil(s.tourCooldown))}`);
+      $('tour-bar').style.width = `${(Math.max(0, Math.min(1, 1 - s.tourCooldown / B.TOUR_COOLDOWN)) * 100).toFixed(1)}%`;
     } else {
-      setText($('tour-note'), `서열 100위부터 쉬지 않고 겨룬다. 이긴 판마다 은자 ${formatNumber(B.TOUR_PRIZE_SECONDS * G.silverRate(s))}`);
-      setText(button, '출전');
+      setText(note, `서열 100위부터 쉬지 않고 겨룬다 · 이긴 판마다 은자 ${formatNumber(B.TOUR_PRIZE_SECONDS * G.silverRate(s))}`);
       button.disabled = !G.canEnterTour(s);
     }
   }
