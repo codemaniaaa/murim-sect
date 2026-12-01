@@ -22,14 +22,19 @@ export function josa(word: string, withFinal: string, withoutFinal: string): str
 /**
  * 돌파 줄의 '다음 경지' 아래에 적는 한 줄. 전에는 무대 왼쪽 위에 따로 판을 얹었는데, 무대에 무엇이 생길 때마다 서로 비켜 가야 했다(사용자가 짚었다).
  * 다음 해금은 거의 다 '어느 경지에 오르면'이라 돌파 줄의 '다음 경지'와 같은 말을 하고 있었다. 그래서 그 아래에 한 줄로 합친다.
- * 바로 다음 경지에서 열리면 '오르면 ○○이 열린다', 몇 단계 뒤면 '△△에서 ○○ · n단계 뒤', 경지가 아닌 조건이면 '○○ · 조건'이다
+ * 바로 다음 경지에서 열리면 '자동 출정이 열린다', 몇 단계 뒤면 '하계 분파 · 2단계 뒤', 경지가 아닌 조건이면 '검법과 비무 · 심법 3/25레벨'이다.
+ * 처음에는 몇 단계 뒤의 경지 이름까지 적었다('합체 초입에서 하계 분파 · 2단계 뒤'). 가장 긴 것이 28자라 좁은 창에서 돌파 줄의 막대를 다음 줄로 밀어냈다(사용자가 짚었다).
+ * 경지 이름은 마우스를 올리면 보이는 풀이에 있다. 가장 긴 것이 21자 안쪽이 되게 한다(GOAL_LINE_MAX)
  */
 export function goalLine(next: NextUnlock, stage: number): string {
   if (next.at === undefined) return next.when ? `${next.name} · ${next.when}` : next.name;
   const gap = next.at - stage;
-  if (gap <= 1) return `오르면 ${josa(next.name, '이', '가')} 열린다`;
-  return `${G.stageName(next.at)}에서 ${next.name} · ${gap}단계 뒤`;
+  if (gap <= 1) return `${josa(next.name, '이', '가')} 열린다`;
+  return `${next.name} · ${gap}단계 뒤`;
 }
+
+/** 한 줄의 가장 긴 길이(글자 수). 돌파 줄의 제목 칸이 좁은 창에서도 막대를 밀어내지 않는 길이다 */
+export const GOAL_LINE_MAX = 21;
 
 export function nextUnlock(s: G.GameState): NextUnlock {
   if (!G.duelUnlocked(s)) {
