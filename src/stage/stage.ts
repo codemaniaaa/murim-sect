@@ -10,6 +10,7 @@ import { formatNumber } from '../core/format';
 import * as G from '../core/game';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { BREAK_GATHER_MS, prefersCalm, KALPA_MS } from '../timing';
+import { bandLayout, DIAL_D, faceBox, RING_D, RING_INNER, trailAfter } from './hud';
 import sprites from './sprites.json';
 
 const HEIGHT = 320;
@@ -116,8 +117,8 @@ const INK = '#26231f';
 const INK_SOFT = 'rgba(38, 35, 31, 0.45)';
 const INK_FAINT = 'rgba(38, 35, 31, 0.12)';
 const WARN = '#a8432f';
-/** 짙은 하늘 위에 적는 붉은 글자. 남은 시간이 얼마 없을 때다 */
-const WARN_ON_DARK = '#ffab9a';
+/** 대결 띠에서 상대의 체력. 검은 옻칠 틀 안에서 먹색은 보이지 않아 짙은 주홍으로 칠한다 */
+const FOE_BAR = '#a33a26';
 
 /** 경지별 기운의 색 */
 const AURA = ['120, 116, 108', '92, 132, 176', '44, 104, 196', '24, 70, 160', '92, 58, 168', '186, 138, 32', '58, 142, 138', '54, 48, 66',
@@ -563,6 +564,16 @@ export class Stage {
   private stamps: Stamp[] = [];
   /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
   private strokes = new Map<StrokeName, HTMLImageElement>();
+  /** 비무 대결 띠의 그림 */
+  private hud = new Map<string, HTMLImageElement>();
+  /** 대결 띠에 넣는 주인공의 초상. 지금 복장의 것만 받는다 */
+  private portraits = new Map<number, HTMLImageElement | null>();
+  /** 지금 겨루는 상대의 그림. 대결 띠에서 얼굴을 잘라 온다 */
+  private duelFoeArt: { image: HTMLImageElement; file: string } | null = null;
+  /** 막대가 줄어든 뒤 한 박자 늦게 따라오는 자국. 겨루는 상대가 바뀌면 처음부터 */
+  private trail = { key: '', hero: 1, foe: 1, at: 0 };
+  /** 무대 왼쪽 위의 '다음 해금' 판의 오른쪽 끝(무대의 길이). 대결 띠가 그 오른쪽에 선다 */
+  private reserved = { left: 0, at: -Infinity };
   private tinted = new Map<string, HTMLCanvasElement>();
   private scene: Scene | null = null;
   private shakeUntil = 0;
@@ -593,8 +604,6 @@ export class Stage {
   /** 주인공의 그림. 파일 이름이 열쇠다 */
   private readonly hero = new Map<string, HTMLImageElement>();
   private readonly backgrounds: (HTMLImageElement | null)[] = sprites.backgrounds.map(() => null);
-  /** 지금의 하늘이 짙은가. 별밤이다. 하늘에 적는 작은 글자의 빛을 뒤집는다 */
-  private darkSky = false;
   /** 받기 시작한 배경 */
   private readonly backgroundAsked = new Set<number>();
   private backgroundIndex = -1;
@@ -650,7 +659,7 @@ export class Stage {
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
-    void document.fonts?.load(`500 12px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}`);
+    void document.fonts?.load(`600 11px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}${B.REALM_NAMES.join('')}${B.IMMORTAL_REALM_NAMES.join('')}${B.SUBSTAGE_NAMES.join('')}`);
     void document.fonts?.load(`700 15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
 
@@ -706,6 +715,14 @@ export class Stage {
       const image = new Image();
       image.onload = () => {
         this.props.set(info.file, image);
+      };
+      image.src = assetUrl(info.file);
+    }
+    // 비무 대결 띠. 막대의 틀, 초상 테, 청동 원판, 이름패다
+    for (const [key, info] of Object.entries(sprites.hud)) {
+      const image = new Image();
+      image.onload = () => {
+        this.hud.set(key, image);
       };
       image.src = assetUrl(info.file);
     }
@@ -892,7 +909,6 @@ export class Stage {
       ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
     }
 
-    this.darkSky = backgroundFor(s) === BACKGROUND_NIGHT;
     this.drawBackground(w, ground, backgroundFor(s), now);
     // 문을 넘은 뒤에는 문이 보이지 않는다
     // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
@@ -1253,11 +1269,13 @@ export class Stage {
         });
         ctx.globalAlpha = 1;
       }
-      // 이미 꺾은 상대와 되풀이해 겨룰 때는 그렇다고 적는다. 행동 줄에 적던 것을 여기로 옮겼다
-      const name = duel?.tour
-        ? `${foe + 1}번째 판 · ${G.tourFoeName(foe)}`
-        : `${G.foeName(foe)}${duel?.repeat ? ' · 다시 겨루는 중' : ''}`;
-      this.drawLabel(name, foeX, top - 8, duel ? 1 : 0.6);
+      // 겨루기 전에는 상대의 머리 바로 위에 이름패를 단다. 전에는 상대의 키와 상관없이 같은 높이에 떠서 웅크린 상대는 이름이 머리에서 한참 떨어졌다.
+      // 겨루는 동안에는 이름이 대결 띠로 올라간다
+      this.duelFoeArt = foeArt ? { image: foeArt.image, file: look.info.file } : null;
+      if (!duel) {
+        const head = foeArt ? ground + 2 - look.info.sourceHeight * look.unit * fit : top;
+        this.drawPlate(G.foeName(foe), foeX - foeShift, head - 14, 0.85);
+      }
     }
 
     // 절초. 주인공에게서 상대까지 굵은 붓 자국 하나가 지나가고, 그 한 번의 피해가 크게 뜬다
@@ -1327,10 +1345,9 @@ export class Stage {
 
     if (duel) {
       const f = G.duelFoeStats(duel);
-      this.drawBar(heroX, top, Math.max(0, duel.heroHp) / hero.hp, `rgb(${auraOf(realm)})`);
-      this.drawBar(foeX, top, Math.max(0, duel.foeHp) / f.hp, INK);
-      const left = Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed);
-      this.drawLabel(`${Math.ceil(left)}초`, (heroX + foeX) / 2, top + 7, 1, left < 5 ? WARN : INK);
+      // 이미 꺾은 상대와 되풀이해 겨룰 때는 그렇다고 적는다
+      const name = duel.tour ? `${duel.foe + 1}번째 판 · ${G.tourFoeName(duel.foe)}` : `${G.foeName(duel.foe)}${duel.repeat ? ' · 다시' : ''}`;
+      this.drawDuelBand(s, w, heroX, foeX, Math.max(0, duel.heroHp) / hero.hp, Math.max(0, duel.foeHp) / f.hp, Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed), `rgb(${auraOf(realm)})`, name, `${duel.foe}|${duel.tour ? 1 : 0}`, now);
     }
 
     // 기연을 잡으면 그 자리의 금빛 기운이 흩어졌다가 주인공에게 빨려 든다
@@ -2064,26 +2081,6 @@ export class Stage {
     ctx.stroke();
   }
 
-  /** 그림 위에서도 읽히게 옅은 테두리를 두른 글자 */
-  private drawLabel(text: string, x: number, y: number, alpha: number, color = INK): void {
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.font = `500 12px ${LABEL_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 3;
-    // 별밤의 짙은 하늘에서는 뒤집는다. 밝은 글자에 어두운 테두리다
-    ctx.strokeStyle = this.darkSky ? 'rgba(16, 22, 44, 0.85)' : 'rgba(242, 237, 224, 0.9)';
-    // 좁은 화면에서 긴 이름이 무대 밖으로 나가지 않게 안쪽으로 민다
-    const half = ctx.measureText(text).width / 2 + 6;
-    const at = half * 2 >= this.width ? this.width / 2 : Math.min(this.width - half, Math.max(half, x));
-    ctx.strokeText(text, at, y);
-    ctx.fillStyle = this.darkSky ? (color === INK ? PAPER : WARN_ON_DARK) : color;
-    ctx.fillText(text, at, y);
-    ctx.restore();
-  }
-
   /** 그림을 읽지 못했을 때 쓰는 도형 인물 */
   private drawFigure(
     x: number,
@@ -2130,16 +2127,204 @@ export class Stage {
     }
   }
 
-  private drawBar(x: number, y: number, ratio: number, color: string): void {
+  /**
+   * 무대 왼쪽 위의 경지 낙관과 '다음 해금' 판이 무대의 어디까지 덮는지 잰다. 대결 띠가 그 판과 겹치지 않게 오른쪽으로 비킨다.
+   * 판은 화면 틀의 것이라 무대가 직접 재고, 겨루는 동안에도 0.5초에 한 번만 잰다. 좁은 화면에서는 판이 무대 아래에 붙어 덮지 않는다
+   */
+  private reservedLeft(now: number): number {
+    if (now - this.reserved.at < 500) return this.reserved.left;
+    this.reserved.at = now;
+    const box = this.canvas.getBoundingClientRect();
+    let left = 0;
+    // 경지의 낙관도 같은 자리에 있다. 좁은 화면에서는 판이 무대 아래로 내려가고 낙관만 남는다
+    for (const panel of this.canvas.parentElement?.querySelectorAll<HTMLElement>('.next-panel, .stage-seal') ?? []) {
+      if (panel.hidden || box.height <= 0) continue;
+      const at = panel.getBoundingClientRect();
+      const zoom = box.height / HEIGHT;
+      // 무대의 위쪽 70픽셀 안에 걸쳐 있을 때만 비킨다
+      if (at.width > 0 && at.bottom > box.top && (at.top - box.top) / zoom < 70) left = Math.max(left, (at.right - box.left) / zoom + 8);
+    }
+    this.reserved.left = left;
+    return left;
+  }
+
+  /**
+   * 비무 대결 띠. 바깥에서부터 초상, 체력 막대, 가운데의 청동 원판 순이고 상대 쪽은 좌우가 뒤집힌다.
+   * 막대 아래 이름패에 주인공은 경지를, 상대는 이름을 적는다. 원판에는 남은 초를 크게 적고 둘레의 금빛 고리가 줄어든다.
+   * 전에는 얇은 네모 막대 둘 사이의 하늘에 작은 글자로 '20초'만 적혀 눈에 들어오지 않았다
+   */
+  private drawDuelBand(s: G.GameState, w: number, heroX: number, foeX: number, heroRatio: number, foeRatio: number, left: number, aura: string, foeName: string, key: string, now: number): void {
+    // 맞은 자국. 상대가 바뀌면 처음부터 다시 잰다. 겨루기가 시작되면 '다음 해금' 판이 접히므로 판의 끝도 다시 잰다
+    if (this.trail.key !== key) {
+      this.trail = { key, hero: heroRatio, foe: foeRatio, at: now };
+      this.reserved.at = -Infinity;
+    }
+    const step = Math.min(0.25, Math.max(0, (now - this.trail.at) / 1000));
+    const at = bandLayout(w, heroX, foeX, this.reservedLeft(now));
+    const y = 32;
+    this.trail.hero = trailAfter(this.trail.hero, heroRatio, step);
+    this.trail.foe = trailAfter(this.trail.foe, foeRatio, step);
+    this.trail.at = now;
+    this.drawHudBar(at.heroBar[0], at.heroBar[1], y, heroRatio, this.trail.hero, aura, false);
+    this.drawHudBar(at.foeBar[0], at.foeBar[1], y, foeRatio, this.trail.foe, FOE_BAR, true);
+    // 초상. 주인공은 지금 복장의 초상, 상대는 그 그림에서 얼굴을 잘라 온다. 상대는 무대에서처럼 왼쪽을 본다
+    const portrait = this.portrait();
+    if (portrait) {
+      const side = portrait.naturalWidth * 0.64;
+      this.drawRing(portrait, portrait.naturalWidth * 0.18, 0, side, at.heroRing, y, false);
+    } else this.drawRing(null, 0, 0, 0, at.heroRing, y, false);
+    const foe = this.duelFoeArt;
+    if (foe) {
+      const face = faceBox(foe.file, foe.image.naturalWidth, foe.image.naturalHeight);
+      this.drawRing(foe.image, face.x, face.y, face.side, at.foeRing, y, true);
+    } else this.drawRing(null, 0, 0, 0, at.foeRing, y, true);
+    // 이름패는 막대 아래, 초상 쪽 끝에 붙인다
+    const room = at.bar + RING_D * 0.35;
+    this.drawPlate(G.stageName(s.stage), at.heroBar[0], y + 21, 1, 'left', room);
+    this.drawPlate(foeName, at.foeBar[1], y + 21, 1, 'right', room);
+    this.drawDial(at.cx, y, left);
+  }
+
+  /** 대결 띠의 막대. 틀 안을 채운다. 초상 쪽(바깥)에 붙어 있고 가운데 쪽부터 빈다 */
+  private drawHudBar(x0: number, x1: number, y: number, ratio: number, trail: number, color: string, fromRight: boolean): void {
     const ctx = this.ctx;
-    const w = 84;
-    ctx.fillStyle = PAPER;
-    ctx.fillRect(x - w / 2, y, w, 7);
+    const frame = this.hud.get('hud-bar');
+    const info = sprites.hud['hud-bar'];
+    const h = 18;
+    const k = h / info.height;
+    // 받은 틀에서 안쪽의 자리(픽셀). 끝의 구름무늬 장식은 늘이지 않는다
+    const cap = 90 * k;
+    const innerL = x0 + 87 * k;
+    const innerR = x1 - (info.width - 757) * k;
+    const innerT = y - h / 2 + 23 * k;
+    const innerH = 40 * k;
+    const span = innerR - innerL;
+    const fill = (from: number, ratioOf: number) => {
+      const len = span * Math.max(0, Math.min(1, ratioOf));
+      return fromRight ? [innerR - len, len] : [from, len];
+    };
+    ctx.save();
+    ctx.fillStyle = 'rgba(24, 22, 20, 0.78)';
+    ctx.fillRect(innerL, innerT, span, innerH);
+    const [tx, tw] = fill(innerL, trail);
+    ctx.fillStyle = 'rgba(240, 222, 170, 0.85)';
+    ctx.fillRect(tx, innerT, tw, innerH);
+    const [fx, fw] = fill(innerL, ratio);
     ctx.fillStyle = color;
-    ctx.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, ratio)), 7);
-    ctx.strokeStyle = INK_SOFT;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x - w / 2, y, w, 7);
+    ctx.fillRect(fx, innerT, fw, innerH);
+    // 위쪽에 옅은 빛을 얹어 칠한 것처럼 보이게 한다
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.fillRect(fx, innerT, fw, innerH * 0.38);
+    ctx.restore();
+    if (frame) {
+      const sw = info.width;
+      const sh = info.height;
+      const capSrc = 90;
+      ctx.drawImage(frame, 0, 0, capSrc, sh, x0, y - h / 2, cap, h);
+      ctx.drawImage(frame, capSrc, 0, sw - capSrc * 2, sh, x0 + cap, y - h / 2, x1 - x0 - cap * 2, h);
+      ctx.drawImage(frame, sw - capSrc, 0, capSrc, sh, x1 - cap, y - h / 2, cap, h);
+    }
+  }
+
+  /** 초상 테. 테 안쪽 원에 그림의 한 정사각형을 넣는다 */
+  private drawRing(image: CanvasImageSource | null, sx: number, sy: number, side: number, x: number, y: number, flip: boolean): void {
+    const ctx = this.ctx;
+    const r = (RING_D * RING_INNER) / 2 + 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(226, 216, 194)';
+    ctx.fill();
+    if (image && side > 0) {
+      ctx.clip();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(image, sx, sy, side, side, -r, -r, r * 2, r * 2);
+    }
+    ctx.restore();
+    const ring = this.hud.get('hud-ring');
+    if (ring) ctx.drawImage(ring, x - RING_D / 2, y - RING_D / 2, RING_D, RING_D);
+  }
+
+  /** 청동 원판. 남은 초를 크게 적고, 둘레의 금빛 고리가 남은 몫만큼 남는다. 5초 아래에서는 붉다 */
+  private drawDial(x: number, y: number, left: number): void {
+    const ctx = this.ctx;
+    const dial = this.hud.get('hud-dial');
+    const info = sprites.hud['hud-dial'];
+    const dh = (DIAL_D * info.height) / info.width;
+    if (dial) ctx.drawImage(dial, x - DIAL_D / 2, y - dh / 2, DIAL_D, dh);
+    const warn = left < 5;
+    const ratio = Math.max(0, Math.min(1, left / B.DUEL_TIME_LIMIT));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, DIAL_D * 0.345, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = warn ? 'rgb(206, 62, 38)' : 'rgba(240, 210, 128, 0.95)';
+    ctx.stroke();
+    ctx.font = `700 21px ${PRINT_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(250, 244, 228, 0.85)';
+    const text = String(Math.ceil(left));
+    ctx.strokeText(text, x, y + 1);
+    ctx.fillStyle = warn ? WARN : INK;
+    ctx.fillText(text, x, y + 1);
+    ctx.restore();
+  }
+
+  /**
+   * 이름패. 글의 길이에 맞춰 가운데를 늘이고 양 끝의 장식은 그대로 둔다.
+   * align은 x가 패의 어디인지다. 겨루기 전 상대의 이름은 가운데, 대결 띠에서는 초상 쪽 끝에 맞춘다
+   */
+  private drawPlate(text: string, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center', room = Infinity): void {
+    const ctx = this.ctx;
+    const plate = this.hud.get('hud-plate');
+    const info = sprites.hud['hud-plate'];
+    const h = 17;
+    const k = h / info.height;
+    const capSrc = 52;
+    const cap = capSrc * k;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // 패가 막대보다 길어 원판을 덮지 않게, 넘치면 글을 한 단계 줄이고 그래도 넘치면 끝을 '…'로 줄인다
+    const fit = room - cap * 2 + 2;
+    ctx.font = `600 11px ${LABEL_FONT}`;
+    if (ctx.measureText(text).width > fit) ctx.font = `600 10px ${LABEL_FONT}`;
+    while (text.length > 2 && ctx.measureText(text).width > fit) text = `${text.slice(0, -2)}…`;
+    const width = Math.max(cap * 2 + 12, ctx.measureText(text).width + cap * 2 - 2);
+    let x0 = align === 'center' ? x - width / 2 : align === 'left' ? x : x - width;
+    // 좁은 무대에서 긴 이름이 밖으로 나가지 않게 안쪽으로 민다
+    x0 = Math.max(2, Math.min(this.width - width - 2, x0));
+    if (plate) {
+      ctx.drawImage(plate, 0, 0, capSrc, info.height, x0, y - h / 2, cap, h);
+      ctx.drawImage(plate, capSrc, 0, info.width - capSrc * 2, info.height, x0 + cap, y - h / 2, width - cap * 2, h);
+      ctx.drawImage(plate, info.width - capSrc, 0, capSrc, info.height, x0 + width - cap, y - h / 2, cap, h);
+    } else {
+      ctx.fillStyle = 'rgba(242, 237, 224, 0.92)';
+      ctx.fillRect(x0, y - h / 2, width, h);
+    }
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x0 + width / 2, y + 0.5);
+    ctx.restore();
+  }
+
+  /** 주인공의 초상. 지금 복장의 것을 쓸 때 받는다 */
+  private portrait(): HTMLImageElement | null {
+    const index = this.costume;
+    const have = this.portraits.get(index);
+    if (have !== undefined) return have;
+    this.portraits.set(index, null);
+    const image = new Image();
+    image.onload = () => {
+      this.portraits.set(index, image);
+    };
+    image.src = assetUrl(sprites.portraits[index].file);
+    return null;
   }
 
   /** 수련할 때 주인공에게 모여드는 기운 */
