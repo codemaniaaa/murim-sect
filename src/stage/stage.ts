@@ -333,8 +333,22 @@ const CROWD_SPAN = 0.19;
 /** 선 제자와 앉은 제자의 키(픽셀) */
 const CROWD_STAND = 19;
 const CROWD_SIT = 12;
-/** 수련하는 줄이 한 번 내지르고 다음에 내지르기까지의 시간(밀리초) */
+/** 수련하는 제자가 한 번 내리치고 다음에 내리치기까지의 시간(밀리초) */
 const CROWD_BEAT_MS = 1700;
+/** 한 박자 가운데 내리친 자세로 있는 몫. 0.3초쯤이다 */
+const CROWD_STRIKE = 0.18;
+/** 같은 줄 안에서 사람마다 박자가 어긋나는 폭(박자의 몫) */
+const CROWD_SPREAD = 0.3;
+
+/**
+ * 앞마당 제자의 자세. 앉은 줄은 좌선, 선 줄은 치켜들었다가 내리친다.
+ * 두 자세의 그림을 읽지 못했으면 전에 쓰던 치켜든 그림 한 장으로 선다
+ */
+export function crowdPose(sit: boolean, striking: boolean, hasSwing: boolean): DiscipleKey {
+  if (sit) return 'disciple-sit';
+  if (!hasSwing) return 'disciple-train';
+  return striking ? 'disciple-strike' : 'disciple-raise';
+}
 /** 작게 줄여 그릴 때 자글거리지 않게 미리 줄여 두는 크기(픽셀) */
 const CROWD_ART = 84;
 
@@ -2141,7 +2155,9 @@ export class Stage {
   }
 
   /**
-   * 앞마당의 제자들. 전각 앞에 줄을 지어 서고, 줄마다 박자를 조금씩 늦춰 가며 한 번씩 내지른다.
+   * 앞마당의 제자들. 전각 앞에 줄을 지어 서서 목검을 치켜들었다가 한 번씩 내리친다.
+   * 줄마다 박자를 조금씩 늦추고 같은 줄 안에서도 사람마다 조금씩 어긋나게 해서, 다 같이 까딱이지 않고 저마다 수련하는 것처럼 보이게 한다.
+   * 전에는 치켜든 그림 한 장을 줄 전체가 같은 박자에 발끝을 축으로 기울여서 종이 인형 줄처럼 보였다(사용자가 짚었다).
    * 뒷줄부터 그려서 앞줄이 뒷줄의 발을 가린다.
    */
   private drawCrowd(w: number, ground: number, shown: number, fit: number, now: number): void {
@@ -2154,32 +2170,26 @@ export class Stage {
       const inRow = Math.min(CROWD_ROW, shown - r * CROWD_ROW);
       // 줄이 둘을 넘으면 맨 앞줄은 좌선한다
       const sit = r === 0 && rows > 1;
-      const key: DiscipleKey = sit ? 'disciple-sit' : 'disciple-train';
-      const art = this.crowd.get(key);
-      const height = (sit ? CROWD_SIT : CROWD_STAND) * fit;
       const base = ground - (7 + r * 6.5) * fit;
-      // 내지르는 순간. 한 박자의 앞머리에만 몸이 앞으로 쏠렸다 돌아온다
-      const beat = ((now / CROWD_BEAT_MS + r * 0.22) % 1 + 1) % 1;
-      const lunge = sit || this.calm || beat > 0.2 ? 0 : Math.sin((beat / 0.2) * Math.PI);
       for (let i = 0; i < inRow; i++) {
         const x = left + ((i + 0.5 + (r % 2) * 0.5) / (CROWD_ROW + 0.5)) * span;
+        // 사람마다 정해진 어긋남. 황금비로 흩어 이웃끼리 비슷하지 않게 한다
+        const offset = (((r * 7 + i * 13) * 0.6180339) % 1) * CROWD_SPREAD;
+        const beat = ((now / CROWD_BEAT_MS + r * 0.22 + offset) % 1 + 1) % 1;
+        const key = crowdPose(sit, !this.calm && beat < CROWD_STRIKE, this.crowd.has('disciple-raise'));
+        const art = this.crowd.get(key);
+        // 그림은 모두 같은 높이로 줄여 두었다. 내리친 자세는 몸을 숙여 키가 작으니 받은 그림의 키에 맞춰 줄인다
+        const height = sit ? CROWD_SIT * fit : CROWD_STAND * fit * (sprites.disciple[key].height / sprites.disciple[key === 'disciple-train' ? key : 'disciple-raise'].height);
         if (!art) {
           ctx.fillStyle = 'rgba(38, 35, 31, 0.35)';
           ctx.fillRect(x - 1.5 * fit, base - height, 3 * fit, height);
           continue;
         }
         const width = (height * art.width) / art.height;
+        // 발이 닿는 자리를 맞춰 그림만 바꾼다
         const anchor = sprites.disciple[key].anchorX;
         ctx.globalAlpha = 0.92;
-        if (lunge > 0) {
-          ctx.save();
-          ctx.translate(x + lunge * 1.6 * fit, base);
-          ctx.rotate(lunge * 0.09);
-          ctx.drawImage(art, -width * anchor, -height, width, height);
-          ctx.restore();
-        } else {
-          ctx.drawImage(art, x - width * anchor, base - height, width, height);
-        }
+        ctx.drawImage(art, x - width * anchor, base - height, width, height);
       }
     }
     ctx.globalAlpha = 1;

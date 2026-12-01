@@ -553,7 +553,11 @@ const sprites = {
     ...(await sheet('hall-vault', ['hall-vault'], 0.26)),
   },
   // 제자 둘. 왼쪽이 좌선, 오른쪽이 수련이다
-  disciple: await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35),
+  // 수련하는 제자의 두 자세는 따로 한 장에 받았다. 치켜든 자세와 내리친 자세를 번갈아 보인다
+  disciple: {
+    ...(await sheet('disciples-sheet', ['disciple-sit', 'disciple-train'], 0.35)),
+    ...(await sheet('disciple-swing-sheet', ['disciple-raise', 'disciple-strike'], 0.35)),
+  },
   // 문파가 자라는 차례대로의 배경. 다섯째는 등선한 뒤의 선계, 여섯째는 대승에 오른 뒤의 천겁이 다가오는 하늘이다
   // 일곱째부터는 선계의 다른 하늘이다. 별밤(금단과 원영), 금빛 서광(화신과 합체), 겁운이 걷힌 하늘(진선). 누각과 바닥은 다섯째와 같은 자리다
   backgrounds: [

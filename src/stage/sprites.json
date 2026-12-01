@@ -481,6 +481,20 @@
       "height": 348,
       "sourceHeight": 993,
       "anchorX": 0.483
+    },
+    "disciple-raise": {
+      "file": "disciple-raise.webp",
+      "width": 166,
+      "height": 343,
+      "sourceHeight": 981,
+      "anchorX": 0.486
+    },
+    "disciple-strike": {
+      "file": "disciple-strike.webp",
+      "width": 273,
+      "height": 294,
+      "sourceHeight": 839,
+      "anchorX": 0.321
     }
   },
   "backgrounds": [
