@@ -10,6 +10,7 @@ import { formatNumber } from '../core/format';
 import * as G from '../core/game';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { BREAK_GATHER_MS, prefersCalm, KALPA_MS } from '../timing';
+import { addFloater, type Floater } from './floaters';
 import { bandLayout, DIAL_D, faceBox, RING_D, RING_INNER, trailAfter } from './hud';
 import sprites from './sprites.json';
 
@@ -481,14 +482,6 @@ const VEIL_REALM = 7;
 /** 절초의 붓 자국이 무대에 남는 시간 */
 const ULT_STROKE_MS = 560;
 
-interface Floater {
-  text: string;
-  x: number;
-  y: number;
-  born: number;
-  color: string;
-  size: number;
-}
 
 interface Ring {
   born: number;
@@ -858,6 +851,8 @@ export class Stage {
   onEvents(events: G.GameEvent[], now: number): void {
     for (const e of events) {
       if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit' || e.type === 'ascend' || e.type === 'tribulation' || e.type === 'trueSummit') {
+        // 몸을 새로 짓거나 세계가 바뀌면 앞 비무의 결과와 피해 숫자를 걷는다. 등선한 뒤의 선계 무대에 하계의 '패'와 피해가 남아 보였다
+        if (e.type === 'rebirth' || e.type === 'ascend' || e.type === 'tribulation') this.floaters = [];
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
         // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
@@ -912,9 +907,9 @@ export class Stage {
       } else if (e.type === 'duelEnd') {
         const x = this.width * 0.56;
         if (e.won && !e.repeat) {
-          this.floaters.push({ text: '승', x, y: 130, born: now, color: INK, size: 72 });
+          this.floaters = addFloater(this.floaters, { text: '승', x, y: 130, born: now, color: INK, size: 72, kind: 'result' });
         } else if (!e.won) {
-          this.floaters.push({ text: '패', x, y: 130, born: now, color: WARN, size: 72 });
+          this.floaters = addFloater(this.floaters, { text: '패', x, y: 130, born: now, color: WARN, size: 72, kind: 'result' });
         }
       } else if (e.type === 'ultimate') {
         this.ult = { born: now, damage: e.damage, struck: false };
@@ -931,7 +926,6 @@ export class Stage {
         this.rings.push({ born: now });
       }
     }
-    if (this.floaters.length > 24) this.floaters.splice(0, this.floaters.length - 24);
   }
 
   draw(s: G.GameState, now: number): void {
@@ -1017,13 +1011,14 @@ export class Stage {
         // 검이 닿는 그 순간에만 붉은 기가 잠깐 스친다
         this.foeFlash = now;
         this.splash(foeX, ground - 92 * fit, 1, 8, fit, now);
-        this.floaters.push({
+        this.floaters = addFloater(this.floaters, {
           text: formatNumber((hero.atk * hero.spd) / heroBeat),
           x: foeX + (Math.random() - 0.5) * 36 * fit,
           y: ground - 150 * fit,
           born: now,
           color: INK,
           size: 15,
+          kind: 'hit',
         });
       }
       const foeBeatIndex = Math.floor(t * foeBeat + 0.5);
@@ -1415,8 +1410,8 @@ export class Stage {
       const age = now - ult.born;
       if (!ult.struck) {
         ult.struck = true;
-        this.floaters.push({ text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
-        this.floaters.push({ text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
+        this.floaters = addFloater(this.floaters, { text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
+        this.floaters = addFloater(this.floaters, { text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
         this.splash(foeX, ground - 92 * fit, 1, 26, fit, now);
         this.foeFlash = now + 160;
         if (!this.calm) this.shakeUntil = now + 260;
@@ -1521,7 +1516,7 @@ export class Stage {
     // 차례가 된 초식의 이름을 주인공 위에 띄운다
     while (this.forms.length > 0 && this.forms[0].at <= now) {
       const form = this.forms.shift()!;
-      this.floaters.push({ text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 46 });
+      this.floaters = addFloater(this.floaters, { text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 46 });
     }
 
     this.drawStamps(now, false);

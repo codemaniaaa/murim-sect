@@ -142,7 +142,7 @@ describe('비무', () => {
     expect(s.fame).toBe(G.fameReward(0));
   });
 
-  it('자동 진행은 이길 수 없으면 이긴 상대를 반복하고, 강해지면 다음 상대에게 도전한다', () => {
+  it('자동 진행은 이길 수 없으면 꺾은 상대를 반복하고, 강해지면 다음 상대에게 도전한다', () => {
     const s = G.createState();
     s.stage = B.STAGE_AUTO_DUEL;
     s.peak = B.STAGE_AUTO_DUEL;
@@ -153,7 +153,12 @@ describe('비무', () => {
     G.advance(s, 60, (e) => seen.push(e));
     const starts = seen.filter((e) => e.type === 'duelStart');
     expect(starts.length).toBeGreaterThan(0);
-    expect(starts.every((e) => e.type === 'duelStart' && e.repeat && e.foe === 9)).toBe(true);
+    // 꺾은 상대 가운데 절초 없이 이길 수 있는 가장 강한 상대를 되풀이하고, 그 판은 이긴다
+    const again = G.repeatFoe(s);
+    expect(again).toBeGreaterThanOrEqual(0);
+    expect(again).toBeLessThanOrEqual(9);
+    expect(starts.every((e) => e.type === 'duelStart' && e.repeat && e.foe === again)).toBe(true);
+    expect(seen.filter((e) => e.type === 'duelEnd').every((e) => e.type === 'duelEnd' && e.won)).toBe(true);
 
     const ref = B.REFERENCE_LEVELS[B.STAGE_AUTO_DUEL];
     s.skills.swordArt = ref.swordArt;

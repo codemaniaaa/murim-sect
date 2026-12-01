@@ -372,6 +372,8 @@ button.active:hover {
   min-width: 0;
   display: grid;
   gap: 0.625rem;
+  /* 무공서 네 권이 이 단의 너비를 나눠 갖는다. 단이 좁으면 두 권씩 놓는다(아래 .skills) */
+  container: column / inline-size;
 }
 
 /*
@@ -1690,7 +1692,59 @@ button.info[aria-expanded='true'] {
   gap: 0.625rem;
 }
 
-@container app (max-width: 43rem) {
+/*
+ * 왼쪽 단이 좁으면 무공서의 이름이 '현천…'으로 잘리고 강화 단추의 값이 끝에서 잘렸다(창 너비 1024~1199, 또는 큰 화면 크기를 직접 골랐을 때).
+ * 한 권이 11rem은 돼야 한 줄에 들어간다(네 권과 사이 셋이 46.5rem).
+ * 조금 좁으면(40~46.5rem) 네 권을 그대로 두고 책등과 여백을 줄이고, 레벨을 이름 아래로 내리고, 값의 재화 도장을 뺀다.
+ * 두 권씩 놓으면 줄이 하나 늘어 1100~1180 창에서 화면이 130픽셀 넘게 넘쳤다.
+ * 더 좁으면(40rem 아래, 창 너비 1024 이하) 조여도 들어가지 않아서 두 권씩 놓는다. 이 너비는 전부터 화면이 넘쳤다
+ */
+@container column (min-width: 40rem) and (max-width: 46.5rem) {
+  .book {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+
+  .book-spine {
+    font-size: 0.9375rem;
+    letter-spacing: 0.1em;
+  }
+
+  .book-body {
+    padding-inline: 0.4375rem;
+  }
+
+  .book .card-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  /* 레벨은 네 권 모두 이름 아래 오른쪽에 둔다. 이름이 긴 권만 내려가면 강화 단추의 높이가 권마다 달랐다 */
+  .book .card-level {
+    flex-basis: 100%;
+    text-align: right;
+  }
+
+  /* 다음 단계는 칸 끝에서 잘리지 않고 '…'로 끝낸다 */
+  .book .card-milestone > :last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .book .buy-label {
+    padding-inline: 0.5rem;
+  }
+
+  .book .buy-cost {
+    padding-inline: 0.25rem;
+  }
+
+  .book .buy-glyph {
+    display: none;
+  }
+}
+
+@container column (max-width: 40rem) {
   .skills {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -901,6 +901,19 @@ export function lastBeaten(s: GameState): number {
   return s.rank > (s.ascended ? B.IMMORTAL_FOE : 0) ? s.rank - 1 : -1;
 }
 
+/**
+ * 자동 비무가 되풀이해 겨룰 상대. 꺾은 상대 가운데 절초 없이 이길 수 있는 가장 강한 상대다. 없으면 -1.
+ * 되풀이에는 절초를 쓰지 않는다(새 상대를 위해 아낀다). 전에는 마지막으로 꺾은 상대를 그대로 되풀이해서,
+ * 절초 덕에 겨우 꺾은 상대에게 매번 지고 명성을 하나도 모으지 못했다(실제 진행 저장 다섯 가운데 넷이 그랬다)
+ */
+export function repeatFoe(s: GameState): number {
+  const bottom = s.ascended ? B.IMMORTAL_FOE : 0;
+  for (let foe = lastBeaten(s); foe >= bottom; foe--) {
+    if (rehearse(s, foe, true).outcome === 'win') return foe;
+  }
+  return -1;
+}
+
 /** 지금 도전할 수 있는 상대를 모두 꺾었는가 */
 export function allFoesBeaten(s: GameState): boolean {
   return s.rank >= foeLimit(s);
@@ -1397,6 +1410,8 @@ export function canRebirth(s: GameState): boolean {
  */
 export function rebirth(s: GameState): GameEvent[] {
   if (!canRebirth(s)) return [];
+  // 무림대회 중이면 그때까지 이긴 판으로 대회를 마친다. 전에는 대회가 소리 없이 사라져 연승도 상금도 남지 않았다
+  const ended = tourActive(s) ? [endTour(s)] : [];
   const gained = rebirthGain(s);
   s.bone += gained;
   s.rebirths++;
@@ -1414,7 +1429,7 @@ export function rebirth(s: GameState): GameEvent[] {
   s.rest = 0;
   s.breath = 0;
   s.meridians = 0;
-  return [{ type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
+  return [...ended, { type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
 }
 
 // ---------------------------------------------------------------- 등선
@@ -1436,6 +1451,8 @@ export function canAscend(s: GameState): boolean {
  */
 export function ascend(s: GameState): GameEvent[] {
   if (!canAscend(s)) return [];
+  // 무림대회 중이면 그때까지 이긴 판으로 대회를 마친다. 환골탈태와 같다
+  const ended = tourActive(s) ? [endTour(s)] : [];
   s.ascended = true;
   s.ascendedAt = s.time;
   s.root = rootFor(s.bone);
@@ -1481,7 +1498,7 @@ export function ascend(s: GameState): GameEvent[] {
   s.ultCooldown = 0;
   s.tourWins = 0;
   s.tourCooldown = 0;
-  return [{ type: 'ascend', root: s.root }];
+  return [...ended, { type: 'ascend', root: s.root }];
 }
 
 /** 영근이 영력 생산에 주는 배수 */
@@ -2411,7 +2428,7 @@ function idleGrowth(s: GameState): GameEvent[] {
 
 /**
  * 구간 하나 동안의 자동 비무를 셈한다. 이길 수 있는 상대를 차례로 꺾고,
- * 남는 시간에는 마지막으로 꺾은 상대를 되풀이해 명성을 모은다. 실제 비무와 같은 계산으로 한 판씩 미리 돌려 본다.
+ * 남는 시간에는 꺾은 상대를 되풀이해 명성을 모은다(repeatFoe). 실제 비무와 같은 계산으로 한 판씩 미리 돌려 본다.
  */
 function idleDuels(s: GameState, seconds: number): GameEvent[] {
   const events: GameEvent[] = [];
@@ -2445,12 +2462,13 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
     // 명성이 차서 경지를 넘으면 다음 상대를 보는 눈이 달라진다
     events.push(...idleGrowth(s));
   }
-  if (left > 0 && lastBeaten(s) >= 0) {
-    const r = rehearse(s, lastBeaten(s), true);
-    const each = Math.max(1, Math.round(fameReward(lastBeaten(s)) * B.FAME_REPEAT_RATIO));
+  const again = left > 0 ? repeatFoe(s) : -1;
+  if (again >= 0) {
+    const r = rehearse(s, again, true);
+    const each = Math.max(1, Math.round(fameReward(again) * B.FAME_REPEAT_RATIO));
     const cycle = r.seconds + B.DUEL_REST;
     // 구간이 짧아도 판 수가 깎이지 않게 소수로 셈한다
-    if (r.outcome === 'win') s.fame += (left / cycle) * each;
+    s.fame += (left / cycle) * each;
     events.push(...idleGrowth(s));
   }
   s.ultCooldown = Math.max(0, s.ultCooldown - Math.max(0, left));
@@ -2652,9 +2670,14 @@ export function tick(s: GameState): GameEvent[] {
   } else if (s.rest > 0) {
     s.rest = Math.max(0, s.rest - dt);
   } else if (s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s)) {
-    // 이길 수 있으면 다음 상대에게 도전하고, 아니면 이미 꺾은 상대를 반복한다
+    // 이길 수 있으면 다음 상대에게 도전하고, 아니면 이미 꺾은 상대 가운데 절초 없이 이길 상대를 되풀이한다
     if (!allFoesBeaten(s) && canBeat(s, s.rank)) events.push(...startDuel(s, s.rank, false));
-    else if (lastBeaten(s) >= 0) events.push(...startDuel(s, lastBeaten(s), true));
+    else {
+      const again = repeatFoe(s);
+      if (again >= 0) events.push(...startDuel(s, again, true));
+      // 되풀이로 이길 상대도 없으면 한동안 쉬었다가 다시 본다. 판마다 처음부터 찾지 않게 한다
+      else s.rest = B.DUEL_REST;
+    }
   }
   return events;
 }
