@@ -341,6 +341,56 @@ async function slashArcs(): Promise<void> {
   await writeBlob('slash-arc-1', sheet, arcs[1]);
 }
 
+/** 기운 소용돌이의 크기. 무대에서 지름 300픽셀 안팎으로 그려져 이만하면 넉넉하다 */
+const AURA_SIZE = 512;
+
+/**
+ * 기운의 소용돌이(aura-swirl.png). 먹의 농담을 그대로 불투명도로 쓴다.
+ * 무대가 그림의 한가운데를 축으로 돌리므로, 가장 짙은 먹(소용돌이의 눈)을 가운데에 두고
+ * 가장 멀리 번진 먹까지 들어가는 정사각형으로 자른다
+ */
+async function auraSwirl(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/aura-swirl.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] < 40) {
+        sx += x;
+        sy += y;
+        n++;
+      }
+    }
+  }
+  if (n === 0) throw new Error('aura-swirl: 짙은 먹이 없다');
+  const cx = Math.round(sx / n);
+  const cy = Math.round(sy / n);
+  let reach = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] < INK_WHITE - 6) reach = Math.max(reach, Math.hypot(x - cx, y - cy));
+    }
+  }
+  const half = Math.ceil(reach) + 4;
+  const side = half * 2;
+  const rgba = Buffer.alloc(side * side * 4);
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const px = cx - half + x;
+      const py = cy - half + y;
+      if (px < 0 || py < 0 || px >= width || py >= height) continue;
+      rgba[(y * side + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - data[py * width + px]) / (INK_WHITE - INK_BLACK))));
+    }
+  }
+  const out = await sharp(rgba, { raw: { width: side, height: side, channels: 4 } })
+    .resize(AURA_SIZE, AURA_SIZE)
+    .webp({ quality: 80, alphaQuality: 88, effort: 6 })
+    .toFile(`${OUT}/aura-swirl.webp`);
+  console.log(`aura-swirl.webp ${AURA_SIZE}×${AURA_SIZE} (눈 ${cx},${cy}, 반지름 ${half}) ${Math.round(out.size / 1024)}KB`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -350,6 +400,7 @@ async function main(): Promise<void> {
   await strokes();
   await inkFx();
   await slashArcs();
+  await auraSwirl();
 }
 
 void main();
