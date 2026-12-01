@@ -124,8 +124,6 @@ const FOE_ENTER_SECONDS = 0.35;
 /** 이름패의 키와, 한지 판 안에서 글의 양옆에 두는 여백 */
 const PLATE_H = 21;
 const PLATE_PAD = 7;
-/** 자리가 빠듯할 때 줄일 수 있는 데까지의 여백 */
-const PLATE_PAD_MIN = 3;
 /** 받은 이름패 그림(350×75)에서 한지 판의 왼쪽 끝과, 오른쪽 끝에서 그림 끝까지 */
 const PLATE_INNER_LEFT = 50;
 const PLATE_INNER_RIGHT = 43;
@@ -2188,9 +2186,14 @@ export class Stage {
       this.drawRing(foe.image, face.x, face.y, face.side, at.foeRing, y, true);
     } else this.drawRing(null, 0, 0, 0, at.foeRing, y, true);
     // 이름패는 막대 아래, 초상 쪽 끝에 붙인다
+    // 이름패는 원래의 크기와 여백으로 둘 다 들어갈 때만 단다. 좁은 화면에서 글을 줄이거나 잘라 띠를 망가뜨리기보다 패를 뺀다(사용자가 골랐다).
+    // 한쪽만 빠지면 띠가 기울어 보여서 둘 중 하나라도 넘치면 둘 다 뺀다
     const room = at.bar + RING_D * 0.35;
-    this.drawPlate(G.stageName(s.stage), at.heroBar[0], y + 21, 1, 'left', room);
-    this.drawPlate(foeName, at.foeBar[1], y + 21, 1, 'right', room);
+    const heroName = G.stageName(s.stage);
+    if (this.plateWidth(heroName) <= room && this.plateWidth(foeName) <= room) {
+      this.drawPlate(heroName, at.heroBar[0], y + 21, 1, 'left');
+      this.drawPlate(foeName, at.foeBar[1], y + 21, 1, 'right');
+    }
     this.drawDial(at.cx, y, left);
   }
 
@@ -2284,11 +2287,23 @@ export class Stage {
     ctx.restore();
   }
 
+  /** 이름패의 너비. 글을 한지 판 안의 가운데에 양옆 여백을 두고 적는다 */
+  private plateWidth(text: string): number {
+    const ctx = this.ctx;
+    const info = sprites.hud['hud-plate'];
+    const k = PLATE_H / info.height;
+    ctx.save();
+    ctx.font = `600 11px ${LABEL_FONT}`;
+    const width = ctx.measureText(text).width + PLATE_PAD * 2 + (PLATE_INNER_LEFT + PLATE_INNER_RIGHT) * k;
+    ctx.restore();
+    return Math.max(52 * k * 2 + 12, width);
+  }
+
   /**
    * 이름패. 글의 길이에 맞춰 가운데를 늘이고 양 끝의 장식은 그대로 둔다.
-   * align은 x가 패의 어디인지다. 겨루기 전 상대의 이름은 가운데, 대결 띠에서는 초상 쪽 끝에 맞춘다
+   * align은 x가 패의 어디인지다. 대결 띠에서는 초상 쪽 끝에 맞춘다
    */
-  private drawPlate(text: string, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center', room = Infinity): void {
+  private drawPlate(text: string, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center'): void {
     const ctx = this.ctx;
     const plate = this.hud.get('hud-plate');
     const info = sprites.hud['hud-plate'];
@@ -2296,20 +2311,14 @@ export class Stage {
     const k = h / info.height;
     const capSrc = 52;
     const cap = capSrc * k;
-    // 받은 그림에서 한지 판이 시작하고 끝나는 자리(양 끝의 구름무늬를 뺀 안쪽). 글은 이 안의 가운데에 여백을 두고 적는다.
+    // 받은 그림에서 한지 판이 시작하고 끝나는 자리(양 끝의 구름무늬를 뺀 안쪽). 글은 이 안의 가운데에 적는다.
     // 전에는 글의 너비에 구름무늬만 더해서 글이 틀에 딱 붙어 보였다(사용자가 짚었다)
     const innerL = PLATE_INNER_LEFT * k;
     const innerR = PLATE_INNER_RIGHT * k;
+    const width = this.plateWidth(text);
     ctx.save();
     ctx.globalAlpha = alpha;
-    // 패가 막대보다 길어 원판을 덮지 않게 한다. 넘치면 여백을 먼저 줄이고, 그래도 넘치면 글을 한 단계 줄이고, 그래도 넘치면 끝을 '…'로 줄인다
-    const inside = room - innerL - innerR;
     ctx.font = `600 11px ${LABEL_FONT}`;
-    if (ctx.measureText(text).width > inside - PLATE_PAD_MIN * 2) ctx.font = `600 10px ${LABEL_FONT}`;
-    while (text.length > 2 && ctx.measureText(text).width > inside - PLATE_PAD_MIN * 2) text = `${text.slice(0, -2)}…`;
-    const textWidth = ctx.measureText(text).width;
-    const pad = Math.max(PLATE_PAD_MIN, Math.min(PLATE_PAD, (inside - textWidth) / 2));
-    const width = Math.max(cap * 2 + 12, textWidth + pad * 2 + innerL + innerR);
     let x0 = align === 'center' ? x - width / 2 : align === 'left' ? x : x - width;
     // 좁은 무대에서 긴 이름이 밖으로 나가지 않게 안쪽으로 민다
     x0 = Math.max(2, Math.min(this.width - width - 2, x0));
