@@ -424,9 +424,10 @@ button.active:hover {
 .stage-wrap > .next-panel {
   position: absolute;
   top: 0.75rem;
-  left: 5.25rem;
+  /* 낙관(한 변 4.375rem, 왼쪽 0.75rem) 옆에 조금 띄워 놓는다. 낙관이 인장 그림으로 커졌을 때 판이 낙관에 겹쳤다 */
+  left: 5.75rem;
   width: max-content;
-  max-width: min(26rem, calc(100% - 6rem));
+  max-width: min(26rem, calc(100% - 6.5rem));
   padding: 0.375rem 0.75rem 0.4375rem;
   background: rgba(242, 237, 224, 0.92);
   border: 1px solid var(--ink);
@@ -1190,6 +1191,26 @@ button.info[aria-expanded='true'] {
     inset 0 0 0 0.1875rem var(--seal),
     inset 0 0 0 0.25rem rgba(255, 246, 234, 0.85);
   filter: url(#rough);
+}
+
+/*
+ * 받은 빈 인장 그림을 읽은 뒤의 낙관(스물아홉째 묶음). 그림의 먹을 가림판으로 써서 인주색을 칠한다.
+ * 그림의 안쪽 흰 선은 가장자리에서 9% 안쪽에 있다. 글자가 그 선 안에 앉게 여백을 둔다
+ */
+.stage-seal.inked {
+  min-width: 4.375rem;
+  min-height: 4.375rem;
+  padding: 0.625rem 0.75rem 0.5625rem;
+}
+
+.stage-seal.inked .stage-seal-base {
+  border-radius: 0;
+  box-shadow: none;
+  filter: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 .stage-seal-name {
