@@ -486,10 +486,17 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
+const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 /** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 type StrokeName = (typeof STROKES)[number];
+
+/** 기운의 소용돌이가 기운의 반지름보다 얼마나 넓게 그려지는가. 그림의 바깥 줄기는 옅어서 넉넉히 키운다 */
+const AURA_SWIRL_REACH = 1.35;
+/** 기운의 짙기에 곱하는 소용돌이의 짙기 */
+const AURA_SWIRL_ALPHA = 1.15;
+/** 소용돌이 아래에 까는 둥근 빛의 짙기. 지금까지의 원반을 이만큼만 남긴다 */
+const AURA_UNDER = 0.35;
 
 /**
  * 검기의 호 두 벌. 받은 그림에서 먹 픽셀에 원을 맞춰(최소제곱) 잰 호의 중심(그림 폭·높이의 비)과 반지름(폭의 비),
@@ -1064,14 +1071,37 @@ export class Stage {
     const squeeze = scene ? (after < 0 ? 1 - 0.5 * gather : 1 + 0.6 * Math.max(0, 1 - after / 500)) : 1;
     const radius = (62 + Math.min(s.stage, 7) * 5 + pulse * (breath ? 9 : 4)) * fit * squeeze;
     const strength = Math.min(0.95, 0.2 + Math.min(s.stage, 8) * 0.035 + (breath ? 0.12 : 0) + (scene && after < 0 ? 0.5 * gather : 0));
+    // 받은 먹의 소용돌이를 기운색으로 물들여 돌린다. 줄기가 바깥으로 갈수록 시계 방향으로 감겨 있어
+    // 시계 반대 방향으로 돌려야 줄기 끝이 끌려오며 기운이 뿜어져 나오는 것처럼 보인다. 숨을 고르는 동안은 빨리 돈다.
+    // 크기를 달리한 두 겹을 다른 빠르기로 돌려 한 장을 돌리는 티가 나지 않게 한다.
+    // 아래에는 지금까지의 둥근 빛을 옅게 깔아 소용돌이의 빈틈이 하얗게 뚫려 보이지 않게 한다
+    const swirl = this.ink('aura-swirl', `rgb(${auraOf(realm)})`);
     const glow = ctx.createRadialGradient(heroX, auraY, radius * 0.15, heroX, auraY, radius);
-    glow.addColorStop(0, `rgba(${auraOf(realm)}, ${strength})`);
-    glow.addColorStop(0.7, `rgba(${auraOf(realm)}, ${strength * 0.45})`);
+    const under = swirl ? AURA_UNDER : 1;
+    glow.addColorStop(0, `rgba(${auraOf(realm)}, ${strength * under})`);
+    glow.addColorStop(0.7, `rgba(${auraOf(realm)}, ${strength * 0.45 * under})`);
     glow.addColorStop(1, `rgba(${auraOf(realm)}, 0)`);
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(heroX, auraY, radius, 0, Math.PI * 2);
     ctx.fill();
+    if (swirl) {
+      const turn = this.calm ? 0 : t * (breath ? 0.9 : 0.22);
+      const layers: [number, number, number][] = [
+        [AURA_SWIRL_REACH, -turn, AURA_SWIRL_ALPHA],
+        [AURA_SWIRL_REACH * 0.62, -turn * 1.7 + 2.1, AURA_SWIRL_ALPHA * 0.8],
+      ];
+      for (const [reach, angle, alpha] of layers) {
+        const size = radius * reach * 2;
+        ctx.save();
+        ctx.translate(heroX, auraY);
+        ctx.rotate(angle);
+        ctx.globalAlpha = Math.min(1, strength * alpha);
+        ctx.drawImage(swirl, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // 뚫은 경맥은 기운의 둘레를 도는 점으로 보인다
     // 받은 기운 방울을 기운의 색으로 물들여 쓴다. 전에는 동그라미 점이었다
