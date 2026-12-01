@@ -26,6 +26,7 @@ const BANNER_SECONDS = 2.6;
 
 import { readAmount, type BuyAmount } from './amount';
 import { sectLines } from './sectcalc';
+import { escapeHtml } from './escape';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
   duel: '검법과 비무가 열렸다',
@@ -1186,6 +1187,8 @@ export function createUi(
     playOnce(node, 'appear', 1000);
   }
 
+  /** playOnce가 건 연출을 떼는 타이머. 요소와 연출의 이름마다 하나다 */
+  const onceTimers = new WeakMap<HTMLElement, Map<string, number>>();
   /**
    * 한 번 도는 연출을 건다. 책갈피 안의 요소는 시간이 지나면 연출의 이름을 뗀다.
    * 이름을 그대로 두면 가려진 책갈피를 다시 펼칠 때마다 연출이 처음부터 돌았다(비동의 마지막 유물, 경맥의 맥과 단전)
@@ -1194,7 +1197,11 @@ export function createUi(
     node.classList.remove(name);
     void node.offsetWidth;
     node.classList.add(name);
-    window.setTimeout(() => node.classList.remove(name), ms);
+    // 앞 연출의 타이머를 지운다. 남겨 두면 1초 안에 다시 건 연출을 앞 타이머가 중간에 끊는다
+    const timers = onceTimers.get(node) ?? new Map<string, number>();
+    onceTimers.set(node, timers);
+    window.clearTimeout(timers.get(name));
+    timers.set(name, window.setTimeout(() => node.classList.remove(name), ms));
   }
 
   // 낙관의 바탕은 받은 빈 인장 그림을 가림판으로 써서 인주색으로 칠한다. 그림을 읽은 뒤에만 바꾼다.
@@ -1819,7 +1826,8 @@ export function createUi(
     const key = rows.map(([text, ago]) => `${text}|${ago}`).join('\n');
     if (key === logDrawn) return;
     logDrawn = key;
-    $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${text}</span><span class="log-ago">${ago}</span></li>`).join('');
+    // 기록에는 고른 파일의 이름처럼 바깥에서 온 글이 섞이므로 걸러서 넣는다
+    $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${escapeHtml(text)}</span><span class="log-ago">${ago}</span></li>`).join('');
   }
 
   function banner(title: string, sub: string, picture: ItemKey | null = null): void {

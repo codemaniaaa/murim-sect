@@ -119,17 +119,19 @@ let lastBackup = 0;
 
 /**
  * 저장한다. localStorage에는 곧바로 적히고 IndexedDB에는 조금 뒤에 적힌다.
- * 둘 다 못 적었으면 false를 돌려준다.
+ * 어느 한 곳에라도 실제로 적혔으면 true로 풀린다. localStorage에 적혔으면 곧바로 풀리고,
+ * 못 적었으면(저장 공간이 가득 찼다) IndexedDB에 다 적힌 뒤에 그 결과로 풀린다.
+ * 전에는 IndexedDB가 있기만 하면 적혔는지 보지 않고 true를 돌려줘서, 아무 데도 적히지 않았는데 '방금 저장했다'고 보일 수 있었다
  */
-export function save(state: GameState, now = Date.now()): boolean {
+export function save(state: GameState, now = Date.now()): Promise<boolean> {
   const text = serialize(state, now);
   const local = localPut(text);
-  void dbPut(MAIN, text);
+  const stored = dbPut(MAIN, text);
   if (now - lastBackup >= BACKUP_EVERY) {
     lastBackup = now;
     void dbPut(BACKUP, text);
   }
-  return local || typeof indexedDB !== 'undefined';
+  return local ? Promise.resolve(true) : stored;
 }
 
 /** 지금의 진행을 따로 떠 둔다. 저장을 가져오거나 처음부터 시작하기 직전에 부른다 */
