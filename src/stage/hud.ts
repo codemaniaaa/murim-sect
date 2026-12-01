@@ -33,7 +33,7 @@ export interface BandLayout {
 }
 
 /**
- * 띠의 자리. 두 사람의 가운데에 원판을 두되, 무대 왼쪽 위의 '다음 해금'(left까지)과 겹치지 않게 오른쪽으로 민다.
+ * 띠의 자리. 두 사람의 가운데에 원판을 두되, 무대 왼쪽 위의 경지 낙관(left까지)과 겹치지 않게 오른쪽으로 민다.
  * 자리가 모자라면 막대를 줄이고, 그래도 모자라면 남은 자리의 가운데에 둔다
  */
 export function bandLayout(width: number, heroX: number, foeX: number, left: number): BandLayout {

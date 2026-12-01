@@ -420,80 +420,6 @@ button.active:hover {
   }
 }
 
-/* 다음 해금은 무대의 왼쪽 위, 낙관 옆에 얹는다. 무대를 보면서 다음에 할 일이 함께 보인다 */
-.stage-wrap > .next-panel {
-  position: absolute;
-  top: 0.75rem;
-  /* 낙관(한 변 4.375rem, 왼쪽 0.75rem) 옆에 조금 띄워 놓는다. 낙관이 인장 그림으로 커졌을 때 판이 낙관에 겹쳤다 */
-  left: 5.75rem;
-  width: max-content;
-  max-width: min(26rem, calc(100% - 6.5rem));
-  padding: 0.375rem 0.75rem 0.4375rem;
-  background: rgba(242, 237, 224, 0.92);
-  border: 1px solid var(--ink);
-  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.22);
-  pointer-events: none;
-}
-
-/* 납작하게 두 줄로 적는다. 무대 위쪽에 그려지는 체력 막대보다 위에서 끝나야 한다(1300 창에서 세 줄이면 주인공의 막대를 가렸다) */
-.stage-wrap > .next-panel h2,
-.stage-wrap > .next-panel .next-name {
-  display: inline;
-  margin: 0;
-}
-
-.stage-wrap > .next-panel h2 {
-  font-size: 0.8125rem;
-}
-
-.stage-wrap > .next-panel h2::after {
-  content: ' · ';
-}
-
-.stage-wrap > .next-panel .next-name {
-  font-size: 1rem;
-}
-
-.stage-wrap > .next-panel .next-cond {
-  /* 주인공의 체력 막대를 덮지 않게 무대의 키가 허락하는 만큼만 적는다(--next-lines, src/ui/scale.ts). 넘치는 글은 '…'로 끝낸다 */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--next-lines, 2);
-  line-clamp: var(--next-lines, 2);
-  overflow: hidden;
-  margin-top: 0.0625rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-/* 비무 중에는 조건 줄을 접어 판을 좁힌다. 무대 위쪽의 대결 띠가 판의 오른쪽에 선다 */
-.stage-wrap > .next-panel.dueling .next-cond {
-  display: none;
-}
-
-/* 복귀 화면이 무대를 덮는 동안에는 감춘다. 두루마리 옆으로 삐져나와 보였다 */
-.stage-wrap:has(> .return:not([hidden])) > .next-panel {
-  visibility: hidden;
-}
-
-/* 좁은 화면에서는 무대가 작아서 얹으면 그림을 가린다. 무대 아래에 띠로 붙인다 */
-@container app (max-width: 43rem) {
-  /* 무대 아래의 띠는 대결 띠와 겹치지 않으니 접지 않는다 */
-  .stage-wrap > .next-panel.dueling .next-cond {
-    display: -webkit-box;
-  }
-
-  .stage-wrap > .next-panel {
-    position: static;
-    width: auto;
-    max-width: none;
-    border: 0;
-    border-top: 1px solid var(--ink);
-    box-shadow: none;
-    background: var(--paper);
-  }
-}
-
 /*
  * 주인공 책갈피 맨 위의 초상 띠. 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽 아래에 얹는다.
  * 초상은 띠보다 커서 허리 아래가 띠 밖으로 잘린다. 오른쪽은 종이 빛으로 덮어 글이 그림 위에서도 읽힌다
@@ -1573,8 +1499,56 @@ button.info[aria-expanded='true'] {
 
 /* ---------------------------------------------------------------- 경지 */
 
+/*
+ * 돌파 줄의 제목 칸. '다음 경지' 아래에 다음에 열릴 것을 한 줄로 적는다(D안, src/ui/nextgoal.ts).
+ * 전에는 무대 왼쪽 위에 따로 판을 얹었다. 무대에 대결 띠, 체력 막대, 낙관, 복귀 화면이 생길 때마다 판이 비켜 가야 했다(사용자가 짚었다)
+ */
+.realm-goal {
+  display: grid;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
+.realm-next {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  /* 어떤 문구도 줄을 바꾸지 않는다. 가장 긴 것(13.54rem)보다 길어지면 '…'로 끝내고, 온전한 말은 마우스를 올리면 보인다 */
+  max-width: 14rem;
+  overflow: hidden;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: var(--seal);
+  cursor: help;
+}
+
+.realm-next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.realm-next i {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  font-style: normal;
+  font-family: var(--font-hanja);
+  font-size: 0.6875rem;
+  color: #fff6ea;
+  background: var(--seal);
+  border-radius: 2px;
+}
+
+/*
+ * 막대 칸이 고집하는 최소 너비. 제목 칸의 '다음 해금' 한 줄이 가장 길면 13.54rem이라, 16.25rem을 고집하면 500 창에서 막대가 다음 줄로 밀렸다(사용자가 짚었다).
+ * 넓은 창에서는 남는 너비를 다 가져가므로 달라지지 않는다
+ */
 .realm-meters {
-  flex: 1 1 16.25rem;
+  flex: 1 1 13.5rem;
   min-width: 0;
   display: grid;
   gap: 0.4375rem;
@@ -2934,19 +2908,6 @@ button.info[aria-expanded='true'] {
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink-soft);
-}
-
-.next-name {
-  font-family: var(--font-print);
-  font-weight: 700;
-  font-size: 1.1875rem;
-}
-
-.next-cond {
-  margin-top: 0.1875rem;
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
-  line-height: 1.55;
 }
 
 .foe-name {

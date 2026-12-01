@@ -622,7 +622,7 @@ export class Stage {
   private duelFoeArt: { image: HTMLImageElement; file: string } | null = null;
   /** 막대가 줄어든 뒤 한 박자 늦게 따라오는 자국. 겨루는 상대가 바뀌면 처음부터 */
   private trail = { key: '', hero: 1, foe: 1, at: 0 };
-  /** 무대 왼쪽 위의 '다음 해금' 판의 오른쪽 끝(무대의 길이). 대결 띠가 그 오른쪽에 선다 */
+  /** 무대 왼쪽 위의 경지 낙관의 오른쪽 끝(무대의 길이). 대결 띠가 그 오른쪽에 선다 */
   private reserved = { left: 0, at: -Infinity };
   private tinted = new Map<string, HTMLCanvasElement>();
   private scene: Scene | null = null;
@@ -2263,16 +2263,16 @@ export class Stage {
   }
 
   /**
-   * 무대 왼쪽 위의 경지 낙관과 '다음 해금' 판이 무대의 어디까지 덮는지 잰다. 대결 띠가 그 판과 겹치지 않게 오른쪽으로 비킨다.
-   * 판은 화면 틀의 것이라 무대가 직접 재고, 겨루는 동안에도 0.5초에 한 번만 잰다. 좁은 화면에서는 판이 무대 아래에 붙어 덮지 않는다
+   * 무대 왼쪽 위의 경지 낙관이 무대의 어디까지 덮는지 잰다. 대결 띠가 낙관과 겹치지 않게 오른쪽으로 비킨다.
+   * 낙관은 화면 틀의 것이라 무대가 직접 재고, 겨루는 동안에도 0.5초에 한 번만 잰다.
+   * 전에는 낙관 옆의 '다음 해금' 판도 쟀는데, 그 판은 돌파 줄로 옮겨 갔다
    */
   private reservedLeft(now: number): number {
     if (now - this.reserved.at < 500) return this.reserved.left;
     this.reserved.at = now;
     const box = this.canvas.getBoundingClientRect();
     let left = 0;
-    // 경지의 낙관도 같은 자리에 있다. 좁은 화면에서는 판이 무대 아래로 내려가고 낙관만 남는다
-    for (const panel of this.canvas.parentElement?.querySelectorAll<HTMLElement>('.next-panel, .stage-seal') ?? []) {
+    for (const panel of this.canvas.parentElement?.querySelectorAll<HTMLElement>('.stage-seal') ?? []) {
       if (panel.hidden || box.height <= 0) continue;
       const at = panel.getBoundingClientRect();
       const zoom = box.height / HEIGHT;
@@ -2289,7 +2289,7 @@ export class Stage {
    * 전에는 얇은 네모 막대 둘 사이의 하늘에 작은 글자로 '20초'만 적혀 눈에 들어오지 않았다
    */
   private drawDuelBand(s: G.GameState, w: number, heroX: number, foeX: number, heroRatio: number, foeRatio: number, left: number, aura: string, foeName: string, key: string, now: number): void {
-    // 맞은 자국. 상대가 바뀌면 처음부터 다시 잰다. 겨루기가 시작되면 '다음 해금' 판이 접히므로 판의 끝도 다시 잰다
+    // 맞은 자국. 상대가 바뀌면 처음부터 다시 잰다. 낙관의 끝도 그때 다시 잰다
     if (this.trail.key !== key) {
       this.trail = { key, hero: heroRatio, foe: foeRatio, at: now };
       this.reserved.at = -Infinity;

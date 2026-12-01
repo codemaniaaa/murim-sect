@@ -14,6 +14,7 @@ import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
 import { saveSummary, savedAgo } from './savecard';
 import { foldMenu } from './topmenu';
+import { goalLine, josa, nextUnlock } from './nextgoal';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
@@ -335,11 +336,6 @@ const TEMPLATE = `
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
         <div class="stage-seal" data-id="realm"><span class="stage-seal-base" aria-hidden="true"></span><span class="stage-seal-name" data-id="realm-name"></span><span class="stage-seal-sub" data-id="realm-sub"></span></div>
-        <div class="panel next-panel" data-id="next-panel">
-          <h2>다음 해금</h2>
-          <div class="next-name" data-id="next-name"></div>
-          <div class="next-cond" data-id="next-cond"></div>
-        </div>
         <button class="fortune" data-id="fortune" hidden>
           <span class="fortune-body" aria-hidden="true">
             <span class="fortune-glow"></span>
@@ -372,7 +368,10 @@ const TEMPLATE = `
         </div>
       </div>
       <div class="row sheet" data-id="realm-row">
-        <div class="row-title" data-id="realm-goal"></div>
+        <div class="realm-goal">
+          <div class="row-title" data-id="realm-goal"></div>
+          <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
+        </div>
         <div class="realm-meters">
           <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
@@ -777,7 +776,7 @@ const HELP_LOOP: [string, string][] = [
  */
 const HELP_CARDS: [string, string][] = [
   ['화면 읽기', '왼쪽은 주인공의 몸(무대, 돌파, 무공), 오른쪽은 몸 밖의 일이다. 책갈피의 붉은 점<span class="help-dot" aria-hidden="true"></span>은 지금 살 수 있는 것이 있다는 표시다.'],
-  ['다음 해금', '무대 왼쪽 위에 다음에 열릴 것과 조건이 늘 적혀 있다. 잠긴 책갈피를 눌러도 보인다. 무엇을 할지 모르겠으면 여기를 본다.'],
+  ['다음 해금', '무대 아래 돌파 줄의 다음 경지 밑에 다음에 열릴 것이 늘 적혀 있다. 마우스를 올리면 풀이가 보인다. 잠긴 책갈피를 눌러도 보인다.'],
   ['누르는 것', '강화는 1레벨, 10레벨, 최대에서 고른다. 호흡 가속은 잠깐 내공을 두 배로 쌓는다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.'],
   ['비무에서 지면', '먼저 쓰러지면 호체공을, 시간 안에 못 쓰러뜨리면 검법과 신법을 올린다. 진 까닭은 비무 책갈피에 적힌다.'],
   ['두 번 누르기', '환골탈태, 등선, 천겁, 금제, 처음부터처럼 되돌릴 수 없는 일은 단추를 두 번 눌러야 한다.'],
@@ -962,7 +961,7 @@ function previewArt(id: TabId): { url: string; flip: boolean } | null {
 /** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
 const SEALED_NAME = '？？？';
 
-/** 잠긴 책갈피를 여는 조건과 지금 어디쯤인지. 무대의 '다음 해금'과 같은 말을 쓴다 */
+/** 잠긴 책갈피를 여는 조건과 지금 어디쯤인지. 돌파 줄의 '다음 해금'과 같은 말을 쓴다 */
 function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string; progress: number } {
   const at = `지금 ${G.stageName(s.peak)}`;
   const stage = (target: number) => unlockProgress(s.peak, target);
@@ -1039,13 +1038,6 @@ export interface SaveActions {
   before(): Promise<G.GameState | null>;
   /** 마지막으로 저장한 때(밀리초). 아직이면 0 */
   savedAt(): number;
-}
-
-/** 받침이 있으면 첫째, 없으면 둘째 조사를 붙인다 */
-function josa(word: string, withFinal: string, withoutFinal: string): string {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  const hasFinal = code >= 0 && code <= 11171 && code % 28 !== 0;
-  return word + (hasFinal ? withFinal : withoutFinal);
 }
 
 /** 브라우저의 저장소. 막혀 있으면(사생활 보호 창 따위) 없는 것으로 본다 */
@@ -1280,10 +1272,6 @@ export function createUi(
    */
   function showNotice(): void {
     const node = $('seclusion');
-    // 좁은 화면에서는 '다음 해금'이 무대 아래에 띠로 붙는다. 그 띠를 가리지 않게 띠 위에 띄운다
-    const next = root.querySelector<HTMLElement>('.stage-wrap > .next-panel');
-    const band = next && !next.hidden && getComputedStyle(next).position === 'static' ? next.offsetHeight : 0;
-    node.style.bottom = band > 0 ? `calc(${band}px + 0.875rem)` : '';
     node.hidden = false;
     node.classList.remove('show');
     void node.offsetWidth;
@@ -2072,106 +2060,6 @@ export function createUi(
       if (turned) stamp();
       banner(title, sub, shown);
     }
-  }
-
-  // ---------------------------------------------------------------- 다음 해금
-
-  function nextUnlock(s: G.GameState): { name: string; cond: string } {
-    if (!G.duelUnlocked(s)) {
-      return {
-        name: '검법과 비무',
-        cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 열린다. 지금 ${s.skills.mentalArt}레벨`,
-      };
-    }
-    // 한 번 열린 기능은 닫히지 않으므로 지금 경지가 아니라 올라 본 가장 높은 경지를 본다
-    const peak = s.peak;
-    if (peak < B.STAGE_FOOTWORK) return { name: '신법', cond: `${G.stageName(B.STAGE_FOOTWORK)}에 오르면 열린다` };
-    if (peak < B.STAGE_BODYGUARD) return { name: '호체공', cond: `${G.stageName(B.STAGE_BODYGUARD)}에 오르면 열린다` };
-    if (peak < B.STAGE_AUTO_DUEL) {
-      return { name: '비무 자동 진행', cond: `${G.stageName(B.STAGE_AUTO_DUEL)}에 오르면 열린다` };
-    }
-    if (peak < B.STAGE_FORTUNE) return { name: '기연', cond: `${G.stageName(B.STAGE_FORTUNE)}에 오르면 열린다` };
-    if (peak < B.STAGE_SECT) {
-      return { name: '첫 제자와 은자', cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다` };
-    }
-    if (peak < B.STAGE_WEAPON) return { name: '병기', cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다` };
-    if (peak < B.STAGE_HALLS) {
-      return { name: '약방과 연무장', cond: `${G.stageName(B.STAGE_HALLS)}에 오르면 전각 둘이 선다` };
-    }
-    if (peak < B.STAGE_MERIDIAN) return { name: '경맥 타통', cond: `${G.stageName(B.STAGE_MERIDIAN)}에 오르면 열린다` };
-    if (peak < B.STAGE_ESCORT) return { name: '표국', cond: `${G.stageName(B.STAGE_ESCORT)}에 오르면 선다` };
-    if (peak < B.STAGE_REBIRTH) {
-      return { name: '환골탈태', cond: `${G.stageName(B.STAGE_REBIRTH)}에 오르면 열린다. 몸을 새로 지어 근골을 얻는다` };
-    }
-    const wall = '초절정의 벽은 한 생으로 넘기 어렵다. 환골탈태로 근골을 쌓으며 오른다';
-    if (peak < B.STAGE_LIBRARY) return { name: '장경각', cond: `${G.stageName(B.STAGE_LIBRARY)}에 오르면 선다. ${wall}` };
-    if (peak < B.STAGE_SECLUSION) return { name: '폐관실', cond: `${G.stageName(B.STAGE_SECLUSION)}에 오르면 선다. ${wall}` };
-    if (peak < B.STAGE_CAVE) {
-      return { name: '비동 탐험', cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다` };
-    }
-    if (peak < B.STAGE_ULTIMATE) {
-      return { name: '절초', cond: `${G.stageName(B.STAGE_ULTIMATE)}에 오르면 깨친다. 비무에서 큰 피해를 한 번에 준다` };
-    }
-    if (peak < B.STAGE_TOURNAMENT) {
-      return { name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 몇 연승까지 가는지 본다` };
-    }
-    if (peak < B.STAGE_WAR) {
-      return { name: '문파 대전', cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다` };
-    }
-    if (peak < B.STAGE_AUTOMATION) {
-      return { name: '자동 돌파와 자동 탐험', cond: `${G.stageName(B.STAGE_AUTOMATION)}에 오르면 열린다. 돌파와 비동 탐험이 알아서 돈다` };
-    }
-    if (peak < B.STAGE_AUTO_WAR) {
-      return { name: '자동 출정', cond: `${G.stageName(B.STAGE_AUTO_WAR)}에 오르면 열린다. 복속시키는 대로 다음 문파로 나선다` };
-    }
-    if (peak < B.STAGE_DEATH_GATE) {
-      return { name: '생사현관', cond: `${G.stageName(B.STAGE_DEATH_GATE)}에 오르면 보인다. 아홉째 경맥이고, 경맥이 저절로 뚫리게 된다` };
-    }
-    if (peak < B.STAGE_AUTO_TOUR) {
-      return { name: '자동 출전', cond: `${G.stageName(B.STAGE_AUTO_TOUR)}에 오르면 열린다. 무림대회가 열리는 대로 나선다` };
-    }
-    if (peak < B.STAGE_FINAL_FIVE) {
-      return { name: '천하오절', cond: `${G.stageName(B.STAGE_FINAL_FIVE)}에 오르면 서열 5위부터 1위까지의 다섯이 나타난다` };
-    }
-    if (!G.summitReached(s)) {
-      return { name: '천하제일', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
-    }
-    if (!s.ascended) return { name: '등선', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
-    if (peak < B.STAGE_ARTIFACT) {
-      return { name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다` };
-    }
-    if (peak < B.STAGE_FURNACE) {
-      return { name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };
-    }
-    if (peak < B.STAGE_BEAST) {
-      return { name: '영수', cond: `${G.stageName(B.STAGE_BEAST)}에 오르면 곁에 온다. 영력으로 기르고, 비무에서 함께 때린다` };
-    }
-    if (peak < B.STAGE_AVATAR) {
-      return { name: '분신', cond: `${G.stageName(B.STAGE_AVATAR)}에 오르면 생긴다. 하계 문파를 대신 굴려서 제자를 들이고 전각을 올린다` };
-    }
-    if (peak < B.STAGE_BRANCH) {
-      return { name: '하계 분파', cond: `${G.stageName(B.STAGE_BRANCH)}에 오르면 열린다. 하계의 문파가 분파 열 곳을 세운다. 한 곳마다 향화가 는다` };
-    }
-    if (peak < B.STAGE_KALPA) {
-      return { name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁이 보이고 호신 법보를 벼릴 수 있다` };
-    }
-    if (peak < B.STAGE_TRIBULATION) {
-      return { name: '천겁', cond: `${G.stageName(B.STAGE_TRIBULATION)}에 오르면 넘을 수 있다. 선계의 몸을 처음으로 돌리고 선골을 얻는다` };
-    }
-    const kalpaWall = '도겁과 진선의 벽은 한 생으로 넘기 어렵다. 천겁으로 선골을 쌓으며 오른다';
-    if (peak < B.STAGE_TRUE) {
-      return { name: '천겁 자동', cond: `${G.stageName(B.STAGE_TRUE)}에 오르면 열린다. ${kalpaWall}` };
-    }
-    if (peak < B.STAGE_SEAL) {
-      return { name: '금제 수련', cond: `${G.stageName(B.STAGE_SEAL)}에 오르면 열린다. 얻은 것 하나를 봉하고 다시 올라 영력 생산을 늘린다` };
-    }
-    if (!G.trueSummitReached(s)) {
-      return { name: '선계의 문', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 마지막 벽은 천겁으로 선골을 쌓거나 금제를 넘겨서 넘는다` };
-    }
-    if (s.seals < B.SEALS.length) {
-      return { name: '남은 금제', cond: `선계의 문이 열렸다. 금제가 ${B.SEALS.length - s.seals}개 남았다` };
-    }
-    return { name: '선협편의 끝', cond: '선계의 문을 열고 금제 다섯을 다 넘겼다. 문 너머는 아직 없다' };
   }
 
   // ---------------------------------------------------------------- 그리기
@@ -3496,11 +3384,11 @@ export function createUi(
       button.classList.toggle('on', button.dataset.amount === String(recruitAmount));
     }
 
+    // 다음 해금은 돌파 줄의 '다음 경지' 아래에 한 줄로 적는다. 긴 풀이는 마우스를 올리면 보인다
     const next = nextUnlock(s);
-    setText($('next-name'), next.name);
-    setText($('next-cond'), next.cond);
-    // 겨루는 동안에는 이름 줄만 남긴다. 무대 위쪽의 대결 띠가 판 오른쪽에 서는데, 넓게 펼쳐진 판이 띠를 짓눌렀다
-    $('next-panel').classList.toggle('dueling', s.duel !== null);
+    setText($('realm-next-text'), goalLine(next, s.stage));
+    const tip = `다음 해금 · ${next.name}: ${next.cond}`;
+    if ($('realm-next').title !== tip) $('realm-next').title = tip;
 
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
     const saved = saves.savedAt();

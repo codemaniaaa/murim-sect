@@ -45,10 +45,11 @@ export const GUIDE_STEPS: Step[] = [
     done: (s) => G.breathActive(s),
   },
   {
-    target: 'next-panel',
+    target: 'realm-next',
+    // 위에 띄우면 쪽지가 '다음 경지'를 가린다. 그 줄과 함께 읽혀야 한다
     side: 'below',
     title: '다음에 열릴 것',
-    text: `무엇이 언제 열리는지 여기에 적힌다. 지금은 심법을 ${B.SWORD_UNLOCK_LEVEL}레벨까지 올리면 검법과 비무가 열린다`,
+    text: `무엇이 언제 열리는지 다음 경지 아래에 적힌다. 지금은 심법을 ${B.SWORD_UNLOCK_LEVEL}레벨까지 올리면 검법과 비무가 열린다`,
     ready: always,
     done: (s) => G.duelUnlocked(s),
   },
