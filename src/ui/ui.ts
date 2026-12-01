@@ -22,6 +22,7 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 const BANNER_SECONDS = 2.6;
 
 import { readAmount, type BuyAmount } from './amount';
+import { sectLines } from './sectcalc';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
   duel: '검법과 비무가 열렸다',
@@ -532,18 +533,22 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel" data-panel="sect" hidden>
           <div class="tab-note">
-            <span data-id="sect-mult"></span>
+            <span class="sect-count" data-id="sect-count"></span>
             <label class="toggle" data-id="auto-sect-box" hidden><input type="checkbox" data-id="auto-sect-near" /> 분신에게 맡긴다</label>
-          </div>
-          <div class="recruit-amount" data-id="recruit-amount">
-            <span>영입</span>
-            <div class="paper-segmented">
-              <button data-amount="1">1명</button>
-              <button data-amount="10">10명</button>
-              <button data-amount="max">최대</button>
+            <div class="recruit-amount" data-id="recruit-amount">
+              <span>영입</span>
+              <div class="paper-segmented">
+                <button data-amount="1">1명</button>
+                <button data-amount="10">10명</button>
+                <button data-amount="max">최대</button>
+              </div>
             </div>
           </div>
           ${B.DISCIPLE_TIERS.map(tierCard).join('')}
+          <div class="hero-sheet sect-sheet">
+            <div class="hero-head"><span class="hero-realm">문파의 셈</span></div>
+            <table class="compare hero-calc" data-id="sect-calc"></table>
+          </div>
         </div>
         <div class="tab-panel" data-panel="halls" hidden>
           <div class="entry" data-id="weapon-card" hidden>
@@ -2313,6 +2318,9 @@ export function createUi(
     }
   }
 
+  /** 문파의 셈을 마지막으로 그린 글. 바뀔 때만 다시 그린다 */
+  let sectDrawn = '';
+
   function updateSect(s: G.GameState): void {
     const unlocked = G.sectUnlocked(s);
     reveal($('silver-box'), !unlocked);
@@ -2322,12 +2330,18 @@ export function createUi(
     setText($('silver'), formatNumber(s.silver));
     setText($('silver-rate'), `초당 +${formatNumber(G.silverRate(s))}`);
     // 등선한 뒤로 제자는 내공이 아니라 향화를 올려 보낸다
-    setText(
-      $('sect-mult'),
-      s.ascended
-        ? `제자 ${G.totalDisciples(s)}명 · 향화 초당 ${formatNumber(G.incenseRate(s))}`
-        : `제자 ${G.totalDisciples(s)}명 · 내공 생산 ×${G.sectMult(s).toFixed(2)}`,
-    );
+    // 맨 위 줄에는 제자 수만 적고, 은자와 내공 생산은 맨 아래 셈의 끝줄에 적는다. 전에는 맨 위에 '제자 n명 · 내공 생산 ×'를 적어서
+    // '분신에게 맡긴다'와 영입 단위가 한 줄에 들어가지 않고 줄이 하나 더 생겼다(사용자가 짚었다)
+    setText($('sect-count'), `제자 ${formatNumber(G.totalDisciples(s))}명`);
+    if (activeTab === 'sect') {
+      const calc = sectLines(s, formatNumber)
+        .map((l) => `<tr${l.sum ? ' class="sum"' : ''}><td>${l.label}</td><td>${l.value}${l.note ? `<small>${l.note}</small>` : ''}</td></tr>`)
+        .join('');
+      if (calc !== sectDrawn) {
+        sectDrawn = calc;
+        $('sect-calc').innerHTML = calc;
+      }
+    }
     $<HTMLInputElement>('auto-upgrade').checked = s.autoUpgrade;
 
     const limit = recruitAmount === 'max' ? Infinity : recruitAmount;
