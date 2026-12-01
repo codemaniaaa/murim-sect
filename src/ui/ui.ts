@@ -11,7 +11,7 @@ import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
-import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice } from './scale';
+import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, veinState } from './hero';
@@ -731,6 +731,34 @@ function soundRow(id: 'fx' | 'ambience' | 'music', name: string, extra = ''): st
   </div>`;
 }
 
+/** 전체 화면 단추의 그림. 네 귀퉁이를 바깥으로 벌린 꺾쇠다 */
+const FULLSCREEN_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>`;
+
+/**
+ * 설정에서 하나를 고르는 단추 줄. 펼침 목록이었을 때는 눌러 보기 전에는 무엇을 고를 수 있는지 보이지 않았고,
+ * 소리 책갈피의 단추나 문파의 영입 단위와 모양이 달랐다(사용자가 고친 A안). 고른 단추는 먹으로 채운다
+ */
+function segments(id: string, items: (readonly [value: string, label: string, title?: string])[]): string {
+  return `<div class="paper-segmented set-seg" data-id="${id}">${items
+    .map(([value, label, title]) => `<button data-value="${value}" aria-pressed="false"${title ? ` title="${title}"` : ''}>${label}</button>`)
+    .join('')}</div>`;
+}
+
+/** 단추 줄에서 누른 값을 받고, 고른 값을 칠하는 함수를 돌려준다 */
+function bindSegments(group: HTMLElement, pick: (value: string) => void): (value: string) => void {
+  group.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-value]');
+    if (button?.dataset.value !== undefined) pick(button.dataset.value);
+  });
+  return (value) => {
+    for (const button of group.querySelectorAll<HTMLButtonElement>('button[data-value]')) {
+      const on = button.dataset.value === value;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    }
+  };
+}
+
 /** 설정창의 책갈피 */
 export type SettingsTab = 'view' | 'sound' | 'save' | 'help' | 'credits';
 const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
@@ -757,27 +785,24 @@ const SETTINGS_TEMPLATE = `
       </div>
       <div class="set-body" data-id="set-body">
       <div class="set-panel" data-set-panel="view">
-        <label class="set-row">
+        <div class="set-row" role="group" aria-label="화면 크기">
           <span class="set-name">화면 크기</span>
-          <select data-id="ui-scale">${SCALE_CHOICES.map((c) => `<option value="${c}">${choiceLabel(c)}</option>`).join('')}</select>
+          ${segments('ui-scale', SCALE_CHOICES.map((c) => [String(c), choiceLabel(c)]))}
           <span class="set-hint">자동이면 창의 크기에 맞춰 화면 전체를 키운다</span>
-        </label>
-        <label class="set-row">
+        </div>
+        <div class="set-row" role="group" aria-label="연출">
           <span class="set-name">연출</span>
-          <select data-id="calm">
-            <option value="0">모두 보인다</option>
-            <option value="1">줄인다</option>
-          </select>
+          ${segments('calm', [['0', '모두 보인다'], ['1', '줄인다']])}
           <span class="set-hint" data-id="calm-hint"></span>
-        </label>
-        <label class="set-row">
+        </div>
+        <div class="set-row" role="group" aria-label="숫자 표기">
           <span class="set-name">숫자 표기</span>
-          <select data-id="notation">${NOTATIONS.map((n) => `<option value="${n.id}">${n.label}</option>`).join('')}</select>
+          ${segments('notation', NOTATIONS.map((n) => [n.id, n.short, n.label]))}
           <span class="set-hint" data-id="notation-hint"></span>
-        </label>
+        </div>
         <div class="set-row" data-id="fullscreen-row" hidden>
           <span class="set-name">전체 화면</span>
-          <button class="set-switch" data-id="fullscreen">켠다</button>
+          <button class="sound-master-button set-power off" data-id="fullscreen" aria-pressed="false"><span class="sound-icon">${FULLSCREEN_ICON}</span><span data-id="fullscreen-text">꺼짐</span></button>
           <span class="set-hint">브라우저의 테두리 없이 화면을 가득 채운다. Esc를 누르면 나온다</span>
         </div>
       </div>
@@ -1316,19 +1341,19 @@ export function createUi(
   }
   // 화면 크기. 자동이면 창의 크기가 바뀔 때마다 다시 맞춘다
   let scaleChoice = loadChoice();
-  const scaleSelect = $<HTMLSelectElement>('ui-scale');
-  const showScale = (resized = true) => {
-    const scale = applyScale(scaleChoice, root, resized);
-    scaleSelect.value = String(scaleChoice);
-    const auto = scaleSelect.querySelector<HTMLOptionElement>('option[value="0"]');
-    if (auto) auto.textContent = scaleChoice === 0 ? `자동 (${Math.round(scale * 100)}%)` : '자동';
-  };
-  showScale();
-  scaleSelect.addEventListener('change', () => {
-    scaleChoice = Number(scaleSelect.value);
+  const scaleGroup = $('ui-scale');
+  const markScale = bindSegments(scaleGroup, (value) => {
+    scaleChoice = Number(value);
     saveChoice(scaleChoice);
     showScale();
   });
+  const showScale = (resized = true) => {
+    const scale = applyScale(scaleChoice, root, resized);
+    markScale(String(scaleChoice));
+    const auto = scaleGroup.querySelector<HTMLButtonElement>('button[data-value="0"]');
+    if (auto) setText(auto, scaleButtonLabel(0, scaleChoice, scale));
+  };
+  showScale();
   window.addEventListener('resize', () => {
     if (scaleChoice === 0) showScale();
   });
@@ -1493,9 +1518,12 @@ export function createUi(
     guide.start(true);
   });
   // 연출. 기기가 움직임을 줄이도록 설정돼 있으면 여기서 고르지 않아도 줄인다
-  const calmSelect = $<HTMLSelectElement>('calm');
+  const markCalm = bindSegments($('calm'), (value) => {
+    setCalmChoice(value === '1');
+    showCalm();
+  });
   const showCalm = () => {
-    calmSelect.value = calmChoice() ? '1' : '0';
+    markCalm(calmChoice() ? '1' : '0');
     setText(
       $('calm-hint'),
       deviceCalm()
@@ -1505,28 +1533,29 @@ export function createUi(
   };
   applyCalm();
   showCalm();
-  calmSelect.addEventListener('change', () => {
-    setCalmChoice(calmSelect.value === '1');
-    showCalm();
-  });
   // 숫자 표기. 고른 것은 이 브라우저에 남기고, 숫자는 다음 그림부터 새 모양으로 적힌다
-  const notationSelect = $<HTMLSelectElement>('notation');
-  const showNotation = () => {
-    notationSelect.value = getNotation();
-    const sample = 1.96e24;
-    setText($('notation-hint'), `큰 수를 이렇게 적는다: ${formatNumber(sample)} · ${formatNumber(3.42e12)}`);
-  };
-  notationSelect.addEventListener('change', () => {
-    const next = notationSelect.value as Notation;
+  const markNotation = bindSegments($('notation'), (value) => {
+    const next = value as Notation;
     setNotation(next);
     saveNotation(next);
     showNotation();
     update();
   });
+  const showNotation = () => {
+    markNotation(getNotation());
+    const sample = 1.96e24;
+    setText($('notation-hint'), `큰 수를 이렇게 적는다: ${formatNumber(sample)} · ${formatNumber(3.42e12)}`);
+  };
   showNotation();
   // 전체 화면. 브라우저가 들어주지 않는 기기(아이폰의 사파리 같은)에서는 줄을 감춘다
   const fullscreenButton = $<HTMLButtonElement>('fullscreen');
-  const showFullscreen = () => setText(fullscreenButton, document.fullscreenElement ? '끈다' : '켠다');
+  // 소리 책갈피의 '모든 소리'처럼 지금의 상태를 적고, 켜져 있으면 먹으로 채운다
+  const showFullscreen = () => {
+    const on = Boolean(document.fullscreenElement);
+    setText($('fullscreen-text'), on ? '켜짐' : '꺼짐');
+    fullscreenButton.classList.toggle('off', !on);
+    fullscreenButton.setAttribute('aria-pressed', String(on));
+  };
   if (document.fullscreenEnabled) {
     $('fullscreen-row').hidden = false;
     fullscreenButton.addEventListener('click', () => {

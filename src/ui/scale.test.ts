@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoScale, nextNoteLines, shouldResettle, stageZoom } from './scale';
+import { autoScale, nextNoteLines, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 거의 키우지 않는다', () => {
@@ -117,5 +117,19 @@ describe('무대 위의 다음 해금', () => {
     expect(nextNoteLines(1.2)).toBe(2);
     expect(nextNoteLines(1.13)).toBe(1);
     expect(nextNoteLines(1)).toBe(1);
+  });
+});
+
+describe('설정의 화면 크기 단추', () => {
+  it('자동을 고른 동안에는 자동이 맞춘 배율을 함께 적는다', () => {
+    expect(scaleButtonLabel(0, 0, 1.1)).toBe('자동 110%');
+  });
+
+  it('다른 것을 고르면 자동의 배율은 쓰이지 않으니 자동만 적는다', () => {
+    expect(scaleButtonLabel(0, 1.25, 1.25)).toBe('자동');
+  });
+
+  it('직접 고르는 배율은 백분율로 적는다', () => {
+    expect(scaleButtonLabel(1.5, 0, 1.1)).toBe('150%');
   });
 });
