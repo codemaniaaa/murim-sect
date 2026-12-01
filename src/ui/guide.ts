@@ -1,3 +1,4 @@
+import { storageKey } from '../storage-key';
 import * as B from '../core/balance';
 import * as G from '../core/game';
 
@@ -7,7 +8,7 @@ import * as G from '../core/game';
  * 어디까지 보았는지는 저장과 따로 이 브라우저에 적는다.
  */
 
-const STORE_KEY = 'murim-sect-guide';
+const STORE_KEY = storageKey('guide');
 const DONE = 'done';
 /** 화면 틀이 이보다 좁으면(픽셀) 쪽지를 곁에 놓지 않고 띠로 붙인다 */
 const NARROW_PX = 560;

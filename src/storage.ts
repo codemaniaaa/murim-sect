@@ -4,11 +4,12 @@
  * IndexedDB는 브라우저가 쉽게 지우지 않고 예비본을 둘 자리가 넉넉하다.
  * 읽을 때는 둘 가운데 더 나중에 저장한 것을 고르고, 둘 다 읽을 수 없으면 예비본을 쓴다.
  */
+import { storageKey } from './storage-key';
 import type { GameState } from './core/game';
 import { deserialize, savedAtOf, serialize } from './core/save';
 
-const LOCAL_KEY = 'murim-sect-save';
-const DB_NAME = 'murim-sect';
+const LOCAL_KEY = storageKey('save');
+const DB_NAME = storageKey();
 const DB_STORE = 'saves';
 const MAIN = 'main';
 const BACKUP = 'backup';

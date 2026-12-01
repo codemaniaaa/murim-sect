@@ -3,6 +3,7 @@
  * 전에는 서랍 아래에 늘 펼쳐진 칸이었는데, 1분에 0~2줄이 쌓일 뿐이면서 오른쪽 단의 5분의 1을 먹었다.
  * 창을 다시 열어도 남도록 브라우저에 따로 둔다. 진행의 저장과는 따로라서 저장의 버전과 상관없다
  */
+import { storageKey } from '../storage-key';
 
 /** 기록 한 줄. at은 적은 때(밀리초, Date.now())다 */
 export interface LogLine {
@@ -13,7 +14,7 @@ export interface LogLine {
 /** 남겨 두는 줄 수. 책갈피 하나를 채우고 조금 굴릴 만큼이다 */
 export const LOG_LIMIT = 40;
 
-const STORE_KEY = 'murim-sect-log';
+const STORE_KEY = storageKey('log');
 
 /** 맨 앞에 한 줄을 더한다. 바로 앞의 줄과 같으면 더하지 않는다(기연이 나타났다 사라졌다를 거듭 적지 않게) */
 export function pushLine(lines: readonly LogLine[], text: string, at: number, limit = LOG_LIMIT): LogLine[] {

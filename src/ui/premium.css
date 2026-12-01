@@ -1,0 +1,148 @@
+/* 무림비록의 한지와 선경의 옥. 글과 조작은 같은 자리에 두고 표면의 재질을 바꾼다. */
+:root[data-world] {
+  --paper: #eee6d2;
+  --paper-deep: #dfd2b7;
+  --slab: #25231f;
+  --line: #c1b298;
+  --accent: #345d70;
+  --seal: #a13025;
+  --metal: #8c7851;
+  --rim: #5f523d;
+  --glint: #f8e5ad;
+  --surface-rgb: 238, 230, 210;
+  --spine: #514337;
+  --edge-glow: rgba(255, 235, 182, .52);
+}
+:root[data-world='immortal'] {
+  --slab: #394a49;
+  --paper: #f5f1e7;
+  --paper-deep: #dde4e1;
+  --line: #a7b9b4;
+  --accent: #527184;
+  --metal: #9d8a5c;
+  --rim: #627d73;
+  --glint: #fff0c8;
+  --surface-rgb: 245, 241, 231;
+  --spine: #415e55;
+  --edge-glow: rgba(239, 255, 246, .68);
+}
+[data-world='immortal'] .backdrop {
+  filter: blur(.65rem) brightness(.72) saturate(.82);
+}
+
+.inventory-art {
+  display: block;
+  background: url('./textures/premium-inventory.webp') var(--icon-x, 0%) var(--icon-y, 0%) / 400% 300% no-repeat;
+  pointer-events: none;
+}
+.art-fame, .art-sbone, .art-footwork { --icon-x: 66.666667%; }
+.art-silver, .art-incense, .art-bodyGuard { --icon-x: 100%; }
+.art-root, .art-swordArt, [data-world='immortal'] .art-qi { --icon-x: 33.333333%; }
+.art-bone, .art-root, .art-sbone, .art-incense { --icon-y: 50%; }
+.manual-art { --icon-y: 100%; }
+
+/* 칸 사이로 어두운 판이 조금 보이고, 끝의 메뉴와 처음의 인장은 따로 놓인다. */
+.top {
+  align-items: center;
+  gap: .3rem;
+  padding: .2rem;
+  border: 1px solid var(--rim);
+  border-radius: .25rem;
+  background: linear-gradient(105deg, var(--spine), #292a26 62%, var(--spine));
+  box-shadow: inset 0 1px 0 var(--edge-glow), 0 .15rem .32rem #17171055;
+}
+.top .brand, .top .res, .top .top-menu {
+  background-color: var(--paper);
+  background-image: var(--grain), linear-gradient(180deg, #fff8e580, transparent 42%, #8063411c);
+  background-size: var(--grain-size), auto;
+  border: 1px solid var(--rim);
+  border-radius: .18rem;
+  box-shadow: inset 0 0 0 1px var(--edge-glow);
+}
+.top .brand {
+  align-items: center;
+  padding: .15rem .75rem;
+  min-height: 2.85rem;
+  margin-right: 0;
+}
+.top .res {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-content: center;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: .25rem;
+  row-gap: 0;
+  min-height: 2.85rem;
+  padding: .15rem .55rem;
+}
+.res .res-art {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 1.8rem;
+  height: 1.8rem;
+  align-self: center;
+  margin-right: .08rem;
+}
+.res .res-label { grid-column: 2; grid-row: 1; }
+.res b { grid-column: 3; grid-row: 1; line-height: 1.04; }
+.res .res-sub { grid-column: 2 / span 2; grid-row: 2; line-height: 1.05; }
+.res .res-sub:empty { display: none; }
+.top .top-menu { margin-inline-start: auto; align-items: center; padding: .3rem .55rem; min-height: 2.85rem; }
+.top.crowded { column-gap: .25rem; }
+.top.crowded .res { column-gap: .2rem; }
+
+.stage-wrap, .right > .ledger {
+  border-color: var(--rim);
+  box-shadow: 0 0 0 1px var(--glint), 0 0 0 .16rem var(--metal), 0 .2rem .6rem #17171055;
+}
+.tabs button {
+  background: linear-gradient(180deg, var(--paper), var(--paper-deep));
+  box-shadow: inset 0 1px 0 var(--edge-glow);
+}
+.tabs button.on {
+  background: var(--grain), linear-gradient(180deg, var(--chip), var(--paper));
+  background-size: var(--grain-size), auto;
+  box-shadow: inset 0 -.16rem 0 var(--rim), inset 0 0 0 1px var(--metal);
+}
+.hero-band::after {
+  background: linear-gradient(to right, rgba(var(--surface-rgb), 0) 30%, rgba(var(--surface-rgb), .94) 58%);
+}
+.book:not(.locked-book) {
+  border-color: var(--rim);
+  border-radius: .16rem;
+  box-shadow: 0 .12rem .32rem #1717104d;
+}
+.book:not(.locked-book) .book-spine {
+  background: linear-gradient(90deg, var(--spine), var(--slate) 70%, var(--rim));
+  border-inline-end: 1px solid var(--metal);
+}
+.book-body { box-shadow: inset 0 0 0 1px var(--edge-glow); }
+.manual-summary {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: .42rem;
+  align-items: center;
+}
+.manual-art { width: 2.5rem; height: 2.5rem; }
+.manual-copy { min-width: 0; }
+.manual-copy .card-head { flex-wrap: wrap; row-gap: 0; }
+.manual-copy .card-role { flex: 1 0 max-content; max-width: 100%; font-weight: 700; color: var(--ink); }
+[data-world='immortal'] .realm-meter .meter {
+  border-radius: .5rem;
+  background: linear-gradient(180deg, #96aaa1, #d4e0d8 60%, #e7ede7);
+  box-shadow: inset 0 0 0 1px #82988b;
+}
+[data-world='immortal'] .realm-meter .meter-fill {
+  border-radius: inherit;
+}
+@container column (max-width: 46.5rem) {
+  .manual-summary { grid-template-columns: 1.75rem minmax(0, 1fr); gap: .2rem; }
+  .manual-art { width: 1.75rem; height: 1.75rem; }
+}
+@container app (max-width: 38rem) {
+  .top, .top.crowded { gap: .2rem; }
+  .top .brand, .top .top-menu { min-height: 2.2rem; padding: .12rem .35rem; }
+  .top .res { min-height: 2.2rem; padding-inline-end: .32rem; }
+  .res .res-art { width: 1.35rem; height: 1.35rem; }
+}

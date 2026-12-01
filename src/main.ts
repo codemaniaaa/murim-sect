@@ -1,9 +1,11 @@
+import { storageKey } from './storage-key';
 import '@fontsource/noto-serif-kr/500.css';
 import '@fontsource/noto-serif-kr/600.css';
 import '@fontsource/noto-serif-kr/700.css';
 import '@fontsource/song-myung/400.css';
 import '@fontsource/east-sea-dokdo/400.css';
 import './ui/style.css';
+import './ui/premium.css';
 import * as B from './core/balance';
 import { TICK } from './core/balance';
 import * as G from './core/game';
@@ -36,14 +38,14 @@ const STEP_MS = 50;
 /** 저장하는 간격(밀리초). 탭을 떠날 때에도 저장한다 */
 const SAVE_EVERY = 10_000;
 /** 끝맺음 장면을 보았는지를 적는 자리. 진행과 따로 둔다 */
-const ENDING_KEY = 'murim-sect-ending';
+const ENDING_KEY = storageKey('ending');
 /** 선계의 문이 방금 열렸을 때 끝맺음 장면까지 두는 틈(밀리초). 하늘에 문이 드러나는 것을 먼저 본다 */
 const ENDING_AFTER_GATE_MS = 3200;
 /** 문이 이미 열린 진행을 열었을 때 끝맺음 장면까지 두는 틈(밀리초) */
 const ENDING_AFTER_LOAD_MS = 1200;
 
 /** 물러난 창에서 '여기서 이어 한다'를 눌러 다시 읽는 중임을 적는 자리. 이 탭에서 한 번만 쓴다 */
-const RESUME_KEY = 'murim-sect-resume';
+const RESUME_KEY = storageKey('resume');
 /** 다시 읽는 중이면 타이틀 화면을 건너뛴다. 방금 이어 하겠다고 눌렀기 때문이다 */
 function takeResume(): boolean {
   try {

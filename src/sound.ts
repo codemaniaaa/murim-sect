@@ -3,6 +3,7 @@
  * 합성음은 징, 북, 풍경, 현악기의 뜯는 소리처럼 들리게 사인파와 잡음을 몇 겹 겹친 것이다.
  * 코어의 사건을 받아 어떤 소리를 낼지 고르고, 같은 소리가 지나치게 겹치지 않게 사이를 둔다.
  */
+import { storageKey } from './storage-key';
 import { Ambience, type AmbienceName } from './ambience';
 import type { GameEvent, GameState } from './core/game';
 import { HIDE_SECONDS, Music, type World } from './music';
@@ -17,12 +18,12 @@ export type SoundLevel = 0 | 1 | 2;
 /** 가공 스크립트가 적어 둔 효과음 파일. 소리마다 여러 벌일 수 있다 */
 const FILES: Partial<Record<Patch, string[]>> = manifest.files;
 
-const STORE_KEY = 'murim-sect-sound';
-const VOLUME_KEY = 'murim-sect-volume';
+const STORE_KEY = storageKey('sound');
+const VOLUME_KEY = storageKey('volume');
 /** 효과음을 끈 동안에도 '큰 순간에만'을 골라 둔 것을 기억한다. 다시 켜면 고른 대로 난다 */
-const MOMENTS_KEY = 'murim-sect-sound-moments';
+const MOMENTS_KEY = storageKey('sound-moments');
 /** 모든 소리. 머리 줄의 단추로 껐다 켠다. 꺼도 효과음, 환경음, 음악의 설정은 그대로 남는다 */
-const MUTE_KEY = 'murim-sect-mute';
+const MUTE_KEY = storageKey('mute');
 
 /**
  * 효과음의 설정을 켬과 '큰 순간에만'으로 나눠 읽는다. 적힌 것이 없으면 켜고 큰 순간에만 울린다(전부터의 처음 값).
@@ -66,11 +67,11 @@ export interface Backdrop {
   ambience: boolean;
   music: boolean;
 }
-const BACKDROP_KEY = 'murim-sect-backdrop';
+const BACKDROP_KEY = storageKey('backdrop');
 /** 환경음과 음악을 한 막대로 맞추던 때의 음량. 따로 고른 적이 없으면 이것을 둘 다의 값으로 읽는다 */
-const BACKDROP_VOLUME_KEY = 'murim-sect-backdrop-volume';
-const AMBIENCE_VOLUME_KEY = 'murim-sect-ambience-volume';
-const MUSIC_VOLUME_KEY = 'murim-sect-music-volume';
+const BACKDROP_VOLUME_KEY = storageKey('backdrop-volume');
+const AMBIENCE_VOLUME_KEY = storageKey('ambience-volume');
+const MUSIC_VOLUME_KEY = storageKey('music-volume');
 export const BACKDROP_VOLUME_DEFAULT = 60;
 /** 배경 소리의 크기가 바뀔 때 옮겨 가는 시간(초) */
 const BACKDROP_GLIDE = 0.15;

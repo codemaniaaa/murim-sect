@@ -4,8 +4,9 @@
  * 그래서 창마다 이름을 하나 짓고, 마지막으로 연 창의 이름을 저장소에 적어 둔다.
  * 제 이름이 적혀 있지 않은 창은 저장하지 않고 멈춘다.
  */
+import { storageKey } from './storage-key';
 
-const OWNER_KEY = 'murim-sect-owner';
+const OWNER_KEY = storageKey('owner');
 
 /** 저장소에서 쓰는 것만 골라 적었다. 시험에서는 흉내 낸 것을 넣는다 */
 export interface OwnerStore {

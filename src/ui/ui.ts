@@ -1,6 +1,7 @@
 /**
  * 숫자, 버튼, 패널. 코어의 상태를 읽어 DOM에 그리고, 누른 버튼을 코어의 행동으로 넘긴다.
  */
+import { storageKey } from '../storage-key';
 import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
@@ -95,11 +96,16 @@ function skillCard(id: SkillId): string {
       <div class="book-spine">${def.name}</div>
       <div class="book-body">
         <span class="book-mark" aria-hidden="true">${SKILL_MARK[id]}</span>
-        <div class="card-head">
-          <span class="card-role" data-id="art-${id}">${def.role}</span>
-          <span class="card-level" data-id="level-${id}"></span>
+        <div class="manual-summary">
+          <span class="inventory-art manual-art art-${id}" aria-hidden="true"></span>
+          <div class="manual-copy">
+            <div class="card-head">
+              <span class="card-role" data-id="art-${id}">${def.role}</span>
+              <span class="card-level" data-id="level-${id}"></span>
+            </div>
+            <div class="card-effect" data-id="effect-${id}"></div>
+          </div>
         </div>
-        <div class="card-effect" data-id="effect-${id}"></div>
         <div class="card-milestone" title="다음 초식을 깨치면 이 무공의 효과가 2배가 된다">
           <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
           <span data-id="ms-${id}"></span>
@@ -329,13 +335,13 @@ const TEMPLATE = `
   </svg>
   <header class="top" data-id="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
-    <div class="res"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-    <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
-    <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
-    <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
-    <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
-    <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
-    <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
+    <div class="res"><span class="inventory-art res-art art-qi" aria-hidden="true"></span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
+    <div class="res" data-id="fame-box"><span class="inventory-art res-art art-fame" aria-hidden="true"></span><span class="res-label">명성</span><b data-id="fame"></b></div>
+    <div class="res" data-id="silver-box" hidden><span class="inventory-art res-art art-silver" aria-hidden="true"></span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
+    <div class="res" data-id="bone-box" hidden><span class="inventory-art res-art art-bone" aria-hidden="true"></span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
+    <div class="res" data-id="root-box" hidden><span class="inventory-art res-art art-root" aria-hidden="true"></span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
+    <div class="res" data-id="sbone-box" hidden><span class="inventory-art res-art art-sbone" aria-hidden="true"></span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
+    <div class="res" data-id="incense-box" hidden><span class="inventory-art res-art art-incense" aria-hidden="true"></span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
     <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
@@ -1063,10 +1069,10 @@ function storage(): Storage | null {
   }
 }
 
-const NOTATION_KEY = 'murim-sect-notation';
+const NOTATION_KEY = storageKey('notation');
 /** 무공을 몇 레벨씩 올리는지와 제자를 몇 명씩 들이는지. 따로 고르고 따로 기억한다 */
-const SKILL_AMOUNT_KEY = 'murim-sect-amount';
-const RECRUIT_AMOUNT_KEY = 'murim-sect-recruit-amount';
+const SKILL_AMOUNT_KEY = storageKey('amount');
+const RECRUIT_AMOUNT_KEY = storageKey('recruit-amount');
 
 function loadAmount(key: string): BuyAmount {
   try {
@@ -2735,7 +2741,8 @@ export function createUi(
    * 재화 줄의 내공은 영력으로 바뀌고 영근과 향화가 더해진다.
    */
   function updateAscension(s: G.GameState, now: number): void {
-    setText($('qi-glyph'), s.ascended ? '靈' : '氣');
+    const world = s.ascended ? 'immortal' : 'mortal';
+    if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
     // 선계의 무공은 공법이라 부른다
     setText($('skills-title'), s.ascended ? '공법' : '무공');
     setText($('qi-label'), qiName(s));

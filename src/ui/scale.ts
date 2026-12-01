@@ -5,6 +5,7 @@
  * 화면 한 장은 머리 줄과 왼쪽 단(무대, 경지, 행동, 무공)이다. 오른쪽 서랍은 그 키에 맞춰 늘고 줄며 안에서 굴린다.
  * 배율을 고른 뒤에 남는 키는 무대가 가져간다. 무대가 커질수록 그림이 화면의 주인공이 된다.
  */
+import { storageKey } from '../storage-key';
 
 /** 화면 한 장이 차지하는 크기(배율 1일 때의 픽셀). 이 크기가 창에 들어오게 맞춘다 */
 const DESIGN_WIDTH = 1680;
@@ -36,7 +37,7 @@ const GROW_DROP = 56;
 /** 고를 수 있는 값. 0은 자동이다 */
 export const SCALE_CHOICES = [0, 1, 1.25, 1.5, 1.75, 2];
 
-const STORE_KEY = 'murim-sect-ui-scale';
+const STORE_KEY = storageKey('ui-scale');
 
 /**
  * 창의 크기에 맞는 배율. 1보다 작아지지는 않는다.
