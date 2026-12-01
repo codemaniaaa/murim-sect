@@ -334,7 +334,7 @@ const TEMPLATE = `
     <section class="left">
       <div class="stage-wrap">
         <canvas data-id="stage"></canvas>
-        <div class="seal stage-seal" data-id="realm"><span data-id="realm-name"></span><span data-id="realm-sub"></span></div>
+        <div class="stage-seal" data-id="realm"><span class="stage-seal-base" aria-hidden="true"></span><span class="stage-seal-name" data-id="realm-name"></span><span class="stage-seal-sub" data-id="realm-sub"></span></div>
         <div class="panel next-panel" data-id="next-panel">
           <h2>다음 해금</h2>
           <div class="next-name" data-id="next-name"></div>
