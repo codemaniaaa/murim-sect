@@ -2202,8 +2202,15 @@ button.info[aria-expanded='true'] {
   gap: 0.125rem;
 }
 
+/*
+ * 생사현관은 아래 줄(자동 타통, 단추)의 왼쪽에 인장과 이름을 가로로 놓는다.
+ * 전에는 넷씩 두 줄의 인장 밑에 혼자 한 줄을 차지해, 오른쪽 칸이 경락도보다 길어지고 그림 아래가 비었다(사용자가 짚었다)
+ */
 .bead.gate {
-  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-right: auto;
 }
 
 .bead-stone {
