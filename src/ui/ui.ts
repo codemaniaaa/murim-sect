@@ -1101,11 +1101,18 @@ export function createUi(
     if (node.hidden === hidden) return;
     node.hidden = hidden;
     if (hidden || !booted) return;
-    node.classList.remove('appear');
+    playOnce(node, 'appear', 1000);
+  }
+
+  /**
+   * 한 번 도는 연출을 건다. 책갈피 안의 요소는 시간이 지나면 연출의 이름을 뗀다.
+   * 이름을 그대로 두면 가려진 책갈피를 다시 펼칠 때마다 연출이 처음부터 돌았다(비동의 마지막 유물, 경맥의 맥과 단전)
+   */
+  function playOnce(node: HTMLElement, name: string, ms: number): void {
+    node.classList.remove(name);
     void node.offsetWidth;
-    node.classList.add('appear');
-    // 가려진 책갈피 안에서는 연출이 끝나지 않는다. 나중에 펼칠 때 다시 돌지 않게 시간이 지나면 뗀다
-    window.setTimeout(() => node.classList.remove('appear'), 1000);
+    node.classList.add(name);
+    window.setTimeout(() => node.classList.remove(name), ms);
   }
 
   /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다 */
@@ -2474,11 +2481,7 @@ export function createUi(
       const state = veinState(index, owned);
       if (cell.dataset.state === state) continue;
       // 방금 손에 넣은 칸은 빛이 번지며 드러난다. 처음 그릴 때는 그대로 놓는다
-      if (booted && cell.dataset.state && state === 'open') {
-        cell.classList.remove('appear');
-        void cell.offsetWidth;
-        cell.classList.add('appear');
-      }
+      if (booted && cell.dataset.state && state === 'open') playOnce(cell, 'appear', 1000);
       cell.dataset.state = state;
       const [name, effect] = info[index];
       setText(cell.querySelector<HTMLElement>('.relic-name')!, state === 'shut' ? '？？？' : name);
@@ -3198,11 +3201,7 @@ export function createUi(
       const state = veinState(index, opened);
       if (vein.dataset.state !== state) {
         vein.dataset.state = state;
-        if (state === 'open' && spread) {
-          vein.classList.remove('spread');
-          void vein.offsetWidth;
-          vein.classList.add('spread');
-        }
+        if (state === 'open' && spread) playOnce(vein, 'spread', 1900);
       }
     }
     const dan = $('meridian-dan');
@@ -3210,11 +3209,7 @@ export function createUi(
     if (dan.style.width !== size) {
       dan.style.width = size;
       dan.style.height = size;
-      if (spread) {
-        dan.classList.remove('pulse');
-        void dan.offsetWidth;
-        dan.classList.add('pulse');
-      }
+      if (spread) playOnce(dan, 'pulse', 1300);
     }
     veinsShown = opened;
     const crown = $('meridian-crown');
