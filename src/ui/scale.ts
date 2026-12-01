@@ -155,3 +155,12 @@ export function applyScale(choice: number, frame: HTMLElement | null = null, res
 export function choiceLabel(choice: number): string {
   return choice > 0 ? `${Math.round(choice * 100)}%` : '자동';
 }
+
+/**
+ * 설정의 화면 크기 단추에 적는 글. 자동을 고른 동안에는 자동이 지금 몇 배로 맞췄는지 함께 적는다.
+ * 다른 것을 고르면 자동의 배율은 쓰이지 않으니 '자동'만 남긴다
+ */
+export function scaleButtonLabel(choice: number, chosen: number, scale: number): string {
+  if (choice === 0 && chosen === 0) return `자동 ${Math.round(scale * 100)}%`;
+  return choiceLabel(choice);
+}

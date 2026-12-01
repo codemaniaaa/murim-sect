@@ -28,10 +28,11 @@ export const UNITS: [number, string][] = [
  */
 export type Notation = 'units' | 'mixed' | 'exp';
 
-export const NOTATIONS: { id: Notation; label: string }[] = [
-  { id: 'units', label: '만·억·조 단위' },
-  { id: 'mixed', label: '조까지만 단위' },
-  { id: 'exp', label: '지수 (1.23e24)' },
+/** short는 설정의 단추에 적는 짧은 이름이다. 단추 셋이 한 줄에 들어가야 한다 */
+export const NOTATIONS: { id: Notation; label: string; short: string }[] = [
+  { id: 'units', label: '만·억·조 단위', short: '만·억·조' },
+  { id: 'mixed', label: '조까지만 단위', short: '조까지만' },
+  { id: 'exp', label: '지수 (1.23e24)', short: '지수' },
 ];
 
 let notation: Notation = 'units';
