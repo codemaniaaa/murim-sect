@@ -1,5 +1,8 @@
 /* 무림비록의 한지와 선경의 옥. 글과 조작은 같은 자리에 두고 표면의 재질을 바꾼다. */
 :root[data-world] {
+  --tab-plaque: url('./textures/tab-mortal.webp');
+  --stage-corners: url('./textures/corners-mortal.webp');
+  --tab-mark: #963c2b;
   --paper: #eee6d2;
   --paper-deep: #dfd2b7;
   --slab: #25231f;
@@ -14,6 +17,9 @@
   --edge-glow: rgba(255, 235, 182, .52);
 }
 :root[data-world='immortal'] {
+  --tab-plaque: url('./textures/tab-immortal.webp');
+  --stage-corners: url('./textures/corners-immortal.webp');
+  --tab-mark: #28574d;
   --slab: #394a49;
   --paper: #f5f1e7;
   --paper-deep: #dde4e1;
@@ -96,14 +102,85 @@
   border-color: var(--rim);
   box-shadow: 0 0 0 1px var(--glint), 0 0 0 .16rem var(--metal), 0 .2rem .6rem #17171055;
 }
-.tabs button {
+/* 아홉 칸 가운데 네 모서리에만 그림이 있다. 낙관, 족자와 기연은 그 위에 놓인다. */
+.stage-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 solid transparent;
+  border-image: var(--stage-corners) 96 / 2.55rem stretch;
+  pointer-events: none;
+}
+
+.set-tabs button {
   background: linear-gradient(180deg, var(--paper), var(--paper-deep));
   box-shadow: inset 0 1px 0 var(--edge-glow);
 }
-.tabs button.on {
+.set-tabs button.on {
   background: var(--grain), linear-gradient(180deg, var(--chip), var(--paper));
   background-size: var(--grain-size), auto;
   box-shadow: inset 0 -.16rem 0 var(--rim), inset 0 0 0 1px var(--metal);
+}
+
+.right > .ledger > .tabs {
+  display: grid;
+  grid-template-columns: repeat(var(--tab-cols, 4), minmax(0, 1fr));
+  gap: .12rem;
+  padding: .23rem;
+  margin-inline: 0;
+  background: var(--spine);
+  border-color: var(--rim);
+  box-shadow: 0 1px 0 var(--metal);
+}
+.ledger .tabs button[data-tab] {
+  isolation: isolate;
+  border: 0;
+  padding: .46rem .34rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+}
+/* 이름패의 양 끝 구름을 같은 폭으로 보존하고 가운데 한지·옥만 늘린다. */
+.ledger .tabs button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 0 solid transparent;
+  border-image: var(--tab-plaque) 18 46 fill / .42rem .92rem stretch;
+  filter: saturate(.68) brightness(.90);
+  pointer-events: none;
+}
+.ledger .tabs button:hover::before,
+.ledger .tabs button:focus-visible::before { filter: brightness(1.03); }
+.ledger .tabs button.on::before { filter: brightness(1.08); }
+.ledger .tabs button[data-tab].on {
+  font-weight: 700;
+  color: var(--tab-mark);
+}
+/* 자물쇠와 다음 목표 막대도 선택할 수 있어, 선택 표시는 이름과 별도로 위에 둔다. */
+.ledger .tabs button.on::after {
+  content: '';
+  position: absolute;
+  inset: .20rem 34% auto;
+  height: .13rem;
+  border-radius: 0 0 .12rem .12rem;
+  background: var(--tab-mark);
+  pointer-events: none;
+}
+.ledger .tabs button:focus-visible {
+  z-index: 1;
+  outline: .13rem solid var(--tab-mark);
+  outline-offset: -.25rem;
+}
+.ledger .tabs .tab-progress { bottom: .39rem; left: .92rem; right: .92rem; }
+.ledger .tabs .dot { top: .31rem; right: .52rem; box-shadow: 0 0 0 1px var(--chip); }
+/* 한 단에서는 서랍도 본문과 함께 굴린다. 지난 너비로 남은 서랍 안내가 창 밖을 밀지 않게 한다. */
+@container app (max-width: 58rem) {
+  .right > :is(.ink-fade, .ink-thumb, .ink-more) { display: none; }
+}
+@container app (max-width: 38rem) {
+  .stage-wrap::before { border-image-width: 1.65rem; }
 }
 .hero-band::after {
   background: linear-gradient(to right, rgba(var(--surface-rgb), 0) 30%, rgba(var(--surface-rgb), .94) 58%);

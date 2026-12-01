@@ -3180,7 +3180,9 @@ export function createUi(
       const id = button.dataset.tab as TabId;
       const index = TAB_ORDER.indexOf(id);
       const state = states.get(id) ?? 'open';
-      button.classList.toggle('on', id === activeTab);
+      const selected = id === activeTab;
+      button.classList.toggle('on', selected);
+      if (button.ariaPressed !== String(selected)) button.ariaPressed = String(selected);
       button.classList.toggle('upper', TAB_ORDER.length > columns && index < columns);
       button.classList.toggle('row-end', (index + 1) % columns === 0 || index === TAB_ORDER.length - 1);
       button.classList.toggle('locked-next', state === 'next');
