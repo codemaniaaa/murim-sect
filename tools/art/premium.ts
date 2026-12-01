@@ -24,27 +24,3 @@ for (let row = 0; row < 3; row++) {
 }
 await sharp({ create: { width: cell * 4, height: cell * 3, channels: 4, background: '#00000000' } })
   .composite(overlays).webp({ quality: 90, alphaQuality: 100 }).toFile(out);
-
-// 네 모서리를 한 장에 모으면 CSS에서 가운데를 비우고 액자 크기에 맞출 수 있다.
-const trimSheet = 'art/raw/premium-trim-sheet.png';
-const textures = 'src/ui/textures';
-const trimPieces = [
-  { world: 'mortal', plate: { left: 52, top: 125, width: 674, height: 190 }, corner: { left: 138, top: 447, width: 538, height: 504 } },
-  { world: 'immortal', plate: { left: 806, top: 125, width: 677, height: 190 }, corner: { left: 855, top: 448, width: 552, height: 503 } },
-];
-
-for (const { world, plate, corner } of trimPieces) {
-  await sharp(trimSheet).extract(plate).resize(360, 100, { fit: 'fill' })
-    .webp({ quality: 90, alphaQuality: 100 }).toFile(`${textures}/tab-${world}.webp`);
-
-  const size = 96;
-  const fit = await sharp(trimSheet).extract(corner).resize(size, size, { fit: 'fill' }).png().toBuffer();
-  const corners: OverlayOptions[] = [
-    { input: fit, left: 0, top: 0 },
-    { input: await sharp(fit).flop().png().toBuffer(), left: 2 * size, top: 0 },
-    { input: await sharp(fit).flip().png().toBuffer(), left: 0, top: 2 * size },
-    { input: await sharp(fit).rotate(180).png().toBuffer(), left: 2 * size, top: 2 * size },
-  ];
-  await sharp({ create: { width: size * 3, height: size * 3, channels: 4, background: '#00000000' } })
-    .composite(corners).webp({ quality: 90, alphaQuality: 100 }).toFile(`${textures}/corners-${world}.webp`);
-}

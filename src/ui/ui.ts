@@ -73,6 +73,16 @@ function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
+/** 고정된 숫자 칸 안에서 긴 표기만 줄인다. 한글 단위는 숫자 한 자리보다 넓다. */
+function setResourceAmount(node: HTMLElement, amount: number): void {
+  const value = formatNumber(amount);
+  if (node.textContent === value) return;
+  node.textContent = value;
+  node.title = value;
+  const width = [...value].reduce((em, char) => em + (/[가-힣∞]/.test(char) ? 1 : 0.64), 0);
+  node.style.setProperty('--amount-em', String(Math.max(4, width)));
+}
+
 function setHidden(node: HTMLElement, hidden: boolean): void {
   if (node.hidden !== hidden) node.hidden = hidden;
 }
@@ -336,13 +346,13 @@ const TEMPLATE = `
   <header class="top" data-id="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
     <div class="treasury" data-id="treasury">
-      <div class="res"><span class="inventory-art res-art art-qi" aria-hidden="true"></span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-      <div class="res" data-id="fame-box"><span class="inventory-art res-art art-fame" aria-hidden="true"></span><span class="res-label">명성</span><b data-id="fame"></b></div>
-      <div class="res" data-id="silver-box" hidden><span class="inventory-art res-art art-silver" aria-hidden="true"></span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
-      <div class="res" data-id="bone-box" hidden><span class="inventory-art res-art art-bone" aria-hidden="true"></span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
-      <div class="res" data-id="root-box" hidden><span class="inventory-art res-art art-root" aria-hidden="true"></span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
-      <div class="res" data-id="sbone-box" hidden><span class="inventory-art res-art art-sbone" aria-hidden="true"></span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
-      <div class="res" data-id="incense-box" hidden><span class="inventory-art res-art art-incense" aria-hidden="true"></span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
+      <div class="res"><span class="inventory-art res-art art-qi" aria-hidden="true"></span><span class="res-label" data-id="qi-label">내공</span><span class="res-number"><b data-id="qi"></b></span><span class="res-sub" data-id="rate"></span></div>
+      <div class="res" data-id="fame-box"><span class="inventory-art res-art art-fame" aria-hidden="true"></span><span class="res-label">명성</span><span class="res-number"><b data-id="fame"></b></span></div>
+      <div class="res" data-id="silver-box" hidden><span class="inventory-art res-art art-silver" aria-hidden="true"></span><span class="res-label">은자</span><span class="res-number"><b data-id="silver"></b></span><span class="res-sub" data-id="silver-rate"></span></div>
+      <div class="res" data-id="bone-box" hidden><span class="inventory-art res-art art-bone" aria-hidden="true"></span><span class="res-label">근골</span><span class="res-number"><b data-id="bone"></b></span><span class="res-sub" data-id="bone-mult"></span></div>
+      <div class="res" data-id="root-box" hidden><span class="inventory-art res-art art-root" aria-hidden="true"></span><span class="res-label">영근</span><span class="res-number"><b data-id="root"></b></span><span class="res-sub" data-id="root-mult"></span></div>
+      <div class="res" data-id="sbone-box" hidden><span class="inventory-art res-art art-sbone" aria-hidden="true"></span><span class="res-label">선골</span><span class="res-number"><b data-id="sbone"></b></span><span class="res-sub" data-id="sbone-mult"></span></div>
+      <div class="res" data-id="incense-box" hidden><span class="inventory-art res-art art-incense" aria-hidden="true"></span><span class="res-label">향화</span><span class="res-number"><b data-id="incense"></b></span><span class="res-sub" data-id="incense-rate"></span></div>
     </div>
     <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
@@ -1542,6 +1552,7 @@ export function createUi(
     const key = `${window.innerWidth}|${document.documentElement.style.getPropertyValue('--ui-scale')}|${shown}|${top.classList.contains('crowded')}`;
     if (key === menuFoldKey) return;
     menuFoldKey = key;
+    $('treasury').style.setProperty('--res-count', String(shown));
     const last = resources[shown - 1];
     menu.classList.remove('folded');
     if (!last) return;
@@ -1551,7 +1562,7 @@ export function createUi(
     if (foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) menu.classList.remove('folded');
   }
   window.addEventListener('resize', foldTopMenu);
-  // 숫자가 자라 재화 칸이 넓어지면 창의 크기가 그대로여도 메뉴가 밀린다. 머리 줄의 키가 바뀌면 다시 잰다
+  // 배율이나 글꼴이 바뀌어 머리 줄의 키가 달라지면 메뉴도 다시 잰다.
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
       menuFoldKey = '';
@@ -2400,7 +2411,7 @@ export function createUi(
     reveal($('auto-upgrade-box'), !unlocked);
     if (!unlocked) return;
 
-    setText($('silver'), formatNumber(s.silver));
+    setResourceAmount($('silver'), s.silver);
     setText($('silver-rate'), `초당 +${formatNumber(G.silverRate(s))}`);
     // 등선한 뒤로 제자는 내공이 아니라 향화를 올려 보낸다
     // 맨 위 줄에는 제자 수만 적고, 은자와 내공 생산은 맨 아래 셈의 끝줄에 적는다. 전에는 맨 위에 '제자 n명 · 내공 생산 ×'를 적어서
@@ -2778,10 +2789,10 @@ export function createUi(
       return;
     }
     const sealedRoot = G.sealed(s, 'root');
-    setText($('root'), formatNumber(s.root));
+    setResourceAmount($('root'), s.root);
     // 선골이 생기면 재화 줄이 좁다. 배수만 적는다
     setText($('root-mult'), sealedRoot ? '봉인' : s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
-    setText($('incense'), formatNumber(s.incense));
+    setResourceAmount($('incense'), s.incense);
     setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
     const art = $<HTMLImageElement>('root-art');
     const stage = rootStage(s.root);
@@ -2804,13 +2815,12 @@ export function createUi(
     reveal($('sbone-box'), !(open && s.sbone > 0));
     // 선골까지 여섯 칸이 한 줄에 놓이도록 사이를 좁힌다
     $('top').classList.toggle('crowded', open && s.sbone > 0);
-    foldTopMenu();
     reveal($('true-row'), !G.trueSummitReached(s));
     if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
     // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
     updateSeal(s, now);
     if (!open) return;
-    setText($('sbone'), formatNumber(s.sbone));
+    setResourceAmount($('sbone'), s.sbone);
     setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : multText(G.sboneMult(s)));
     reveal($('auto-kalpa-box'), !G.autoKalpaUnlocked(s));
     $<HTMLInputElement>('auto-kalpa').checked = s.autoKalpa;
@@ -3056,7 +3066,7 @@ export function createUi(
     reveal($('rebirth-row'), !open);
     reveal($('bone-box'), !open);
     if (!open) return;
-    setText($('bone'), formatNumber(s.bone));
+    setResourceAmount($('bone'), s.bone);
     setText($('bone-mult'), `내공 생산 ${multText(G.boneMult(s))}`);
 
     const button = $<HTMLButtonElement>('rebirth');
@@ -3369,9 +3379,9 @@ export function createUi(
     const s = getState();
     const now = performance.now();
 
-    setText($('qi'), formatNumber(s.qi));
+    setResourceAmount($('qi'), s.qi);
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);
-    setText($('fame'), formatNumber(s.fame));
+    setResourceAmount($('fame'), s.fame);
     setText($('clock'), s.rebirths > 0 ? `플레이 ${formatDuration(s.time)} · 이번 생 ${formatDuration(s.lifeTime)}` : `플레이 ${formatDuration(s.time)}`);
 
     const breath = $('breath');
@@ -3396,6 +3406,7 @@ export function createUi(
     updateAnnals(s);
     guide.update(s);
     updateImmortal(s);
+    foldTopMenu();
     updateFortune(s);
     updateTabs(s);
     updateLog();

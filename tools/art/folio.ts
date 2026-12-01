@@ -4,10 +4,10 @@ import sharp from 'sharp';
 const folder = 'src/ui/textures';
 const folio = 'art/raw/folio-sheet.png';
 await sharp('art/raw/ink-landscape.png').webp({ quality: 82 }).toFile(`${folder}/ink-landscape.webp`);
-await sharp('art/raw/ui-frame.png').extract({ left: 64, top: 76, width: 1126, height: 1102 })
-  .resize(580, 580, { fit: 'fill' }).webp({ quality: 94 }).toFile(`${folder}/bronze-frame.webp`);
-await sharp(folio).extract({ left: 36, top: 13, width: 837, height: 1164 })
-  .resize(510, 710, { fit: 'fill' }).webp({ quality: 89 }).toFile(`${folder}/folio.webp`);
+// 곧은 레일의 바깥선을 기준으로 자른다. 구름 장식은 모두 그 선 안에 있다.
+await sharp('art/raw/ruyi-frame.png').extract({ left: 30, top: 30, width: 1193, height: 1192 })
+  .resize(640, 640, { fit: 'fill' }).modulate({ saturation: 0.72, brightness: 0.97 })
+  .webp({ quality: 94, alphaQuality: 100 }).toFile(`${folder}/bronze-frame.webp`);
 await sharp(folio).extract({ left: 1041, top: 37, width: 164, height: 1117 })
   .resize({ height: 400 }).webp({ quality: 87 }).toFile(`${folder}/silk-tassel.webp`);
 await sharp(folio).extract({ left: 122, top: 852, width: 677, height: 224 })
