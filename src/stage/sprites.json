@@ -1128,5 +1128,14 @@
       "sourceHeight": 150,
       "anchorX": 0.5
     }
+  },
+  "nascent": {
+    "nascent": {
+      "file": "nascent.webp",
+      "width": 135,
+      "height": 182,
+      "sourceHeight": 1135,
+      "anchorX": 0.5
+    }
   }
 }

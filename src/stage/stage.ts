@@ -121,6 +121,8 @@ const WARN = '#a8432f';
 const FOE_BAR = '#a33a26';
 /** 겨루기가 시작될 때 상대가 짙어지며 들어서는 시간(초) */
 const FOE_ENTER_SECONDS = 0.35;
+/** 원영의 키. 주인공 머리 위에 앉는다 */
+const NASCENT_SIZE = 30;
 /** 이름패의 키와, 한지 판 안에서 글의 양옆에 두는 여백 */
 const PLATE_H = 21;
 const PLATE_PAD = 7;
@@ -281,6 +283,8 @@ const INCENSE_PUFFS = 36;
 /** 천겁의 번개 한 줄기가 보이는 시간(밀리초)과 꺾이는 마디의 수 */
 const BOLT_MS = 240;
 const BOLT_JOINTS = 9;
+/** 받은 번개 그림에서 아래 끝이 놓인 자리(너비에 대한 몫). 둘 다 왼쪽으로 치우쳐 있다 */
+const BOLT_TIP = 0.21;
 
 /** 등선의 문이 하늘에 떠 있는 자리. x는 무대 너비, bottom은 무대 높이에 대한 비율이고 height는 픽셀이다 */
 const GATE = { x: 0.865, bottom: 0.43, height: 104 };
@@ -479,7 +483,9 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-ring', 'stroke-slash', 'splat-burst', 'splat-streak'] as const;
+const STROKES = ['stroke-bar', 'stroke-ring', 'stroke-slash', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
+/** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
+const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 type StrokeName = (typeof STROKES)[number];
 
 /** 무대에 찍혔다가 마르며 사라지는 붓 자국 하나 */
@@ -572,6 +578,8 @@ export class Stage {
   private stamps: Stamp[] = [];
   /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
   private strokes = new Map<StrokeName, HTMLImageElement>();
+  /** 원영의 그림. 받기 전에는 도형으로 그린다 */
+  private nascent: HTMLImageElement | null = null;
   /** 비무 대결 띠의 그림 */
   private hud = new Map<string, HTMLImageElement>();
   /** 대결 띠에 넣는 주인공의 초상. 지금 복장의 것만 받는다 */
@@ -725,6 +733,13 @@ export class Stage {
         this.props.set(info.file, image);
       };
       image.src = assetUrl(info.file);
+    }
+    {
+      const image = new Image();
+      image.onload = () => {
+        this.nascent = image;
+      };
+      image.src = assetUrl(sprites.nascent.nascent.file);
     }
     // 비무 대결 띠. 막대의 틀, 초상 테, 청동 원판, 이름패다
     for (const [key, info] of Object.entries(sprites.hud)) {
@@ -1041,12 +1056,21 @@ export class Stage {
     ctx.fill();
 
     // 뚫은 경맥은 기운의 둘레를 도는 점으로 보인다
+    // 받은 기운 방울을 기운의 색으로 물들여 쓴다. 전에는 동그라미 점이었다
     for (let i = 0; i < s.meridians; i++) {
       const angle = t * 0.8 + (i / B.MERIDIANS.length) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.arc(heroX + Math.cos(angle) * radius * 0.82, auraY + Math.sin(angle) * radius * 0.82, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = `rgb(${auraOf(realm)})`;
-      ctx.fill();
+      const mx = heroX + Math.cos(angle) * radius * 0.82;
+      const my = auraY + Math.sin(angle) * radius * 0.82;
+      const drop = this.ink(MOTES[i % MOTES.length], `rgb(${auraOf(realm)})`);
+      if (drop) {
+        const size = 9 * fit;
+        ctx.drawImage(drop, mx - size / 2, my - size / 2, size, (size * drop.height) / drop.width);
+      } else {
+        ctx.beginPath();
+        ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgb(${auraOf(realm)})`;
+        ctx.fill();
+      }
     }
 
     this.drawMotes(heroX, auraY, radius * 0.8, t, s);
@@ -1208,6 +1232,29 @@ export class Stage {
       const startX = heroX + Math.sin(bolt.seed * 3.1) * 90 * fit;
       ctx.fillStyle = `rgba(255, 252, 232, ${0.14 * fade})`;
       ctx.fillRect(-10, -10, w + 20, HEIGHT + 20);
+      // 받은 먹 번개를 하늘에서 머리 위까지 늘여 세운다. 금빛을 조금 크게 깔고 그 위에 흰 번개를 얹는다
+      const which = Math.floor(bolt.seed * 1000) % 2 === 0 ? 'fx-bolt-0' : 'fx-bolt-1';
+      const glow = this.ink(which, 'rgb(255, 214, 120)');
+      const core = this.ink(which, 'rgb(255, 255, 250)');
+      if (glow && core) {
+        const height = endY + 6;
+        // 받은 그림이 가늘어서 가로로 조금 넓혀 굵게 보이게 한다
+        const width = ((height * core.width) / core.height) * 1.5;
+        // 번개 끝(그림 아래쪽에서 왼쪽으로 치우친 곳)이 머리 위에 닿게 놓는다. 하늘 쪽은 시작 자리로 기운다
+        const tipX = endX - width * BOLT_TIP;
+        const lean = Math.atan2(startX - endX, height) * 0.5;
+        ctx.save();
+        ctx.translate(endX, endY);
+        ctx.rotate(lean);
+        ctx.translate(-endX, -endY);
+        ctx.globalAlpha = 0.6 * fade;
+        ctx.drawImage(glow, tipX - width * 0.06, -6, width * 1.12, height);
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.drawImage(core, tipX, -6, width, height);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        continue;
+      }
       ctx.beginPath();
       ctx.moveTo(startX, -6);
       for (let k = 1; k <= BOLT_JOINTS; k++) {
@@ -1317,7 +1364,7 @@ export class Stage {
         const y1 = ground - 84 * fit;
         const mid = (x0 + x1) / 2;
         const thick = (16 + s.weapon * 3) * fit;
-        const brush = this.ink('stroke-bar', `rgb(${auraOf(realm)})`);
+        const brush = this.ink('fx-ult', `rgb(${auraOf(realm)})`);
         if (brush) {
           // 받은 붓 자국을 주인공에게서 상대까지 늘여 긋는다. 붓이 지나간 데까지만 보인다
           const length = foeX + 70 * fit - x0;
@@ -1331,7 +1378,7 @@ export class Stage {
           ctx.globalAlpha = 0.86 * fade;
           ctx.drawImage(brush, 0, -height / 2, length + 18 * fit, height);
           // 가운데에 흰 먹을 한 번 더 얹어 날이 선 것처럼 보이게 한다
-          const core = this.ink('stroke-bar', 'rgb(250, 247, 238)');
+          const core = this.ink('fx-ult', 'rgb(250, 247, 238)');
           if (core) {
             ctx.globalAlpha = 0.42 * fade;
             ctx.drawImage(core, length * 0.05, -height * 0.11, (length + 18 * fit) * 0.92, height * 0.22);
@@ -1844,13 +1891,21 @@ export class Stage {
   /** 원영. 금빛 테 안에 가부좌를 튼 작은 사람의 모습이다. 도형으로 그린다 */
   private drawNascent(x: number, y: number, fit: number): void {
     const ctx = this.ctx;
-    const reach = 11 * fit;
+    // 받은 그림이 있으면 그 둘레를 감쌀 만큼 빛을 넓힌다
+    const reach = (this.nascent ? 22 : 11) * fit;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, reach);
     glow.addColorStop(0, 'rgba(255, 232, 150, 0.85)');
     glow.addColorStop(0.55, 'rgba(244, 196, 80, 0.32)');
     glow.addColorStop(1, 'rgba(244, 196, 80, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+    // 받은 그림이 있으면 결가부좌한 작은 원영을 세운다. y는 원영의 가운데다
+    if (this.nascent) {
+      const height = NASCENT_SIZE * fit;
+      const width = (height * this.nascent.width) / this.nascent.height;
+      ctx.drawImage(this.nascent, x - width / 2, y - height * 0.55, width, height);
+      return;
+    }
     ctx.fillStyle = 'rgba(255, 250, 228, 0.96)';
     ctx.strokeStyle = 'rgba(150, 104, 24, 0.75)';
     ctx.lineWidth = 0.7 * fit;
@@ -2368,15 +2423,22 @@ export class Stage {
     if (this.motes.length > want) this.motes.length = want;
     const boost = G.breathActive(s) ? 2 : 1;
     ctx.fillStyle = INK_SOFT;
-    for (const m of this.motes) {
+    // 받은 먹 방울을 옅은 먹빛으로 쓴다. 방울마다 셋 가운데 하나를 정해 둔다
+    for (const [k, m] of this.motes.entries()) {
       const phase = (m.dist - ((t * m.speed * boost) % 1) + 1) % 1;
       const r = radius * (0.4 + phase * 1.5);
       const x = cx + Math.cos(m.angle + t * 0.3) * r;
       const y = cy + Math.sin(m.angle + t * 0.3) * r * 0.8;
-      ctx.globalAlpha = Math.min(1, phase * 1.6);
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.globalAlpha = Math.min(1, phase * 1.6) * 0.8;
+      const drop = this.ink(MOTES[k % MOTES.length], 'rgb(70, 64, 56)');
+      if (drop) {
+        const size = 4.6;
+        ctx.drawImage(drop, x - size / 2, y - size / 2, size, (size * drop.height) / drop.width);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
