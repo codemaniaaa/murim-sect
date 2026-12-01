@@ -21,7 +21,7 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
 
-type BuyAmount = 1 | 10 | 'max';
+import { readAmount, type BuyAmount } from './amount';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
   duel: '검법과 비무가 열렸다',
@@ -535,6 +535,14 @@ const TEMPLATE = `
             <span data-id="sect-mult"></span>
             <label class="toggle" data-id="auto-sect-box" hidden><input type="checkbox" data-id="auto-sect-near" /> 분신에게 맡긴다</label>
           </div>
+          <div class="recruit-amount" data-id="recruit-amount">
+            <span>영입</span>
+            <div class="paper-segmented">
+              <button data-amount="1">1명</button>
+              <button data-amount="10">10명</button>
+              <button data-amount="max">최대</button>
+            </div>
+          </div>
           ${B.DISCIPLE_TIERS.map(tierCard).join('')}
         </div>
         <div class="tab-panel" data-panel="halls" hidden>
@@ -968,6 +976,26 @@ function storage(): Storage | null {
 }
 
 const NOTATION_KEY = 'murim-sect-notation';
+/** 무공을 몇 레벨씩 올리는지와 제자를 몇 명씩 들이는지. 따로 고르고 따로 기억한다 */
+const SKILL_AMOUNT_KEY = 'murim-sect-amount';
+const RECRUIT_AMOUNT_KEY = 'murim-sect-recruit-amount';
+
+function loadAmount(key: string): BuyAmount {
+  try {
+    return readAmount(window.localStorage.getItem(key));
+  } catch {
+    return 1;
+  }
+}
+
+function saveAmount(key: string, value: BuyAmount): void {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // 남기지 못하면 이 창에서만 쓴다
+  }
+}
+
 
 /** 고른 숫자 표기. 없거나 읽을 수 없으면 처음의 단위 표기다 */
 function loadNotation(): Notation {
@@ -1030,7 +1058,10 @@ export function createUi(
   const $ = <T extends HTMLElement = HTMLElement>(id: string): T =>
     root.querySelector<T>(`[data-id="${id}"]`) ?? el<T>(modalHost, id);
 
-  let amount: BuyAmount = 1;
+  // 무공의 단위와 제자의 단위는 따로다. 전에는 무공 제목 옆의 단위가 제자 영입에도 걸려서, 무공을 1레벨씩으로 바꾸면
+  // 문파의 영입도 말없이 한 명씩이 되었고, 새로 열면 늘 1로 돌아갔다(사용자가 짚었다)
+  let amount: BuyAmount = loadAmount(SKILL_AMOUNT_KEY);
+  let recruitAmount: BuyAmount = loadAmount(RECRUIT_AMOUNT_KEY);
   let bannerUntil = 0;
   let resetArmedUntil = 0;
   let rebirthArmedUntil = 0;
@@ -1114,7 +1145,7 @@ export function createUi(
   });
   B.DISCIPLE_TIERS.forEach((_, tier) => {
     $(`recruit-${tier}`).addEventListener('click', () => {
-      act(G.recruit(getState(), tier, amount === 'max' ? Infinity : amount));
+      act(G.recruit(getState(), tier, recruitAmount === 'max' ? Infinity : recruitAmount));
     });
   });
   $('forge').addEventListener('click', () => act(G.forgeWeapon(getState())));
@@ -1571,10 +1602,16 @@ export function createUi(
     pickedTab = tab;
   });
   $('amount').addEventListener('click', (e) => {
-    const value = (e.target as HTMLElement).dataset.amount;
-    if (value === '1') amount = 1;
-    else if (value === '10') amount = 10;
-    else if (value === 'max') amount = 'max';
+    const value = (e.target as HTMLElement).closest<HTMLElement>('[data-amount]')?.dataset.amount;
+    if (!value) return;
+    amount = readAmount(value);
+    saveAmount(SKILL_AMOUNT_KEY, amount);
+  });
+  $('recruit-amount').addEventListener('click', (e) => {
+    const value = (e.target as HTMLElement).closest<HTMLElement>('[data-amount]')?.dataset.amount;
+    if (!value) return;
+    recruitAmount = readAmount(value);
+    saveAmount(RECRUIT_AMOUNT_KEY, recruitAmount);
   });
   $('reset').addEventListener('click', () => {
     const now = performance.now();
@@ -2293,7 +2330,7 @@ export function createUi(
     );
     $<HTMLInputElement>('auto-upgrade').checked = s.autoUpgrade;
 
-    const limit = amount === 'max' ? Infinity : amount;
+    const limit = recruitAmount === 'max' ? Infinity : recruitAmount;
     B.DISCIPLE_TIERS.forEach((tier, index) => {
       const open = G.tierUnlocked(s, index);
       // 열린 계층과 바로 다음 계층만 보여 준다
@@ -3294,6 +3331,9 @@ export function createUi(
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
       button.classList.toggle('on', button.dataset.amount === String(amount));
+    }
+    for (const button of $('recruit-amount').querySelectorAll<HTMLButtonElement>('button')) {
+      button.classList.toggle('on', button.dataset.amount === String(recruitAmount));
     }
 
     const next = nextUnlock(s);
