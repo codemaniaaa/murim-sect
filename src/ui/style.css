@@ -465,6 +465,11 @@ button.active:hover {
   line-height: 1.45;
 }
 
+/* 비무 중에는 조건 줄을 접어 판을 좁힌다. 무대 위쪽의 대결 띠가 판의 오른쪽에 선다 */
+.stage-wrap > .next-panel.dueling .next-cond {
+  display: none;
+}
+
 /* 복귀 화면이 무대를 덮는 동안에는 감춘다. 두루마리 옆으로 삐져나와 보였다 */
 .stage-wrap:has(> .return:not([hidden])) > .next-panel {
   visibility: hidden;
@@ -472,6 +477,11 @@ button.active:hover {
 
 /* 좁은 화면에서는 무대가 작아서 얹으면 그림을 가린다. 무대 아래에 띠로 붙인다 */
 @container app (max-width: 43rem) {
+  /* 무대 아래의 띠는 대결 띠와 겹치지 않으니 접지 않는다 */
+  .stage-wrap > .next-panel.dueling .next-cond {
+    display: -webkit-box;
+  }
+
   .stage-wrap > .next-panel {
     position: static;
     width: auto;

@@ -1098,5 +1098,35 @@
       "sourceHeight": 1354,
       "anchorX": 0.5
     }
+  },
+  "hud": {
+    "hud-bar": {
+      "file": "hud-bar.webp",
+      "width": 847,
+      "height": 77,
+      "sourceHeight": 153,
+      "anchorX": 0.5
+    },
+    "hud-ring": {
+      "file": "hud-ring.webp",
+      "width": 208,
+      "height": 206,
+      "sourceHeight": 412,
+      "anchorX": 0.499
+    },
+    "hud-dial": {
+      "file": "hud-dial.webp",
+      "width": 207,
+      "height": 213,
+      "sourceHeight": 425,
+      "anchorX": 0.5
+    },
+    "hud-plate": {
+      "file": "hud-plate.webp",
+      "width": 350,
+      "height": 75,
+      "sourceHeight": 150,
+      "anchorX": 0.5
+    }
   }
 }

@@ -3289,6 +3289,8 @@ export function createUi(
     const next = nextUnlock(s);
     setText($('next-name'), next.name);
     setText($('next-cond'), next.cond);
+    // 겨루는 동안에는 이름 줄만 남긴다. 무대 위쪽의 대결 띠가 판 오른쪽에 서는데, 넓게 펼쳐진 판이 띠를 짓눌렀다
+    $('next-panel').classList.toggle('dueling', s.duel !== null);
 
     setText($('reset'), now < resetArmedUntil ? '한 번 더 누르면 지운다' : '처음부터');
     const saved = saves.savedAt();
