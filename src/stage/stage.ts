@@ -479,7 +479,7 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-ring', 'splat-burst', 'splat-streak'] as const;
+const STROKES = ['stroke-bar', 'stroke-ring', 'stroke-slash', 'splat-burst', 'splat-streak'] as const;
 type StrokeName = (typeof STROKES)[number];
 
 /** 무대에 찍혔다가 마르며 사라지는 붓 자국 하나 */
@@ -1225,21 +1225,28 @@ export class Stage {
       ctx.stroke();
     }
 
-    // 검기. 검이 지나간 자리에 붓 자국이 남는다. 병기가 좋을수록 굵고, 목검은 먹색이다
+    // 검기. 검이 지나간 자리에 받은 붓 자국 한 획이 남는다. 머리 위에서 상대 쪽 아래로 베어 내리며 검이 지나간 만큼 드러난다.
+    // 병기가 좋을수록 크고 짙고, 목검은 먹색이다. 전에는 코드로 그은 얇은 초승달이라 다른 그림과 어울리지 않았다
     if (swing >= 0) {
-      const cx = heroX + heroShift + 34 * fit;
-      const cy = ground - 96 * fit;
-      const reach = 80 * fit;
-      const thick = (5 + s.weapon * 2.5) * fit;
-      const from = -1.3;
-      const to = from + 2.2 * Math.min(1, swing * 1.7);
-      ctx.beginPath();
-      ctx.arc(cx, cy, reach, from, to);
-      ctx.arc(cx - thick, cy, reach, to, from, true);
-      ctx.closePath();
+      const color = s.weapon > 0 ? `rgb(${auraOf(realm)})` : INK;
+      const brush = this.ink('stroke-slash', color);
       const fade = Math.sin(Math.min(1, swing) * Math.PI);
-      ctx.fillStyle = s.weapon > 0 ? `rgba(${auraOf(realm)}, ${0.5 * fade})` : `rgba(38, 35, 31, ${0.3 * fade})`;
-      ctx.fill();
+      if (brush) {
+        const width = (118 + s.weapon * 10) * fit;
+        const height = (width * brush.height) / brush.width;
+        const reach = this.calm ? 1 : Math.min(1, swing * 1.8);
+        ctx.save();
+        ctx.translate(heroX + heroShift + 100 * fit, ground - 92 * fit);
+        // 받은 획은 왼쪽 아래가 굵고 오른쪽 위로 빠진다. 위아래를 뒤집어 굵은 끝이 머리 위에 오게 한다
+        ctx.scale(1, -1);
+        ctx.beginPath();
+        ctx.rect(-width / 2, -height / 2, width * reach, height);
+        ctx.clip();
+        ctx.globalAlpha = (s.weapon > 0 ? 0.62 : 0.4) * fade;
+        ctx.drawImage(brush, -width / 2, -height / 2, width, height);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
     }
 
     // 상대
