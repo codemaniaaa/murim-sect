@@ -197,3 +197,15 @@ describe('무림대회를 미리 돌려 본 결과', () => {
     }
   });
 });
+
+describe('자동 비무를 끈 채 비운 때', () => {
+  it('겨루지 않아도 절초의 기다림은 흐른다', () => {
+    // 전에는 자동 비무가 꺼져 있으면 깊은 폐관이 절초의 기다림을 줄이지 않아서, 몇 시간을 비워도 그대로 남았다
+    const s = at(B.STAGE_ULTIMATE);
+    s.autoDuel = false;
+    s.ultCooldown = 20;
+    // 틱으로 돌리는 앞부분을 빼고 구간 셈만 본다. 앞부분이 있으면 그사이에 기다림이 저절로 끝나 버린다
+    G.seclude(s, 8 * 3600, undefined, 0);
+    expect(s.ultCooldown).toBe(0);
+  });
+});

@@ -13,6 +13,7 @@ import { Stage, ambienceFor, backdropUrl, endingArtUrl, sceneArtUrl, titleArtUrl
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
+import { keptAway } from './kept';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
@@ -32,13 +33,6 @@ const SECLUSION_MIN = 60;
  * 그래서 다른 탭을 보는 동안에도 수련이 이어진다. 전에는 화면 그리기에 묶여 있어서 탭을 가리면 멈췄다가 돌아와서 폐관으로 셈했다
  */
 const STEP_MS = 50;
-/**
- * 탭이 가려진 동안 화면에 넘길 사건. 해금과 손에 넣은 것, 큰 순간만 남긴다.
- * 비무 한 판마다의 사건까지 쌓으면 몇 시간 가려 둘 때 끝없이 늘고, 돌아와서 한꺼번에 소리가 난다
- */
-const KEPT_WHILE_HIDDEN = new Set<G.GameEvent['type']>(['unlock', 'manual', 'relic', 'conquest', 'summit', 'trueSummit', 'tribulation', 'tierUnlock']);
-/** 깊은 폐관에서 돌아온 뒤 다음 비무까지 쉬는 시간(초). 주인공이 걸어 나오는 장면의 길이다 */
-const RETURN_REST = 2.4;
 /** 저장하는 간격(밀리초). 탭을 떠날 때에도 저장한다 */
 const SAVE_EVERY = 10_000;
 /** 끝맺음 장면을 보았는지를 적는 자리. 진행과 따로 둔다 */
@@ -232,7 +226,10 @@ async function boot(): Promise<void> {
       return;
     }
     const now = Date.now();
-    if (Store.save(state, now)) savedAt = now;
+    // 실제로 적힌 뒤에만 저장한 때를 옮긴다. 늦게 풀린 앞의 저장이 더 나중의 때를 되돌리지 않게 한다
+    void Store.save(state, now).then((ok) => {
+      if (ok) savedAt = Math.max(savedAt, now);
+    });
   }
 
   /** 진행을 통째로 바꾼다. 처음부터 시작하거나 저장을 가져올 때다. 바꾸기 직전의 진행은 따로 떠 둔다 */
@@ -312,18 +309,7 @@ async function boot(): Promise<void> {
   function seclude(seconds: number): void {
     const kept: G.GameEvent[] = [];
     const report = G.seclude(state, seconds, (e) => {
-      if (
-        e.type === 'unlock' ||
-        e.type === 'manual' ||
-        e.type === 'relic' ||
-        e.type === 'conquest' ||
-        e.type === 'summit' ||
-        e.type === 'tierUnlock' ||
-        // 비운 사이에 금제가 풀렸으면 복귀 족자에 적는다
-        e.type === 'seal'
-      ) {
-        kept.push(e);
-      }
+      if (keptAway(e)) kept.push(e);
     });
     ui.onEvents(kept);
     // 자리를 비운 사이에 천하제일이 되었으면 돌아와서 그 그림을 본다
@@ -333,7 +319,7 @@ async function boot(): Promise<void> {
       stage?.comeBack(performance.now());
       sound.play('bell');
       // 걸어 나와 자리에 설 때까지는 비무를 시작하지 않는다
-      state.rest = Math.max(state.rest, RETURN_REST);
+      state.rest = Math.max(state.rest, B.SECLUSION_RETURN_REST);
     }
     saveState();
   }
@@ -387,7 +373,7 @@ async function boot(): Promise<void> {
     carry -= ticks * TICK;
     const hidden = document.visibilityState === 'hidden';
     for (let i = 0; i < ticks; i++) {
-      for (const e of G.tick(state)) if (!hidden || KEPT_WHILE_HIDDEN.has(e.type)) fresh.push(e);
+      for (const e of G.tick(state)) if (!hidden || keptAway(e)) fresh.push(e);
     }
   }
 

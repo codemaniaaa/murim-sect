@@ -42,6 +42,33 @@ export function savedAtOf(text: string | null): number | null {
   }
 }
 
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * 깨진 값을 처음 값으로 되돌린다. 처음 값이 숫자인 자리에 숫자가 아닌 것(null, 글자)이나 무한이 있으면,
+ * 참거짓인 자리에 참거짓이 아닌 것이 있으면 처음 값을 쓴다. 무공, 전각, 초식, 제자 수도 같다.
+ * JSON은 NaN과 무한을 null로 적고, 손으로 고친 글자에는 글자가 섞일 수 있다.
+ * 전에는 내공과 시간만 보아서 깨진 값이 그대로 들어와 규칙 곳곳에 번지고, 10초 뒤에 멀쩡한 저장을 덮었다
+ */
+function repair(state: GameState, fresh: GameState): void {
+  const target = state as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(fresh)) {
+    if (typeof value === 'number' && !finite(target[key])) target[key] = value;
+    else if (typeof value === 'boolean' && typeof target[key] !== 'boolean') target[key] = value;
+  }
+  for (const group of ['skills', 'halls', 'forms'] as const) {
+    const now = state[group] as Record<string, unknown>;
+    const base = fresh[group] as Record<string, number>;
+    for (const key of Object.keys(base)) if (!finite(now[key])) now[key] = base[key];
+  }
+  state.disciples = state.disciples.map((v) => (finite(v) ? v : 0));
+  // 겨루던 판이 깨졌으면 겨루지 않던 것으로 본다
+  const d = state.duel as Record<string, unknown> | null;
+  if (d !== null && (typeof d !== 'object' || !['foe', 'heroHp', 'foeHp', 'elapsed'].every((key) => finite(d[key])))) state.duel = null;
+}
+
 /** 저장된 글자를 상태로 되돌린다. 읽을 수 없거나 옮길 수 없는 버전이면 null */
 export function deserialize(text: string | null): GameState | null {
   if (!text) return null;
@@ -61,10 +88,13 @@ export function deserialize(text: string | null): GameState | null {
     state.skills = { ...fresh.skills, ...saved.skills };
     state.halls = { ...fresh.halls, ...saved.halls };
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
+    state.forms = { ...fresh.forms, ...saved.forms };
+    // 내공과 시간이 깨졌으면 진행을 믿을 수 없어서 읽지 않는다
+    if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
+    repair(state, fresh);
     // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다
     state.peak = Math.max(state.peak, state.stage);
     // 깨친 초식을 적기 전의 저장은 지금 레벨로 셈한다. 환골탈태한 적이 있으면 올라 본 경지의 기준 레벨로 본다
-    state.forms = { ...fresh.forms, ...saved.forms };
     if (saved.forms === undefined) {
       const reached = state.rebirths > 0 ? B.REFERENCE_LEVELS[Math.min(state.peak, B.REFERENCE_LEVELS.length - 1)].swordArt : 0;
       for (const id of B.SKILL_ORDER) state.forms[id] = milestoneCount(Math.max(state.skills[id], reached));
@@ -74,9 +104,9 @@ export function deserialize(text: string | null): GameState | null {
     // 영수가 생기기 전의 저장이 이미 원영에 올라 있으면 영수가 1레벨로 곁에 온다
     if (state.ascended && state.peak >= B.STAGE_BEAST && state.beast <= 0) state.beast = 1;
     // 강호 기록이 생기기 전의 저장은 이미 이룬 일을 채운다. 때를 모르는 것은 그렇게 적힌다
-    state.annals = { ...saved.annals };
+    state.annals = {};
+    for (const [key, at] of Object.entries(saved.annals ?? {})) if (finite(at)) state.annals[key] = at;
     fillAnnals(state);
-    if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     return state;
   } catch {
     return null;

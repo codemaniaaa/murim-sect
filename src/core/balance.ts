@@ -458,6 +458,8 @@ export const SECLUSION_SEGMENTS = 240;
 export const SECLUSION_SEGMENT_MIN = 10;
 /** 폐관이 이 시간(초)을 넘기면 깊은 폐관이 된다. 폐관실의 덤은 그 뒤의 시간에 붙는다 */
 export const SECLUSION_DEEP_AFTER = 600;
+/** 깊은 폐관에서 돌아온 뒤 다음 비무까지 쉬는 시간(초). 주인공이 폐관실에서 걸어 나와 자리에 서는 장면의 길이다 */
+export const SECLUSION_RETURN_REST = 2.4;
 /** 폐관실 한 레벨이 깊은 폐관의 내공에 더하는 비율 */
 export const SECLUSION_BONUS_PER_LEVEL = 0.25;
 

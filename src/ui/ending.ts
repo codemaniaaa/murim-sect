@@ -1,5 +1,6 @@
 import './ending.css';
 import { prefersCalm } from '../timing';
+import { escapeHtml } from './escape';
 
 /** 끝맺음 장면에 적을 것. 지금의 진행에서 뽑아 넘겨받는다 */
 export interface EndingInfo {
@@ -32,8 +33,6 @@ const HOLD_MS = 2600;
 const ROLL_REM_PER_SECOND = 3.6;
 /** 닫히는 시간(밀리초). 스타일의 것보다 조금 길게 잡는다 */
 const CLOSE_MS = 700;
-
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
  * 끝맺음 장면. 선계의 문이 열렸을 때 한 번 보인다.

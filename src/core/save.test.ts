@@ -129,6 +129,41 @@ describe('저장 형식', () => {
     expect(deserialize(JSON.stringify({ version: '3', state: {} }))).toBeNull();
     expect(deserialize('{"version":')).toBeNull();
   });
+
+  it('깨진 값은 처음 값으로 되돌려 읽는다', () => {
+    // JSON은 NaN과 무한을 null로 적고, 손으로 고친 글자에는 글자가 섞인다. 그대로 들이면 규칙 곳곳에 번지고 멀쩡한 저장을 덮는다
+    const broken = JSON.parse(serialize(played())) as { state: Record<string, unknown> };
+    const skills = broken.state.skills as Record<string, unknown>;
+    const halls = broken.state.halls as Record<string, unknown>;
+    broken.state.silver = null;
+    broken.state.fame = 'abc';
+    broken.state.autoDuel = 'yes';
+    broken.state.duel = { foe: 3, heroHp: null, foeHp: 10, elapsed: 0, repeat: false };
+    broken.state.disciples = [120, null, 85, 'x'];
+    broken.state.annals = { 'realm-0': 0, rebirth: null };
+    skills.swordArt = null;
+    halls.trainingGround = 'ten';
+    const s = deserialize(JSON.stringify(broken));
+    expect(s).not.toBeNull();
+    expect(s!.silver).toBe(0);
+    expect(s!.fame).toBe(0);
+    expect(s!.autoDuel).toBe(false);
+    expect(s!.duel).toBeNull();
+    expect(s!.disciples).toEqual([120, 0, 85, 0]);
+    expect(s!.skills.swordArt).toBe(0);
+    expect(s!.skills.mentalArt).toBe(441);
+    expect(s!.halls.trainingGround).toBe(0);
+    expect(Object.values(s!.annals).every((at) => Number.isFinite(at))).toBe(true);
+    // 고친 값으로 한 틱을 돌려도 숫자가 깨지지 않는다
+    G.tick(s!);
+    expect(Number.isFinite(s!.qi)).toBe(true);
+    expect(Number.isFinite(s!.silver)).toBe(true);
+  });
+
+  it('멀쩡한 저장은 고치지 않는다', () => {
+    const s = played();
+    expect(deserialize(serialize(s))).toEqual(s);
+  });
 });
 
 describe('내보내기와 가져오기', () => {

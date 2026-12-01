@@ -2415,7 +2415,11 @@ function idleGrowth(s: GameState): GameEvent[] {
  */
 function idleDuels(s: GameState, seconds: number): GameEvent[] {
   const events: GameEvent[] = [];
-  if (!(s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s))) return events;
+  if (!(s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s))) {
+    // 겨루지 않아도 절초의 기다림은 흐른다. 전에는 여기서 그냥 돌아가서 몇 시간을 비워도 기다림이 그대로 남았다
+    s.ultCooldown = Math.max(0, s.ultCooldown - seconds);
+    return events;
+  }
   let left = seconds;
   for (let guard = 0; guard < 500 && left > 0 && !allFoesBeaten(s); guard++) {
     const r = rehearse(s, s.rank, false);
