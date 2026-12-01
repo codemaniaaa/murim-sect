@@ -1339,21 +1339,23 @@ button.info[aria-expanded='true'] {
  * 호흡 가속은 '30초 동안 내공 2배', 절초는 '겨룰 때 쓴다'가 가장 길다.
  * 도전은 순위와 이름만 적는다. 강호에서는 윗줄의 '천하제일'이, 선계에서는 '46위 백만년 야차'가 가장 길어서
  * 너비를 세계마다 따로 둔다. 선계의 긴 이름에 맞춘 너비를 강호에서도 쓰면 오른쪽이 절반쯤 빈다.
+ * 전에는 너비가 가장 긴 글보다 한 할쯤 좁아서 '30초 동안 내공…', '아직 이…', '겨룰 때 …'처럼 잘렸다(사용자가 짚었다).
+ * 지금 글꼴(Noto Serif KR 500, 0.8125rem)로 잰 가장 긴 글의 너비에 한두 픽셀을 더했다
  */
 .act[data-id='breath'] .act-text {
-  width: 6.25rem;
+  width: 7rem;
 }
 
 .act[data-id='challenge'] .act-text {
-  width: 3.75rem;
+  width: 4.3125rem;
 }
 
 .act[data-id='challenge'].far .act-text {
-  width: 5.5rem;
+  width: 6.25rem;
 }
 
 .act[data-id='ult'] .act-text {
-  width: 4.0625rem;
+  width: 4.5rem;
 }
 
 .act-text b,
