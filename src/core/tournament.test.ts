@@ -249,4 +249,102 @@ describe('무림대회', () => {
     expect(seen).toContainEqual(expect.objectContaining({ type: 'tourEnd', wins: 5 }));
     expect(s.tourBest).toBe(5);
   });
+
+  it('대회 중에 환골탈태하면 그때까지 이긴 판으로 대회를 마친다', () => {
+    // 전에는 대회가 소리 없이 사라져 연승도 상금도 기록도 남지 않았다
+    const s = trained(B.STAGE_TOURNAMENT);
+    s.tourBest = 3;
+    s.lifeQi = 400 * B.BONE_QI_UNIT;
+    G.enterTour(s);
+    s.tourWins = 14;
+    s.duel!.foe = 14;
+    const silver = s.silver;
+    const events = G.rebirth(s);
+    expect(events[0]).toEqual(expect.objectContaining({ type: 'tourEnd', wins: 14, improved: true }));
+    expect(events[1]).toEqual(expect.objectContaining({ type: 'rebirth' }));
+    expect(s.tourBest).toBe(14);
+    expect(s.silver).toBeGreaterThan(silver);
+    expect(G.tourActive(s)).toBe(false);
+  });
+
+  it('대회 중에 등선해도 그때까지 이긴 판으로 대회를 마친다', () => {
+    const s = trained(B.STAGE_FINAL_FIVE);
+    s.rank = B.FOE_COUNT;
+    s.summitAt = 1;
+    s.bone = 1e6;
+    expect(G.canAscend(s)).toBe(true);
+    G.enterTour(s);
+    s.tourWins = 9;
+    s.duel!.foe = 9;
+    const events = G.ascend(s);
+    expect(events[0]).toEqual(expect.objectContaining({ type: 'tourEnd', wins: 9 }));
+    expect(events[1]).toEqual(expect.objectContaining({ type: 'ascend' }));
+    expect(s.duel).toBeNull();
+  });
+});
+
+describe('되풀이 비무', () => {
+  /** 마지막으로 꺾은 상대를 절초 덕에 겨우 이긴 상태. 실제 진행에서 흔하다 */
+  function barely(): { s: G.GameState; foe: number } {
+    const s = trained(B.STAGE_ULTIMATE);
+    const foe = lastFoeOf(B.STAGE_ULTIMATE);
+    for (let level = s.skills.swordArt; level > 1; level--) {
+      s.skills.swordArt = level;
+      s.autoUlt = false;
+      const without = G.canBeat(s, foe);
+      s.autoUlt = true;
+      if (!without && G.canBeat(s, foe)) break;
+    }
+    s.autoUlt = true;
+    s.rank = foe + 1;
+    return { s, foe };
+  }
+
+  it('절초 없이 이길 수 있는 꺾은 상대 가운데 가장 강한 상대를 되풀이한다', () => {
+    // 전에는 마지막으로 꺾은 상대를 그대로 되풀이해서, 절초 덕에 꺾은 상대에게 매번 졌다
+    const { s, foe } = barely();
+    const again = G.repeatFoe(s);
+    expect(again).toBeGreaterThanOrEqual(0);
+    expect(again).toBeLessThan(foe);
+    s.autoUlt = false;
+    expect(G.canBeat(s, again)).toBe(true);
+    for (let stronger = again + 1; stronger <= foe; stronger++) expect(G.canBeat(s, stronger)).toBe(false);
+  });
+
+  it('다음 상대를 못 이기면 되풀이에서 이겨 명성을 모은다', () => {
+    const { s } = barely();
+    s.autoDuel = true;
+    s.ultCooldown = B.ULT_COOLDOWN;
+    const fame = s.fame;
+    const seen: G.GameEvent[] = [];
+    G.advance(s, 60, (e) => seen.push(e));
+    const repeats = seen.filter((e) => e.type === 'duelEnd' && e.repeat);
+    expect(repeats.length).toBeGreaterThan(0);
+    expect(repeats.every((e) => e.type === 'duelEnd' && e.won)).toBe(true);
+    expect(s.fame).toBeGreaterThan(fame);
+  });
+
+  it('자리를 비운 동안에도 되풀이로 명성을 모은다', () => {
+    const { s } = barely();
+    s.autoDuel = true;
+    s.ultCooldown = B.ULT_COOLDOWN;
+    // 다음 상대는 절초로도 못 이기게 해서 되풀이만 남긴다
+    s.rank = Math.min(s.rank + 3, G.foeLimit(s) - 1);
+    const fame = s.fame;
+    G.seclude(s, 3600, undefined, 0);
+    expect(s.fame).toBeGreaterThan(fame);
+  });
+
+  it('되풀이로 이길 상대가 없으면 겨루지 않고 쉰다', () => {
+    // 갓 검법을 연 몸으로 40명을 꺾은 것처럼 둔다. 가장 약한 상대에게도 진다
+    const s = G.createState();
+    s.skills = { mentalArt: 1, swordArt: 1, footwork: 0, bodyGuard: 0 };
+    s.peak = B.STAGE_AUTO_DUEL;
+    s.rank = 40;
+    s.autoDuel = true;
+    expect(G.repeatFoe(s)).toBe(-1);
+    G.tick(s);
+    expect(s.duel).toBeNull();
+    expect(s.rest).toBeGreaterThan(0);
+  });
 });
