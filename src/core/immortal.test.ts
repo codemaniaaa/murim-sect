@@ -124,6 +124,28 @@ describe('영력', () => {
     expect(h.hp).toBeCloseTo(B.HP_BASE + B.HP_PER_EFFECT * 20);
   });
 
+  it('듣지 않는 병기와 폐관실에는 은자를 쓰지 못한다. 은자를 버는 전각은 그대로 올린다', () => {
+    const s = ascended();
+    s.weapon = 0;
+    s.silver = 1e30;
+    // 하계에서는 같은 은자로 벼리고 올릴 수 있었다
+    const mortal = atGate();
+    mortal.weapon = 0;
+    mortal.silver = 1e30;
+    expect(G.canForge(mortal)).toBe(true);
+    expect(G.canUpgradeHall(mortal, 'seclusionRoom')).toBe(true);
+
+    expect(G.canForge(s)).toBe(false);
+    expect(G.forgeWeapon(s)).toEqual([]);
+    expect(G.canUpgradeHall(s, 'seclusionRoom')).toBe(false);
+    expect(G.upgradeHall(s, 'seclusionRoom')).toEqual([]);
+    expect(s.weapon).toBe(0);
+    expect(s.silver).toBe(1e30);
+    // 연무장과 표국은 선계에서도 은자 수입과 문파 전력을 올린다
+    expect(G.canUpgradeHall(s, 'trainingGround')).toBe(true);
+    expect(G.canUpgradeHall(s, 'escortAgency')).toBe(true);
+  });
+
   it('경지의 배수는 연기 초입부터 다시 센다', () => {
     expect(G.realmMult(B.IMMORTAL_STAGE)).toBe(1);
     expect(G.realmMult(B.IMMORTAL_STAGE + 2)).toBe(B.STAGE_MULT ** 2);

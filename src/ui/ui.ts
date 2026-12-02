@@ -2519,7 +2519,12 @@ export function createUi(
       setItem($<HTMLImageElement>('weapon-item'), `item-weapon-${s.weapon}` as ItemKey);
       setText($('weapon-effect'), weaponEffect(current, s.ascended));
       const forge = $<HTMLButtonElement>('forge');
-      if (next) {
+      if (s.ascended) {
+        // 선계에서는 병기가 듣지 않아 벼리지 못한다. 값과 다음 병기를 적으면 벼릴 수 있는 것으로 보인다
+        setText($('weapon-next'), next ? '등선한 뒤에는 벼리지 못한다' : '가장 높은 등급이다');
+        setText(forge, '벼리기');
+        forge.disabled = true;
+      } else if (next) {
         setText($('weapon-next'), `다음: ${next.name} (공격 ×${next.mult})`);
         setText(forge, `벼리기 · 은자 ${formatNumber(next.cost)}`);
         forge.disabled = !G.canForge(s);
@@ -2564,7 +2569,8 @@ export function createUi(
         setText($(`hall-note-${id}`), `레벨마다 초당 은자 +${formatNumber(B.ESCORT_INCOME_PER_LEVEL)}`);
       }
       const button = $<HTMLButtonElement>(`hall-buy-${id}`);
-      setText(button, `증축 · 은자 ${formatNumber(G.hallCost(id, level))}`);
+      // 폐관실은 선계에서 듣지 않아 올리지 못한다. 값을 적으면 올릴 수 있는 것으로 보인다
+      setText(button, s.ascended && id === 'seclusionRoom' ? '증축' : `증축 · 은자 ${formatNumber(G.hallCost(id, level))}`);
       button.disabled = !G.canUpgradeHall(s, id);
     }
   }

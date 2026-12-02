@@ -1202,6 +1202,8 @@ export function hallCost(id: HallId, level: number): number {
 }
 
 export function canUpgradeHall(s: GameState, id: HallId): boolean {
+  // 폐관실은 선계의 몸에 덤을 주지 못한다(seclusionBonus). 듣지 않는 것에 은자를 쓰지 않게 등선한 뒤에는 올리지 못한다
+  if (s.ascended && id === 'seclusionRoom') return false;
   return hallUnlocked(s, id) && s.silver >= hallCost(id, s.halls[id]);
 }
 
@@ -1312,6 +1314,8 @@ export function nextWeapon(s: GameState): B.WeaponDef | null {
 }
 
 export function canForge(s: GameState): boolean {
+  // 하계의 병기는 선계에서 쓰지 못한다(heroStats). 듣지 않는 것에 은자를 쓰지 않게 등선한 뒤에는 벼리지 못한다
+  if (s.ascended) return false;
   const next = nextWeapon(s);
   return weaponUnlocked(s) && next !== null && s.silver >= next.cost;
 }
