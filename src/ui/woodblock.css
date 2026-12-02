@@ -265,7 +265,7 @@ button.info[aria-expanded='true'], button.info:hover:enabled {
   width: max-content;
   max-width: min(24rem, calc(100% - 20px));
   padding: 0.4375rem 0.75rem;
-  background-color: #f2e9d8;
+  background-color: #efe9df;
   color: #30261d;
   font: 500 0.8125rem/1.45 var(--font-body);
   overflow-wrap: anywhere;
@@ -275,7 +275,7 @@ button.info[aria-expanded='true'], button.info:hover:enabled {
  * 6rem마다 같은 얼룩이 대칭으로 되풀이되어 빈 자리에서 점무늬 벽지처럼 보였다
  */
 .modal-sheet, .elsewhere-sheet, .annals-panel, .return-scroll, .stage-notice, .guide, #game-tooltip {
-  background: var(--grain) 0 0 / var(--grain-size), #f3e6d0;
+  background: var(--grain) 0 0 / var(--grain-size), #eee7da;
   background-clip: padding-box;
 }
 

@@ -3,6 +3,14 @@ import sharp, { type Sharp } from 'sharp';
 
 const dest = 'public/assets/ui';
 
+/**
+ * 종이 그림의 채도. 받은 닥종이는 따뜻한 누런빛이라 선계의 푸른 회색 무대 곁에서 떠 보였다.
+ * 사용자가 강호와 선계에서 찍은 시안(1, 0.8, 0.6배)을 보고 0.6배를 골랐다. 화면의 한지색(--paper)도 같은 만큼 낮춘 값이다.
+ */
+const PAPER_SATURATION = 0.6;
+/** 제 빛깔로 뜻을 전하는 그림은 그대로 둔다. 쪽빛·인주·먹의 판과 도장, 채움, 인주 점, 금제의 상태 테다. */
+const DYED = /^(indigo|cinnabar|ink|ink-off|stamp-.+|fill-.+|red-dot|seal-done|seal-bound|seal-next|title-blue|title-seal|title-pressed|divider|scroll-thumb)$/;
+
 /** 줄 사이의 여백이 일정하지 않아 각 줄의 시작점을 원본 픽셀로 둔다. */
 async function atlas(sheet: string, columns: number[], rows: number[], names: string[], width: number,
   tune: Record<string, (image: Sharp) => Sharp> = {}) {
@@ -19,8 +27,8 @@ async function atlas(sheet: string, columns: number[], rows: number[], names: st
     }).png().toBuffer();
     const cropped = await sharp(cell).trim({ background: '#00000000', threshold: 8 }).png().toBuffer();
     const sized = sharp(cropped).resize({ width, withoutEnlargement: true });
-    await (tune[name]?.(sized) ?? sized).webp({ quality: 84, alphaQuality: 100 })
-      .toFile(dest + '/' + name + '.webp');
+    const toned = tune[name]?.(sized) ?? (DYED.test(name) ? sized : sized.modulate({ saturation: PAPER_SATURATION }));
+    await toned.webp({ quality: 84, alphaQuality: 100 }).toFile(dest + '/' + name + '.webp');
   }
 }
 
