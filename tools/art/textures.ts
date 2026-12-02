@@ -3,6 +3,7 @@
  * - title.png, ending.png, scene-*.png: 타이틀 화면, 끝맺음 장면, 큰 순간에 가득 까는 그림. 줄이지 않고 JPEG로만 바꾼다
  * - paper.png: 한지. 밝기를 고르게 펴고 이어 붙여도 이음매가 보이지 않게 한 뒤, 결만 남긴 투명한 그림으로 만든다
  * - strokes-sheet.png: 붓 자국 여섯 가지. 칸마다 잘라 먹의 짙기를 투명도로 바꾼다. 색은 쓰는 쪽에서 입힌다
+ *   굵은 획(stroke-bar)으로는 돌파 줄의 막대에 쓰는 긴 획(stroke-gauge)도 엮는다
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * 실행: npm run art
  */
@@ -197,8 +198,95 @@ async function strokes(): Promise<void> {
       const out = await image.clone().toFile(`${OUT}/${name}.webp`);
       if (STROKES_FOR_CSS.includes(name)) await image.clone().toFile(`${CSS_OUT}/${name}.webp`);
       console.log(`${name}.webp ${w}×${h} ${Math.round(out.size / 1024)}KB`);
+      if (name === 'stroke-bar') {
+        // 가장자리에 덧댄 여백 없이 먹만 넘긴다
+        const bw = w - INK_PAD * 2;
+        const bh = h - INK_PAD * 2;
+        const ink = Buffer.alloc(bw * bh);
+        for (let y = 0; y < bh; y++) {
+          for (let x = 0; x < bw; x++) ink[y * bw + x] = alpha[(top + INK_PAD + y) * width + left + INK_PAD + x];
+        }
+        await gaugeStroke(ink, bw, bh);
+      }
     }
   }
+}
+
+// ---------------------------------------------------------------- 막대의 긴 획
+
+/** 긴 획의 크기(픽셀). 화면에서 가장 클 때가 가로 1,500, 세로 18픽셀쯤이다(2560×1440) */
+const GAUGE_WIDTH = 2048;
+const GAUGE_HEIGHT = 40;
+/**
+ * 붓끝(닳아 갈라진 오른쪽 끝)의 가로. 긴 획의 16분의 1이다.
+ * 화면은 차오르는 자리에 이 붓끝을 따로 얹는다. 스타일의 --tail(6.25%)과 같아야 다 찼을 때 획의 끝과 겹친다
+ */
+const GAUGE_TAIL = GAUGE_WIDTH / 16;
+/** 굵은 획을 머리, 몸통, 붓끝으로 가르는 자리. 획의 가로에 대한 비율이다. 몸통은 위아래가 고른 가운데 토막이다 */
+const GAUGE_HEAD_END = 0.23;
+const GAUGE_TAIL_START = 0.58;
+/**
+ * 몸통 토막을 가로로 늘이는 배수. 토막을 뒤집어 가며 이어 붙이는데, 배수를 달리해서 같은 굴곡이 되풀이되어 보이지 않게 한다.
+ * 한 가지로 늘이면(다섯 배) 굴곡이 고르게 되풀이됐고, 한 토막을 끝까지 늘이면(열네 배) 자로 그은 줄이 됐다
+ */
+const GAUGE_BODY_STRETCH = [4.2, 6.1, 3.4, 5.3, 4.7, 6.6, 3.8];
+/** 세로를 4분의 1로 줄이면 가는 갈라짐이 옅어진다. 짙기를 이만큼 올려 되살린다 */
+const GAUGE_BOOST = 1.6;
+
+/**
+ * 돌파 줄의 막대에 쓰는 긴 획(stroke-gauge)과 그 붓끝(stroke-gauge-tip).
+ * 받은 굵은 획은 가로가 세로의 세 배인데 막대는 여든 배가 넘는다. 통째로 늘이면 머리와 붓끝이 뭉개진다.
+ * 그래서 머리와 붓끝은 모양을 지키고 몸통만 이어 붙여 길게 만든다. 먹의 짙기가 불투명도이고 색은 스타일이 입힌다
+ */
+async function gaugeStroke(ink: Buffer, width: number, height: number): Promise<void> {
+  /** 획의 한 토막을 잘라 정한 크기로 늘인다 */
+  const piece = async (x0: number, x1: number, w: number, flip = false): Promise<Buffer> => {
+    let image = sharp(ink, { raw: { width, height, channels: 1 } })
+      .extract({ left: x0, top: 0, width: x1 - x0, height })
+      .resize(w, GAUGE_HEIGHT, { fit: 'fill', kernel: 'lanczos3' });
+    if (flip) image = image.flop();
+    // 한 채널로 넣어도 색 공간에 따라 세 채널로 나올 수 있다. 첫 채널만 꺼낸다
+    return image.extractChannel(0).raw().toBuffer();
+  };
+  const scale = GAUGE_HEIGHT / height;
+  const headEnd = Math.round(width * GAUGE_HEAD_END);
+  const tailStart = Math.round(width * GAUGE_TAIL_START);
+  const headWidth = Math.round(headEnd * scale);
+  const out = new Uint8Array(GAUGE_WIDTH * GAUGE_HEIGHT);
+  const put = (src: Buffer, w: number, at: number) => {
+    for (let y = 0; y < GAUGE_HEIGHT; y++) {
+      for (let x = 0; x < w; x++) {
+        const tx = at + x;
+        if (tx < 0 || tx >= GAUGE_WIDTH) continue;
+        out[y * GAUGE_WIDTH + tx] = Math.min(255, Math.round(src[y * w + x] * GAUGE_BOOST));
+      }
+    }
+  };
+  // 몸통은 붓끝과 이어지게 오른쪽에서부터 놓는다. 뒤집은 토막을 번갈아 놓으면 이음매의 높이가 맞는다
+  const bodyStart = headWidth;
+  let x = GAUGE_WIDTH - GAUGE_TAIL;
+  for (let k = 0; x > bodyStart; k++) {
+    const w = Math.round((tailStart - headEnd) * scale * GAUGE_BODY_STRETCH[k % GAUGE_BODY_STRETCH.length]);
+    x -= w;
+    put(await piece(headEnd, tailStart, w, k % 2 === 1), w, x);
+  }
+  // 머리는 몸통 위에 덮어 놓는다. 몸통의 남는 왼쪽 끝이 가려진다
+  put(await piece(0, headEnd, headWidth), headWidth, 0);
+  put(await piece(tailStart, width, GAUGE_TAIL), GAUGE_TAIL, GAUGE_WIDTH - GAUGE_TAIL);
+
+  const save = async (name: string, x0: number, w: number) => {
+    const rgba = Buffer.alloc(w * GAUGE_HEIGHT * 4);
+    for (let y = 0; y < GAUGE_HEIGHT; y++) {
+      for (let i = 0; i < w; i++) rgba[(y * w + i) * 4 + 3] = out[y * GAUGE_WIDTH + x0 + i];
+    }
+    const info = await sharp(rgba, { raw: { width: w, height: GAUGE_HEIGHT, channels: 4 } })
+      .webp({ quality: 80, alphaQuality: 90, effort: 6 })
+      .toFile(`${CSS_OUT}/${name}.webp`);
+    console.log(`${name}.webp ${w}×${GAUGE_HEIGHT} ${(info.size / 1024).toFixed(1)}KB`);
+  };
+  await save('stroke-gauge', 0, GAUGE_WIDTH);
+  // 붓끝은 긴 획의 오른쪽 끝을 그대로 떼어 낸 것이다. 다 찼을 때 획의 끝과 같은 자리에 겹친다
+  await save('stroke-gauge-tip', GAUGE_WIDTH - GAUGE_TAIL, GAUGE_TAIL);
 }
 
 interface InkBlob {
