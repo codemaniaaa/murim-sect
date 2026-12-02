@@ -15,6 +15,7 @@
 | [roadmap.md](roadmap.md) | 개발 단계와 통과 기준, 단계마다 만든 것 | 계속 추가 |
 | [text-review.md](text-review.md) | 플레이어 문구 82건의 검수 결과와 화면 길이 | 기록 |
 | [code-review.md](code-review.md) | 1.40.10 전체 리뷰와 후속 수정 검증 | 기록 |
+| [design-review.md](design-review.md) | 목판본 UI 1.41.0의 2차 검수. 실제 화면에서 잰 색·대비와 어긋난 곳 17건 | 기록 |
 | [risks.md](risks.md) | 위험 요소와 대응, 지금의 모습 | 확정 |
 | [glossary.md](glossary.md) | 용어 풀이와 코드의 식별자 | 확정 |
 | [design/core-loop.md](design/core-loop.md) | 핵심 루프와 단기, 중기, 장기 목표 | 확정 |
