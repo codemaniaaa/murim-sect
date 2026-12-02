@@ -112,3 +112,31 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
 }
 .locked-book .book-spine { border-image-source: var(--plate-ink); color: #fff; }
 .sheet .card-line:not(.warn) { color: #4c4439; }
+
+.top {
+  border-image: url('/assets/ui/header.webp') 20 fill / 0.3125rem / 0 repeat;
+  box-shadow: none;
+}
+.top .res {
+  border-image: url('/assets/ui/resource.webp') 18 fill / 0.1875rem / 0 repeat;
+}
+.top .res-label, .top .res-sub:not(.boosted) { color: #4c4134; }
+.tabs button {
+  border-image: var(--tab-face, url('/assets/ui/tab.webp')) 52 fill / 0.4375rem / 0 repeat;
+  color: #46382b;
+}
+.tabs button.locked-next { --tab-face: url('/assets/ui/tab-next.webp'); }
+.tabs button.locked-sealed { --tab-face: url('/assets/ui/tab-sealed.webp'); }
+.tabs button.locked-next .tab-name { opacity: 1; color: #43392e; }
+.tabs button.on, .tabs button.locked-next.on, .tabs button.locked-sealed.on {
+  --tab-face: url('/assets/ui/tab-current.webp');
+  box-shadow: none;
+  color: #211b16;
+}
+.tabs button:hover:enabled:not(.on) { --tab-face: var(--plate-hover); }
+.tabs .dot { background: url('/assets/ui/red-dot.webp') center / contain no-repeat; border-radius: 0; }
+.modal-head h2::after, .skills-head .row-title::after {
+  background: url('/assets/ui/divider.webp') left center / 100% auto no-repeat;
+  mask: none;
+}
+.skills-head .row-title::after { filter: brightness(0) invert(93%); }

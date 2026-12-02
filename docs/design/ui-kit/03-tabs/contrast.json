@@ -1,0 +1,178 @@
+{
+  "immortal": [
+    {
+      "element": "rate",
+      "min": 7.16,
+      "samples": 35
+    },
+    {
+      "element": "silver-rate",
+      "min": 7.2,
+      "samples": 37
+    },
+    {
+      "element": "root-mult",
+      "min": 6.98,
+      "samples": 6
+    },
+    {
+      "element": "incense-rate",
+      "min": 6.97,
+      "samples": 19
+    },
+    {
+      "element": "tab-name",
+      "min": 11.76,
+      "samples": 100
+    },
+    {
+      "element": "tab-name",
+      "min": 7.47,
+      "samples": 90
+    },
+    {
+      "element": "tab-name",
+      "min": 7.6,
+      "samples": 80
+    },
+    {
+      "element": "tab-name",
+      "min": 7.09,
+      "samples": 75
+    },
+    {
+      "element": "tab-name",
+      "min": 7.35,
+      "samples": 99
+    },
+    {
+      "element": "tab-name",
+      "min": 7.43,
+      "samples": 65
+    },
+    {
+      "element": "tab-name",
+      "min": 7.38,
+      "samples": 57
+    },
+    {
+      "element": "tab-name",
+      "min": 7.21,
+      "samples": 83
+    }
+  ],
+  "locked": [
+    {
+      "element": "tab-name",
+      "min": 7.37,
+      "samples": 92
+    },
+    {
+      "element": "tab-name",
+      "min": 5.97,
+      "samples": 85
+    },
+    {
+      "element": "tab-name",
+      "min": 7.45,
+      "samples": 72
+    }
+  ],
+  "mortal": [
+    {
+      "element": "brand-name",
+      "min": 11.76,
+      "samples": 352
+    },
+    {
+      "element": "qi-label",
+      "min": 7.37,
+      "samples": 12
+    },
+    {
+      "element": "qi",
+      "min": 11.35,
+      "samples": 469
+    },
+    {
+      "element": "rate",
+      "min": 6.93,
+      "samples": 27
+    },
+    {
+      "element": "res-label",
+      "min": 6.66,
+      "samples": 5
+    },
+    {
+      "element": "fame",
+      "min": 11.15,
+      "samples": 479
+    },
+    {
+      "element": "res-label",
+      "min": 7.42,
+      "samples": 10
+    },
+    {
+      "element": "silver",
+      "min": 11.08,
+      "samples": 366
+    },
+    {
+      "element": "silver-rate",
+      "min": 7.16,
+      "samples": 36
+    },
+    {
+      "element": "res-label",
+      "min": 7.03,
+      "samples": 17
+    },
+    {
+      "element": "bone",
+      "min": 11.4,
+      "samples": 157
+    },
+    {
+      "element": "bone-mult",
+      "min": 7.33,
+      "samples": 17
+    },
+    {
+      "element": "tab-name",
+      "min": 11.76,
+      "samples": 100
+    },
+    {
+      "element": "tab-name",
+      "min": 7.47,
+      "samples": 90
+    },
+    {
+      "element": "tab-name",
+      "min": 7.6,
+      "samples": 80
+    },
+    {
+      "element": "tab-name",
+      "min": 7.09,
+      "samples": 75
+    },
+    {
+      "element": "tab-name",
+      "min": 7.35,
+      "samples": 99
+    },
+    {
+      "element": "tab-name",
+      "min": 7.43,
+      "samples": 65
+    },
+    {
+      "element": "tab-name",
+      "min": 7.45,
+      "samples": 72
+    }
+  ]
+}

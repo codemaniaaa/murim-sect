@@ -38,4 +38,7 @@ export async function woodblockUI() {
     await sharp(master).extract({ left: 1545, top: y - 8, width: 36, height: 17 })
       .webp({ quality: 94 }).toFile(dest + '/stitch-' + (index + 1) + '.webp');
   }
+  await atlas('tabs', [0, 835], [0, 273, 500, 728], [
+    'tab', 'tab-current', 'tab-next', 'tab-sealed', 'header', 'resource', 'red-dot', 'divider',
+  ], 620);
 }
