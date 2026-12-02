@@ -2109,6 +2109,9 @@ export function artName(s: GameState, id: SkillId): string | null {
 }
 
 export function canStudy(s: GameState): boolean {
+  // 하계의 비급은 선계의 공법에 닿지 않는다(heroStats, steadyQiRate). 듣지 않는 것에 은자를 쓰지 않게 등선한 뒤에는 새로 해독하지 못한다.
+  // 등선하기 전에 시작한 해독은 값을 이미 치렀으므로 끝까지 간다
+  if (s.ascended) return false;
   const next = nextManual(s);
   return libraryUnlocked(s) && !s.studying && next !== null && s.silver >= next.cost;
 }

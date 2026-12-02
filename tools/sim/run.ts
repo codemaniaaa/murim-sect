@@ -114,9 +114,9 @@ function spendSilver(s: G.GameState): G.GameEvent[] {
     const buy = bestBuy as (() => G.GameEvent[]) | null;
     if (!buy || bestCost > s.silver) break;
     // 병기나 비급이 코앞이면 은자를 아낀다. 둘 다 기다리고 있으면 싼 쪽을 본다
-    // 등선한 뒤에는 병기를 벼리지 못한다. 벼리지 못할 병기를 기다리며 은자를 묵히지 않는다
+    // 등선한 뒤에는 병기를 벼리지도 비급을 해독하지도 못한다. 사지 못할 것을 기다리며 은자를 묵히지 않는다
     const weapon = G.weaponUnlocked(s) && !s.ascended ? G.nextWeapon(s) : null;
-    const manual = G.libraryUnlocked(s) && !s.studying ? G.nextManual(s) : null;
+    const manual = G.libraryUnlocked(s) && !s.ascended && !s.studying ? G.nextManual(s) : null;
     const target = Math.min(weapon ? weapon.cost : Infinity, manual ? manual.cost : Infinity);
     if (Number.isFinite(target)) {
       const rate = G.silverRate(s);

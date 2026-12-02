@@ -2597,6 +2597,11 @@ export function createUi(
       setText($('library-note'), `남은 시간 ${formatDuration(s.studyLeft)}`);
       setText(button, '해독하는 중');
       button.disabled = true;
+    } else if (s.ascended) {
+      // 선계에서는 비급이 듣지 않아 새로 해독하지 못한다. 값과 걸리는 시간을 적으면 해독할 수 있는 것으로 보인다
+      setText($('library-note'), '등선한 뒤에는 해독하지 못한다');
+      setText(button, '해독');
+      button.disabled = true;
     } else {
       setText($('library-note'), `해독에는 ${josa(formatDuration(next.seconds), '이', '가')} 걸린다. 자리를 비워도 이어진다`);
       setText(button, `해독 · 은자 ${formatNumber(next.cost)}`);

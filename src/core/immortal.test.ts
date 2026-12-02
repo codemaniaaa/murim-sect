@@ -146,6 +146,28 @@ describe('영력', () => {
     expect(G.canUpgradeHall(s, 'escortAgency')).toBe(true);
   });
 
+  it('듣지 않는 비급은 새로 해독하지 못한다. 등선하기 전에 시작한 해독은 끝까지 간다', () => {
+    const mortal = atGate();
+    mortal.manuals = 0;
+    mortal.silver = 1e30;
+    expect(G.canStudy(mortal)).toBe(true);
+
+    // 값을 치르고 시작한 해독은 등선해도 버리지 않는다
+    G.startStudy(mortal);
+    expect(mortal.studying).toBe(true);
+    G.ascend(mortal);
+    G.advance(mortal, B.MANUALS[0].seconds + 1);
+    expect(mortal.studying).toBe(false);
+    expect(mortal.manuals).toBe(1);
+
+    // 그 뒤로는 은자가 있어도 새로 시작하지 못한다
+    mortal.silver = 1e30;
+    expect(G.canStudy(mortal)).toBe(false);
+    expect(G.startStudy(mortal)).toEqual([]);
+    expect(mortal.studying).toBe(false);
+    expect(mortal.silver).toBe(1e30);
+  });
+
   it('경지의 배수는 연기 초입부터 다시 센다', () => {
     expect(G.realmMult(B.IMMORTAL_STAGE)).toBe(1);
     expect(G.realmMult(B.IMMORTAL_STAGE + 2)).toBe(B.STAGE_MULT ** 2);
