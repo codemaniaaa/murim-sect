@@ -178,4 +178,7 @@ Chrome 계측. 두 이름패가 보이는 비무 10프레임에서 Canvas `measu
 ## 확인 필요
 
 - **프레임 시간과 실제 메모리 점유.** 2.3과 3.2의 수치는 브라우저 호출 횟수다. 3.1의 21.1 MiB는 픽셀 크기로 계산한 값이다. 사용자 기기의 프레임 지연이나 GPU·프로세스 메모리 증가량을 정량화하려면 같은 저장·같은 장면에서 프레임 시간과 메모리를 측정해야 한다. [src/main.ts:389](https://github.com/codemaniaaa/murim-sect/blob/336bea8d385def0b6455026b6b3565fadde1aa3d/src/main.ts#L389) · [src/stage/stage.ts:709](https://github.com/codemaniaaa/murim-sect/blob/336bea8d385def0b6455026b6b3565fadde1aa3d/src/stage/stage.ts#L709)
-- **미리보기 실패 시 운영판 배포 정책.** 워크플로 조건상 운영 빌드가 통과해도 선택된 미리보기 빌드가 실패하면 Pages 배포를 건너뛴다. 두 판을 반드시 함께 배포할지는 문서에서 확인하지 못했다. 운영판을 독립적으로 배포해야 한다면 마지막으로 성공한 미리보기를 재사용하거나 배포 조건을 분리할 수 있다. 원격 Actions 실행과 실제 배포는 이번 검토 범위에서 실행하지 않았다. [.github/workflows/deploy.yml:94](https://github.com/codemaniaaa/murim-sect/blob/336bea8d385def0b6455026b6b3565fadde1aa3d/.github/workflows/deploy.yml#L94)
+
+## 결정된 배포 정책
+
+2026-12-02에 테스트용 `/preview/premium/` 운영을 종료하기로 했다. GitHub Pages에는 `main`의 테스트와 빌드를 통과한 `dist/`만 배포한다. [배포 워크플로](../.github/workflows/deploy.yml)

@@ -1,62 +1,26 @@
-# 한 Pages 사이트에 운영판과 별도 브랜치의 미리보기를 함께 올린다.
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [ui/premium-edition]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# 배포가 겹쳐 오래된 운영판이 나중에 올라가는 일을 막는다.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)) && 'pages' || github.run_id }}
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  publish-plan:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' ||
-       (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
-    outputs:
-      preview: ${{ steps.select.outputs.sha }}
-      stable: ${{ steps.select.outputs.stable }}
-    steps:
-      - id: select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          set -euo pipefail
-          stable=$(gh api "repos/$REPO/commits/main" --jq '.sha')
-          echo "stable=$stable" >> "$GITHUB_OUTPUT"
-          pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f base=main -f head="$OWNER:ui/premium-edition" --jq '.[0].number // empty')
-          if [[ -z "$pr" ]]; then exit 0; fi
-          # 새 커밋이 검사 중이어도 마지막으로 통과한 UI를 계속 제공한다.
-          sha=$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" -f branch=ui/premium-edition -f event=pull_request -f status=success -f per_page=100 |
-            jq -r --arg repo "$REPO" --argjson pr "$pr" '[.workflow_runs[] | select(.head_repository.full_name == $repo and any(.pull_requests[]?; .number == $pr))][0].head_sha // empty')
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-  stable:
-    needs: publish-plan
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.publish-plan.outputs.stable }}
+          # 이전 실행을 다시 돌려도 현재 운영판을 빌드한다.
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -65,37 +29,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-pages-artifact@v4
         with:
-          name: stable
           path: dist
-          retention-days: 1
-
-  preview:
-    needs: publish-plan
-    if: needs.publish-plan.outputs.preview != ''
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.publish-plan.outputs.preview }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm run build -- --mode premium-preview
-      - uses: actions/upload-artifact@v4
-        with:
-          name: premium
-          path: dist
-          retention-days: 1
 
   deploy:
-    needs: [stable, preview]
-    if: >-
-      ${{ !cancelled() && needs.stable.result == 'success' &&
-          (needs.preview.result == 'success' || needs.preview.result == 'skipped') }}
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -104,18 +43,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: stable
-          path: site
-      - uses: actions/download-artifact@v4
-        if: needs.preview.result == 'success'
-        with:
-          name: premium
-          path: site/preview/premium
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
