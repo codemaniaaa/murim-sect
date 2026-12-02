@@ -45,4 +45,16 @@ export async function woodblockUI() {
   await atlas('meters', [0, 885], [0, 225, 400, 649], [
     'track', 'fill-blue', 'fill-ink', '', 'seal-empty', 'seal-done', 'seal-bound', 'seal-next',
   ], 640);
+  await atlas('overlays', [0, 748], [0, 410, 816], [
+    'settings-frame', 'annals-frame', 'return-scroll', 'notice-scroll', 'note-slip', 'scroll-thumb',
+  ], 680);
+  // 족자가 길어져도 접힌 테가 본문 한가운데 되풀이되지 않도록 닥섬유만 이어 붙인다.
+  const fibers = await sharp('art/prepared/ui/overlays.png')
+    .extract({ left: 286, top: 157, width: 160, height: 116 }).png().toBuffer();
+  await sharp({ create: { width: 320, height: 232, channels: 3, background: '#f4e7ce' } }).composite([
+    { input: fibers, left: 0, top: 0 },
+    { input: await sharp(fibers).flop().png().toBuffer(), left: 160, top: 0 },
+    { input: await sharp(fibers).flip().png().toBuffer(), left: 0, top: 116 },
+    { input: await sharp(fibers).flip().flop().png().toBuffer(), left: 160, top: 116 },
+  ]).webp({ quality: 83 }).toFile(dest + '/overlay-paper.webp');
 }

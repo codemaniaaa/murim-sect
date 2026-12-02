@@ -172,3 +172,63 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
 }
 .set-range input[type='range']::-moz-range-track { background: url('/assets/ui/track.webp') left center / auto 100% repeat-x; }
 .set-range input[type='range']::-moz-range-thumb { background: url('/assets/ui/fill-ink.webp') center / cover; }
+
+.modal-sheet, .elsewhere-sheet {
+  border-image: url('/assets/ui/settings-frame.webp') 46 / 0.5625rem / 0 repeat;
+}
+.annals-panel { border-image: url('/assets/ui/annals-frame.webp') 63 / 0.875rem / 0 repeat; }
+.return-scroll {
+  background: transparent;
+  border-image: url('/assets/ui/return-scroll.webp') 28 24 / 0.5rem 0.375rem / 0 repeat;
+}
+.stage-notice {
+  background: transparent;
+  border-image: url('/assets/ui/notice-scroll.webp') 27 24 / 0.4375rem 0.375rem / 0 repeat;
+}
+.guide, #game-tooltip { border-image: url('/assets/ui/note-slip.webp') 20 43 / 0.3125rem 0.5625rem / 0 repeat; }
+.guide .guide-arrow { border-image: var(--folio) 20 fill / 0.15rem / 0 repeat; }
+.guide[data-side='below'] .guide-arrow { border-image-source: var(--plate-red); }
+.ink-thumb {
+  background: transparent;
+  border-image: url('/assets/ui/scroll-thumb.webp') 30 4 fill / 0.3rem 0.0625rem / 0 repeat;
+}
+.ink-more { background: url('/assets/ui/stamp-ink.webp') center / cover; }
+.ink-more:hover:enabled { background-image: url('/assets/ui/stamp-indigo.webp'); }
+.modal-sheet .set-hint, .annals-sub, .guide-count, .guide-text { color: #4c4035; }
+.annal-card b, .annal-card span { color: #fff; text-shadow: 0 1px 0.1875rem #17130f; }
+.annal-card.unknown { filter: grayscale(1); }
+.annal-card.unknown::after { background: rgba(15, 15, 20, 0.82); }
+.save-confirm, .save-cmp > div { border-image: var(--folio) 30 fill / 0.3125rem / 0 repeat; }
+.return-head button, .notice-head button {
+  border-image: var(--button-face, var(--plate)) 16 fill / 0.25rem / 0 repeat;
+  color: #30261d;
+}
+.modal-head .ghost, .annals-head .ghost, .guide-foot .ghost, .save-link {
+  background: url('/assets/ui/divider.webp') center bottom / 82% 0.125rem no-repeat;
+  color: #4c4035;
+  text-decoration: none;
+}
+:is(.modal-head, .annals-head, .guide-foot) button.ghost:hover:enabled, .save-link:hover:enabled {
+  border-image: var(--button-face, var(--plate-hover)) 16 fill / 0.25rem / 0 repeat;
+  color: #30261d;
+}
+button.info { background: url('/assets/ui/check.webp') center / cover; color: #30261d; }
+button.info[aria-expanded='true'], button.info:hover:enabled {
+  background: url('/assets/ui/stamp-ink.webp') center / cover;
+  color: #fff8ea;
+}
+#game-tooltip {
+  position: fixed;
+  z-index: 110;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(24rem, calc(100% - 20px));
+  padding: 0.4375rem 0.75rem;
+  background-color: #f2e9d8;
+  color: #30261d;
+  font: 500 0.8125rem/1.45 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.modal-sheet, .elsewhere-sheet, .annals-panel, .return-scroll, .stage-notice, .guide, #game-tooltip {
+  background: #f3e6d0 url('/assets/ui/overlay-paper.webp') center / 6rem auto repeat padding-box;
+}

@@ -8,6 +8,7 @@
 | ② 판·카드·서랍·무대 | [전](01-controls/2048x983.webp) · [후](02-frames/2048x983.webp) | [2560](02-frames/2560x1440.webp) · [1920](02-frames/1920x969.webp) · [1300](02-frames/1300x930.webp) · [500](02-frames/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 4.86:1. [표본](02-frames/contrast.json) |
 | ③ 책갈피·머리 줄·구분선 | [전](02-frames/2048x983.webp) · [후](03-tabs/2048x983.webp) | [2560](03-tabs/2560x1440.webp) · [1920](03-tabs/1920x969.webp) · [1300](03-tabs/1300x930.webp) · [500](03-tabs/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 5.97:1. [표본](03-tabs/contrast.json) |
 | ④ 진행 막대·금제 도장 칸 | [전](03-tabs/2048x983.webp) · [후](04-meters/2048x983.webp) | [2560](04-meters/2560x1440.webp) · [1920](04-meters/1920x969.webp) · [1300](04-meters/1300x930.webp) · [500](04-meters/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 4.86:1. [표본](04-meters/contrast.json) |
+| ⑤ 창·족자·툴팁 | [설정 전](05-overlays/before.webp) · [후](05-overlays/2048x983.webp) | [2560](05-overlays/2560x1440.webp) · [1920](05-overlays/1920x969.webp) · [1300](05-overlays/1300x930.webp) · [500](05-overlays/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 6.50:1. [표본](05-overlays/contrast.json) |
 
 ### ① 단추·체크박스
 
@@ -75,3 +76,16 @@
 이 묶음은 60,216바이트다.
 
 ④까지 게임에 추가한 UI 그림은 41장, **563,004바이트**다. 사용자 크기의 새 Chrome 프로필에서 타이틀과 입문 직후(`?notitle`)를 따로 열어 확인했다. 각각 UI 그림 26장, **379,878바이트**를 받았다. 입문부터 현경까지 같은 탭에서 요청한 UI 그림은 30장, 405,590바이트다. 원본과 비교 문서는 배포 자산에 포함하지 않는다.
+
+### ⑤ 창·족자·툴팁의 게임용 그림
+
+창의 네 귀와 족자의 위아래 봉은 9-slice로 고정하고, 긴 종이 가운데는 닥섬유 조각을 이어 채웠다. [강호 기록 전](05-overlays/before-annals.webp) · [후](05-overlays/annals.webp) · [복귀 전](05-overlays/before-return.webp) · [후](05-overlays/return.webp) · [알림 전](05-overlays/before-notice.webp) · [후](05-overlays/notice.webp) · [길잡이 전](05-overlays/before-guide.webp) · [후](05-overlays/guide.webp)
+
+사용자가 허용한 공용 쪽지는 마우스로 가리키거나 키보드로 초점을 주면 나타나며 Esc로 닫힌다. 다섯 창 크기에서 다음 해금 쪽지와 승인 시안의 위치·크기 차이는 0px였다. [도입 전](tooltip-proof/before.webp) · [게임 화면](05-overlays/tooltip.webp) · [실측 좌표](05-overlays/tooltip.json)
+
+| WebP | 바이트 | WebP | 바이트 |
+| --- | ---: | --- | ---: |
+| settings-frame | 38,676 | annals-frame | 28,836 |
+| return-scroll | 18,980 | notice-scroll | 22,842 |
+| note-slip | 11,826 | scroll-thumb | 4,860 |
+| overlay-paper | 5,484 | **묶음 합계** | **131,504** |
