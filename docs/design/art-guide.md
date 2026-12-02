@@ -2801,7 +2801,7 @@ Refined Korean indigo silk scroll mounting. Deep botanical indigo, very fine str
 
 ## 서른두째 묶음: 목판본 UI 기준 시트와 단추
 
-내장 image_gen으로 기준 시트, 단추 몸, 체크와 낙관 판을 차례로 생성했다. 원본은 [art/raw/ui](../../art/raw/ui)에 둔다.
+내장 image_gen으로 기준 시트, 단추 몸, 체크와 낙관 판을 차례로 생성했다. 원본은 [art/raw/ui](../../art/raw/ui)에 둔다. 서른두째부터 서른여섯째 묶음까지의 [생성 프롬프트 원문](ui-kit/prompts.md)을 함께 남긴다.
 
 | 원본 | 첨부한 기준 | 생성 프롬프트의 지시 |
 | --- | --- | --- |
@@ -2832,3 +2832,9 @@ imagegen의 `remove_chroma_key.py`에서 `--auto-key border --soft-matte --trans
 - **첨부**. [UI 기준 시트](../../art/raw/ui/woodblock-kit-master.png)를 썼다.
 - **프롬프트**. 정면에서 본 빈 한지 홈, 쪽빛·먹빛·인주의 긴 붓띠를 단색 크로마키에 그린다. 이어서 네 칸에 빈 도장 칸, 완료의 먹 겹테, 봉인의 인주 테, 다음 금제의 열린 인주 모서리를 그린다. 안의 글자와 물건은 생략한다.
 - **결과**. [생성 원본](../../art/raw/ui/woodblock-meters.png)을 나눠 현행 막대의 두 색과 도장 네 상태를 썼다. 붓끝은 고정 길이로 잘라 테에 넣고 가운데 결을 반복한다. 돌파 막대·무공서·잠긴 책갈피·금제 칸에 적용했다. 0%의 화면과 채움을 숨긴 화면의 픽셀이 일치했다. 1%, 50%, 100%의 채움 너비도 확인했다. [도장 전](ui-kit/04-meters/seals-before.webp) · [후](ui-kit/04-meters/seals.webp)
+
+## 서른여섯째 묶음: 창·족자·쪽지의 틀
+
+- **첨부**. [UI 기준 시트](../../art/raw/ui/woodblock-kit-master.png)를 썼다.
+- **프롬프트**. 마젠타 위 2열 3행이다. 왼쪽 위 조명의 닥종이로 쪽빛 매듭의 설정창과 먹 귀퉁이의 장부를 그린다. 다음 줄은 위아래 나무 봉이 있는 복귀 족자와 짧은 알림 족자다. 마지막 줄은 귀를 접은 작은 종이 쪽지와 세로로 긴 굴림 막대 손잡이다. 종이 중앙은 밝게 비우고 글씨와 인물은 그리지 않는다.
+- **결과**. [생성 원본](../../art/raw/ui/woodblock-overlays.png)과 [크로마키를 뺀 중간본](../../art/prepared/ui/overlays.png)을 보관했다. 쪽지 조각을 별도 브라우저에서 기존 해금 문구 뒤에 입혀 요소 추가량과 배치를 쟀다. [전후 시안](ui-kit/tooltip-proof/README.md)
