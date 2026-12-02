@@ -62,7 +62,7 @@
    */
   --font-body: 'Noto Serif KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
   --font-print: 'Noto Serif KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
-  /* 큰 글씨(로고, 타이틀, 경지 낙관, 끝맺음과 큰 순간의 그림)는 붓맛이 있는 송명으로 둔다 */
+  /* 큰 글씨(무공서의 책등, 주인공의 경지 이름, 강호 기록의 제목, 끝맺음과 큰 순간의 글줄)는 붓맛이 있는 송명으로 둔다 */
   --font-display: 'Song Myung', 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
   --font-brush: 'East Sea Dokdo', 'Song Myung', 'Nanum Myeongjo', serif;
   /* 낙관에 새기는 한자. 따로 싣지 않고 기기에 있는 명조를 쓴다 */
