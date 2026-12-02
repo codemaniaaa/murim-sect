@@ -5,6 +5,7 @@
  * - strokes-sheet.png: 붓 자국 여섯 가지. 칸마다 잘라 먹의 짙기를 투명도로 바꾼다. 색은 쓰는 쪽에서 입힌다
  *   굵은 획(stroke-bar)으로는 돌파 줄의 막대에 쓰는 긴 획(stroke-gauge)도 엮는다
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
+ * - brand-logo.webp: 붓으로 쓴 제목 '무림 문파'. 글씨만 잘라 먹의 짙기를 투명도로 바꾼다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -513,10 +514,12 @@ async function sealBase(): Promise<void> {
       rgba[(y * w + x) * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - ink) / (INK_WHITE - INK_BLACK))));
     }
   }
-  const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+  const image = sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
     .resize(SEAL_SIZE, SEAL_SIZE, { fit: 'fill' })
-    .webp({ quality: 85, alphaQuality: 90, effort: 6 })
-    .toFile(`${OUT}/seal-base.webp`);
+    .webp({ quality: 85, alphaQuality: 90, effort: 6 });
+  const out = await image.clone().toFile(`${OUT}/seal-base.webp`);
+  // 위쪽 띠의 제목 곁에 찍는 인장도 이 바탕을 쓴다. 그쪽은 스타일이 직접 끌어다 쓴다
+  await image.clone().toFile(`${CSS_OUT}/seal-base.webp`);
   console.log(`seal-base.webp ${SEAL_SIZE}×${SEAL_SIZE} (먹 ${w}×${h}) ${Math.round(out.size / 1024)}KB`);
 }
 
@@ -566,6 +569,55 @@ async function bookSpine(): Promise<void> {
   console.log(`book-spine.webp ${SPINE_WIDTH}×${outHeight} (띠 ${w}×${h}, 세로가 가로의 ${(h / w).toFixed(2)}배) ${Math.round(out.size / 1024)}KB`);
 }
 
+// ---------------------------------------------------------------- 제목의 손글씨
+
+/** 손글씨 제목의 세로(픽셀). 화면에서 가장 클 때가 50픽셀(2560×1440)이고 배율 2의 화면에서도 남게 잡는다 */
+const LOGO_HEIGHT = 128;
+
+/**
+ * 위쪽 띠의 제목(brand-logo.webp). 붓으로 쓴 '무림 문파' 네 자다.
+ * 글씨만 잘라 먹의 짙기를 불투명도로 바꾼다. 화면이 가림판(mask)으로 쓰고 먹빛을 칠한다.
+ * 받은 파일이 WebP였다. 받은 그대로 둔다
+ */
+async function brandLogo(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/brand-logo.webp`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const alpha = new Uint8Array(width * height);
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - data[y * width + x]) / (INK_WHITE - INK_BLACK))));
+      alpha[y * width + x] = a;
+      if (a <= INK_SEEN) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  }
+  if (x1 < 0) throw new Error('brand-logo: 먹이 없다');
+  x0 = Math.max(0, x0 - INK_PAD);
+  y0 = Math.max(0, y0 - INK_PAD);
+  x1 = Math.min(width - 1, x1 + INK_PAD);
+  y1 = Math.min(height - 1, y1 + INK_PAD);
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) rgba[(y * w + x) * 4 + 3] = alpha[(y0 + y) * width + x0 + x];
+  }
+  const outWidth = Math.round((LOGO_HEIGHT * w) / h);
+  const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+    .resize(outWidth, LOGO_HEIGHT, { fit: 'fill', kernel: 'lanczos3' })
+    .webp({ quality: 85, alphaQuality: 92, effort: 6 })
+    .toFile(`${CSS_OUT}/brand-logo.webp`);
+  // 스타일의 .brand-name이 이 가로세로 비율을 적어 둔다. 달라지면 그쪽도 고친다
+  console.log(`brand-logo.webp ${outWidth}×${LOGO_HEIGHT} (글씨 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -578,6 +630,7 @@ async function main(): Promise<void> {
   await auraSwirl();
   await sealBase();
   await bookSpine();
+  await brandLogo();
 }
 
 void main();

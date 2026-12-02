@@ -332,7 +332,7 @@ const TEMPLATE = `
     </filter>
   </svg>
   <header class="top" data-id="top">
-    <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
+    <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name" role="img" aria-label="무림 문파"></span></div>
     <div class="res"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
     <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
     <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
@@ -931,7 +931,7 @@ const SETTINGS_TEMPLATE = `
         <p class="help-note">낯설면 설정의 ‘화면’에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</p>
       </div>
       <div class="set-panel credits" data-set-panel="credits" hidden>
-        <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><b>무림 문파</b><span class="set-hint">${__APP_VERSION__}판</span></div>
+        <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name" role="img" aria-label="무림 문파"></span><span class="set-hint">${__APP_VERSION__}판</span></div>
         <dl class="credits-list">
           ${CREDITS.map((c) => `<div><dt>${c.role}</dt><dd>${c.name}${c.note ? ` · ${c.note}` : ''}</dd></div>`).join('')}
           <div><dt>글꼴</dt><dd>${FONTS.map((f) => `${f.name} (${f.by})`).join(' · ')}<br />세 글꼴 모두 SIL Open Font License 1.1</dd></div>
