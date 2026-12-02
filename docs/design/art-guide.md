@@ -2747,3 +2747,54 @@ UI 점검에서 사용자가 고른 그림이다(시안 C). 2026-11-30에 받아
 - 적용 예시를 2048×983의 강호와 선계로 보였다. 테를 0.42rem 굵기로 그리고, 선계에서는 코드로 금빛을 입혔다. 머리 줄과 책갈피는 이때 대결 띠의 막대 틀과 이름패를 썼다. 사용자가 머리 줄과 책갈피도 따로 받자고 했다.
 - 머리 줄(`ui-header.png`, 1536×1024)과 책갈피(`ui-tab-sheet.png`, 1254×1254)도 한 번에 쓸 만하게 나왔다. 머리 줄은 가로가 높이의 11배라 실제 머리 줄(30배)에 맞추면 위아래 띠가 무대의 테보다 굵었다. 책갈피의 명패는 가로가 세로의 4.4배로 나와 양 끝의 구름이 차지하는 몫이 컸다.
 - 세 장을 다 입힌 적용 예시를 본 사용자가 장식이 도드라진다며 넣지 않기로 했다. 그래서 테 원본만 `art/raw/`에 남기고 머리 줄과 책갈피는 올리지 않았다. 화면 틀은 장식 없이 판의 재질로 다시 찾는다([해 보고 정할 것](../decisions.md#남은-화면-점검과-미룬-소리)).
+
+## 서른한째 묶음: 같은 현경 화면의 UI 재질 시안
+
+[1단계 점검표](../../tools/ui-baseline/README.md)에서 잰 현경 초입 화면에 세 가지 재질을 입혔다. 책갈피의 접힌 귀, 무공서 책등의 실, 호흡 가속 단추의 옆면을 같은 자리에서 살펴보는 2단계 시안이다.
+
+![기존 화면과 세 방향에서 같은 머리 줄, 책갈피, 행동 단추와 심법 무공서를 뽑은 비교](ui-concepts/details.webp)
+
+### 사용한 그림과 결과
+
+세 번 모두 내장 `image_gen`의 이미지 편집을 사용했다. 첨부한 그림은 [현경 초입 기준 PNG](../../tools/ui-baseline/v1/2048x983/mortal.png) 한 장이다. 창은 2048×983, DPR은 1.25, 게임 배율은 1.1이고 스크린샷은 2560×1229다. A·B·C는 각각 같은 원본 화면에서 출발했다.
+
+| 안 | 그린 재질 | 생성 원본 PNG | 전체 비교본 WebP |
+| --- | --- | --- | --- |
+| A · 목판본·수묵 | 따뜻한 닥종이, 먹을 먹인 책등, 다섯 땀의 제본실, 눌러 찍은 종이 단추 | [2,883,032바이트](../../art/raw/ui/concept-a-woodblock.png) | [2,498,362바이트](ui-concepts/a-woodblock.webp) |
+| B · 먹빛 한지 | 검게 물들인 머리 줄과 책갈피, 닳은 먹빛 단추, 회백색 속지 | [2,871,464바이트](../../art/raw/ui/concept-b-ink-paper.png) | [2,419,138바이트](ui-concepts/b-ink-paper.webp) |
+| C · 쪽빛 표구 | 남색 천을 씌운 책귀와 책등, 밝은 속지와 단추, 가는 삼실 | [2,962,697바이트](../../art/raw/ui/concept-c-indigo-silk.png) | [2,389,308바이트](ui-concepts/c-indigo-silk.webp) |
+
+생성 원본은 각각 1810×869이고, 전체 비교본은 각각 2560×1229인 무손실 WebP다. [세부 비교 그림](ui-concepts/details.webp)은 1848×480, 603,032바이트다. 일곱 파일은 합계 16,627,033바이트다. 시안은 저장소에서 검토하는 자료여서 게임 첫 화면의 전송량 증가는 0바이트다.
+
+### 프롬프트
+
+아래 공통 문단 뒤에 안별 문단을 하나씩 이어 붙였다.
+
+```text
+Use case: precise-object-edit. Asset type: a production art direction proof of an existing Korean historical martial-sect game. Image 1 is the actual screenshot and the only edit target, not an inspiration for a new composition. Deliver one full-bleed 2560×1229 (2.083:1 landscape) screen with every original panel, seam, button, tab, book, label and icon registered at its exact original x,y,width,height. Retain the exact camera, outer gray margins, all whitespace, stage art, portrait, meridian illustration and beads, red stage seal, rebirth illustration, and EVERY ORIGINAL KOREAN GLYPH, number, size, line break and line position. No new object, controls, logos, annotation, corner ornaments, decorative emblems, hardware, seals, art inside cards, headings or frames outside the existing allocation. Preserve two rows of four tabs, four adjacent books, and the visual distinction between available and disabled actions. Keep all texts perfectly readable, contrast >=4.5:1. Edit ONLY the existing manmade UI material surfaces, tab bodies, thin edges, stitching, set-in badges, progress ink and button faces inside their existing footprints. Make the surface change legible at normal play size, using a refined Korean museum artifact vocabulary, hand-painted rather than a browser skin. Art direction:
+```
+
+**A · 목판본·수묵**
+
+```text
+A premium light woodblock-printed book. Use warm rice-ivory mulberry folios with subtle visible natural long fibers, sumi-black hand-burnished binding edges, restrained cinnabar endgrain, thin irregular charcoal press lines. Hand-worked five-hole waxed linen stitches sit flush inside the existing four narrow black book spines. Folded buff paper tabs and dry brushed edges; shallow printed button impressions and tight layers of pressed paper, a denser charcoal block in the upgrade handle. Black and indigo pigment wicks into existing narrow meter ends. Material on the long header, fold at each tab and individual book edges should be unmistakably richer than the input without apparent dimensional growth. Quiet, confident, light and tactile; no stains, no distressed holes, no pictorial decoration.
+```
+
+**B · 먹빛 한지**
+
+```text
+Mokmeok ink-dyed mulberry paper with rubbed inkstone-black perimeters. Use broad rich charcoal, dark warm sumi header and inactive tab bodies with ivory lettering, light natural paper selected tab; make the enclosed reading cards fine cool cloud-gray paper with quiet pale fiber and original dark lettering. The four book spines are dense dry black paper; line-worn graphite edges, soft compressed folds, very sparse exposed unbleached fiber at the existing flange. Action plates should read as pieces of hand-polished soot-black material with clear light lettering and restrained blue reserved for qi. Material darkness and dry satin highlights, no metallic trim or bronze. Keep black quiet rather than shiny stone bevels.
+```
+
+**C · 쪽빛 표구**
+
+```text
+Refined Korean indigo silk scroll mounting. Deep botanical indigo, very fine straight woven weft; muted blue-black and pale flax binding at EXISTING outer rims, header, tab bodies and book spines. Active tab light warm ivory, other tabs deep indigo with pale readable lettering. Ivory mulberry paper reading cards with a fine flax selvedge in the existing borders, each book spine shows discrete muted thread knots. Button bodies pair pale silk-faced paper with indigo edge facings, progress fills use ground indigo pigment; very fine fabric highlights, cloth-covered corners without hardware. Sophisticated, resource-conscious quiet luxury, text and landscape remain foremost. No flowers, embroidery patterns, gold, gold leaf, brocade emblems or widened borders.
+```
+
+### 받은 뒤 맞춘 것
+
+- 생성 그림에서 일부 한글과 인물의 획이 달라졌다. 비교본은 기준 PNG에서 시작했고, 생성 그림의 종이 면과 테, 제본실, 천 결을 [1단계 실측 좌표](../../tools/ui-baseline/v1/2048x983/layout.json)에 맞춰 합성했다. 책갈피 둘레의 배경은 세 안 모두 원래 게임 화면을 썼다.
+- 같은 진행과 창 크기로 Chrome에서 다시 잰 요소 사각형 324개와 직접 글자가 있는 요소 158개의 글줄 자료가 기준 JSON과 일치했다. 같은 글자를 흑·백으로 출력한 두 화면의 차이에서 안티앨리어싱까지 포함한 글자 획을 뽑아, 새 종이 위의 원래 자리에 입혔다. 어두운 판에 놓인 글자는 밝게 맞췄다.
+- 세 전체 비교본에서 무대 캔버스, 초상 띠, 경락도, 혈도 목록과 환골탈태 그림 띠의 픽셀을 기준 PNG와 대조했다. 다섯 영역은 각각 동일하다. 새로 입힌 바탕의 글자는 획의 덮임이 90%를 넘는 지점에서 전경색과 바로 아래 바탕색을 비교해 4.5:1 이상을 확인했다. 다른 상태와 실제 UI 키트의 대비는 적용 묶음에서 다시 잰다.
+- 사용자가 고른 안의 **전체 비교본**을 다음 그림의 재질 기준으로 삼는다. 이번 전체 화면 원본은 방향을 고르는 해상도다. 실제 단추·테·책등 원본은 쓰일 크기의 두 배 이상으로 따로 만든다.
