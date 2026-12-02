@@ -54,15 +54,7 @@ export async function woodblockUI() {
   await atlas('overlays', [0, 748], [0, 410, 816], [
     'settings-frame', 'annals-frame', 'return-scroll', 'notice-scroll', 'note-slip', 'scroll-thumb',
   ], 680);
-  // 족자가 길어져도 접힌 테가 본문 한가운데 되풀이되지 않도록 닥섬유만 이어 붙인다.
-  const fibers = await sharp('art/prepared/ui/overlays.png')
-    .extract({ left: 286, top: 157, width: 160, height: 116 }).png().toBuffer();
-  await sharp({ create: { width: 320, height: 232, channels: 3, background: '#f4e7ce' } }).composite([
-    { input: fibers, left: 0, top: 0 },
-    { input: await sharp(fibers).flop().png().toBuffer(), left: 160, top: 0 },
-    { input: await sharp(fibers).flip().png().toBuffer(), left: 0, top: 116 },
-    { input: await sharp(fibers).flip().flop().png().toBuffer(), left: 160, top: 116 },
-  ]).webp({ quality: 83 }).toFile(dest + '/overlay-paper.webp');
+  // 창과 족자의 속은 그림 대신 한지 결(src/ui/textures/paper.webp)을 깐다. 뒤집어 이은 닥섬유 조각은 같은 얼룩이 되풀이되었다.
   await atlas('title', [0, 885], [0, 310, 560], ['title-paper', 'title-blue', 'title-pressed', 'title-off'], 810);
   await atlas('title', [0, 1100], [560], ['', 'title-seal'], 220);
   // 한자 양옆의 마른 붓선을 한 쌍으로 만들어 글줄 바깥에만 찍는다.

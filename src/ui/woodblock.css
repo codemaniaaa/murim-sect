@@ -270,8 +270,13 @@ button.info[aria-expanded='true'], button.info:hover:enabled {
   font: 500 0.8125rem/1.45 var(--font-body);
   overflow-wrap: anywhere;
 }
+/*
+ * 창과 족자, 쪽지의 속도 서랍처럼 한지 결을 깐다. 닥섬유 한 조각을 좌우·위아래로 뒤집어 이은 그림(overlay-paper)은
+ * 6rem마다 같은 얼룩이 대칭으로 되풀이되어 빈 자리에서 점무늬 벽지처럼 보였다
+ */
 .modal-sheet, .elsewhere-sheet, .annals-panel, .return-scroll, .stage-notice, .guide, #game-tooltip {
-  background: #f3e6d0 url('/assets/ui/overlay-paper.webp') center / 6rem auto repeat padding-box;
+  background: var(--grain) 0 0 / var(--grain-size), #f3e6d0;
+  background-clip: padding-box;
 }
 
 .title .title-seal {
