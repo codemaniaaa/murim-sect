@@ -79,6 +79,15 @@ function setMeter(node: HTMLElement, ratio: number): void {
   if (node.style.width !== width) node.style.width = width;
 }
 
+/**
+ * 붓으로 그은 막대(.meter.stroke)가 얼마나 찼는지 적는다. 너비를 바꾸지 않고 --fill만 넘긴다.
+ * 획은 늘 막대의 길이대로 놓여 있고, 스타일이 그만큼만 드러내고 그 끝에 붓끝을 얹는다. 너비를 줄이면 획이 함께 눌린다
+ */
+function setStroke(node: HTMLElement, ratio: number): void {
+  const fill = String(Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 1000);
+  if (node.style.getPropertyValue('--fill') !== fill) node.style.setProperty('--fill', fill);
+}
+
 /** 무공서의 표지에 옅게 찍는 한자 */
 const SKILL_MARK: Record<SkillId, string> = { mentalArt: '心', swordArt: '劍', footwork: '步', bodyGuard: '護' };
 
@@ -375,8 +384,8 @@ const TEMPLATE = `
           <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
         </div>
         <div class="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
-          <div class="realm-meter"><span>명성</span><div class="meter"><div class="meter-fill ink" data-id="break-fame-bar"></div></div><span data-id="break-fame"></span></div>
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span data-id="break-qi"></span></div>
+          <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
         <button class="primary" data-id="break"></button>
@@ -3431,8 +3440,8 @@ export function createUi(
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
       setText($('break-fame'), '');
-      setMeter($('break-qi-bar'), 1);
-      setMeter($('break-fame-bar'), 1);
+      setStroke($('break-qi-bar'), 1);
+      setStroke($('break-fame-bar'), 1);
       setText(button, '돌파');
       button.disabled = true;
       button.classList.remove('ready');
@@ -3441,8 +3450,8 @@ export function createUi(
     setText($('realm-goal'), `다음 경지: ${G.stageName(s.stage + 1)}`);
     setText($('break-qi'), `${formatNumber(Math.min(s.qi, req.qi))} / ${formatNumber(req.qi)}`);
     setText($('break-fame'), `${formatNumber(Math.min(s.fame, req.fame))} / ${formatNumber(req.fame)}`);
-    setMeter($('break-qi-bar'), s.qi / req.qi);
-    setMeter($('break-fame-bar'), s.fame / req.fame);
+    setStroke($('break-qi-bar'), s.qi / req.qi);
+    setStroke($('break-fame-bar'), s.fame / req.fame);
     setText(button, '돌파');
     const ready = G.canBreakthrough(s);
     button.disabled = !ready;
