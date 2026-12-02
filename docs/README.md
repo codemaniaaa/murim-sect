@@ -29,6 +29,7 @@
 | [design/balance.md](design/balance.md) | 기획의 출발점, 만들면서 맞춘 수치, 봇 결과 | 확정 |
 | [design/player-journey.md](design/player-journey.md) | 시점별 플레이 경험과 봇으로 잰 시점 | 확정 |
 | [design/ui.md](design/ui.md) | 화면 구성, 타이틀 화면, 설정창, 길잡이 | 계속 추가 |
+| [글꼴 비교](design/font-proofs/README.md) | A안에서 본 본문·숫자·제목·붓글씨의 실제 화면, 줄바꿈과 용량 | 기록 |
 | [design/art.md](design/art.md) | 그림체, 연출, 들어간 리소스 | 확정 |
 | [design/art-guide.md](design/art-guide.md) | 그림 제작 안내. 규격, 묶음마다의 프롬프트와 받은 결과 | 기록 |
 | [design/sound-guide.md](design/sound-guide.md) | 효과음 제작 안내. 소리 열다섯 가지, 프롬프트, 올리는 곳. 배경 소리(환경음 넷, 음악 넷)의 프롬프트와 받은 결과 | 기록 |
