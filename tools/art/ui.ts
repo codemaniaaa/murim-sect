@@ -1,10 +1,11 @@
 import { mkdirSync } from 'node:fs';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
 const dest = 'public/assets/ui';
 
 /** 줄 사이의 여백이 일정하지 않아 각 줄의 시작점을 원본 픽셀로 둔다. */
-async function atlas(sheet: string, columns: number[], rows: number[], names: string[], width: number) {
+async function atlas(sheet: string, columns: number[], rows: number[], names: string[], width: number,
+  tune: Record<string, (image: Sharp) => Sharp> = {}) {
   const file = 'art/prepared/ui/' + sheet + '.png';
   const { width: w, height: h } = await sharp(file).metadata();
   for (const [index, name] of names.entries()) {
@@ -17,7 +18,8 @@ async function atlas(sheet: string, columns: number[], rows: number[], names: st
       left, top, width: (columns[col + 1] ?? w) - left, height: (rows[row + 1] ?? h) - top,
     }).png().toBuffer();
     const cropped = await sharp(cell).trim({ background: '#00000000', threshold: 8 }).png().toBuffer();
-    await sharp(cropped).resize({ width, withoutEnlargement: true }).webp({ quality: 84, alphaQuality: 100 })
+    const sized = sharp(cropped).resize({ width, withoutEnlargement: true });
+    await (tune[name]?.(sized) ?? sized).webp({ quality: 84, alphaQuality: 100 })
       .toFile(dest + '/' + name + '.webp');
   }
 }
@@ -44,7 +46,11 @@ export async function woodblockUI() {
   ], 620);
   await atlas('meters', [0, 885], [0, 225, 400, 649], [
     'track', 'fill-blue', 'fill-ink', '', 'seal-empty', 'seal-done', 'seal-bound', 'seal-next',
-  ], 640);
+  ], 640, {
+    // 받은 쪽빛 채움은 먹빛 채움과 밝기가 비슷해 내공과 명성 막대가 가려지지 않았다(#303f50과 #322a22).
+    // 쪽빛(--accent #2b4c80)에 가깝게 밝기와 채도를 올리고 빛깔을 푸른 쪽으로 돌린다
+    'fill-blue': image => image.modulate({ brightness: 1.3, saturation: 2.2, hue: 10 }),
+  });
   await atlas('overlays', [0, 748], [0, 410, 816], [
     'settings-frame', 'annals-frame', 'return-scroll', 'notice-scroll', 'note-slip', 'scroll-thumb',
   ], 680);

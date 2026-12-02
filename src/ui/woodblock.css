@@ -24,7 +24,9 @@ button:disabled { --button-face: var(--plate-off); --button-text: #463c32; }
 
 .act .act-text small { color: #4e4132; }
 .act.active { --button-base: var(--plate-blue); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff9e9; }
-.act.charged:enabled { --button-base: var(--plate-red); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff9e9; }
+/* 준비된 절초는 가리켜도 인주색이다. 쪽빛은 곁의 호흡 가속이 켜졌을 때의 색이라 가리키면 밝기만 올린다 */
+.act.charged:enabled { --button-base: var(--plate-red); --button-over: var(--plate-red); --button-down: var(--plate-ink); --button-text: #fff9e9; }
+.act.charged:hover:enabled { filter: brightness(1.1); }
 .act:is(.active, .charged:enabled) .act-text small { color: #fff7e8; }
 .act:not(.waiting, .active) .act-emb {
   background: url('/assets/ui/stamp-ink.webp') center / 100% 100%;
@@ -51,7 +53,12 @@ button:disabled { --button-face: var(--plate-off); --button-text: #463c32; }
   --button-base: var(--plate); --button-over: var(--plate-hover); --button-down: var(--plate-press); --button-text: #29231c;
 }
 .paper-segmented button.on { --button-base: var(--plate-ink); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8; }
-.set-danger button { --button-base: var(--plate-red); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8; }
+/*
+ * 진행을 지우는 단추는 종이에 인주색 글로 조용히 두고, 가리키면 인주 판이 된다.
+ * 한 번 누른 뒤의 '확인'은 마우스가 그 위에 있으므로 늘 붉게 보인다. 쪽빛 판이면 지우는 확인이 여느 단추처럼 보였다
+ */
+.set-danger button { --button-base: var(--plate); --button-over: var(--plate-red); --button-down: var(--plate-ink); --button-text: var(--warn); }
+.set-danger button:is(:hover, :active):enabled { --button-text: #fff7e8; }
 
 .toggle input {
   --mark: url('/assets/ui/check.webp');
@@ -83,8 +90,11 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
   border-image: var(--mount) 42 / calc(2px + 0.3125rem) / 0.3125rem repeat;
   box-shadow: none;
 }
+/* 서랍 그림의 가운데 조각에는 네 귀의 못 자국이 들어 있다. 이어 깔면 못이 바둑판처럼 되풀이되어 테만 두르고 속은 한지 결로 채운다 */
 .ledger {
-  border-image: var(--drawer) 40 fill / 0.5rem / 0 repeat;
+  border-image: var(--drawer) 40 / 0.5rem / 0 repeat;
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  background-clip: padding-box;
   box-shadow: none;
 }
 .sheet, .panel { border-image: var(--folio) 30 fill / 0.375rem / 0 repeat; }
@@ -93,7 +103,19 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
 }
 .book { border-image: var(--cover) 34 fill / 0.5rem / 0 repeat; }
 .book .book-body { background: transparent; }
-.book.locked-book { border-image-source: var(--folio); }
+/*
+ * 잠긴 무공서. style.css의 점선 테(border 줄임말)가 그림 테를 지우므로 여기서 통째로 다시 건다.
+ * 그 뒤의 책은 빛바랜 종이와 바랜 먹 책등으로 물러나고, 다음 한 권은 밝은 종이에 쪽빛 점선을 둘러 알린다
+ */
+.book.locked-book {
+  border-image: var(--plate-off) 16 fill / 0.3125rem / 0 repeat;
+  background: transparent;
+}
+.book.locked-book.next {
+  border-image: var(--folio) 30 fill / 0.375rem / 0 repeat;
+  outline: 1px dashed var(--accent);
+  outline-offset: -0.3125rem;
+}
 .book-spine, .locked-book .book-spine {
   border-image: url('/assets/ui/spine.webp') 14 25 fill / 0.3rem 0.45rem / 0 repeat;
   color: #fff6e5;
@@ -110,7 +132,8 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
     url('/assets/ui/stitch-4.webp') left 71% / 0.75rem auto no-repeat,
     url('/assets/ui/stitch-5.webp') left 92% / 0.75rem auto no-repeat;
 }
-.locked-book .book-spine { border-image-source: var(--plate-ink); color: #fff; }
+.locked-book .book-spine { border-image-source: var(--plate-faded); color: #fff; }
+.locked-book .book-spine::before { opacity: 0.55; }
 .sheet .card-line:not(.warn) { color: #4c4439; }
 
 .top {
@@ -123,7 +146,8 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
 .top .res-label, .top .res-sub:not(.boosted) { color: #4c4134; }
 .tabs button {
   border-image: var(--tab-face, url('/assets/ui/tab.webp')) 52 fill / 0.4375rem / 0 repeat;
-  color: #46382b;
+  /* 안 고른 책갈피의 글은 한 단 옅다. 판 위에서 5.57:1이다 */
+  color: #63523f;
 }
 .tabs button.locked-next { --tab-face: url('/assets/ui/tab-next.webp'); }
 .tabs button.locked-sealed { --tab-face: url('/assets/ui/tab-sealed.webp'); }
@@ -133,7 +157,23 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
   box-shadow: none;
   color: #211b16;
 }
-.tabs button:hover:enabled:not(.on) { --tab-face: var(--plate-hover); }
+/*
+ * 고른 책갈피의 먹 밑줄. 판 그림은 테 위에 칠해져 안쪽 그림자(box-shadow)를 덮으므로 따로 긋는다.
+ * 그림 속의 밑줄은 9-slice로 줄어 한 줄 남짓이라 어느 것을 골랐는지 알리지 못했다
+ */
+.tabs button.on::after {
+  content: '';
+  position: absolute;
+  left: 0.375rem;
+  right: 0.375rem;
+  bottom: 0;
+  height: 0.1875rem;
+  background: url('/assets/ui/fill-ink.webp') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.tabs button:is(.locked-next, .locked-sealed).on::after { opacity: 0.5; }
+/* 가리킨 책갈피는 글만 진해진다. 단추용 밝은 판을 쓰면 고른 것보다 더 도드라졌다 */
+.tabs button:hover:enabled:not(.on) { color: #211b16; }
 .tabs .dot { background: url('/assets/ui/red-dot.webp') center / contain no-repeat; border-radius: 0; }
 .modal-head h2::after, .skills-head .row-title::after {
   background: url('/assets/ui/divider.webp') left center / 100% auto no-repeat;
@@ -164,13 +204,14 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
 }
 .seal-name { color: #493d31; opacity: 1; }
 .seal-slot:is([data-state='next'], [data-state='sealed']) .seal-name { color: #87281d; }
+/* 음량 줄의 홈은 두 픽셀이라 종이 홈 그림을 넣으면 종이에 묻혔다(1.32:1). 먹 채움의 붓결 한 가닥을 긋는다 */
 .set-range input[type='range']::-webkit-slider-runnable-track {
-  background: url('/assets/ui/track.webp') left center / auto 100% repeat-x;
+  background: url('/assets/ui/fill-ink.webp') center / 100% 100% no-repeat;
 }
 .set-range input[type='range']::-webkit-slider-thumb {
   border-image: url('/assets/ui/fill-ink.webp') 5 fill / 0.125rem / 0 repeat;
 }
-.set-range input[type='range']::-moz-range-track { background: url('/assets/ui/track.webp') left center / auto 100% repeat-x; }
+.set-range input[type='range']::-moz-range-track { background: url('/assets/ui/fill-ink.webp') center / 100% 100% no-repeat; }
 .set-range input[type='range']::-moz-range-thumb { background: url('/assets/ui/fill-ink.webp') center / cover; }
 
 .modal-sheet, .elsewhere-sheet {
@@ -271,3 +312,34 @@ button.info[aria-expanded='true'], button.info:hover:enabled {
 }
 .title .title-link:hover:enabled { border-image-source: var(--plate-blue); }
 .title .title-link:active:enabled { border-image-source: var(--plate-ink); }
+
+/* 저장 쪽에서 먼저 누를 단추(파일로 받기, 파일에서 불러오기, 바꾼다)는 먹판이다. 불러오기는 label이라 단추 규칙에 걸리지 않는다 */
+:root :is(.save-col, .save-acts) > .save-main {
+  --button-base: var(--plate-ink); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8;
+  border-image: var(--button-face, var(--button-base)) 16 fill / 0.3125rem / 0 repeat;
+  background: transparent;
+  color: var(--button-text);
+}
+.save-col > label.save-main:hover { --button-face: var(--plate-blue); }
+
+/* 머리 줄, 만든 이들, 끝맺음의 낙관도 타이틀과 같은 인주 그림이다 */
+.seal-brand, .ending-seal {
+  background: url('/assets/ui/title-seal.webp') center / 100% 100% no-repeat;
+  color: #fff5dc;
+  filter: none;
+}
+/* 끝맺음의 '수련을 잇는다'는 타이틀의 '입문하기'와 짝이다 */
+.ending .ending-close {
+  background: transparent;
+  border-color: transparent;
+  border-image: url('/assets/ui/title-paper.webp') 42 fill / 0.75rem / 0 repeat;
+  color: #261e16;
+}
+.ending .ending-close:hover:enabled {
+  background: transparent;
+  border-image-source: url('/assets/ui/title-blue.webp');
+  color: #fff9e9;
+}
+.ending .ending-close:active:enabled { border-image-source: url('/assets/ui/title-pressed.webp'); }
+/* 비무 상대의 초상에도 주인공, 제자와 같은 표구를 두른다 */
+.next-foe-figure { border-image: var(--mount) 40 / 0.25rem / 0 repeat; }

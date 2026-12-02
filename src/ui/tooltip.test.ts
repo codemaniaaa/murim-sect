@@ -13,4 +13,12 @@ describe('한지 쪽지', () => {
     const owner = rect(435, 10, 40, 24);
     expect(tooltipPosition(owner, owner, rect(0, 0, 250, 50), 485, 800)).toEqual({ left: 227, top: 40 });
   });
+  it('판이 따로 없는 쪽지는 가리킨 것의 아래에 놓아 바로 위의 음량 줄을 덮지 않는다', () => {
+    const label = rect(900, 300, 180, 20);
+    expect(tooltipPosition(label, label, rect(0, 0, 330, 36), 2048, 983, 'below')).toEqual({ left: 900, top: 326 });
+  });
+  it('아래에 자리가 없으면 위로 올린다', () => {
+    const owner = rect(100, 950, 60, 24);
+    expect(tooltipPosition(owner, owner, rect(0, 0, 200, 40), 2048, 983, 'below')).toEqual({ left: 100, top: 904 });
+  });
 });

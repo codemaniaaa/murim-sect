@@ -6,10 +6,10 @@
 :root {
   /* 벼루. 서책을 올려 둔 바탕 */
   --slab: #2a2d2c;
-  /* 한지. 글이 놓이는 바탕 */
-  --paper: #f2ede0;
+  /* 한지. 글이 놓이는 바탕. 목판본 그림의 닥종이(서랍과 머리 줄)에서 잰 빛이다. 그림을 입히지 않은 자리도 같은 종이로 보인다 */
+  --paper: #f1e2ca;
   /* 바랜 한지. 눌린 자리와 빈 막대 */
-  --paper-deep: #e2dac8;
+  --paper-deep: #e3d3b9;
   /* 먹 */
   --ink: #1e1c19;
   /* 담묵. 덜 중요한 글 */
@@ -19,12 +19,12 @@
   /* 누를 수 없는 단추의 테두리. 계선보다 한 단 진하다 */
   --line-deep: #9e9683;
   /* 단추의 종이. 바탕의 한지보다 밝아서 그 위에 얹힌 조각으로 보인다 */
-  --chip: #fdfaf2;
+  --chip: #faf1e1;
   /* 강화 단추의 먹판. 새까만 먹은 종이와 맞대면 쨍해서 한 단 옅게 둔다 */
   --slate: #35322d;
   --slate-edge: #24221f;
   /* 바랜 종이. 누를 수 없는 행동 단추와 강화 단추의 바탕 */
-  --worn: #d9d2c0;
+  --worn: #dccfb9;
   /* 누를 수 없는 단추의 속. 바탕보다 조금 어둡다 */
   --chip-off: rgba(30, 28, 25, 0.055);
   /* 쪽빛. 내공과 기운 */
@@ -59,8 +59,6 @@
   /* 큰 글씨(로고, 타이틀, 경지 낙관, 끝맺음과 큰 순간의 그림)는 붓맛이 있는 송명으로 둔다 */
   --font-display: 'Song Myung', 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
   --font-brush: 'East Sea Dokdo', 'Song Myung', 'Nanum Myeongjo', serif;
-  /* 본문 명조로 잰 두 자리 끝 번호의 너비다. 판이 바뀌어도 글의 시작점을 지킨다. */
-  --edition-width: 3.472rem;
   /* 낙관에 새기는 한자. 따로 싣지 않고 기기에 있는 명조를 쓴다 */
   --font-hanja: 'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', 'Song Myung', serif;
 
@@ -446,7 +444,7 @@ button.active:hover {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(to right, rgba(242, 237, 224, 0) 30%, rgba(242, 237, 224, 0.94) 58%);
+  background: linear-gradient(to right, transparent 30%, color-mix(in srgb, var(--paper) 94%, transparent) 58%);
   pointer-events: none;
 }
 
@@ -1214,7 +1212,7 @@ button.info[aria-expanded='true'] {
   gap: 2px;
   pointer-events: none;
   /* 글자 뒤만 가린다. 둘레에서는 무대의 장면이 그대로 보인다 */
-  background: radial-gradient(ellipse 60% 55% at center, rgba(242, 237, 224, 0.9) 0, rgba(242, 237, 224, 0.6) 55%, rgba(242, 237, 224, 0) 100%);
+  background: radial-gradient(ellipse 60% 55% at center, color-mix(in srgb, var(--paper) 90%, transparent) 0, color-mix(in srgb, var(--paper) 60%, transparent) 55%, transparent 100%);
 }
 
 .banner.show {
@@ -1778,12 +1776,12 @@ button.info[aria-expanded='true'] {
  * 바로 다음 한 권(next)은 쪽빛 점선에 조건과 막대를, 그 뒤의 것은 자물쇠만 놓는다. 이름은 책등에 있다
  */
 .book.locked-book {
-  background: rgba(242, 237, 224, 0.55);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
   border: 1px dashed var(--line-deep);
 }
 
 .book.locked-book.next {
-  background: rgba(242, 237, 224, 0.8);
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
   border-color: var(--accent);
 }
 
@@ -2293,7 +2291,7 @@ button.info[aria-expanded='true'] {
 
 .bead-stone span {
   position: relative;
-  color: rgba(242, 237, 224, 0.75);
+  color: color-mix(in srgb, var(--paper) 75%, transparent);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
@@ -3509,7 +3507,7 @@ button.info[aria-expanded='true'] {
   transform: translate(-50%, 0.125rem);
   padding: 0 0.3125rem;
   border-radius: 0.5rem;
-  background: rgba(242, 237, 224, 0.82);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
   color: #6b4a08;
   font-family: var(--font-print);
   font-weight: 700;
@@ -4349,7 +4347,7 @@ button.info[aria-expanded='true'] {
   left: 0.5rem;
   bottom: 0.375rem;
   font-size: 0.8125rem;
-  color: rgba(242, 237, 224, 0.85);
+  color: color-mix(in srgb, var(--paper) 85%, transparent);
 }
 
 /* 아직 겪지 않은 큰 순간. 그림을 어둡게 가린다 */
@@ -4794,7 +4792,6 @@ button.info[aria-expanded='true'] {
 }
 
 .credits-title .set-hint {
-  min-inline-size: var(--edition-width);
   margin-left: auto;
 }
 
@@ -5264,12 +5261,12 @@ button.info[aria-expanded='true'] {
 
 /* 글이 흐리게나마 읽히도록 끝까지 덮지 않는다 */
 .ink-fade-bottom {
-  background: linear-gradient(to bottom, rgba(242, 237, 224, 0), rgba(242, 237, 224, 0.85));
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--paper) 85%, transparent));
 }
 
 .ink-fade-top {
   height: 1.75rem;
-  background: linear-gradient(to top, rgba(242, 237, 224, 0), rgba(242, 237, 224, 0.85));
+  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--paper) 85%, transparent));
 }
 
 /* 아래로 내리는 꺾쇠. 강화 단추의 먹판과 같은 먹 동그라미다. 아래에 더 있을 때만 뜬다 */

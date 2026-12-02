@@ -305,8 +305,6 @@
 }
 
 .ending-part {
-  /* 송명으로 적은 '선협편 끝'과 두 자리 끝 번호가 차지하던 자리다. */
-  min-inline-size: 11.332rem;
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.125rem;

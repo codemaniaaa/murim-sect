@@ -13,6 +13,9 @@ let maxDelta = 0;
 let boxes = 0;
 let states = 0;
 let editionChanges = 0;
+/** 판 번호를 적은 칸의 경로. 칸은 글의 폭을 따르므로 번호가 바뀌면 칸의 너비도 함께 달라진다. */
+const editionBoxes = new Set();
+const isEdition = run => Array.isArray(run) && run.length === 2 && /^\d+\.\d+\.\d+판$/.test(run[1]?.[0] ?? '');
 
 function mismatch(path, a, b) {
   if (mismatches < 20) console.error(path, a, '→', b);
@@ -21,7 +24,11 @@ function mismatch(path, a, b) {
 
 // 사각형 좌표는 1 CSS px까지 허용한다. 글자 크기, 글자, 줄 수, 요소의 유무는 일치해야 한다.
 function compare(path, a, b) {
-  // 판을 올리면 숫자 자체의 인쇄 폭이 달라진다. 번호 칸 전체와 한 줄의 시작점·높이는 계속 잰다.
+  if (edition && a?.boxes && a?.textRuns) {
+    for (const [key, run] of Object.entries(a.textRuns)) if (isEdition(run)) editionBoxes.add(path + '/boxes/' + key + '/2');
+  }
+  if (editionBoxes.has(path)) return;
+  // 판을 올리면 숫자 자체의 인쇄 폭이 달라진다. 번호 칸과 한 줄의 시작점·높이는 계속 잰다.
   if (edition && path.includes('/title/textRuns/') && Array.isArray(a) && Array.isArray(b) &&
       a.length === 2 && b.length === 2 && /^\d+\.\d+\.\d+판$/.test(a[0]) && b[0] === edition && a[0] !== b[0] &&
       a[1]?.length === 4 && b[1]?.length === 4 && b[1][2] > 0) {

@@ -53,6 +53,7 @@ src/stage/    Canvas 2D 무대. 배경, 주인공, 상대, 연출
 src/*.ts      소리(sound, ambience, music), 저장(storage, owner), 시작(main)
 tools/        봇(sim), 그림·소리 가공(art, sfx), 아이콘(brand)
 art/raw/      받은 그림 원본. 고치지 않는다
+art/prepared/ UI 그림의 배경을 뺀 중간본. tools/art/ui.ts가 읽는다. 만든 법은 docs/design/art-guide.md에 있다
 audio/raw/    받은 소리 원본. 고치지 않는다
 public/assets/ 가공한 그림과 소리. 스크립트가 만든다
 docs/         기획·디자인·기술 문서. 이 문서들이 원본이다
