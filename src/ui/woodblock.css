@@ -1,0 +1,73 @@
+/* 목판본 UI. border-image-width는 그림의 두께만 정하고 요소의 테 너비는 그대로 둔다. */
+:root {
+  --plate: url('/assets/ui/paper.webp');
+  --plate-hover: url('/assets/ui/paper-hover.webp');
+  --plate-press: url('/assets/ui/paper-pressed.webp');
+  --plate-off: url('/assets/ui/paper-off.webp');
+  --plate-blue: url('/assets/ui/indigo.webp');
+  --plate-red: url('/assets/ui/cinnabar.webp');
+  --plate-ink: url('/assets/ui/ink.webp');
+  --plate-faded: url('/assets/ui/ink-off.webp');
+}
+
+:root :is(.act, .buy, .card-act > button:not(.primary, .ghost), .sheet > button:not(.primary, .ghost),
+  .save-acts > button, .save-col > button:not(.save-link), .help-guide button, .guide-foot button:not(.ghost),
+  .set-danger button, .sound-master-button, .sound-toggle, .segmented button, .paper-segmented button) {
+  border-image: var(--button-face, var(--button-base, var(--plate))) 16 fill / 0.3125rem / 0 repeat;
+  background: transparent;
+  color: var(--button-text, #29231c);
+}
+
+button:hover:enabled { --button-face: var(--button-over, var(--plate-hover)); }
+button:active:enabled { --button-face: var(--button-down, var(--plate-press)); }
+button:disabled { --button-face: var(--plate-off); --button-text: #463c32; }
+
+.act .act-text small { color: #4e4132; }
+.act.active { --button-base: var(--plate-blue); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff9e9; }
+.act.charged:enabled { --button-base: var(--plate-red); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff9e9; }
+.act:is(.active, .charged:enabled) .act-text small { color: #fff7e8; }
+.act:not(.waiting, .active) .act-emb {
+  background: url('/assets/ui/stamp-ink.webp') center / 100% 100%;
+  color: #fff9eb;
+  filter: none;
+}
+.act[data-id='breath']:not(.active) .act-emb { background-image: url('/assets/ui/stamp-indigo.webp'); }
+.act.charged:not(.waiting) .act-emb { background-image: url('/assets/ui/stamp-red.webp'); }
+.act:disabled:not(.waiting) .act-emb { background-image: url('/assets/ui/stamp-off.webp'); }
+
+.book .buy-cost { background: transparent; }
+.book .buy-label {
+  background: transparent;
+  border-image: var(--label-face, var(--plate-ink)) 16 fill / 0.25rem / 0 repeat;
+  color: #fff7e8;
+}
+.book .buy:hover:enabled { --label-face: var(--plate-blue); }
+.book .buy:disabled { --label-face: var(--plate-faded); }
+.book .buy:disabled .buy-cost { color: #663027; }
+
+.segmented button, .help-guide button, .sound-master-button, .sound-toggle,
+.guide-foot button:not(.ghost) { --button-base: var(--plate-ink); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8; }
+.segmented button.on, .sound-master-button.off, .sound-toggle.off {
+  --button-base: var(--plate); --button-over: var(--plate-hover); --button-down: var(--plate-press); --button-text: #29231c;
+}
+.paper-segmented button.on { --button-base: var(--plate-ink); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8; }
+.set-danger button { --button-base: var(--plate-red); --button-over: var(--plate-blue); --button-down: var(--plate-ink); --button-text: #fff7e8; }
+
+.toggle input {
+  --mark: url('/assets/ui/check.webp');
+  border-color: transparent;
+  background: var(--mark) center / 100% 100% no-repeat border-box;
+}
+.toggle input:checked { --mark: url('/assets/ui/check-on.webp'); background-image: var(--mark); }
+.toggle input:disabled { --mark: url('/assets/ui/check-off.webp'); }
+.toggle input:disabled:checked { --mark: url('/assets/ui/check-off-on.webp'); }
+.toggle input:is(:checked, :disabled), .toggle:hover input:not(:checked) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+button.primary::before {
+  border-image: var(--primary-face, var(--plate-ink)) 16 fill / 0.3125rem / 0 repeat;
+}
+button.primary.ready { --primary-face: var(--plate-red); }
+button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }

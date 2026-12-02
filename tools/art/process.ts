@@ -6,6 +6,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
+import { woodblockUI } from './ui';
 
 const RAW = 'art/raw';
 const OUT = 'public/assets';
@@ -493,6 +494,7 @@ const ARTIFACT_NAMES = [
 const SECT_ITEM_NAMES = ['item-token', 'item-drum', 'item-gate'];
 
 mkdirSync(OUT, { recursive: true });
+await woodblockUI();
 const sprites = {
   // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 그리고 선계의 세 벌(선의, 쪽빛 겉옷, 진선의 옷)의 차례다
   heroes: [

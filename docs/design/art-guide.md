@@ -2798,3 +2798,19 @@ Refined Korean indigo silk scroll mounting. Deep botanical indigo, very fine str
 - 같은 진행과 창 크기로 Chrome에서 다시 잰 요소 사각형 324개와 직접 글자가 있는 요소 158개의 글줄 자료가 기준 JSON과 일치했다. 같은 글자를 흑·백으로 출력한 두 화면의 차이에서 안티앨리어싱까지 포함한 글자 획을 뽑아, 새 종이 위의 원래 자리에 입혔다. 어두운 판에 놓인 글자는 밝게 맞췄다.
 - 세 전체 비교본에서 무대 캔버스, 초상 띠, 경락도, 혈도 목록과 환골탈태 그림 띠의 픽셀을 기준 PNG와 대조했다. 다섯 영역은 각각 동일하다. 새로 입힌 바탕의 글자는 획의 덮임이 90%를 넘는 지점에서 전경색과 바로 아래 바탕색을 비교해 4.5:1 이상을 확인했다. 다른 상태와 실제 UI 키트의 대비는 적용 묶음에서 다시 잰다.
 - 사용자가 **A안 목판본·수묵**을 골랐다. [A안 전체 비교본](ui-concepts/a-woodblock.webp)을 다음 그림의 재질 기준으로 삼는다. 이번 전체 화면 원본은 방향을 고르는 해상도다. 실제 단추·테·책등 원본은 쓰일 크기의 두 배 이상으로 따로 만든다.
+
+## 서른두째 묶음: 목판본 UI 기준 시트와 단추
+
+내장 image_gen으로 기준 시트, 단추 몸, 체크와 낙관 판을 차례로 생성했다. 원본은 [art/raw/ui](../../art/raw/ui)에 둔다.
+
+| 원본 | 첨부한 기준 | 생성 프롬프트의 지시 |
+| --- | --- | --- |
+| [woodblock-kit-master.png](../../art/raw/ui/woodblock-kit-master.png) | [사용자가 고른 A안](ui-concepts/a-woodblock.webp) | 조선 목판본 제본소의 견본을 정면에서 본다. 닥종이 표구와 판, 다섯 땀 책등, 종이 책갈피, 눌러 찍은 단추, 인주와 쪽빛, 족자 끝을 한 장에 둔다. 중앙은 글을 읽기 편하게 비우고 글자와 인물은 그리지 않는다. |
+| [woodblock-buttons.png](../../art/raw/ui/woodblock-buttons.png) | 첫 줄의 기준 시트 | 단색 마젠타 위에 같은 크기의 가로 단추 여덟 장을 2열 4행으로 둔다. 밝은 닥종이·밝아진 테·눌린 테·바랜 종이·쪽빛·인주·먹·바랜 먹 순서다. 종이 면 중앙은 비우고 끝에만 섬유와 눌린 결을 남긴다. |
+| [woodblock-marks.png](../../art/raw/ui/woodblock-marks.png) | 같은 기준 시트 | 같은 조명과 종이로 4열 2행을 그린다. 윗줄은 빈 칸, 쪽빛에 밝은 체크, 먹 낙관, 쪽빛 낙관이다. 아랫줄은 바랜 빈 칸, 먹 체크, 인주 낙관, 바랜 낙관이다. 체크 두 개 외의 글과 기호는 생략한다. |
+
+### 결과
+
+imagegen의 `remove_chroma_key.py`에서 `--auto-key border --soft-matte --transparent-threshold 46 --opaque-threshold 165 --edge-contract 1 --despill`로 배경을 뺐다. 이 중간본을 [art/prepared/ui](../../art/prepared/ui)에 두어 그림 도구가 없는 환경에서도 `npm run art`로 같은 WebP가 나오게 했다. 가장자리를 확대해 밝은 바탕 위에서 확인했다.
+
+가변 단추는 원본 16px의 모서리를 고정해 9-slice로 그리고, 고정 크기의 체크·낙관은 144px 너비로 보관한다. 기존 글자, 포커스, 남은 시간의 원호와 눌림 동작을 쓴다. [전후 화면과 파일별 용량](ui-kit/README.md)

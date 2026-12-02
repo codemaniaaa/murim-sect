@@ -1,0 +1,231 @@
+{
+  "calm": [
+    {
+      "element": "호흡 가속",
+      "min": 6.72,
+      "samples": 259
+    },
+    {
+      "element": "breath-sub",
+      "min": 8.07,
+      "samples": 72
+    },
+    {
+      "element": "challenge-label",
+      "min": 5.9,
+      "samples": 73
+    },
+    {
+      "element": "challenge-sub",
+      "min": 4.51,
+      "samples": 42
+    },
+    {
+      "element": "절초",
+      "min": 6.12,
+      "samples": 126
+    },
+    {
+      "element": "ult-sub",
+      "min": 6.21,
+      "samples": 62
+    }
+  ],
+  "duel": [
+    {
+      "element": "호흡 가속",
+      "min": 9.91,
+      "samples": 227
+    },
+    {
+      "element": "breath-sub",
+      "min": 6.17,
+      "samples": 48
+    },
+    {
+      "element": "challenge-label",
+      "min": 5.9,
+      "samples": 73
+    },
+    {
+      "element": "challenge-sub",
+      "min": 4.51,
+      "samples": 42
+    },
+    {
+      "element": "절초",
+      "min": 6.12,
+      "samples": 126
+    },
+    {
+      "element": "ult-sub",
+      "min": 6.21,
+      "samples": 62
+    }
+  ],
+  "hover": [
+    {
+      "element": "호흡 가속",
+      "min": 10.75,
+      "samples": 227
+    },
+    {
+      "element": "breath-sub",
+      "min": 7.17,
+      "samples": 46
+    },
+    {
+      "element": "challenge-label",
+      "min": 10.38,
+      "samples": 73
+    },
+    {
+      "element": "challenge-sub",
+      "min": 6.52,
+      "samples": 38
+    },
+    {
+      "element": "절초",
+      "min": 5.72,
+      "samples": 117
+    },
+    {
+      "element": "ult-sub",
+      "min": 4.85,
+      "samples": 58
+    }
+  ],
+  "mortal": [
+    {
+      "element": "호흡 가속",
+      "min": 9.91,
+      "samples": 227
+    },
+    {
+      "element": "breath-sub",
+      "min": 6.17,
+      "samples": 48
+    },
+    {
+      "element": "challenge-label",
+      "min": 10.38,
+      "samples": 73
+    },
+    {
+      "element": "challenge-sub",
+      "min": 6.52,
+      "samples": 38
+    },
+    {
+      "element": "절초",
+      "min": 5.72,
+      "samples": 117
+    },
+    {
+      "element": "ult-sub",
+      "min": 4.85,
+      "samples": 58
+    },
+    {
+      "element": "on",
+      "min": 10.1,
+      "samples": 35
+    },
+    {
+      "element": "10레벨씩",
+      "min": 10.18,
+      "samples": 60
+    },
+    {
+      "element": "최대",
+      "min": 9.79,
+      "samples": 28
+    },
+    {
+      "element": "buy-label-mentalArt",
+      "min": 9.83,
+      "samples": 87
+    },
+    {
+      "element": "buy-cost-mentalArt",
+      "min": 10.28,
+      "samples": 32
+    },
+    {
+      "element": "buy-label-swordArt",
+      "min": 10.25,
+      "samples": 87
+    },
+    {
+      "element": "buy-cost-swordArt",
+      "min": 10.38,
+      "samples": 33
+    },
+    {
+      "element": "buy-label-footwork",
+      "min": 10.54,
+      "samples": 87
+    },
+    {
+      "element": "buy-cost-footwork",
+      "min": 10.38,
+      "samples": 24
+    },
+    {
+      "element": "buy-label-bodyGuard",
+      "min": 10.22,
+      "samples": 87
+    },
+    {
+      "element": "buy-cost-bodyGuard",
+      "min": 10.38,
+      "samples": 26
+    }
+  ],
+  "pressed": [
+    {
+      "element": "호흡 가속",
+      "min": 8.18,
+      "samples": 227
+    },
+    {
+      "element": "breath-sub",
+      "min": 5.03,
+      "samples": 48
+    },
+    {
+      "element": "challenge-label",
+      "min": 10.38,
+      "samples": 73
+    },
+    {
+      "element": "challenge-sub",
+      "min": 6.52,
+      "samples": 38
+    },
+    {
+      "element": "절초",
+      "min": 5.72,
+      "samples": 117
+    },
+    {
+      "element": "ult-sub",
+      "min": 4.85,
+      "samples": 58
+    }
+  ],
+  "ready": [
+    {
+      "element": "break",
+      "min": 5.9,
+      "samples": 178
+    }
+  ],
+  "sound": [
+    {
+      "element": "mute-all",
+      "min": 10.44,
+      "samples": 94
+    }
+  ]
+}

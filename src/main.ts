@@ -21,6 +21,7 @@ import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment'
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
+import './ui/woodblock.css';
 
 /**
  * 진행이 이보다 길게(초) 끊기면 한꺼번에 셈한다(G.seclude). 10분까지는 틱으로 똑같이 돌리므로 결과는 켜 둔 것과 같다.
