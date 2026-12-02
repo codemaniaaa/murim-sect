@@ -1,13 +1,14 @@
 {
   "name": "murim-sect",
   "private": true,
-  "version": "1.40.10",
+  "version": "1.40.11",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:browser": "node tools/browser-smoke.mjs",
     "typecheck": "tsc --noEmit",
     "sim": "tsx tools/sim/run.ts",
     "art": "tsx tools/art/process.ts && tsx tools/art/textures.ts",

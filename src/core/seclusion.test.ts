@@ -110,6 +110,42 @@ describe('폐관 수련의 계산은 실제로 돌린 것과 맞는다', () => {
 });
 
 describe('폐관 수련', () => {
+  it('비무를 시작한 틱에는 명성을 받지 않고, 다음 구간에서 같은 상대와 이어 겨룬다', () => {
+    const online = mid();
+    const offline = structuredClone(online);
+    G.advance(online, B.TICK);
+    G.seclude(offline, B.TICK, undefined, 0);
+    expect(offline.duel).toEqual(online.duel);
+    expect(offline.rank).toBe(36);
+    expect(offline.fame).toBe(online.fame);
+    for (let i = 0; i < 300 && online.rank === 36; i++) {
+      G.advance(online, B.TICK);
+      G.seclude(offline, B.TICK, undefined, 0);
+    }
+    expect(online.rank).toBe(37);
+    expect(offline.rank).toBe(online.rank);
+    expect(offline.fame).toBe(online.fame);
+    expect(offline.rest).toBe(online.rest);
+  });
+
+  it('초식을 깨치지 않은 구매도 다음 자동 강화까지 이어진다', () => {
+    const online = mid();
+    online.autoDuel = false;
+    online.qi = 1e30;
+    for (const id of B.SKILL_ORDER) online.skills[id] = 101;
+    const offline = structuredClone(online);
+    G.advance(online, 10);
+    G.seclude(offline, 10, undefined, 0);
+    expect(offline.skills).toEqual(online.skills);
+    expect(Object.values(offline.skills).reduce((a, b) => a + b)).toBeGreaterThan(414);
+  });
+
+  it('깊은 폐관의 복귀 휴식은 코어만 실행해도 적용된다', () => {
+    const state = G.createState();
+    G.seclude(state, B.SECLUSION_DEEP_AFTER + 1);
+    expect(state.rest).toBe(B.SECLUSION_RETURN_REST);
+  });
+
   it('깊은 폐관에 들기 전까지는 틱으로 돌린 것과 한 치도 다르지 않다', () => {
     const a = reborn(B.STAGE_AUTOMATION, 3e9);
     const b = structuredClone(a);

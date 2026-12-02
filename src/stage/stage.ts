@@ -145,7 +145,6 @@ function auraOf(realm: number): string {
 }
 
 type Pose = 'meditate' | 'stance' | 'attack' | 'hit';
-const POSES: Pose[] = ['meditate', 'stance', 'attack', 'hit'];
 
 interface SpriteInfo {
   file: string;
@@ -653,7 +652,7 @@ export class Stage {
   private backgroundBefore = -1;
   private backgroundSince = 0;
   /** 지금 그리는 복장의 번호 */
-  private costume = 0;
+  private costume = -1;
   /** 상대의 그림. 파일 이름이 열쇠다. 스물세 장이라 쓸 때 받는다. 받는 중이면 null이다 */
   private readonly foeArt = new Map<string, { image: HTMLImageElement; struck: HTMLCanvasElement } | null>();
   /** 영수의 두 자세 */
@@ -707,17 +706,6 @@ export class Stage {
   }
 
   private loadArt(): void {
-    for (const hero of sprites.heroes) {
-      for (const pose of POSES) {
-        const image = new Image();
-        image.onload = () => {
-          this.hero.set(hero[pose].file, image);
-        };
-        image.src = assetUrl(hero[pose].file);
-      }
-    }
-    // 처음의 세 장은 바로 받는다. 다른 그림을 받는 동안 대신 그리는 것이기도 하다
-    for (const kind of B.FOE_KIND_ORDER) this.wantFoe(sprites.foe[kind]);
     for (const key of ['sit', 'pounce'] as const) {
       const image = new Image();
       image.onload = () => {
@@ -808,15 +796,21 @@ export class Stage {
     image.onload = () => {
       this.foeArt.set(info.file, { image, struck: silhouette(image, WARN) });
     };
+    image.onerror = () => window.setTimeout(() => this.foeArt.delete(info.file), 5000);
     image.src = assetUrl(info.file);
     return null;
   }
 
-  private get artReady(): boolean {
-    return (
-      this.hero.size === sprites.heroes.length * POSES.length &&
-      B.FOE_KIND_ORDER.every((kind) => this.foeArt.get(sprites.foe[kind].file))
-    );
+  private wantHero(info: SpriteInfo): HTMLImageElement | null {
+    const have = this.hero.get(info.file);
+    if (have) return have.complete && have.naturalWidth > 0 ? have : null;
+    const image = new Image();
+    this.hero.set(info.file, image);
+    image.onerror = () => window.setTimeout(() => {
+      if (this.hero.get(info.file) === image) this.hero.delete(info.file);
+    }, 5000);
+    image.src = assetUrl(info.file);
+    return null;
   }
 
   /**
@@ -936,7 +930,6 @@ export class Stage {
     const w = this.width;
     const ground = Math.round(HEIGHT * GROUND_RATIO);
     const t = now / 1000;
-    const art = this.artReady;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
 
@@ -1154,8 +1147,17 @@ export class Stage {
       this.shakeUntil = now + 320;
     }
 
+    // 기운이 터질 때 복장을 바꾼다. 같은 복장의 첫 공격·피격 자세도 바로 그릴 수 있게 한다.
+    const costume = scene && after < 0 && this.costume >= 0 ? this.costume : costumeFor(s.stage);
+    if (costume !== this.costume) {
+      this.costume = costume;
+      this.hero.clear();
+      for (const frame of Object.values(sprites.heroes[costume])) this.wantHero(frame);
+    }
+    const info = sprites.heroes[this.costume][pose];
+    const image = this.wantHero(info);
     // 발밑의 옅은 그림자. 인물이 바닥에 붙어 보이게 한다
-    if (art) {
+    if (image || duel) {
       ctx.fillStyle = 'rgba(38, 35, 31, 0.16)';
       ctx.beginPath();
       // 떠 있을 때는 그림자가 작고 옅다
@@ -1172,18 +1174,14 @@ export class Stage {
     }
 
     // 주인공
-    if (art) {
-      // 옷은 기운이 터지는 순간에 바뀐다. 모이는 동안에는 전의 옷 그대로다
-      if (!(scene && after < 0)) this.costume = costumeFor(s.stage);
-      const info = sprites.heroes[this.costume][pose];
-      const image = this.hero.get(info.file)!;
+    if (image) {
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
       const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
       // 합체에 오르면 등 뒤에 법상이 뜬다. 가장 먼저 그려서 모든 것의 뒤에 선다
       if (s.ascended && s.stage >= B.STAGE_BRANCH && walk >= 1) {
         const form = sprites.heroes[this.costume].stance;
-        const giant = this.hero.get(form.file);
+        const giant = this.wantHero(form);
         if (giant) {
           const breathe = this.calm ? 1 : 0.86 + 0.14 * Math.sin(now / 2300);
           this.drawSprite(giant, form, heroX - DHARMA.back * fit, ground + DHARMA.drop * fit, DHARMA.scale * fit, false, DHARMA.alpha * breathe, COSTUME_UNIT[this.costume]);
@@ -1192,7 +1190,7 @@ export class Stage {
       // 화신에 오르면 분신이 계단 아래에 앉아 하계의 문파를 굴린다. 같은 몸이 옅게 하나 더 보인다
       if (s.ascended && s.peak >= B.STAGE_AVATAR) {
         const seat = sprites.heroes[this.costume].meditate;
-        const double = this.hero.get(seat.file);
+        const double = this.wantHero(seat);
         if (double) {
           const ax = heroX - AVATAR_SPOT.back * fit;
           const ay = ground + AVATAR_SPOT.drop * fit;
@@ -1240,7 +1238,7 @@ export class Stage {
     }
 
     // 영수. 주인공보다 앞에 앉아 있어서 나중에 그린다
-    if (art && G.beastUnlocked(s) && walk >= 1) {
+    if (G.beastUnlocked(s) && walk >= 1) {
       const bx = heroX + BEAST_SPOT.side * fit;
       const by = ground + BEAST_SPOT.drop * fit;
       // 주인공이 두 번 칠 때 한 번, 같은 박자에 덮친다
@@ -1373,8 +1371,8 @@ export class Stage {
       // 상대마다의 그림을 고른다. 아직 받지 못했으면 같은 체형의 처음 그림을 대신 그린다
       const tour = !!duel.tour;
       let look = foeLook(foe, tour);
-      let foeArt = art ? this.wantFoe(look.info) : null;
-      if (art && !foeArt) {
+      let foeArt = this.wantFoe(look.info);
+      if (!foeArt) {
         const standIn = foeStandIn(foe, tour);
         const ready = this.wantFoe(standIn.info);
         if (ready) {
@@ -2313,9 +2311,11 @@ export class Stage {
     // 한쪽만 빠지면 띠가 기울어 보여서 둘 중 하나라도 넘치면 둘 다 뺀다
     const room = at.bar + RING_D * 0.35;
     const heroName = G.stageName(s.stage);
-    if (this.plateWidth(heroName) <= room && this.plateWidth(foeName) <= room) {
-      this.drawPlate(heroName, at.heroBar[0], y + 21, 1, 'left');
-      this.drawPlate(foeName, at.foeBar[1], y + 21, 1, 'right');
+    const heroWidth = this.plateWidth(heroName);
+    const foeWidth = this.plateWidth(foeName);
+    if (heroWidth <= room && foeWidth <= room) {
+      this.drawPlate(heroName, heroWidth, at.heroBar[0], y + 21, 1, 'left');
+      this.drawPlate(foeName, foeWidth, at.foeBar[1], y + 21, 1, 'right');
     }
     this.drawDial(at.cx, y, left);
   }
@@ -2426,7 +2426,7 @@ export class Stage {
    * 이름패. 글의 길이에 맞춰 가운데를 늘이고 양 끝의 장식은 그대로 둔다.
    * align은 x가 패의 어디인지다. 대결 띠에서는 초상 쪽 끝에 맞춘다
    */
-  private drawPlate(text: string, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center'): void {
+  private drawPlate(text: string, width: number, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center'): void {
     const ctx = this.ctx;
     const plate = this.hud.get('hud-plate');
     const info = sprites.hud['hud-plate'];
@@ -2438,7 +2438,6 @@ export class Stage {
     // 전에는 글의 너비에 구름무늬만 더해서 글이 틀에 딱 붙어 보였다(사용자가 짚었다)
     const innerL = PLATE_INNER_LEFT * k;
     const innerR = PLATE_INNER_RIGHT * k;
-    const width = this.plateWidth(text);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.font = `600 11px ${LABEL_FONT}`;

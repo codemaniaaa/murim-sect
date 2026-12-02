@@ -403,7 +403,7 @@ function report(opt: BotOptions, limitSeconds: number): Mark[] {
       `초당 내공 ${formatNumber(G.qiRate(state))}`,
   );
   const total = stats.spentMental + stats.spentCombat + stats.spentBreak + stats.spentMeridian;
-  const pct = (v: number) => `${Math.round((v / total) * 100)}%`;
+  const pct = (v: number) => `${total ? Math.round((v / total) * 100) : 0}%`;
   console.log(`내공 지출: 심법 ${pct(stats.spentMental)}, 전투 무공 ${pct(stats.spentCombat)}, 돌파 ${pct(stats.spentBreak)}, 경맥 ${pct(stats.spentMeridian)}`);
   console.log(`환골탈태 ${state.rebirths}회, 근골 ${state.bone} (내공 생산 ${G.boneMult(state).toFixed(1)}배), 해독한 비급 ${state.manuals}권, 유물 ${state.relics}점, 무림대회 최고 ${state.tourBest}연승, 영천수 ${state.springs}병, 복속 ${state.rivals}곳`);
   console.log(`제자 ${state.disciples.join('/')}, 문파 배수 ${G.sectMult(state).toFixed(2)}, 초당 은자 ${formatNumber(G.silverRate(state))}, 병기 ${B.WEAPONS[state.weapon].name}, 연무장 ${state.halls.trainingGround} 표국 ${state.halls.escortAgency}, 경맥 ${state.meridians}, 잡은 기연 ${stats.fortunes}`);
@@ -422,7 +422,7 @@ const active = report({ ...base, name: '능동 봇 (호흡 가속 유지, 1초�
 const casual = report({ ...base, name: '느긋한 봇 (호흡 가속 없음, 30초마다 조작)', breath: false, actEvery: 30 }, LIMIT);
 // BOTS=2로 돌리면 앞의 두 봇만 돌린다. 수치를 맞추는 동안 빨리 보려는 것이다
 const few = process.env.BOTS === '2';
-const skip: Mark[] = [];
+const skip = null;
 const mental = few ? skip : report({ ...base, name: '심법을 넉넉히 올리는 봇 (본전 회수 10분까지)', breath: true, actEvery: 1, payback: 600 }, LIMIT);
 const single = few ? skip : report({ ...base, name: '검법만 올리는 봇', breath: true, actEvery: 1, combatSkills: ['swordArt'] }, LIMIT);
 const eager = few ? skip : report({ ...base, name: '환골탈태를 서두르는 봇 (근골 배수 1.2배마다)', breath: true, actEvery: 1, rebirthRatio: 1.2 }, LIMIT);
@@ -445,9 +445,14 @@ const AUTO_TOUR = '돌파: 생사경 숙련';
 const FINAL_FIVE = '돌파: 생사경 대성';
 const SUMMIT = '천하제일';
 console.log('\n== 검사 ==');
-const ratio = (label: string) => (timeOf(casual, label) / timeOf(active, label)).toFixed(2);
-console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}배, 초절정 초입 ${ratio(REBIRTH)}배, 초절정 대성 ${ratio(SECLUSION)}배, 화경 대성 ${ratio(TOURNAMENT)}배, 현경 대성 ${ratio(AUTO_WAR)}배, 천하제일 ${ratio(SUMMIT)}배`);
+const ratio = (label: string) => {
+  const first = timeOf(active, label);
+  const other = timeOf(casual, label);
+  return Number.isFinite(first) && first > 0 && Number.isFinite(other) ? `${(other / first).toFixed(2)}배` : '비교 불가';
+};
+console.log(`능동과 느긋한 봇의 속도 비: 절정 초입 ${ratio(PEAK)}, 초절정 초입 ${ratio(REBIRTH)}, 초절정 대성 ${ratio(SECLUSION)}, 화경 대성 ${ratio(TOURNAMENT)}, 현경 대성 ${ratio(AUTO_WAR)}, 천하제일 ${ratio(SUMMIT)}`);
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['검법만', single], ['서두르는', eager], ['미루는', patient]] as const) {
+  if (!marks) continue;
   console.log(`${name.padEnd(5)} 봇: 환골탈태 해금 ${when(timeOf(marks, REBIRTH))}, 장경각 ${when(timeOf(marks, LIBRARY))}, 폐관실 ${when(timeOf(marks, SECLUSION))}, 비동 ${when(timeOf(marks, CAVE))}, 절초 ${when(timeOf(marks, ULTIMATE))}, 무림대회 ${when(timeOf(marks, TOURNAMENT))}, 문파 대전 ${when(timeOf(marks, WAR))}, 자동화 ${when(timeOf(marks, AUTOMATION))}, 자동 출정 ${when(timeOf(marks, AUTO_WAR))}, 생사현관 ${when(timeOf(marks, DEATH_GATE))}, 자동 출전 ${when(timeOf(marks, AUTO_TOUR))}, 천하오절 ${when(timeOf(marks, FINAL_FIVE))}, 천하제일 ${when(timeOf(marks, SUMMIT))}`);
 }
 // 선협편. 등선한 때와, 그 뒤로 선계의 소단계에 닿기까지 걸린 시간
@@ -457,7 +462,13 @@ const since = (marks: Mark[], label: string) => {
   return Number.isFinite(reached) ? formatDuration(reached - timeOf(marks, ASCEND)) : '닿지 못함';
 };
 for (const [name, marks] of [['능동', active], ['느긋한', casual], ['심법', mental], ['서두르는', eager], ['미루는', patient]] as const) {
+  if (!marks) continue;
   const steps = ['연기 숙련', '연기 대성', '축기 초입', '축기 숙련', '축기 대성', '금단 초입', '금단 숙련', '금단 대성', '원영 초입', '원영 숙련', '원영 대성', '화신 초입', '화신 숙련', '화신 대성', '합체 초입', '합체 숙련', '합체 대성', '대승 초입', '대승 숙련', '대승 대성', '도겁 초입', '도겁 숙련', '도겁 대성', '진선 초입', '진선 숙련', '진선 대성'];
   console.log(`${name.padEnd(5)} 봇: 등선 ${when(timeOf(marks, ASCEND))}, 그 뒤로 ${steps.map((step) => `${step} ${since(marks, `돌파: ${step}`)}`).join(', ')}`);
 }
-console.log(`검법만 올리는 봇이 더 느린가: ${timeOf(single, PEAK) > timeOf(active, PEAK) ? '예' : '아니오'}`);
+if (single) {
+  const one = timeOf(single, PEAK);
+  const many = timeOf(active, PEAK);
+  const result = Number.isFinite(one) && Number.isFinite(many) ? (one > many ? '예' : '아니오') : '비교 불가';
+  console.log(`검법만 올리는 봇이 더 느린가: ${result}`);
+}

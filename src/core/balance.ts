@@ -31,6 +31,8 @@ export const SKILLS: Record<SkillId, SkillDef> = {
 /** 레벨마다 비용이 늘어나는 비율 */
 export const COST_GROWTH = 1.15;
 
+/** 초식을 깨칠 때 무공 효과에 곱하는 배수 */
+export const MILESTONE_MULT = 2;
 /** 초식을 하나씩 깨치는 레벨. 무공마다 여섯이다 */
 export const FORM_MILESTONES = [10, 25, 50, 100, 200, 400];
 /** 마지막 초식을 깨친 뒤로는 이만큼 오를 때마다 그 초식의 성(成)이 하나씩 오른다 */

@@ -62,12 +62,6 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   kalpa: '천겁이 보인다. 호신 법보를 벼릴 수 있다',
 };
 
-function el<T extends HTMLElement>(root: ParentNode, id: string): T {
-  const found = root.querySelector<T>(`[data-id="${id}"]`);
-  if (!found) throw new Error(`화면 요소가 없다: ${id}`);
-  return found;
-}
-
 function setText(node: HTMLElement, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
@@ -100,7 +94,7 @@ function skillCard(id: SkillId): string {
           <span class="card-level" data-id="level-${id}"></span>
         </div>
         <div class="card-effect" data-id="effect-${id}"></div>
-        <div class="card-milestone" title="다음 초식을 깨치면 이 무공의 효과가 2배가 된다">
+        <div class="card-milestone" title="다음 초식을 깨치면 이 무공의 효과가 ${B.MILESTONE_MULT}배가 된다">
           <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
           <span data-id="ms-${id}"></span>
         </div>
@@ -493,7 +487,7 @@ const TEMPLATE = `
             </div>
           </div>
           <div class="hero-sheet">
-            <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span><span class="hero-rate" data-id="hero-rate"></span></div>
+            <div class="hero-head"><span class="hero-realm" data-id="hero-realm"></span></div>
             <div class="hero-time" data-id="clock"></div>
             <table class="compare hero-calc" data-id="hero-calc"></table>
           </div>
@@ -1047,7 +1041,7 @@ export interface SaveActions {
   /** 붙여 넣은 글자를 읽어 본다. 읽을 수 없으면 null */
   preview(text: string): G.GameState | null;
   /** 읽어 본 진행으로 바꾼다 */
-  adopt(state: G.GameState): void;
+  adopt(state: G.GameState): Promise<boolean>;
   /** 처음부터 시작하거나 저장을 가져오기 직전에 떠 둔 진행. 없으면 null */
   before(): Promise<G.GameState | null>;
   /** 마지막으로 저장한 때(밀리초). 아직이면 0 */
@@ -1106,7 +1100,7 @@ function saveNotation(next: Notation): void {
 export function createUi(
   root: HTMLElement,
   getState: () => G.GameState,
-  onReset: () => void,
+  onReset: () => Promise<boolean>,
   /** 버튼을 눌러 생긴 사건을 무대에도 알린다 */
   onActionEvents: (events: G.GameEvent[]) => void,
   /** 무공을 직접 강화했을 때 무대가 답하게 한다 */
@@ -1143,8 +1137,15 @@ export function createUi(
   modalHost.className = 'modal-host';
   modalHost.innerHTML = SETTINGS_TEMPLATE;
   document.body.appendChild(modalHost);
-  const $ = <T extends HTMLElement = HTMLElement>(id: string): T =>
-    root.querySelector<T>(`[data-id="${id}"]`) ?? el<T>(modalHost, id);
+  const elements = new Map<string, HTMLElement>();
+  for (const host of [modalHost, root]) {
+    for (const node of host.querySelectorAll<HTMLElement>('[data-id]')) elements.set(node.dataset.id!, node);
+  }
+  const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
+    const found = elements.get(id);
+    if (!found) throw new Error(`화면 요소가 없다: ${id}`);
+    return found as T;
+  };
 
   // 무공의 단위와 제자의 단위는 따로다. 전에는 무공 제목 옆의 단위가 제자 영입에도 걸려서, 무공을 1레벨씩으로 바꾸면
   // 문파의 영입도 말없이 한 명씩이 되었고, 새로 열면 늘 1로 돌아갔다(사용자가 짚었다)
@@ -1159,7 +1160,8 @@ export function createUi(
   let sealArmedUntil = 0;
   let liftArmedUntil = 0;
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
-  let annalsDrawn = '';
+  let annalsList = '';
+  let annalsTally = '';
   let activeTab: TabId = 'duel';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
@@ -1169,6 +1171,19 @@ export function createUi(
   let booted = false;
   /** 다음 상대와 지금 겨루면 어떻게 되는가. 책갈피의 표시에도 쓴다 */
   let nextOutcome: G.DuelOutcome | null = null;
+  let forecastKey = '';
+  function updateForecast(s: G.GameState): void {
+    if (!G.duelUnlocked(s) || G.allFoesBeaten(s)) {
+      nextOutcome = null;
+      forecastKey = '';
+      return;
+    }
+    const hero = G.heroStats(s);
+    const key = [s.rank, hero.atk, hero.spd, hero.hp, s.autoUlt && G.ultReady(s)].join('|');
+    if (forecastKey === key) return;
+    forecastKey = key;
+    nextOutcome = G.forecast(s, s.rank);
+  }
   /** 복귀 화면이 펼쳐져 있는가. 그동안은 무대 가운데의 큰 글씨를 띄우지 않는다. 같은 내용이 복귀 화면에 적힌다 */
   let returning = false;
   /** 기록. 창을 다시 열어도 남도록 브라우저에 따로 둔다 */
@@ -1375,7 +1390,6 @@ export function createUi(
     const panel = $('annals-panel');
     panel.hidden = !panel.hidden;
     if (!panel.hidden) {
-      annalsDrawn = '';
       updateAnnals(getState());
       $('annals-close').focus();
     }
@@ -1611,8 +1625,14 @@ export function createUi(
     $('set-body').scrollTop = 0;
     setScroll.refresh(true);
   };
+  let settingsBackground: HTMLElement[] = [];
   const openSettings = (tab: SettingsTab = settingsTab) => {
+    if (!$('settings').hidden) return;
+    settingsBackground = Array.from(document.body.children).filter(
+      (node): node is HTMLElement => node instanceof HTMLElement && node !== modalHost && !node.inert,
+    );
     settingsReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    for (const node of settingsBackground) node.inert = true;
     $('settings').hidden = false;
     showSettingsTab(tab);
     $('settings-sheet').focus();
@@ -1621,6 +1641,8 @@ export function createUi(
     if ($('settings').hidden) return;
     $('settings').hidden = true;
     closeConfirm();
+    for (const node of settingsBackground) node.inert = false;
+    settingsBackground = [];
     settingsReturn?.focus();
     settingsReturn = null;
   };
@@ -1635,6 +1657,17 @@ export function createUi(
     if (e.target === e.currentTarget) closeSettings();
   });
   document.addEventListener('keydown', (e) => {
+    if (modalHost.inert) return;
+    if (e.key === 'Tab' && !$('settings').hidden) {
+      const sheet = $('settings-sheet');
+      const controls = Array.from(sheet.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'))
+        .filter((node) => node.tabIndex >= 0 && node.getClientRects().length > 0);
+      const edge = e.shiftKey ? controls[0] : controls.at(-1);
+      if (document.activeElement === edge || document.activeElement === sheet || !sheet.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? controls.at(-1) : controls[0])?.focus();
+      }
+    }
     if (e.key !== 'Escape') return;
     // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다
     if (!$('settings').hidden) closeSettings();
@@ -1742,14 +1775,22 @@ export function createUi(
   $('save-undo').addEventListener('click', () => {
     void saves.before().then((before) => askAdopt(before, '직전 진행', '떠 둔 진행이 없다'));
   });
-  $('save-adopt').addEventListener('click', () => {
+  $('save-adopt').addEventListener('click', async () => {
     if (!toAdopt) return;
     const { state: chosen, what } = toAdopt;
+    const button = $<HTMLButtonElement>('save-adopt');
+    if (button.disabled) return;
+    button.disabled = true;
+    const ok = await saves.adopt(chosen);
+    button.disabled = false;
+    if (!ok) {
+      setText($('save-hint'), '진행을 보관할 수 없어 교체를 멈췄다. 저장 공간을 확인한다.');
+      return;
+    }
     closeConfirm();
     clearLog();
     $('return').hidden = true;
     returning = false;
-    saves.adopt(chosen);
     saveText.value = '';
     const summary = saveSummary(chosen);
     setText($('save-hint'), `${josa(what, '을', '를')} 불러왔다. ${summary.stage} · ${summary.detail}`);
@@ -1770,27 +1811,33 @@ export function createUi(
     activeTab = tab;
     // 잠긴 책갈피도 누르면 펼쳐서 여는 조건을 보인다. 그 밖에는 열린 책갈피로 돌아간다
     pickedTab = tab;
+    update();
   });
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).closest<HTMLElement>('[data-amount]')?.dataset.amount;
     if (!value) return;
     amount = readAmount(value);
     saveAmount(SKILL_AMOUNT_KEY, amount);
+    update();
   });
   $('recruit-amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).closest<HTMLElement>('[data-amount]')?.dataset.amount;
     if (!value) return;
     recruitAmount = readAmount(value);
     saveAmount(RECRUIT_AMOUNT_KEY, recruitAmount);
+    update();
   });
-  $('reset').addEventListener('click', () => {
+  $('reset').addEventListener('click', async () => {
     const now = performance.now();
     if (now < resetArmedUntil) {
       resetArmedUntil = 0;
+      if (!await onReset()) {
+        setText($('save-hint'), '진행을 보관할 수 없어 처음부터 시작하지 못했다. 저장 공간을 확인한다.');
+        return;
+      }
       clearLog();
       activeTab = 'train';
       pickedTab = null;
-      onReset();
       closeSettings();
       // 처음부터 시작했으니 길잡이도 처음부터 본다
       guide.start(false);
@@ -1882,7 +1929,7 @@ export function createUi(
         if (!title && e.what === 'duel') title = '검법';
       } else if (e.type === 'milestone') {
         // 환골탈태한 뒤 다시 오르는 길의 마일스톤은 적지 않는다. 생마다 스물네 줄이 쌓인다
-        if (e.first) log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 초식 ${josa(e.form, '을', '를')} 깨쳤다. 효과가 두 배가 됐다`);
+        if (e.first) log(`${B.SKILLS[e.skill].name} ${e.level}레벨. 초식 ${josa(e.form, '을', '를')} 깨쳤다. 효과가 ${B.MILESTONE_MULT}배가 됐다`);
       } else if (e.type === 'fortune') {
         if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
         else if (e.phase === 'taken') {
@@ -1987,7 +2034,7 @@ export function createUi(
         log(`향화를 바쳐 ${josa(B.GUARD.name, '을', '를')} 벼렸다. 체력이 ${B.GUARD.mult}배가 됐다`);
       } else if (e.type === 'beast') {
         // 대리 강화가 올리는 레벨은 적지 않는다. 공격이 두 배가 되는 레벨만 적는다
-        if (e.milestone) log(`${B.BEAST_NAME}가 ${e.level}레벨을 넘겼다. 영수의 공격이 두 배가 됐다`);
+        if (e.milestone) log(`${B.BEAST_NAME}가 ${e.level}레벨을 넘겼다. 영수의 공격이 ${B.MILESTONE_MULT}배가 됐다`);
       } else if (e.type === 'studyStart') {
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
@@ -2164,12 +2211,11 @@ export function createUi(
     // 명성은 비무로 쌓이므로 그전에는 0이고 돌파 단추도 누를 수 없다(사용자가 골랐다)
     reveal($('challenge'), !unlocked);
     reveal($('auto-box'), !G.autoDuelUnlocked(s));
-    // 절초와 무림대회는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 남지 않는다
+    // 무대 아래의 절초는 어느 책갈피에서나 보인다.
     updateUltimate(s);
-    updateTour(s);
+    if (activeTab === 'duel') updateTour(s);
     if (!unlocked) {
       setText($('duel-hint'), '');
-      nextOutcome = null;
       return;
     }
 
@@ -2195,6 +2241,7 @@ export function createUi(
     // 단추가 늘어난 뒤로는 글이 길면 다음 줄로 넘어가 아래의 줄들이 밀렸다
     setText($('duel-hint'), !s.duel && !G.autoDuelUnlocked(s) ? '도전을 눌러 다음 상대와 겨룬다' : '');
 
+    if (activeTab !== 'duel') return;
     // 다 꺾었으면 마지막으로 꺾은 상대를 보이고, 더 없다는 말은 아래의 한 줄에 적는다.
     // 이미 꺾은 상대와 다시 겨루는 동안 무대에는 그 상대가, 여기에는 다음 상대가 있다. 머리의 '다음 상대'가 둘이 다르다는 것을 알린다
     setText($('next-foe-tag'), done ? '마지막으로 꺾은 상대' : '다음 상대');
@@ -2226,10 +2273,8 @@ export function createUi(
             : `천하오절은 ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라야 나타난다`,
       );
       node.classList.toggle('good', summit || s.ascended);
-      nextOutcome = null;
     } else {
-      const outcome = G.forecast(s, s.rank);
-      nextOutcome = outcome;
+      const outcome = nextOutcome;
       // 선계에서는 공법의 이름으로 적는다
       const defeated = s.ascended
         ? '지금 겨루면 먼저 쓰러진다. 금신결로 버티거나 어검술과 둔술로 빨리 끝낸다'
@@ -2398,18 +2443,18 @@ export function createUi(
     // 등선한 뒤로 제자는 내공이 아니라 향화를 올려 보낸다
     // 맨 위 줄에는 제자 수만 적고, 은자와 내공 생산은 맨 아래 셈의 끝줄에 적는다. 전에는 맨 위에 '제자 n명 · 내공 생산 ×'를 적어서
     // '분신에게 맡긴다'와 영입 단위가 한 줄에 들어가지 않고 줄이 하나 더 생겼다(사용자가 짚었다)
-    setText($('sect-count'), `제자 ${formatNumber(G.totalDisciples(s))}명`);
-    if (activeTab === 'sect') {
-      const calc = sectLines(s, formatNumber)
-        .map((l) => `<tr${l.sum ? ' class="sum"' : ''}><td>${l.label}</td><td>${l.value}${l.note ? `<small>${l.note}</small>` : ''}</td></tr>`)
-        .join('');
-      if (calc !== sectDrawn) {
-        sectDrawn = calc;
-        $('sect-calc').innerHTML = calc;
-      }
-    }
     $<HTMLInputElement>('auto-upgrade').checked = s.autoUpgrade;
-
+    if (activeTab !== 'sect') return;
+    reveal($('auto-sect-box'), !G.avatarUnlocked(s));
+    $<HTMLInputElement>('auto-sect-near').checked = s.autoSect;
+    setText($('sect-count'), `제자 ${formatNumber(G.totalDisciples(s))}명`);
+    const calc = sectLines(s, formatNumber)
+      .map((l) => `<tr${l.sum ? ' class="sum"' : ''}><td>${l.label}</td><td>${l.value}${l.note ? `<small>${l.note}</small>` : ''}</td></tr>`)
+      .join('');
+    if (calc !== sectDrawn) {
+      sectDrawn = calc;
+      $('sect-calc').innerHTML = calc;
+    }
     const limit = recruitAmount === 'max' ? Infinity : recruitAmount;
     B.DISCIPLE_TIERS.forEach((tier, index) => {
       const open = G.tierUnlocked(s, index);
@@ -2430,7 +2475,7 @@ export function createUi(
       }
       setText(
         $(`tier-note-${index}`),
-        s.ascended ? `한 명당 향화 초당 +${((1 + s.rivals) / B.INCENSE_DIVISOR).toFixed(2)}` : `한 명당 내공 생산 +${Math.round(tier.bonus * 100)}%`,
+        s.ascended ? `한 명당 향화 초당 +${G.incensePerDisciple(s).toFixed(2)}` : `한 명당 내공 생산 +${Math.round(tier.bonus * 100)}%`,
       );
       const { count, cost } = G.affordableDisciples(s, index, limit);
       if (count > 0) {
@@ -2441,7 +2486,9 @@ export function createUi(
         button.disabled = true;
       }
     });
+  }
 
+  function updateWeapon(s: G.GameState): void {
     const weaponOpen = G.weaponUnlocked(s);
     reveal($('weapon-card'), !weaponOpen);
     if (weaponOpen) {
@@ -2749,7 +2796,7 @@ export function createUi(
     updateTribulation(s, now);
     reveal($('done-group'), $('seal-done').hidden === true && $('true-row').hidden === true);
     if (!s.ascended) {
-      if (!G.summitReached(s)) return;
+      if (activeTab !== 'train' || !G.summitReached(s)) return;
       fillReset('summit', {
         nowCap: '지금 근골',
         now: formatNumber(s.bone),
@@ -2775,6 +2822,7 @@ export function createUi(
     setText($('root-mult'), sealedRoot ? '봉인' : s.sbone > 0 ? multText(G.rootMult(s)) : `영력 생산 ${multText(G.rootMult(s))}`);
     setText($('incense'), formatNumber(s.incense));
     setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
+    if (activeTab !== 'train') return;
     const art = $<HTMLImageElement>('root-art');
     const stage = rootStage(s.root);
     setSrc(art, rootUrl(stage));
@@ -2800,10 +2848,11 @@ export function createUi(
     reveal($('true-row'), !G.trueSummitReached(s));
     if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
     // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
-    updateSeal(s, now);
+    if (activeTab === 'train') updateSeal(s, now);
     if (!open) return;
     setText($('sbone'), formatNumber(s.sbone));
     setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : multText(G.sboneMult(s)));
+    if (activeTab !== 'train') return;
     reveal($('auto-kalpa-box'), !G.autoKalpaUnlocked(s));
     $<HTMLInputElement>('auto-kalpa').checked = s.autoKalpa;
     const gain = G.tribulationGain(s);
@@ -2879,15 +2928,28 @@ export function createUi(
   }
 
   /** 강호 기록. 머리 줄 끝의 단추로 여는 판이다. 처음 이룬 일과 그때, 지금까지의 셈이 적힌다 */
+  const momentCards = MOMENTS.map((moment) => {
+    const card = document.createElement('button');
+    card.className = 'annal-card';
+    card.dataset.moment = moment.id;
+    card.append(document.createElement('b'), document.createElement('span'));
+    $('annals-strip').appendChild(card);
+    return card;
+  });
   function updateAnnals(s: G.GameState): void {
     if ($('annals-panel').hidden) return;
     const done = G.annals(s);
     // 맨 위의 띠. 큰 순간 넷의 그림이다. 아직 겪지 않은 것은 어둡게 가리고 이름도 감춘다
-    const strip = MOMENTS.map((m) => {
-      const at = s.annals[m.id];
-      const reached = at !== undefined;
-      return `<button class="annal-card${reached ? '' : ' unknown'}" data-moment="${m.id}" style="background-image: url('${assetUrl(m.file)}')"${reached ? ` title="${m.title}의 그림을 다시 본다"` : ' disabled'}><b>${reached ? m.title : '？？？'}</b><span>${reached ? whenText(at) : '아직'}</span></button>`;
-    }).join('');
+    for (const [index, moment] of MOMENTS.entries()) {
+      const at = s.annals[moment.id];
+      const card = momentCards[index];
+      if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(moment.file)}')`;
+      card.disabled = at === undefined;
+      card.classList.toggle('unknown', card.disabled);
+      card.title = card.disabled ? '' : `${moment.title}의 그림을 다시 본다`;
+      setText(card.children[0] as HTMLElement, card.disabled ? '？？？' : moment.title);
+      setText(card.children[1] as HTMLElement, at === undefined ? '아직' : whenText(at));
+    }
     // 이룬 일은 두 단의 연대기다. 경지에 오른 줄에는 그 경지의 낙관을 찍는다
     const list = done
       .map((e) => {
@@ -2901,14 +2963,15 @@ export function createUi(
       .map(([k, v]) => `<span class="annal-chip">${TALLY_ICON[k] ? `<img src="${TALLY_ICON[k]}" alt="" />` : ''}${k} <b>${v}</b></span>`)
       .join('');
     const count = `${play[0]} ${play[1]} · 적힌 일 ${done.length}/${G.annalTotal()}`;
-    const drawn = strip + list + chips + count;
-    if (drawn === annalsDrawn) return;
-    annalsDrawn = drawn;
-    $('annals-strip').innerHTML = strip;
-    $('annals-list').innerHTML = list;
-    // 줄이 적으면 두 단으로 나누지 않는다. 처음에는 서너 줄이라 오른쪽 단이 비어 보였다
-    $('annals-list').classList.toggle('few', done.length < 8);
-    $('annals-tally').innerHTML = chips;
+    if (annalsList !== list) {
+      annalsList = list;
+      $('annals-list').innerHTML = list;
+      $('annals-list').classList.toggle('few', done.length < 8);
+    }
+    if (annalsTally !== chips) {
+      annalsTally = chips;
+      $('annals-tally').innerHTML = chips;
+    }
     setText($('annals-count'), count);
   }
 
@@ -2929,7 +2992,7 @@ export function createUi(
       } else {
         const index = B.MILESTONES.indexOf(next);
         const prev = index > 0 ? B.MILESTONES[index - 1] : 0;
-        setText($('beast-note'), `${next}레벨에 공격 ×2`);
+        setText($('beast-note'), `${next}레벨에 공격 ×${B.MILESTONE_MULT}`);
         setMeter($('beast-bar'), (s.beast - prev) / (next - prev));
       }
       const { count, cost } = G.affordableBeast(s, amount === 'max' ? Infinity : amount);
@@ -2964,10 +3027,8 @@ export function createUi(
 
     const avatar = G.avatarUnlocked(s);
     reveal($('avatar-entry'), !avatar);
-    reveal($('auto-sect-box'), !avatar);
     if (!avatar) return;
     $<HTMLInputElement>('auto-sect').checked = s.autoSect;
-    $<HTMLInputElement>('auto-sect-near').checked = s.autoSect;
     // 무대의 분신처럼 지금 복장의 좌선 그림을 옅게 놓는다. 같은 몸이 하나 더 있다는 뜻이다
     const seat = sprites.heroes[costumeFor(s.stage)].meditate.file;
     const avatarItem = $<HTMLImageElement>('avatar-item');
@@ -2983,7 +3044,6 @@ export function createUi(
 
   /** 선부. 다음에 벼릴 법보 하나와 지금까지 벼린 법보, 금단부터는 연단로를 보여 준다 */
   function updateImmortal(s: G.GameState): void {
-    // 영수와 분신은 저마다 열렸는지 본다. 분신에게 맡기는 칸은 문파 책갈피에 있어서, 일찍 빠져나가기 전에 맞춘다
     updateBeast(s);
     if (!G.artifactUnlocked(s)) return;
     setText($('artifact-count'), `법보 ${s.artifacts}/${B.ARTIFACTS.length}점`);
@@ -3051,6 +3111,7 @@ export function createUi(
     setText($('bone'), formatNumber(s.bone));
     setText($('bone-mult'), `내공 생산 ${multText(G.boneMult(s))}`);
 
+    if (activeTab !== 'train') return;
     const button = $<HTMLButtonElement>('rebirth');
     const gain = G.rebirthGain(s);
     const can = G.canRebirth(s);
@@ -3113,7 +3174,6 @@ export function createUi(
     $('hero-band-stats').innerHTML = stats;
     // 경지의 이름은 띠에 있으므로 셈의 머리에는 무엇의 셈인지만 적는다
     setText($('hero-realm'), `${qi} 생산의 셈`);
-    setText($('hero-rate'), '');
     $('hero-calc').innerHTML = rows.join('');
   }
 
@@ -3373,22 +3433,26 @@ export function createUi(
     $('rate').classList.toggle('boosted', breathing);
     breath.style.setProperty('--left', (breathing ? s.breath / B.BREATH_DURATION : 0).toFixed(3));
 
+    updateForecast(s);
+    updateTabs(s);
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
     updateDuel(s);
     updateRealm(s);
     updateSect(s);
-    updateHalls(s);
-    updateLibrary(s);
-    updateCave(s);
-    updateWar(s);
+    if (activeTab === 'halls') {
+      updateWeapon(s);
+      updateHalls(s);
+      updateLibrary(s);
+    }
+    if (activeTab === 'cave') updateCave(s);
+    if (activeTab === 'war') updateWar(s);
     updateRebirth(s, now);
-    updateMeridian(s);
+    if (activeTab === 'train') updateMeridian(s);
     updateAscension(s, now);
     updateAnnals(s);
     guide.update(s);
-    updateImmortal(s);
+    if (activeTab === 'immortal') updateImmortal(s);
     updateFortune(s);
-    updateTabs(s);
     updateLog();
     updateHero(s);
     ledgerScroll.refresh();
@@ -3437,7 +3501,7 @@ export function createUi(
     onSeclusion(report) {
       // 10분이 안 되게 끊겼던 것은 알리지 않는다. 틱으로 똑같이 돌려서 켜 둔 것과 결과가 같다.
       // 다른 탭을 보는 동안에도 수련이 이어지므로, 이런 끊김은 브라우저가 가려진 탭을 1분에 한 번만 깨울 때 생긴다
-      if (report.seconds < B.SECLUSION_DEEP_AFTER) return false;
+      if (report.seconds <= B.SECLUSION_DEEP_AFTER) return false;
       const energy = qiName(getState());
       log(`폐관 수련 ${josa(formatDuration(report.seconds), '을', '를')} 마쳤다. ${energy} +${formatNumber(report.qi)}`);
       // 깊은 폐관에서 돌아왔다. 쌓인 것을 족자에 한 줄씩 차례로 적는다

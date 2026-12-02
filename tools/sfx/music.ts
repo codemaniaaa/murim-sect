@@ -7,8 +7,10 @@
  * 실행: npm run sfx (효과음, 환경음에 이어서 돈다)
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { WORLDS, type World } from '../../src/music-names';
+
+import { publishAudio } from './publish';
 
 const RAW = 'audio/raw';
 const OUT = 'public/assets/music';
@@ -50,49 +52,48 @@ const TRIM = (() => {
   return `aresample=44100,${cut},areverse,${cut},areverse`;
 })();
 
-if (existsSync(OUT)) rmSync(OUT, { recursive: true });
-mkdirSync(OUT, { recursive: true });
-
-const tracks: Record<World, { file: string; seconds: number }[]> = { mortal: [], immortal: [] };
-const found = existsSync(RAW) ? readdirSync(RAW).sort() : [];
-for (const world of WORLDS) {
-  const sources = found.filter((f) => new RegExp(`^bgm-${world}-\\d+\\.(${EXTENSIONS.join('|')})$`, 'i').test(f));
-  for (const source of sources) {
-    const input = `${RAW}/${source}`;
-    const before = measure(input, TRIM);
-    const gain = LOUDNESS - before.loudness;
-    const output = source.replace(/\.[^.]+$/, '.mp3').toLowerCase();
-    const fadeAt = Math.max(0, before.seconds - FADE_OUT);
-    ffmpeg([
-      '-y',
-      '-i',
-      input,
-      '-vn',
-      '-map_metadata',
-      '-1',
-      '-af',
-      [
-        TRIM,
-        `afade=t=in:d=${FADE_IN}`,
-        `afade=t=out:st=${fadeAt.toFixed(2)}:d=${FADE_OUT}`,
-        `volume=${gain.toFixed(2)}dB`,
-        `alimiter=limit=${(10 ** (CEILING / 20)).toFixed(4)}:level=disabled`,
-      ].join(','),
-      '-ac',
-      '2',
-      '-c:a',
-      'libmp3lame',
-      '-b:a',
-      BITRATE,
-      `${OUT}/${output}`,
-    ]);
-    const after = measure(`${OUT}/${output}`);
-    tracks[world].push({ file: output, seconds: Math.round(after.seconds * 10) / 10 });
-    console.log(
-      `${output}: ${before.seconds.toFixed(1)}초, ${before.loudness.toFixed(1)} LUFS → ${after.loudness.toFixed(1)} LUFS, ${(statSync(`${OUT}/${output}`).size / 1024 / 1024).toFixed(2)}MB`,
-    );
+publishAudio(OUT, 'src/music.json', (directory) => {
+  const tracks: Record<World, { file: string; seconds: number }[]> = { mortal: [], immortal: [] };
+  const found = readdirSync(RAW).sort();
+  for (const world of WORLDS) {
+    const sources = found.filter((f) => new RegExp(`^bgm-${world}-\\d+\\.(${EXTENSIONS.join('|')})$`, 'i').test(f));
+    for (const source of sources) {
+      const input = `${RAW}/${source}`;
+      const before = measure(input, TRIM);
+      const gain = LOUDNESS - before.loudness;
+      const output = source.replace(/\.[^.]+$/, '.mp3').toLowerCase();
+      const fadeAt = Math.max(0, before.seconds - FADE_OUT);
+      ffmpeg([
+        '-y',
+        '-i',
+        input,
+        '-vn',
+        '-map_metadata',
+        '-1',
+        '-af',
+        [
+          TRIM,
+          `afade=t=in:d=${FADE_IN}`,
+          `afade=t=out:st=${fadeAt.toFixed(2)}:d=${FADE_OUT}`,
+          `volume=${gain.toFixed(2)}dB`,
+          `alimiter=limit=${(10 ** (CEILING / 20)).toFixed(4)}:level=disabled`,
+        ].join(','),
+        '-ac',
+        '2',
+        '-c:a',
+        'libmp3lame',
+        '-b:a',
+        BITRATE,
+        `${directory}/${output}`,
+      ]);
+      const after = measure(`${directory}/${output}`);
+      tracks[world].push({ file: output, seconds: Math.round(after.seconds * 10) / 10 });
+      console.log(
+        `${output}: ${before.seconds.toFixed(1)}초, ${before.loudness.toFixed(1)} LUFS → ${after.loudness.toFixed(1)} LUFS, ${(statSync(`${directory}/${output}`).size / 1024 / 1024).toFixed(2)}MB`,
+      );
+    }
+    if (sources.length === 0) console.log(`${world}: 받은 곡이 없다. 그 세계에서는 음악이 나지 않는다`);
   }
-  if (sources.length === 0) console.log(`${world}: 받은 곡이 없다. 그 세계에서는 음악이 나지 않는다`);
-}
 
-writeFileSync('src/music.json', `${JSON.stringify({ tracks }, null, 2)}\n`);
+  return { tracks };
+});
