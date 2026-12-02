@@ -25,6 +25,7 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 const BANNER_SECONDS = 2.6;
 
 import { readAmount, type BuyAmount } from './amount';
+import { dormantText, relicWorks } from './mortal';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { dots, tidy } from './wrap';
@@ -1002,8 +1003,14 @@ function artifactEffect(artifact: B.ArtifactDef): string {
   return `${artifact.kind === 'atk' ? '공격' : '영력 생산'} ×${artifact.mult}`;
 }
 
-/** 유물이 올려 주는 것을 한 줄로 적는다 */
-function relicEffect(relic: B.RelicDef): string {
+/** 병기가 올려 주는 것을 한 줄로 적는다. 선계에서는 법보가 병기의 자리를 채워서 병기가 듣지 않는다 */
+function weaponEffect(weapon: B.WeaponDef, ascended: boolean): string {
+  return ascended ? dormantText('병기') : `병기의 공격 ×${weapon.mult}`;
+}
+
+/** 유물이 올려 주는 것을 한 줄로 적는다. 등선한 뒤에 듣지 않는 유물은 듣지 않는다고 적는다 */
+function relicEffect(relic: B.RelicDef, ascended = false): string {
+  if (!relicWorks(relic.kind, ascended)) return dormantText();
   const what =
     relic.kind === 'qi'
       ? '내공 생산'
@@ -2045,8 +2052,14 @@ export function createUi(
           title = m.name;
           picture = { title, item: 'item-manual' };
         }
-        subs.push(`${B.SKILLS[m.skill].name}의 효과 ×${m.mult}`);
-        log(`${josa(m.name, '을', '를')} 해독했다. ${B.SKILLS[m.skill].name}의 효과가 ${m.mult}배가 됐다`);
+        // 등선한 뒤에 해독을 마친 비급은 선계의 공법에 닿지 않는다
+        if (getState().ascended) {
+          subs.push(dormantText('비급'));
+          log(`${josa(m.name, '을', '를')} 해독했다. ${dormantText('비급')}`);
+        } else {
+          subs.push(`${B.SKILLS[m.skill].name}의 효과 ×${m.mult}`);
+          log(`${josa(m.name, '을', '를')} 해독했다. ${B.SKILLS[m.skill].name}의 효과가 ${m.mult}배가 됐다`);
+        }
       } else if (e.type === 'exploreStart') {
         const relic = e.depth < B.RELICS.length ? B.RELICS[e.depth] : null;
         if (relic) log(`탐험대가 비동 ${e.depth + 1}층으로 떠났다. ${josa(formatDuration(relic.seconds), '이', '가')} 걸린다`);
@@ -2088,8 +2101,9 @@ export function createUi(
           title = relic.name;
           picture = { title, item: `item-relic-${e.relic}` as ItemKey };
         }
-        subs.push(relicEffect(relic));
-        log(`탐험대가 ${josa(relic.name, '을', '를')} 가지고 돌아왔다. ${relicEffect(relic)}`);
+        const effect = relicEffect(relic, getState().ascended);
+        subs.push(effect);
+        log(`탐험대가 ${josa(relic.name, '을', '를')} 가지고 돌아왔다. ${effect}`);
       } else if (e.type === 'ultimate') {
         // 자동 발동은 자주 나와서 기록에 남기지 않는다. 무대에 보인다
         if (!e.auto) log(`절초를 썼다. 피해 ${formatNumber(e.damage)}`);
@@ -2110,9 +2124,9 @@ export function createUi(
         if (!title) {
           title = w.name;
           picture = { title, item: `item-weapon-${e.weapon}` as ItemKey };
-          subs.push(`병기의 공격 ×${w.mult}`);
+          subs.push(weaponEffect(w, getState().ascended));
         }
-        log(`${josa(w.name, '을', '를')} 벼렸다. 병기의 공격 ×${w.mult}`);
+        log(`${josa(w.name, '을', '를')} 벼렸다. ${weaponEffect(w, getState().ascended)}`);
       } else if (e.type === 'duelEnd' && !e.repeat) {
         if (e.won) log(`${josa(foeLabel(e.foe), '을', '를')} 꺾었다. 명성 +${formatNumber(e.fame)}`);
         else if (e.reason === 'defeated') log(`${foeLabel(e.foe)}에게 졌다. 먼저 쓰러졌다`);
@@ -2503,7 +2517,7 @@ export function createUi(
       const next = G.nextWeapon(s);
       setText($('weapon-name'), current.name);
       setItem($<HTMLImageElement>('weapon-item'), `item-weapon-${s.weapon}` as ItemKey);
-      setText($('weapon-effect'), `병기의 공격 ×${current.mult}`);
+      setText($('weapon-effect'), weaponEffect(current, s.ascended));
       const forge = $<HTMLButtonElement>('forge');
       if (next) {
         setText($('weapon-next'), `다음: ${next.name} (공격 ×${next.mult})`);
@@ -2540,7 +2554,7 @@ export function createUi(
         setText($(`hall-effect-${id}`), `제자의 은자 수입${G.warUnlocked(s) ? '과 전력' : ''} ${formatMultiplier(G.trainingMult(s))}`);
         setText($(`hall-note-${id}`), `레벨마다 +${Math.round(B.TRAINING_BONUS_PER_LEVEL * 100)}%`);
       } else if (id === 'seclusionRoom') {
-        setText($(`hall-effect-${id}`), s.ascended ? '선계에서는 폐관실 효과 없음' : `깊은 폐관 수련의 내공 +${Math.round(G.seclusionBonus(s) * 100)}%`);
+        setText($(`hall-effect-${id}`), s.ascended ? dormantText('폐관실') : `깊은 폐관 수련의 내공 +${Math.round(G.seclusionBonus(s) * 100)}%`);
         setText(
           $(`hall-note-${id}`),
           s.ascended ? '' : dots(`자리를 비운 지 ${josa(formatDuration(B.SECLUSION_DEEP_AFTER), '이', '가')} 지난 뒤부터 · 레벨마다 +${Math.round(B.SECLUSION_BONUS_PER_LEVEL * 100)}%`),
@@ -2570,7 +2584,7 @@ export function createUi(
       button.disabled = true;
       return;
     }
-    setText($('library-effect'), `${next.name} · ${B.SKILLS[next.skill].name}의 효과 ×${next.mult}`);
+    setText($('library-effect'), `${next.name} · ${s.ascended ? dormantText('비급') : `${B.SKILLS[next.skill].name}의 효과 ×${next.mult}`}`);
     setHidden($('library-meter'), !s.studying);
     if (s.studying) {
       setMeter($('library-bar'), 1 - s.studyLeft / next.seconds);
@@ -2592,11 +2606,13 @@ export function createUi(
     for (const cell of root.querySelectorAll<HTMLElement>(selector)) {
       const index = Number(cell.dataset[key]);
       const state = veinState(index, owned);
-      if (cell.dataset.state === state) continue;
-      // 방금 손에 넣은 칸은 빛이 번지며 드러난다. 처음 그릴 때는 그대로 놓는다
-      if (booted && cell.dataset.state && state === 'open') playOnce(cell, 'appear', 1000);
-      cell.dataset.state = state;
       const [name, effect] = info[index];
+      // 등선하면 유물의 효과 글이 바뀐다. 칸의 모습이 같아도 글이 달라졌으면 다시 적는다
+      if (cell.dataset.state === state && cell.dataset.effect === effect) continue;
+      // 방금 손에 넣은 칸은 빛이 번지며 드러난다. 처음 그릴 때는 그대로 놓는다
+      if (booted && cell.dataset.state && cell.dataset.state !== state && state === 'open') playOnce(cell, 'appear', 1000);
+      cell.dataset.state = state;
+      cell.dataset.effect = effect;
       setText(cell.querySelector<HTMLElement>('.relic-name')!, state === 'shut' ? '？？？' : name);
       // 칸이 좁아 효과가 늘 두 줄로 놓인다. 값을 앞말에 붙이면('은자 / 수입 ×2') 더 어색해서 여기서는 붙이지 않는다
       const effectNode = cell.querySelector<HTMLElement>('.relic-effect')!;
@@ -2609,7 +2625,7 @@ export function createUi(
   function updateCave(s: G.GameState): void {
     if (!G.caveUnlocked(s)) return;
     setText($('cave-count'), `유물 ${s.relics}/${B.RELICS.length}점`);
-    updateShelf('[data-relic]', 'relic', s.relics, B.RELICS.map((relic) => [relic.name, relicEffect(relic)]));
+    updateShelf('[data-relic]', 'relic', s.relics, B.RELICS.map((relic) => [relic.name, relicEffect(relic, s.ascended)]));
     setText($('relic-count'), `${s.relics}/${B.RELICS.length}`);
 
     reveal($('cave-auto-note'), !G.automationUnlocked(s));
@@ -2631,7 +2647,7 @@ export function createUi(
     if (relic) {
       setText($('cave-depth'), `비동 ${s.relics + 1}층`);
       setItem($<HTMLImageElement>('cave-item'), `item-relic-${s.relics}` as ItemKey);
-      setText($('cave-relic'), `${relic.name} · ${relicEffect(relic)}`);
+      setText($('cave-relic'), dots(`${relic.name} · ${relicEffect(relic, s.ascended)}`));
     } else {
       setText($('cave-depth'), '비동 심층');
       setItem($<HTMLImageElement>('cave-item'), 'item-spring');

@@ -26,7 +26,8 @@ export function sectLines(s: G.GameState, fmt: Fmt): SectLine[] {
     if (count <= 0) return;
     const label = `${tier.name} ${fmt(count)}명`;
     if (s.ascended) lines.push({ label, value: `초당 바탕 향화 ${formatRate(count / B.INCENSE_DIVISOR)}` });
-    else lines.push({ label, value: `은자 ${fmt(count * tier.income)}`, note: `내공 생산 +${Math.round(count * tier.bonus * 100)}%` });
+    // 제자 카드가 '한 명당 문파 배수 +0.01'이라고 적는다. 같은 이름과 단위로 적어야 카드의 값에 제자 수를 곱한 것임이 보인다
+    else lines.push({ label, value: `은자 ${fmt(count * tier.income)}`, note: `문파 배수 +${formatRate(count * tier.bonus)}` });
   });
   if (s.ascended) {
     if (s.rivals > 0) lines.push({ label: `복속한 문파 ${s.rivals}곳`, value: `제자마다 향화 ×${1 + s.rivals}` });
@@ -45,7 +46,7 @@ export function sectLines(s: G.GameState, fmt: Fmt): SectLine[] {
   const tribute = G.tributeSilverMult(s);
   if (differs(tribute)) lines.push({ label: `복속한 문파 ${s.rivals}곳의 조공`, value: `은자 ${formatMultiplier(tribute)}` });
   lines.push({ label: '초당 은자', value: fmt(G.silverRate(s)), sum: true });
-  lines.push({ label: '내공 생산', value: formatMultiplier(G.sectMult(s)), sum: true });
+  lines.push({ label: '문파 배수', value: formatMultiplier(G.sectMult(s)), note: '내공 생산에 곱한다', sum: true });
   return lines;
 }
 
