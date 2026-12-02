@@ -1705,7 +1705,7 @@ button.info[aria-expanded='true'] {
  */
 @container column (min-width: 40rem) and (max-width: 46.5rem) {
   .book {
-    grid-template-columns: 1.5rem minmax(0, 1fr);
+    --spine: 1.5rem;
   }
 
   .book-spine {
@@ -1757,11 +1757,14 @@ button.info[aria-expanded='true'] {
 /*
  * 무공서 한 권. 왼쪽에 실로 꿰맨 책등과 세로로 쓴 제첨이 있고,
  * 표지 귀퉁이에 그 무공을 뜻하는 한자가 옅게 찍혀 있다.
+ * 책등은 받은 그림(textures/book-spine.webp)이고 이름은 그 위에 글씨로 적는다. 이름이 선계에서 바뀌어도 그림은 그대로다
  */
 .book {
   position: relative;
   display: grid;
-  grid-template-columns: 2.125rem minmax(0, 1fr);
+  /* 책등의 너비. 책등의 그림이 제 키를 셈하는 데에도 쓴다 */
+  --spine: 2.125rem;
+  grid-template-columns: var(--spine) minmax(0, 1fr);
   background: var(--paper);
   border: 1px solid var(--ink);
   overflow: hidden;
@@ -1771,13 +1774,20 @@ button.info[aria-expanded='true'] {
   position: relative;
   display: grid;
   place-items: center;
-  padding: 0.625rem 0;
-  background: var(--ink);
+  /* 왼쪽은 실이 지나는 자리라 글씨를 그만큼 오른쪽으로 민다 */
+  padding: 0.625rem 0 0.625rem 0.5rem;
+  /* 그림이 오기 전과 그림을 못 받았을 때의 빛. 그림의 표지와 같은 쪽빛이다 */
+  background: #42464f;
   color: var(--paper);
   font-family: var(--font-display);
   font-size: 1.0625rem;
   letter-spacing: 0.18em;
   writing-mode: vertical-rl;
+  /* 표지의 얼룩 위에서도 획이 묻히지 않게 둘레를 조금 가라앉힌다 */
+  text-shadow: 0 0 0.1875rem rgba(18, 20, 26, 0.7);
+  /* 그림을 글씨 아래에 깔고, 띠보다 넓은 그림의 오른쪽을 잘라 낸다 */
+  isolation: isolate;
+  overflow: hidden;
 }
 
 /*
@@ -1795,12 +1805,15 @@ button.info[aria-expanded='true'] {
 }
 
 .locked-book .book-spine {
-  background: rgba(30, 28, 25, 0.12);
+  background: rgba(30, 28, 25, 0.06);
   color: var(--ink-soft);
+  text-shadow: none;
 }
 
+/* 아직 없는 책이라 표지를 물 빠진 빛으로 옅게만 비춘다 */
 .locked-book .book-spine::before {
   opacity: 0.3;
+  filter: saturate(0.4);
 }
 
 .locked-book-body {
@@ -1849,16 +1862,23 @@ button.info[aria-expanded='true'] {
   background: var(--ink-soft);
 }
 
-/* 책을 꿰맨 실. 다섯 군데를 뚫는 오침 제본이다 */
+/*
+ * 책을 꿰맨 실과 표지. 다섯 군데를 뚫는 오침 제본이다.
+ * 그림의 세로를 띠의 높이에 맞추고 가로는 그림의 비율을 따른다. 그러면 띠가 그림보다 길쭉할 때
+ * 실이 눌리지 않고 빈 표지인 오른쪽만 잘린다. 띠가 그림보다 조금 넓적할 때는(큰 화면에서 6%쯤) 가로로 늘여 채운다.
+ * 많이 넓적할 때는(두 권씩 놓일 때의 자물쇠만 있는 낮은 자리) 늘이지 않고 그림의 아래를 자른다.
+ * 그림을 띠의 너비에 맞췄을 때의 키(너비의 524/128배)의 아홉 푼보다 낮아지지 않게 해서다
+ */
 .book-spine::before {
   content: '';
   position: absolute;
-  left: 0.25rem;
-  top: 8%;
-  bottom: 8%;
-  width: 0.1875rem;
-  background: repeating-linear-gradient(180deg, var(--paper) 0 0.1875rem, transparent 0.1875rem 25%);
-  opacity: 0.75;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  height: max(100%, var(--spine) * 524 / 128 * 0.9);
+  min-width: 100%;
+  aspect-ratio: 128 / 524;
+  background: url('./textures/book-spine.webp') left top / 100% 100% no-repeat;
 }
 
 .book-body {
