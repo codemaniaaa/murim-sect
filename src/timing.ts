@@ -45,7 +45,7 @@ export function setCalmChoice(on: boolean): void {
 
 /** 뿌리에 표시를 단다. 스타일의 움직임이 이 표시를 보고 멈춘다 */
 export function applyCalm(): void {
-  if (typeof document !== 'undefined') document.documentElement.classList.toggle('calm', calmChosen);
+  if (typeof document !== 'undefined') document.documentElement.classList.toggle('calm', prefersCalm());
 }
 
 /** 연출을 줄여야 하는가. 기기가 그렇게 설정돼 있거나 설정에서 골랐으면 흔들림과 번쩍임을 뺀다 */

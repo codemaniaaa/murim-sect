@@ -1,3 +1,4 @@
+import { assetUrl, compactTerrace } from './art';
 /**
  * 무대. 배경과 주인공, 비무 상대는 그림으로, 그 밖의 것은 도형과 효과로 그린다.
  * 코어의 상태를 읽기만 한다. 여기의 난수와 시간은 연출에만 쓰이고 게임 결과에 닿지 않는다.
@@ -52,6 +53,7 @@ const BACKGROUND_KALPA = 5;
 const BACKGROUND_NIGHT = 6;
 const BACKGROUND_GLORY = 7;
 const BACKGROUND_CLEARED = 8;
+const BACKGROUND_CLEARED_COMPACT = sprites.backgrounds.length;
 
 /** 선계의 배경인가. 다섯 장 모두 왼쪽의 누각이 넓다 */
 function immortalBackground(index: number): boolean {
@@ -62,11 +64,11 @@ function immortalBackground(index: number): boolean {
  * 무대를 그리는 배율. 화면의 배율(뿌리의 글자 크기)에 무대를 키운 만큼(--stage-zoom)을 곱한다.
  * 무대를 키우는 값은 화면 크기를 고르는 곳(src/ui/scale.ts)이 남는 키를 보고 뿌리에 적는다.
  */
-function drawScale(): number {
+function drawScale(width: number): number {
   const root = document.documentElement;
   const ui = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   const zoom = Number(root.style.getPropertyValue('--stage-zoom')) || 1;
-  return ui * zoom;
+  return Math.min(ui * zoom, Math.max(0.62, width / 600));
 }
 
 /** 지금 무대에 깔린 배경 그림의 주소. 화면 뒤에 흐리게 깔아 무대 밖도 같은 곳으로 보이게 한다 */
@@ -559,9 +561,6 @@ interface Mote {
   speed: number;
 }
 
-function assetUrl(file: string): string {
-  return `${import.meta.env.BASE_URL}assets/${file}`;
-}
 
 /** 타이틀 화면에 가득 까는 그림. 진행과 상관없이 한 장이다 */
 export function titleArtUrl(): string {
@@ -707,15 +706,7 @@ export class Stage {
   }
 
   private loadArt(): void {
-    for (const hero of sprites.heroes) {
-      for (const pose of POSES) {
-        const image = new Image();
-        image.onload = () => {
-          this.hero.set(hero[pose].file, image);
-        };
-        image.src = assetUrl(hero[pose].file);
-      }
-    }
+    this.wantCostume(0);
     // 처음의 세 장은 바로 받는다. 다른 그림을 받는 동안 대신 그리는 것이기도 하다
     for (const kind of B.FOE_KIND_ORDER) this.wantFoe(sprites.foe[kind]);
     for (const key of ['sit', 'pounce'] as const) {
@@ -790,13 +781,13 @@ export class Stage {
    * 받는 동안에는 전의 배경이 그대로 보이다가, 다 받으면 겹쳐 넘어간다.
    */
   private wantBackground(index: number): void {
-    if (this.backgroundAsked.has(index) || !sprites.backgrounds[index]) return;
+    if (this.backgroundAsked.has(index) || (!sprites.backgrounds[index] && index !== BACKGROUND_CLEARED_COMPACT)) return;
     this.backgroundAsked.add(index);
     const image = new Image();
     image.onload = () => {
       this.backgrounds[index] = image;
     };
-    image.src = assetUrl(sprites.backgrounds[index].file);
+    image.src = index === BACKGROUND_CLEARED_COMPACT ? compactTerrace : assetUrl(sprites.backgrounds[index].file);
   }
 
   /** 상대의 그림을 받아 둔다. 받았으면 그것을, 아직이면 null을 돌려준다 */
@@ -812,11 +803,21 @@ export class Stage {
     return null;
   }
 
-  private get artReady(): boolean {
-    return (
-      this.hero.size === sprites.heroes.length * POSES.length &&
-      B.FOE_KIND_ORDER.every((kind) => this.foeArt.get(sprites.foe[kind].file))
-    );
+  private readonly requestedCostumes = new Set<number>();
+  private readonly loadedCostumes = new Set<number>();
+
+  private wantCostume(index: number): void {
+    if (this.requestedCostumes.has(index)) return;
+    this.requestedCostumes.add(index);
+    for (const pose of POSES) {
+      const file = sprites.heroes[index][pose].file;
+      const image = new Image();
+      image.onload = () => {
+        this.hero.set(file, image);
+        if (POSES.every(p => this.hero.has(sprites.heroes[index][p].file))) this.loadedCostumes.add(index);
+      };
+      image.src = assetUrl(file);
+    }
   }
 
   /**
@@ -825,8 +826,8 @@ export class Stage {
    */
   private resize(): void {
     const ratio = window.devicePixelRatio || 1;
-    this.scale = drawScale();
     this.clientWidth = this.canvas.clientWidth || 600;
+    this.scale = drawScale(this.clientWidth);
     this.width = Math.max(320, this.clientWidth / this.scale);
     this.canvas.width = Math.round(this.clientWidth * ratio);
     this.canvas.height = Math.round(HEIGHT * this.scale * ratio);
@@ -929,14 +930,17 @@ export class Stage {
   }
 
   draw(s: G.GameState, now: number): void {
-    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(drawScale() - this.scale) > 0.001) {
+    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(drawScale(this.clientWidth) - this.scale) > 0.001) {
       this.resize();
     }
     const ctx = this.ctx;
     const w = this.width;
     const ground = Math.round(HEIGHT * GROUND_RATIO);
     const t = now / 1000;
-    const art = this.artReady;
+    const nextCostume = costumeFor(s.stage);
+    this.wantCostume(nextCostume);
+    const costumeReady = this.loadedCostumes.has(nextCostume);
+    const art = costumeReady || this.loadedCostumes.has(this.costume);
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
 
@@ -1174,7 +1178,8 @@ export class Stage {
     // 주인공
     if (art) {
       // 옷은 기운이 터지는 순간에 바뀐다. 모이는 동안에는 전의 옷 그대로다
-      if (!(scene && after < 0)) this.costume = costumeFor(s.stage);
+      const holdOldCostume = scene && after < 0 && this.loadedCostumes.has(this.costume);
+      if (costumeReady && !holdOldCostume) this.costume = nextCostume;
       const info = sprites.heroes[this.costume][pose];
       const image = this.hero.get(info.file)!;
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
@@ -1666,7 +1671,7 @@ export class Stage {
 
   /** 발의 위치를 기준으로 그림을 그린다 */
   private drawSprite(
-    image: CanvasImageSource,
+    image: HTMLImageElement | HTMLCanvasElement,
     info: SpriteInfo,
     x: number,
     ground: number,
@@ -1677,7 +1682,7 @@ export class Stage {
   ): void {
     const ctx = this.ctx;
     const h = info.sourceHeight * unit * scale;
-    const w = (h * info.width) / info.height;
+    const w = h * image.width / image.height;
     ctx.save();
     ctx.translate(x, ground + 2);
     if (flip) ctx.scale(-1, 1);
@@ -1688,6 +1693,7 @@ export class Stage {
 
   private drawBackground(w: number, ground: number, index: number, now: number): void {
     const ctx = this.ctx;
+    if (index === BACKGROUND_CLEARED && w / HEIGHT < 2.05) index = BACKGROUND_CLEARED_COMPACT;
     this.wantBackground(index);
     // 새 배경을 아직 받지 못했으면 보이던 배경을 그대로 둔다
     if (!this.backgrounds[index] && this.backgroundIndex >= 0 && this.backgrounds[this.backgroundIndex]) index = this.backgroundIndex;
@@ -1905,9 +1911,11 @@ export class Stage {
 
   /** 선계의 무대에서 수련대의 바닥이 끝나는 높이. 배경은 무대를 채우게 아래쪽을 남기고 잘라 그린다 */
   private floorEdge(w: number): number {
-    const info = sprites.backgrounds[BACKGROUND_IMMORTAL];
-    const shown = Math.min(1, w / HEIGHT >= info.width / info.height ? info.width / (w / HEIGHT) / info.height : 1);
-    return HEIGHT * (1 - (1 - IMMORTAL_FLOOR_EDGE) / shown);
+    const image = this.backgrounds[this.backgroundIndex];
+    const aspect = image ? image.naturalWidth / image.naturalHeight : sprites.backgrounds[BACKGROUND_IMMORTAL].width / sprites.backgrounds[BACKGROUND_IMMORTAL].height;
+    const shown = Math.min(1, aspect / (w / HEIGHT));
+    const edge = this.backgroundIndex >= BACKGROUND_CLEARED ? 0.82 : IMMORTAL_FLOOR_EDGE;
+    return HEIGHT * (1 - (1 - edge) / shown);
   }
 
   /**
@@ -2300,8 +2308,8 @@ export class Stage {
     // 초상. 주인공은 지금 복장의 초상, 상대는 그 그림에서 얼굴을 잘라 온다. 상대는 무대에서처럼 왼쪽을 본다
     const portrait = this.portrait();
     if (portrait) {
-      const side = portrait.naturalWidth * 0.64;
-      this.drawRing(portrait, portrait.naturalWidth * 0.18, 0, side, at.heroRing, y, false);
+      const side = portrait.naturalWidth * (this.costume === 6 ? 1 : 0.64);
+      this.drawRing(portrait, (portrait.naturalWidth - side) / 2, 0, side, at.heroRing, y, false);
     } else this.drawRing(null, 0, 0, 0, at.heroRing, y, false);
     const foe = this.duelFoeArt;
     if (foe) {

@@ -80,7 +80,7 @@ export const FOE_FACES: Record<string, [number, number, number]> = {
   'foe-immortal-2-tough.webp': [0.61, 0.11, 0.18],
   'foe-immortal-3-fast.webp': [0.78, 0.3, 0.17],
   'foe-immortal-3-heavy.webp': [0.52, 0.19, 0.15],
-  'foe-immortal-3-tough.webp': [0.5, 0.14, 0.18],
+  'foe-immortal-3-tough.webp': [0.55, 0.145, 0.19],
   'foe-immortal-fast.webp': [0.68, 0.2, 0.2],
   'foe-immortal-heavy.webp': [0.52, 0.19, 0.15],
   'foe-immortal-tough.webp': [0.62, 0.1, 0.18],

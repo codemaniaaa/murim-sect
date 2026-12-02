@@ -20,6 +20,7 @@ export function showElsewhere(onResume: () => void): void {
   for (const other of Array.from(document.body.children)) {
     if (other instanceof HTMLElement) other.inert = true;
   }
+  for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close();
   document.body.appendChild(screen);
   const button = screen.querySelector<HTMLButtonElement>('[data-elsewhere="resume"]')!;
   button.addEventListener('click', onResume);

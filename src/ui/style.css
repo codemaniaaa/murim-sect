@@ -108,26 +108,6 @@ body {
   container: app / inline-size;
 }
 
-/*
- * 화면 뒤에 무대의 배경을 흐리게 깐다(src/main.ts). 먹색 여백 대신 무대가 놓인 곳이 화면 끝까지 이어진다.
- * 가장자리는 어둡게 눌러 가운데의 무대와 종이에 눈이 가게 한다
- */
-.backdrop {
-  position: fixed;
-  inset: -2.5rem;
-  z-index: 0;
-  background: var(--slab) center / cover no-repeat;
-  filter: blur(0.875rem) brightness(0.5) saturate(0.85);
-  pointer-events: none;
-}
-
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55));
-}
-
 .defs {
   position: absolute;
   width: 0;
@@ -1161,26 +1141,6 @@ button.info[aria-expanded='true'] {
     inset 0 0 0 0.1875rem var(--seal),
     inset 0 0 0 0.25rem rgba(255, 246, 234, 0.85);
   filter: url(#rough);
-}
-
-/*
- * 받은 빈 인장 그림을 읽은 뒤의 낙관(스물아홉째 묶음). 그림의 먹을 가림판으로 써서 인주색을 칠한다.
- * 그림의 안쪽 흰 선은 가장자리에서 9% 안쪽에 있다. 글자가 그 선 안에 앉게 여백을 둔다
- */
-.stage-seal.inked {
-  min-width: 4.375rem;
-  min-height: 4.375rem;
-  padding: 0.625rem 0.75rem 0.5625rem;
-}
-
-.stage-seal.inked .stage-seal-base {
-  border-radius: 0;
-  box-shadow: none;
-  filter: none;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
 }
 
 .stage-seal-name {

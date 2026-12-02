@@ -14,12 +14,17 @@ import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
 import { saveSummary, savedAgo } from './savecard';
 import { foldMenu } from './topmenu';
+import { bindMainScreen, cycleFocus } from './main-screen';
+import elderPortrait from '../../design-lab/assets/e/profile.webp';
+import grownRoot from '../../design-lab/assets/e/bonsai.webp';
+import kalpaStorm from '../../design-lab/assets/e/storm.webp';
 import { goalLine, josa, nextUnlock } from './nextgoal';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
 import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
+import { assetUrl } from '../stage/art';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
@@ -171,9 +176,6 @@ function hallImage(id: B.HallId): string {
   return `<img class="item" src="${import.meta.env.BASE_URL}assets/${sprites.hall[HALL_SPRITE[id]].file}" alt="" />`;
 }
 
-function assetUrl(file: string): string {
-  return `${import.meta.env.BASE_URL}assets/${file}`;
-}
 
 /**
  * 경락도의 맥 하나를 가리는 그림. 요소에 바로 적는다.
@@ -328,7 +330,8 @@ const TEMPLATE = `
     </filter>
   </svg>
   <header class="top" data-id="top">
-    <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name">무림 문파</span></div>
+    <div class="brand"><span class="seal seal-brand" aria-hidden="true">武</span><span class="brand-name">무림 문파</span></div>
+    <div class="treasury" role="group" aria-label="보유 재화">
     <div class="res"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
     <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
     <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
@@ -336,11 +339,13 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
+    </div>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
-      <div class="stage-wrap">
+      <div class="stage-wrap" id="battle-stage" tabindex="-1" aria-label="수련과 비무 무대">
+        <div class="stage-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <canvas data-id="stage"></canvas>
         <div class="stage-seal" data-id="realm"><span class="stage-seal-base" aria-hidden="true"></span><span class="stage-seal-name" data-id="realm-name"></span><span class="stage-seal-sub" data-id="realm-sub"></span></div>
         <button class="fortune" data-id="fortune" hidden>
@@ -377,7 +382,7 @@ const TEMPLATE = `
       <div class="row sheet" data-id="realm-row">
         <div class="realm-goal">
           <div class="row-title" data-id="realm-goal"></div>
-          <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
+          <button type="button" class="realm-next" data-id="realm-next" aria-expanded="false" aria-controls="unlock-detail"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></button>
         </div>
         <div class="realm-meters">
           <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter"><div class="meter-fill" data-id="break-qi-bar"></div></div><span data-id="break-qi"></span></div>
@@ -385,16 +390,17 @@ const TEMPLATE = `
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
         <button class="primary" data-id="break"></button>
+        <p class="unlock-detail" id="unlock-detail" data-id="unlock-detail" hidden></p>
       </div>
       <div class="row actions">
         <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
         <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true">戰</i><span class="act-text"><b data-id="challenge-label">도전</b><small data-id="challenge-sub"></small></span></button>
-        <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
         <button class="act" data-id="ult" hidden><i class="act-emb" data-id="ult-emb" aria-hidden="true">絶</i><span class="act-text"><b>절초</b><small data-id="ult-sub"></small></span></button>
+        <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
         <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
-      <div class="row skills-head">
+      <div class="row skills-head" id="skill-shelf" tabindex="-1">
         <span class="row-title" data-id="skills-title">무공</span>
         <label class="toggle" data-id="auto-upgrade-box" hidden><input type="checkbox" data-id="auto-upgrade" /> 대리 강화</label>
         <div class="segmented" data-id="amount">
@@ -706,6 +712,9 @@ const TEMPLATE = `
       </div>
     </aside>
   </main>
+  <dialog class="drawer-dialog" id="mobile-ledger" data-id="drawer-dialog" aria-labelledby="drawer-heading">
+    <header><h2 id="drawer-heading">문파 서랍</h2><button type="button">닫기</button></header>
+  </dialog>
   <div class="annals-modal" data-id="annals-panel" role="dialog" aria-label="강호 기록" hidden>
     <div class="sheet annals-panel">
       <div class="annals-head">
@@ -812,8 +821,12 @@ const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
  * 틀은 너비를 재는 그릇이라서 그 안에서는 화면 전체를 덮는 자리를 잡을 수 없다.
  */
 const SETTINGS_TEMPLATE = `
-  <div class="modal" data-id="settings" hidden>
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="설정" tabindex="-1" data-id="settings-sheet">
+  <nav class="field-dock" aria-label="게임 화면 이동">
+    <a href="#battle-stage">비무 무대</a><a href="#skill-shelf" data-id="dock-skills">무공</a>
+    <button type="button" data-id="drawer-open" aria-controls="mobile-ledger" aria-expanded="false" aria-haspopup="dialog">문파 서랍</button>
+  </nav>
+  <dialog class="modal" data-id="settings" aria-label="설정">
+    <div class="modal-sheet" data-id="settings-sheet">
       <div class="modal-head">
         <h2>설정</h2>
         <button class="ghost" data-id="settings-close">닫기</button>
@@ -827,6 +840,10 @@ const SETTINGS_TEMPLATE = `
           <span class="set-name">화면 크기</span>
           ${segments('ui-scale', SCALE_CHOICES.map((c) => [String(c), choiceLabel(c)]))}
           <span class="set-hint">자동이면 창의 크기에 맞춰 화면 전체를 키운다</span>
+        </div>
+        <div class="set-row" role="group" aria-label="비무첩 표구">
+          <span class="set-name">비무첩 표구</span>
+          ${segments('mount', [['separate', '분리 현판'], ['joined', '연결 현판']])}
         </div>
         <div class="set-row" role="group" aria-label="연출">
           <span class="set-name">연출</span>
@@ -938,7 +955,7 @@ const SETTINGS_TEMPLATE = `
       </div>
       </div>
     </div>
-  </div>`;
+  </dialog>`;
 
 /**
  * 오른쪽의 책갈피. 맨 앞의 주인공은 처음부터 있다. 주인공의 셈(내공 생산과 전투)을 적고,
@@ -1160,7 +1177,7 @@ export function createUi(
   let liftArmedUntil = 0;
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
   let annalsDrawn = '';
-  let activeTab: TabId = 'duel';
+  let activeTab: TabId = 'train';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
   /** 손으로 고른 책갈피. 잠긴 책갈피는 손으로 골랐을 때만 펼친다 */
@@ -1204,17 +1221,15 @@ export function createUi(
     timers.set(name, window.setTimeout(() => node.classList.remove(name), ms));
   }
 
-  // 낙관의 바탕은 받은 빈 인장 그림을 가림판으로 써서 인주색으로 칠한다. 그림을 읽은 뒤에만 바꾼다.
-  // 읽기 전이나 읽지 못하면 가림판이 낙관을 통째로 지우므로, 그동안은 코드로 그린 바탕(번짐 필터를 건 단색)을 둔다
-  {
-    const url = assetUrl('seal-base.webp');
-    const art = new Image();
-    art.onload = () => {
-      $('realm').querySelector<HTMLElement>('.stage-seal-base')!.style.cssText = `-webkit-mask-image:url('${url}');mask-image:url('${url}')`;
-      $('realm').classList.add('inked');
-    };
-    art.src = url;
-  }
+  const drawer = bindMainScreen(root, $<HTMLButtonElement>('drawer-open'));
+  const settings = $<HTMLDialogElement>('settings');
+  cycleFocus(settings);
+  const unlock = $('realm-next');
+  unlock.addEventListener('click', () => {
+    const note = $('unlock-detail');
+    note.hidden = !note.hidden;
+    unlock.setAttribute('aria-expanded', String(!note.hidden));
+  });
 
   /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다 */
   function stamp(): void {
@@ -1233,7 +1248,10 @@ export function createUi(
   // ---------------------------------------------------------------- 버튼
 
   $('breath').addEventListener('click', () => G.boostBreath(getState()));
-  $('ending-again').addEventListener('click', () => onEnding());
+  $('ending-again').addEventListener('click', () => {
+    if (drawer.open) drawer.close();
+    onEnding();
+  });
   $('challenge').addEventListener('click', () => act(G.challenge(getState())));
   $<HTMLInputElement>('auto').addEventListener('change', (e) => {
     G.setAutoDuel(getState(), (e.target as HTMLInputElement).checked);
@@ -1525,32 +1543,18 @@ export function createUi(
    * 머리 줄의 메뉴를 접을지 다시 잰다. 이름을 단 채로 재야 하므로 접힌 것을 잠깐 펴고 잰 뒤 정한다.
    * 같은 그림 안에서 끝나니 펴진 모양이 화면에 보이지는 않는다
    */
-  let menuFoldKey = '';
+  const top = $('top');
+  const topMenu = $('top-menu');
+  const resources = [...top.querySelectorAll<HTMLElement>('.res')];
   function foldTopMenu(): void {
-    const top = $('top');
-    const menu = $('top-menu');
-    const before = menu.previousElementSibling;
-    const shown = [...top.children].filter((child) => child !== menu && !(child as HTMLElement).hidden).length;
-    const key = `${window.innerWidth}|${document.documentElement.style.getPropertyValue('--ui-scale')}|${shown}|${top.classList.contains('crowded')}`;
-    if (key === menuFoldKey) return;
-    menuFoldKey = key;
-    let last: Element | null = before;
-    while (last && (last as HTMLElement).hidden) last = last.previousElementSibling;
-    menu.classList.remove('folded');
-    if (!last) return;
-    if (!foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) return;
-    menu.classList.add('folded');
-    // 접어도 다음 줄로 밀리면(재화가 많아 머리 줄이 이미 두 줄이면) 그 줄은 비어 있으니 이름을 다시 단다
-    if (foldMenu(menu.getBoundingClientRect().top, last.getBoundingClientRect().bottom)) menu.classList.remove('folded');
+    topMenu.classList.remove('folded');
+    const shown = resources.filter(node => !node.hidden);
+    if (shown.length > 1 && foldMenu(shown[shown.length - 1].offsetTop, shown[0].offsetTop + shown[0].offsetHeight)) {
+      topMenu.classList.add('folded');
+    }
   }
-  window.addEventListener('resize', foldTopMenu);
-  // 숫자가 자라 재화 칸이 넓어지면 창의 크기가 그대로여도 메뉴가 밀린다. 머리 줄의 키가 바뀌면 다시 잰다
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
-      menuFoldKey = '';
-      foldTopMenu();
-    }).observe($('top'));
-  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(foldTopMenu).observe(top);
+  else window.addEventListener('resize', foldTopMenu);
 
   // ---------------------------------------------------------------- 저장 관리
 
@@ -1600,8 +1604,18 @@ export function createUi(
   let settingsTab: SettingsTab = 'view';
   // 도움말처럼 긴 책갈피는 종이 안에서 굴린다. 서랍과 같은 먹 굴림이다
   const setScroll = attachInkScroll($('set-body'), $('settings-sheet'), { more: true });
-  /** 설정창을 열기 전에 눌려 있던 것. 닫으면 거기로 돌아간다 */
-  let settingsReturn: HTMLElement | null = null;
+  // 표구는 진행을 불러오거나 환생해도 이 브라우저에서 고른 것을 쓴다.
+  const mountKey = 'murim-sect-mount';
+  const applyMount = (value: string) => {
+    const mount = value === 'joined' ? 'joined' : 'separate';
+    root.dataset.mount = mount;
+    markMount(mount);
+  };
+  const markMount = bindSegments($('mount'), value => {
+    applyMount(value);
+    try { storage()?.setItem(mountKey, value); } catch { /* 저장 공간이 막혀도 이 창에서는 적용한다. */ }
+  });
+  try { applyMount(storage()?.getItem(mountKey) ?? 'separate'); } catch { applyMount('separate'); }
   const showSettingsTab = (tab: SettingsTab) => {
     settingsTab = tab;
     for (const button of modalHost.querySelectorAll<HTMLElement>('[data-set]')) button.classList.toggle('on', button.dataset.set === tab);
@@ -1612,18 +1626,12 @@ export function createUi(
     setScroll.refresh(true);
   };
   const openSettings = (tab: SettingsTab = settingsTab) => {
-    settingsReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    $('settings').hidden = false;
+    if (!settings.open) settings.showModal();
     showSettingsTab(tab);
-    $('settings-sheet').focus();
+    $('settings-close').focus();
   };
-  const closeSettings = () => {
-    if ($('settings').hidden) return;
-    $('settings').hidden = true;
-    closeConfirm();
-    settingsReturn?.focus();
-    settingsReturn = null;
-  };
+  const closeSettings = () => settings.close();
+  settings.addEventListener('close', closeConfirm);
   $('settings-open').addEventListener('click', () => openSettings());
   $('settings-close').addEventListener('click', closeSettings);
   $('set-tabs').addEventListener('click', (e) => {
@@ -1637,8 +1645,8 @@ export function createUi(
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다
-    if (!$('settings').hidden) closeSettings();
-    else $('annals-panel').hidden = true;
+    if (settings.open || drawer.open) return; // 열린 dialog가 Escape를 처리한다.
+    $('annals-panel').hidden = true;
   });
   // 길잡이. 갓 시작한 진행에서만 저절로 뜬다. 도움말에서 다시 볼 수 있다
   const guide = createGuide(root, (id) => root.querySelector<HTMLElement>(`[data-id="${id}"]`), getState());
@@ -1660,8 +1668,12 @@ export function createUi(
         : '줄이면 화면을 덮는 빛과 번개, 흔들림을 빼고 고리만 퍼진다',
     );
   };
-  applyCalm();
-  showCalm();
+  const syncMotion = () => {
+    applyCalm();
+    showCalm();
+  };
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncMotion);
+  syncMotion();
   // 숫자 표기. 고른 것은 이 브라우저에 남기고, 숫자는 다음 그림부터 새 모양으로 적힌다
   const markNotation = bindSegments($('notation'), (value) => {
     const next = value as Notation;
@@ -2712,7 +2724,7 @@ export function createUi(
     id: keyof typeof RESET_ART,
     o: { nowCap: string; now: string; gainCap: string | null; after: string; ready: boolean; line: string; warn?: boolean; climb: number | null },
   ): void {
-    setSrc($<HTMLImageElement>(`${id}-art`), assetUrl(RESET_ART[id]));
+    setSrc($<HTMLImageElement>(`${id}-art`), id === 'kalpa' ? kalpaStorm : assetUrl(RESET_ART[id]));
     setText($(`${id}-now-cap`), o.nowCap);
     setText($(`${id}-now`), o.now);
     setHidden($(`${id}-arrow`), o.gainCap === null);
@@ -2777,7 +2789,7 @@ export function createUi(
     setText($('incense-rate'), `초당 +${formatNumber(G.incenseRate(s))}`);
     const art = $<HTMLImageElement>('root-art');
     const stage = rootStage(s.root);
-    setSrc(art, rootUrl(stage));
+    setSrc(art, stage === 5 ? grownRoot : rootUrl(stage));
     art.style.height = `${rootSprite(stage).height * ROOT_REM_PER_PX}rem`;
     art.classList.toggle('sealed', sealedRoot);
     setText($('root-num'), String(s.root));
@@ -2796,7 +2808,6 @@ export function createUi(
     reveal($('sbone-box'), !(open && s.sbone > 0));
     // 선골까지 여섯 칸이 한 줄에 놓이도록 사이를 좁힌다
     $('top').classList.toggle('crowded', open && s.sbone > 0);
-    foldTopMenu();
     reveal($('true-row'), !G.trueSummitReached(s));
     if (G.trueSummitReached(s)) setText($('true-text'), `${formatDuration(s.trueAt)} 만에 열었다`);
     // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
@@ -3091,7 +3102,8 @@ export function createUi(
     const hero = G.heroStats(s);
     // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리, 셈의 끝줄을 옆에 적는다
     const portrait = portraitOf(s.stage);
-    const backdrop = backdropUrl(s) ?? '';
+    const gilded = costumeFor(s.stage) === 6;
+    const backdrop = gilded ? elderPortrait : backdropUrl(s) ?? '';
     const sub = standingLine(s);
     const stats = [
       `<dt>초당 ${qi}</dt><dd>${formatNumber(G.qiRate(s))}</dd>`,
@@ -3102,7 +3114,9 @@ export function createUi(
     if (drawn === heroDrawn) return;
     heroDrawn = drawn;
     const img = $<HTMLImageElement>('hero-portrait');
-    if (img.getAttribute('src') !== portrait.url) img.src = portrait.url;
+    img.hidden = gilded;
+    $('hero-band').classList.toggle('painted', gilded);
+    if (!gilded && img.getAttribute('src') !== portrait.url) img.src = portrait.url;
     img.style.height = `${portrait.height}rem`;
     img.style.bottom = `${portrait.bottom}rem`;
     // 그림은 요소에 바로 적는다. CSS 변수에 담아 스타일시트에서 쓰면 빌드한 판에서 상대 주소가 스타일시트(assets/) 기준으로 풀려
@@ -3174,6 +3188,7 @@ export function createUi(
       const index = TAB_ORDER.indexOf(id);
       const state = states.get(id) ?? 'open';
       button.classList.toggle('on', id === activeTab);
+      button.setAttribute('aria-pressed', String(id === activeTab));
       button.classList.toggle('upper', TAB_ORDER.length > columns && index < columns);
       button.classList.toggle('row-end', (index + 1) % columns === 0 || index === TAB_ORDER.length - 1);
       button.classList.toggle('locked-next', state === 'next');
@@ -3334,8 +3349,8 @@ export function createUi(
     const button = $<HTMLButtonElement>('break');
     if (!req) {
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '무협의 마지막 경지다');
-      setText($('break-qi'), '');
-      setText($('break-fame'), '');
+      setText($('break-qi'), formatNumber(s.qi));
+      setText($('break-fame'), formatNumber(s.fame));
       setMeter($('break-qi-bar'), 1);
       setMeter($('break-fame-bar'), 1);
       setText(button, '돌파');
@@ -3394,21 +3409,27 @@ export function createUi(
     ledgerScroll.refresh();
 
     for (const button of $('amount').querySelectorAll<HTMLButtonElement>('button')) {
-      button.classList.toggle('on', button.dataset.amount === String(amount));
+      const chosen = button.dataset.amount === String(amount);
+      button.classList.toggle('on', chosen);
+      button.setAttribute('aria-pressed', String(chosen));
     }
     for (const button of $('recruit-amount').querySelectorAll<HTMLButtonElement>('button')) {
-      button.classList.toggle('on', button.dataset.amount === String(recruitAmount));
+      const chosen = button.dataset.amount === String(recruitAmount);
+      button.classList.toggle('on', chosen);
+      button.setAttribute('aria-pressed', String(chosen));
     }
 
-    // 다음 해금은 돌파 줄의 '다음 경지' 아래에 한 줄로 적는다. 긴 풀이는 마우스를 올리면 보인다
+    // 다음 해금은 돌파 줄의 '다음 경지' 아래에 한 줄로 적는다. 긴 풀이는 누르면 펼쳐지고 마우스를 올려도 보인다
     const next = nextUnlock(s);
     setText($('realm-next-text'), goalLine(next, s.stage));
     const tip = `다음 해금 · ${next.name}: ${next.cond}`;
-    if ($('realm-next').title !== tip) $('realm-next').title = tip;
+    if (unlock.title !== tip) unlock.title = tip;
+    setText($('unlock-detail'), tip);
+    setText($('dock-skills'), s.ascended ? '공법' : '무공');
 
     setText($('reset'), now < resetArmedUntil ? ARMED_LABEL : '처음부터');
     const saved = saves.savedAt();
-    if (!$('settings').hidden && settingsTab === 'save') {
+    if (settings.open && settingsTab === 'save') {
       const ago = savedAgo(saved, Date.now());
       setText($('save-state'), ago ? `✓ 이 브라우저에 저장됨 · ${ago}\n10초마다 저절로 저장한다` : '10초마다 저절로 저장한다');
       showSummary('save', getState());
@@ -3427,7 +3448,7 @@ export function createUi(
       if (events.length > 0) pending.push(...events);
     },
     openSettings,
-    busy: () => !$('settings').hidden || !$('annals-panel').hidden || !$('return').hidden,
+    busy: () => settings.open || drawer.open || !$('annals-panel').hidden || !$('return').hidden,
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);
