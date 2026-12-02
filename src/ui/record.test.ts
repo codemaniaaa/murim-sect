@@ -32,7 +32,7 @@ describe('지나온 길과 지금까지의 셈', () => {
     s.ascended = true;
     s.stage = s.peak = B.STAGE_SEAL;
     s.seals = 2;
-    expect(tallyLines(s)).toContainEqual(['금제', `2/${B.SEALS.length}`]);
+    expect(tallyLines(s)).toContainEqual(['금제', `2/${B.SEALS.length}개`]);
   });
 
   it('만든 이들에 빈 이름이 없다', () => {

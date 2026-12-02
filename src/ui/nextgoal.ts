@@ -59,7 +59,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   if (peak < B.STAGE_HALLS) {
     return { at: B.STAGE_HALLS, name: '약방과 연무장', cond: `${G.stageName(B.STAGE_HALLS)}에 오르면 전각 둘이 선다` };
   }
-  if (peak < B.STAGE_MERIDIAN) return { at: B.STAGE_MERIDIAN, name: '경맥 타통', cond: `${G.stageName(B.STAGE_MERIDIAN)}에 오르면 열린다` };
+  if (peak < B.STAGE_MERIDIAN) return { at: B.STAGE_MERIDIAN, name: '경맥 타통', cond: `${G.stageName(B.STAGE_MERIDIAN)}에 오르면 경맥을 뚫을 수 있다` };
   if (peak < B.STAGE_ESCORT) return { at: B.STAGE_ESCORT, name: '표국', cond: `${G.stageName(B.STAGE_ESCORT)}에 오르면 선다` };
   if (peak < B.STAGE_REBIRTH) {
     return { at: B.STAGE_REBIRTH, name: '환골탈태', cond: `${G.stageName(B.STAGE_REBIRTH)}에 오르면 열린다. 몸을 새로 지어 근골을 얻는다` };
@@ -74,19 +74,19 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_ULTIMATE, name: '절초', cond: `${G.stageName(B.STAGE_ULTIMATE)}에 오르면 깨친다. 비무에서 큰 피해를 한 번에 준다` };
   }
   if (peak < B.STAGE_TOURNAMENT) {
-    return { at: B.STAGE_TOURNAMENT, name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 몇 연승까지 가는지 본다` };
+    return { at: B.STAGE_TOURNAMENT, name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 연승 기록에 도전한다` };
   }
   if (peak < B.STAGE_WAR) {
     return { at: B.STAGE_WAR, name: '문파 대전', cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다` };
   }
   if (peak < B.STAGE_AUTOMATION) {
-    return { at: B.STAGE_AUTOMATION, name: '자동 돌파와 자동 탐험', cond: `${G.stageName(B.STAGE_AUTOMATION)}에 오르면 열린다. 돌파와 비동 탐험이 알아서 돈다` };
+    return { at: B.STAGE_AUTOMATION, name: '자동 돌파와 자동 탐험', cond: `${G.stageName(B.STAGE_AUTOMATION)}에 오르면 열린다. 돌파와 비동 탐험을 자동으로 맡길 수 있다` };
   }
   if (peak < B.STAGE_AUTO_WAR) {
     return { at: B.STAGE_AUTO_WAR, name: '자동 출정', cond: `${G.stageName(B.STAGE_AUTO_WAR)}에 오르면 열린다. 복속시키는 대로 다음 문파로 나선다` };
   }
   if (peak < B.STAGE_DEATH_GATE) {
-    return { at: B.STAGE_DEATH_GATE, name: '생사현관', cond: `${G.stageName(B.STAGE_DEATH_GATE)}에 오르면 보인다. 아홉째 경맥이고, 경맥이 저절로 뚫리게 된다` };
+    return { at: B.STAGE_DEATH_GATE, name: '생사현관', cond: `${G.stageName(B.STAGE_DEATH_GATE)}에 오르면 보인다. 팔맥 다음에 뚫는 자리다. 자동 타통도 열린다` };
   }
   if (peak < B.STAGE_AUTO_TOUR) {
     return { at: B.STAGE_AUTO_TOUR, name: '자동 출전', cond: `${G.stageName(B.STAGE_AUTO_TOUR)}에 오르면 열린다. 무림대회가 열리는 대로 나선다` };
@@ -95,7 +95,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_FINAL_FIVE, name: '천하오절', cond: `${G.stageName(B.STAGE_FINAL_FIVE)}에 오르면 서열 5위부터 1위까지의 다섯이 나타난다` };
   }
   if (!G.summitReached(s)) {
-    return { at: B.STAGE_FINAL_FIVE, name: '천하제일', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
+    return { name: '천하제일', when: '서열 1위 격파', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
   }
   if (!s.ascended) return { name: '등선', when: '등선의 문을 넘으면', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
   if (peak < B.STAGE_ARTIFACT) {
@@ -105,32 +105,32 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_FURNACE, name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };
   }
   if (peak < B.STAGE_BEAST) {
-    return { at: B.STAGE_BEAST, name: '영수', cond: `${G.stageName(B.STAGE_BEAST)}에 오르면 곁에 온다. 영력으로 기르고, 비무에서 함께 때린다` };
+    return { at: B.STAGE_BEAST, name: '영수', cond: `${G.stageName(B.STAGE_BEAST)}에 오르면 곁에 온다. 영력으로 기르고, 비무에서 함께 싸운다` };
   }
   if (peak < B.STAGE_AVATAR) {
-    return { at: B.STAGE_AVATAR, name: '분신', cond: `${G.stageName(B.STAGE_AVATAR)}에 오르면 생긴다. 하계 문파를 대신 굴려서 제자를 들이고 전각을 올린다` };
+    return { at: B.STAGE_AVATAR, name: '분신', cond: `${G.stageName(B.STAGE_AVATAR)}에 오르면 생긴다. 하계 문파를 대신 돌보며 제자를 들이고 연무장과 표국을 증축한다` };
   }
   if (peak < B.STAGE_BRANCH) {
     return { at: B.STAGE_BRANCH, name: '하계 분파', cond: `${G.stageName(B.STAGE_BRANCH)}에 오르면 열린다. 하계의 문파가 분파 열 곳을 세운다. 한 곳마다 향화가 는다` };
   }
   if (peak < B.STAGE_KALPA) {
-    return { at: B.STAGE_KALPA, name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁이 보이고 호신 법보를 벼릴 수 있다` };
+    return { at: B.STAGE_KALPA, name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁에 대비해 호심경을 벼릴 수 있다` };
   }
   if (peak < B.STAGE_TRIBULATION) {
     return { at: B.STAGE_TRIBULATION, name: '천겁', cond: `${G.stageName(B.STAGE_TRIBULATION)}에 오르면 넘을 수 있다. 선계의 몸을 처음으로 돌리고 선골을 얻는다` };
   }
   const kalpaWall = '도겁과 진선의 벽은 한 생으로 넘기 어렵다. 천겁으로 선골을 쌓으며 오른다';
   if (peak < B.STAGE_TRUE) {
-    return { at: B.STAGE_TRUE, name: '천겁 자동', cond: `${G.stageName(B.STAGE_TRUE)}에 오르면 열린다. ${kalpaWall}` };
+    return { at: B.STAGE_TRUE, name: '천겁 자동 넘기기', cond: `${G.stageName(B.STAGE_TRUE)}에 오르면 열린다. ${kalpaWall}` };
   }
   if (peak < B.STAGE_SEAL) {
     return { at: B.STAGE_SEAL, name: '금제 수련', cond: `${G.stageName(B.STAGE_SEAL)}에 오르면 열린다. 얻은 것 하나를 봉하고 다시 올라 영력 생산을 늘린다` };
   }
   if (!G.trueSummitReached(s)) {
-    return { name: '선계의 문', when: '선방 1위를 꺾으면', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 마지막 벽은 천겁으로 선골을 쌓거나 금제를 넘겨서 넘는다` };
+    return { name: '선계의 문', when: '선방 1위를 꺾으면', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 선골을 쌓거나 금제를 마치면 마지막 싸움에 힘이 된다` };
   }
   if (s.seals < B.SEALS.length) {
     return { name: '남은 금제', when: `${B.SEALS.length - s.seals}개 남았다`, cond: `선계의 문이 열렸다. 금제가 ${B.SEALS.length - s.seals}개 남았다` };
   }
-  return { name: '선협편의 끝', when: '문 너머는 아직 없다', cond: '선계의 문을 열고 금제 다섯을 다 넘겼다. 문 너머는 아직 없다' };
+  return { name: '선협편의 끝', when: '수련은 이어진다', cond: '선계의 문을 열고 금제 다섯을 다 넘겼다. 수련은 이어진다' };
 }

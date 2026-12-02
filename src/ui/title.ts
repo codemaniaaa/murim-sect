@@ -53,8 +53,8 @@ export function showTitle(info: TitleInfo, on: { settings(): void; credits(): vo
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
   const write = (now: TitleInfo) => {
     find('.title-art').style.backgroundImage = `url("${now.art}")`;
-    find('.title-enter b').textContent = now.fresh ? '입문한다' : '이어 하기';
-    find('.title-enter span').textContent = now.fresh ? '삼류 초입에서 시작한다' : `${now.stage} · 플레이 ${now.played}`;
+    find('.title-enter b').textContent = now.fresh ? '입문하기' : '이어 하기';
+    find('.title-enter span').textContent = now.fresh ? '삼류 초입에서 시작한다' : `${now.stage} · 입문 후 ${now.played}`;
     // '3시간 20분은', '45초는'. 초로 끝날 때만 받침이 없다
     find('.title-away').textContent = now.away ? `자리를 비운 ${now.away}${now.away.endsWith('초') ? '는' : '은'} 폐관 수련으로 셈한다` : '';
     find('.title-edition').textContent = `${now.version}판`;

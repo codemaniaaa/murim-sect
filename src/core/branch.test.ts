@@ -219,7 +219,7 @@ describe('4부의 저장', () => {
   });
 
   it('합체의 첫 상대는 선방 48위, 대승의 마지막 상대는 25위다', () => {
-    expect(G.foeName(B.IMMORTAL_FOE + 60)).toBe('선방 48위 백만년 요호');
+    expect(G.foeName(B.IMMORTAL_FOE + 60)).toBe('선방 48위 백만 년 요호');
     expect(G.foeRank(B.IMMORTAL_FOE + 83)).toBe(25);
     expect(G.foeStage(B.IMMORTAL_FOE + 83)).toBe(B.STAGE_KALPA + 2);
   });

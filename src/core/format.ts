@@ -31,7 +31,7 @@ export type Notation = 'units' | 'mixed' | 'exp';
 /** short는 설정의 단추에 적는 짧은 이름이다. 단추 셋이 한 줄에 들어가야 한다 */
 export const NOTATIONS: { id: Notation; label: string; short: string }[] = [
   { id: 'units', label: '만·억·조 단위', short: '만·억·조' },
-  { id: 'mixed', label: '조까지만 단위', short: '조까지만' },
+  { id: 'mixed', label: '조까지 한글 단위, 경부터 지수', short: '조까지만' },
   { id: 'exp', label: '지수 (1.23e24)', short: '지수' },
 ];
 
@@ -86,6 +86,15 @@ export function formatNumber(value: number): string {
   }
   if (n < 100 && !Number.isInteger(n)) return (Math.floor(n * 10) / 10).toFixed(1);
   return withCommas(Math.floor(n));
+}
+
+/** 초당 향화와 배수의 작은 차이를 보존하고, 큰 값은 선택한 숫자 표기를 따른다. */
+export function formatRate(value: number): string {
+  return value >= 0 && value < 100 ? String(Number(value.toFixed(3))) : formatNumber(value);
+}
+
+export function formatMultiplier(value: number): string {
+  return `×${formatRate(value)}`;
 }
 
 /**

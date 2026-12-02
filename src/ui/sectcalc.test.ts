@@ -23,8 +23,8 @@ describe('문파의 셈', () => {
     const sums = lines.filter((l) => l.sum);
     expect(sums.map((l) => l.label)).toEqual(['초당 은자', '내공 생산']);
     expect(sums[0].value).toBe(fmt(G.silverRate(s)));
-    expect(sums[1].value).toBe(`×${G.sectMult(s).toFixed(2)}`);
-    expect(lines.find((l) => l.label.startsWith('연무장'))?.value).toBe(`은자 ×${G.trainingMult(s).toFixed(2)}`);
+    expect(sums[1].value).toBe(`×${fmt(G.sectMult(s))}`);
+    expect(lines.find((l) => l.label.startsWith('연무장'))?.value).toBe(`은자 ×${fmt(G.trainingMult(s))}`);
     expect(lines.find((l) => l.label.startsWith('표국'))?.value).toBe(`은자 +${fmt(G.escortIncome(s))}`);
   });
 
@@ -33,7 +33,7 @@ describe('문파의 셈', () => {
     s.disciples[1] = 5;
     const line = sectLines(s, fmt)[0];
     expect(line.value).toBe(`은자 ${fmt(5 * B.DISCIPLE_TIERS[1].income)}`);
-    expect(line.note).toBe(`내공 +${Math.round(5 * B.DISCIPLE_TIERS[1].bonus * 100)}%`);
+    expect(line.note).toBe(`내공 생산 +${Math.round(5 * B.DISCIPLE_TIERS[1].bonus * 100)}%`);
   });
 
   it('분파 세 곳과 복속 문파 세 곳에서 제자 한 명의 몫이 실제 수입 증가량과 같다', () => {

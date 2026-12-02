@@ -24,13 +24,13 @@ export function tallyLines(s: G.GameState): [string, string][] {
   if (G.sectUnlocked(s)) tally.push(['제자', `${formatNumber(G.totalDisciples(s))}명`]);
   if (G.libraryUnlocked(s)) tally.push(['비급', `${s.manuals}/${B.MANUALS.length}권`]);
   if (G.caveUnlocked(s)) tally.push(['유물', `${s.relics}/${B.RELICS.length}점`]);
-  if (s.springs > 0) tally.push(['영천수', `${formatNumber(s.springs)}병`]);
+  if (s.springs > 0) tally.push(['길어 온 영천수', `${formatNumber(s.springs)}병`]);
   if (G.warUnlocked(s)) tally.push(['복속한 문파', `${s.rivals}/${B.RIVALS.length}곳`]);
-  if (G.artifactUnlocked(s)) tally.push(['법보', `${s.artifacts + (s.guard ? 1 : 0)}/${B.ARTIFACTS.length + 1}점`]);
+  if (G.artifactUnlocked(s)) tally.push(['법보(호심경 포함)', `${s.artifacts + (s.guard ? 1 : 0)}/${B.ARTIFACTS.length + 1}점`]);
   if (G.furnaceUnlocked(s)) tally.push(['단약', `${formatNumber(s.pills)}알`]);
   if (G.branchUnlocked(s)) tally.push(['하계 분파', `${s.branches}/${B.BRANCHES.length}곳`]);
   if (s.kalpas > 0) tally.push(['천겁', `${formatNumber(s.kalpas)}번`]);
-  if (G.sealUnlocked(s)) tally.push(['금제', `${s.seals}/${B.SEALS.length}`]);
+  if (G.sealUnlocked(s)) tally.push(['금제', `${s.seals}/${B.SEALS.length}개`]);
   return tally;
 }
 

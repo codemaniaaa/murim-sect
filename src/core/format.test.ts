@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { formatExp, formatNumber, formatSpeed, setNotation } from './format';
+import { formatExp, formatMultiplier, formatNumber, formatRate, formatSpeed, setNotation } from './format';
+
+describe('생산과 배수의 표기', () => {
+  it('제자 한 명의 초당 향화와 분파 보너스를 표시한다', () => {
+    expect(formatRate(0.01)).toBe('0.01');
+    expect(formatRate(0.015)).toBe('0.015');
+  });
+
+  it('정수 배수는 짧게 적고 작은 증가분과 큰 수의 단위를 보존한다', () => {
+    expect(formatMultiplier(2)).toBe('×2');
+    expect(formatMultiplier(1.02)).toBe('×1.02');
+    expect(formatMultiplier(1e4)).toBe('×1.00만');
+  });
+});
 
 describe('속도의 표기', () => {
   it('작을 때는 소수 둘째 자리까지 적는다. 1.00과 1.80이 다르게 보여야 한다', () => {

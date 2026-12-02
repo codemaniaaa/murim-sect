@@ -84,7 +84,7 @@ async function boot(): Promise<void> {
   const loaded = await Store.load();
   if (loaded && 'problem' in loaded) {
     const messages = {
-      read: '저장소를 읽을 수 없다. 저장소가 준비되면 다시 시도한다.',
+      read: '저장소를 읽을 수 없다. 잠시 뒤 ‘다시 읽기’를 누른다.',
       version: '더 새로운 판에서 저장한 진행이다. 최신 판으로 다시 연다.',
       invalid: '저장과 예비본을 읽을 수 없다. 기존 진행을 보존하고 자동 저장은 멈췄다.',
     };
@@ -204,7 +204,7 @@ async function boot(): Promise<void> {
     const art = sceneArtUrl(def.file);
     // 그 일을 이룬 때. 강호 기록에 적힌 것을 쓴다. 때를 모르면 적지 않는다
     const at = state.annals[id];
-    const when = at !== undefined && at > 0 ? `플레이 ${formatDuration(at)}째` : '';
+    const when = at !== undefined && at > 0 ? `입문 후 ${formatDuration(at)}` : '';
     void loadMomentArt(art).then((ok) => {
       // 그림을 받는 사이에 물러났으면 띄우지 않는다. 알림보다 뒤에 붙어서 막히지 않는다
       if (!ok || yielded) {
@@ -370,7 +370,7 @@ async function boot(): Promise<void> {
 
   if (loaded?.from === 'backup') ui.notify('저장을 읽을 수 없어서 예비본에서 이어 간다');
   // 알림은 다른 창이 멈춘다고 했지만 멈추지 못했다. 그대로 두면 두 창의 저장이 서로를 덮는다
-  if (resumeUnclaimed) ui.notify('저장 공간이 가득 차서 다른 창을 멈추지 못했다. 두 창이 서로의 진행을 덮으니 다른 창을 닫는다');
+  if (resumeUnclaimed) ui.notify('다른 창의 저장을 멈추지 못했다. 진행이 덮어써질 수 있으니 다른 게임 창을 닫는다');
   // 저장한 뒤로 지난 시간은 폐관 수련이 된다
   if (awaySince > 0) {
     const away = awaySeconds();

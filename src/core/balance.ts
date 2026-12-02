@@ -487,11 +487,11 @@ export interface RelicDef {
  */
 export const RELICS: RelicDef[] = [
   { name: '야명주', kind: 'silver', mult: 2, seconds: 300, disciples: 200 },
-  { name: '한옥 방석', kind: 'qi', mult: 2, seconds: 600, disciples: 225 },
+  { name: '옥돌 방석', kind: 'qi', mult: 2, seconds: 600, disciples: 225 },
   { name: '청동 향로', kind: 'elixirTime', mult: 2, seconds: 1_200, disciples: 250 },
   { name: '현철 숫돌', kind: 'swordArt', mult: 1.5, seconds: 1_800, disciples: 275 },
   { name: '용골 조각', kind: 'bone', mult: 1.5, seconds: 2_700, disciples: 300 },
-  { name: '금사 조끼', kind: 'bodyGuard', mult: 1.5, seconds: 3_600, disciples: 325 },
+  { name: '금사 배자', kind: 'bodyGuard', mult: 1.5, seconds: 3_600, disciples: 325 },
   { name: '풍령', kind: 'footwork', mult: 1.5, seconds: 5_400, disciples: 350 },
   { name: '천년 영지', kind: 'qi', mult: 3, seconds: 7_200, disciples: 375 },
 ];
@@ -605,7 +605,7 @@ export const IMMORTAL_FOE_COUNT = (IMMORTAL_STAGE_END - IMMORTAL_STAGE + 1) * FO
  */
 export const IMMORTAL_FOE_TITLES: Record<FoeKind, string> = { tough: '야차', fast: '요호', heavy: '귀선' };
 /** 경지가 오를수록 오래 묵은 것이 나온다. 연기에는 붙이지 않는다. 정하지 않은 경지는 마지막 것을 쓴다 */
-export const IMMORTAL_FOE_AGES = ['', '백년', '천년', '만년', '십만년', '백만년', '천만년', '억년', '태고'];
+export const IMMORTAL_FOE_AGES = ['', '백 년', '천 년', '만 년', '십만 년', '백만 년', '천만 년', '억 년', '태고'];
 /**
  * 선계의 소단계마다 기준 성장의 주인공이 갖는 공법 레벨과 공격 법보의 수. 선방의 상대는 여기에 맞춘다.
  * 법보는 능동 봇이 그 소단계에 들어설 때 가진 수로 셈한다. 축기 초입의 상대는 법보 없이도 꺾을 수 있다.
@@ -772,10 +772,10 @@ export interface SealDef {
  */
 export const SEALS: SealDef[] = [
   { name: '봉수', kind: 'beast', rule: '영수가 싸우지 않는다' },
-  { name: '봉보', kind: 'artifact', rule: '법보 다섯 점이 듣지 않는다' },
-  { name: '봉단', kind: 'pill', rule: '단약이 듣지 않는다' },
-  { name: '봉근', kind: 'root', rule: '영근이 듣지 않는다' },
-  { name: '봉골', kind: 'sbone', rule: '선골이 듣지 않는다' },
+  { name: '봉보', kind: 'artifact', rule: '법보 다섯 점의 효력이 멎는다' },
+  { name: '봉단', kind: 'pill', rule: '단약의 효력이 멎는다' },
+  { name: '봉근', kind: 'root', rule: '영근의 효력이 멎는다' },
+  { name: '봉골', kind: 'sbone', rule: '선골의 효력이 멎는다' },
 ];
 /** 금제 하나를 넘길 때마다 영력 생산에 곱해지는 배수 */
 export const SEAL_MULT = 2;

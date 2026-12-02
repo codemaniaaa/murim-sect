@@ -12,7 +12,7 @@ export function showElsewhere(onResume: () => void): void {
   screen.innerHTML = `
     <div class="elsewhere-sheet">
       <h2 id="elsewhere-title">다른 창에서 이어 하고 있다</h2>
-      <p>같은 진행을 두 창에서 함께 돌리면 저장이 서로를 덮는다. 그래서 이 창의 수련은 멈췄다. 진행은 나중에 연 창에서 이어지고 있다.</p>
+      <p>두 창에서 동시에 수련하면 한쪽 진행이 덮어써질 수 있다. 그래서 이 창의 수련은 멈췄다. 진행은 나중에 연 창에서 이어지고 있다.</p>
       <p class="elsewhere-note">여기서 이어 하면 저장된 진행을 다시 읽고, 다른 창이 멈춘다.</p>
       <button class="primary" data-elsewhere="resume">여기서 이어 한다</button>
     </div>`;

@@ -41,6 +41,11 @@ describe('돌파 줄의 다음 해금', () => {
     expect(goalLine(nextUnlock(s), s.stage)).toBe(`검법과 비무 · 심법 ${s.skills.mentalArt}/${B.SWORD_UNLOCK_LEVEL}레벨`);
   });
 
+  it('천하오절이 나타난 뒤에는 서열 1위 승리를 목표로 적는다', () => {
+    const s = opened(B.STAGE_FINAL_FIVE);
+    expect(goalLine(nextUnlock(s), s.stage)).toBe('천하제일 · 서열 1위 격파');
+  });
+
   it('어느 경지, 어느 단계에서도 한 줄이 넘치지 않을 만큼 짧다', () => {
     // 좁은 창에서 돌파 줄의 막대를 다음 줄로 밀어내지 않는 길이다. 환골탈태나 천겁으로 경지가 내려가 단계가 많이 남은 때도 본다
     const total = B.IMMORTAL_STAGE + B.IMMORTAL_REALM_NAMES.length * B.SUBSTAGE_NAMES.length;
