@@ -1,0 +1,89 @@
+.theme-b {
+  --display:"Song Myung", Batang, serif; --ink:#f2e2c1; --muted:#c2ae90; --paper:#201d1d; --ground:#120f11;
+  --line:#736044; --fill:#d4ac62; --track:#463c35; --focus:#ffe39a;
+  background:radial-gradient(ellipse at 65% 25%,#372325,transparent 65%),var(--ground);
+}
+.theme-b .shell {max-width:118rem;}
+.mast {min-height:5.4rem; gap:2rem; border-bottom:.0625rem solid var(--line);}
+.brand {font-size:2.35rem; color:#f0d69b;}
+.seal {color:var(--fill); border:.12rem double #bb985c; background:#482324; }
+.resources {justify-content:flex-end;}
+.resource{color:var(--muted);}
+.resource strong {color:var(--ink); font-weight:400;}
+.resource i {color:var(--fill); border:.0625rem solid #917449; transform:rotate(-4deg);}
+.settings { border:.0625rem solid var(--line); }
+.gold-layout {margin:1.1rem 0 0;}
+.mural,.cabinet>section {position:relative; border:.0625rem solid #806445;}
+.mural {
+  --mural-height:clamp(19rem,40vh,29rem);
+  --mural-width:min(100%,calc(var(--mural-height) * 2.6));
+  height:var(--mural-height); overflow:hidden;
+  background:linear-gradient(90deg,#14100f,transparent 25%) right center/var(--mural-width) 100% no-repeat,
+    #14100f url("assets/lacquer.webp") right center/var(--mural-width) 100% no-repeat;
+  box-shadow:inset 0 0 0 .25rem #1b1614,inset 0 0 0 .32rem #ac854f;
+}
+.mural::before,.mural::after {content:""; position:absolute; width:2.35rem; height:2.35rem; pointer-events:none; border-color:#c7a46a; border-style:double;}
+.mural::before {top:.62rem; left:.62rem; border-width:.25rem 0 0 .25rem;}
+.mural::after {bottom:.62rem; right:.62rem; border-width:0 .25rem .25rem 0;}
+.mural-type {position:absolute; left:5%; top:50%; transform:translateY(-50%); z-index:1;}
+.kicker {letter-spacing:.26em; color:#ddbe80;}
+.mural h1 {font-size:clamp(3.6rem,4.85vw,6.2rem); margin:.4rem 0 .3rem; letter-spacing:-.055em; color:#f3dfa8; text-shadow:0 .12rem .6rem #060504;}
+.mural p {font-size:1.05rem; color:#dbc8a7; letter-spacing:.12em;}
+.boost {margin-top:1.6rem; color:#f1d7a0; border:.07rem solid #ae8b50; background:#221a15d9;}
+.actor {position:absolute; right:10.5%; height:29%; bottom:6%; filter:sepia(.72) brightness(.86) contrast(1.13) drop-shadow(0 .2rem .12rem #0c0909);}
+.mural-tag {position:absolute; bottom:1.05rem; left:5%; color:#d5bd93; font-size:.85rem;}
+.mural-tag b {font:1.25rem Georgia,serif; color:#f7e8c5; margin-left:.35rem;}
+.cabinet {display:grid; grid-template-columns:minmax(0,.68fr) minmax(0,1.24fr) minmax(0,1fr); gap:1rem; margin-top:1rem;}
+.cabinet>section {padding:1.25rem 1.45rem; background:linear-gradient(140deg,#302725,#1b191a 68%); box-shadow:inset 0 0 0 .22rem #1e1a19,inset 0 0 0 .28rem #514234;}
+.cabinet .identity {min-height:17rem; overflow:hidden; isolation:isolate; background:radial-gradient(ellipse at 50% 18%,#675243,#2a211e 64%);}
+.identity .portrait {position:absolute; height:146%; top:2%; left:50%; transform:translateX(-50%); z-index:-2; filter:sepia(.4);}
+.identity::after {content:""; position:absolute; inset:0; background:linear-gradient(0deg,#110f10 4%,#151113d9 23%,transparent 62%); z-index:-1;}
+.identity>div {position:absolute; bottom:1.2rem;}
+.identity h2 {margin:.35rem 0; font-size:1.95rem;}
+.identity p {font-size:.875rem; color:#d9c7a7;}
+.panel-title {padding-bottom:.45rem; border-bottom:.0625rem solid var(--line);}
+.panel-title h2 {font-size:1.7rem;}
+.quantity>span {position:absolute; clip-path:inset(50%); width:.0625rem;height:.0625rem;overflow:hidden;}
+.unit {border:.0625rem solid var(--line);}
+.manual {padding:.8rem 0 0; gap:1.15rem;}
+.manual-art {height:4.65rem; width:4.65rem; background:radial-gradient(circle at 45% 50%,#735d42,transparent 70%);}
+.book-art {filter:sepia(.74) brightness(1.14) drop-shadow(.15rem .25rem .1rem #080607);}
+.manual h3 {font-size:2.1rem;}
+.upgrade-gain {color:#d4bfa0;}
+.buy {background:linear-gradient(115deg,#e4ca8d,#bb9055); color:#2a211b; border:.18rem double #4c3223;}
+.pending {color:#dfcdb4; border:.0625rem solid #6d5944;}
+.unlock {background:#362826; color:#efdbb8; margin-top:1rem; border-left:.2rem solid #b39560; padding:.55rem .7rem;}
+.unlock>.icon:first-child {color:#d4ad69;}
+.dock {margin-top:.85rem; border-top:.0625rem solid var(--line); padding:.4rem 0;}
+.dock .current {color:#f0d39b; background:linear-gradient(0deg,#58402b80,transparent); box-shadow:inset 0 -.13rem #c8a15d;}
+@media(max-width:68rem) and (min-width:52.01rem) { .cabinet{grid-template-columns:.62fr 1.2fr 1fr; gap:.5rem;} .cabinet>section{padding:1rem;} }
+@media(max-width:52rem) {
+  .theme-b .shell {padding-inline:.8rem;}
+  .mast{min-height:0; gap:.35rem .5rem;}
+  .brand{font-size:1.75rem;}
+  .resources{justify-content:start;}
+  .gold-layout{margin-top:.7rem;}
+  .mural {height:15.5rem; background:#14100f url("assets/lacquer.webp") 58% 50%/cover;}
+  .mural-type {left:6%; top:43%;}
+  .mural h1 {font-size:2.85rem; background:linear-gradient(90deg,#181110a8,transparent);}
+  .mural p {font-size:.9rem; color:#f4e1bf; text-shadow:0 .1rem .2rem #0a0708;}
+  .kicker {font-size:.8125rem; text-shadow:0 .1rem .2rem black;}
+  .boost {margin-top:.65rem; padding:.45rem .7rem;}
+  .actor{right:8%; bottom:8%; height:32%;}
+  .mural-tag{left:6%; bottom:.7rem; background:#1e1712e8; padding:.12rem .38rem;}
+  .cabinet {display:flex; flex-direction:column; gap:.65rem; margin-top:.65rem;}
+  .cabinet>section {padding:.8rem 1rem;}
+  .cabinet .identity {order:3; min-height:7rem;}
+  .identity .portrait {left:11%; top:.3rem; transform:none;}
+  .identity::after {background:linear-gradient(90deg,transparent 20%,#1b1413 70%);}
+  .identity>div {right:12%; bottom:1rem;}
+  .manual {padding-top:.55rem;}
+  .manual-art {height:3.85rem; width:3.85rem;}
+  .manual h3 {font-size:1.7rem; display:inline; margin-right:.65rem;}
+  .manual small {display:block;}
+  .skill-level {font-size:.875rem;}
+  .upgrade-gain {margin:.55rem 0;}
+  .realm {display:flex; flex-direction:column;}
+  .realm .unlock {order:-1; margin:0 0 .8rem;}
+  .dock {background:#211b1a;}
+}

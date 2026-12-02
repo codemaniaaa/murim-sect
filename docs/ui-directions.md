@@ -1,0 +1,139 @@
+# 무림 문파 메인 화면의 세 방향
+
+**A안 ‘강호 수련첩’을 추천한다.** 이 게임에서 자주 하는 판단은 지금 내공을 써서 심법을 올릴지, 다음 돌파까지 모을지다. A는 펼친 책 왼쪽에 돌파 조건을, 오른쪽에 이번 강화의 비용과 이득을 둔다. 모바일에서는 무공서를 산수 바로 아래로 옮긴다. 인주색 단추 한 곳에 시선이 모이고, 그 단추가 살려 주는 원화가 이미 일곱 복장과 스물세 상대에 걸쳐 있다.
+
+| | A · 강호 수련첩 | B · 월하금전 | C · 산중 수련터 |
+| --- | --- | --- | --- |
+| 데스크톱 | [![A 데스크톱](../design-lab/shots/a-2048x983.png)](../design-lab/shots/a-2048x983.png) | [![B 데스크톱](../design-lab/shots/b-2048x983.png)](../design-lab/shots/b-2048x983.png) | [![C 데스크톱](../design-lab/shots/c-2048x983.png)](../design-lab/shots/c-2048x983.png) |
+| 모바일 | [![A 모바일](../design-lab/shots/a-390x844.png)](../design-lab/shots/a-390x844.png) | [![B 모바일](../design-lab/shots/b-390x844.png)](../design-lab/shots/b-390x844.png) | [![C 모바일](../design-lab/shots/c-390x844.png)](../design-lab/shots/c-390x844.png) |
+| HTML | [수련첩 열기](../design-lab/a.html) | [금전 열기](../design-lab/b.html) | [수련터 열기](../design-lab/c.html) |
+
+저장소를 내려받아 HTML을 브라우저로 직접 열 수 있다. 데스크톱 캡처는 ‘심법 강화’에, 모바일 캡처는 ‘서랍’에 키보드 포커스를 둔 모습이다. 설정, 서랍, 해금 줄, 강화 단위를 열어 입력 상태를 확인할 수 있다. 강화와 호흡 가속은 결과를 미리 보여 준다.
+
+## 현재 화면과 비교 장면
+
+2026-12-02에 감사 브랜치 `a9890ca`의 1.40.10판을 빌드했다. 비교 장면은 삼류 초입, 심법 24레벨, 내공 8,640, 명성 0, 수련 6분이다. 이번 한 번의 강화에 내공 430이 들고, 소주천을 깨치면 생산이 초당 48에서 100으로 올라가며 검법과 비무가 열린다. 돌파는 내공 12,000과 명성 42가 필요하다. 당장 가능한 행동과 아직 기다려야 하는 행동을 동시에 볼 수 있는 시점이다.
+
+| 현재 2048×983 | 현재 390×844 |
+| --- | --- |
+| [<img src="../design-lab/shots/current-2048x983.png" width="690" alt="기존 데스크톱 화면. 왼쪽 아래의 심법 한 칸 옆에 잠긴 무공서 세 자리가 있다.">](../design-lab/shots/current-2048x983.png) | [<img src="../design-lab/shots/current-390x844.png" width="180" alt="기존 모바일 화면. 첫 화면이 무공서 중간에서 끝난다.">](../design-lab/shots/current-390x844.png) |
+
+현재 데스크톱의 산수는 넓고 주인공 실루엣이 잘 읽힌다. 그 아래에서는 살 수 있는 심법 한 권과 잠긴 세 권이 같은 폭을 차지한다. 오른쪽은 여덟 책갈피와 초당 생산의 셈을 먼저 보여 주고, 실제 430을 지불하는 단추는 반대편 왼쪽 끝에 있다. 모바일에서는 이 두 덩어리가 위아래로 이어져 첫 화면에 서랍이 들어오지 않는다.
+
+### 실제 출시 게임 세 작품
+
+표의 그림을 누르면 제작사가 스토어에 올린 원본을 볼 수 있다. 비교한 장면은 순서대로 Farmlands의 Cow 전투, A Human Corpse 카드를 선택한 테이블, 자금 7,937G인 마을이다. 버튼 누름 시간이나 애니메이션 길이는 이 정지 화면에서 추정하지 않았다.
+
+| Melvor Idle · 웹 방치형 RPG | Cultist Simulator · 모바일판이 있는 카드 게임 | Ninja Village · 모바일 마을 경영 게임 |
+| --- | --- | --- |
+| [![플레이어와 Cow의 상태를 병렬로 보여 주는 전투 화면](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1267910/ss_5a8f7d294879a43f9e388ed59b3cef0138c9011e.1920x1080.jpg)](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1267910/ss_5a8f7d294879a43f9e388ed59b3cef0138c9011e.1920x1080.jpg) | [![카드 설명과 행동 결과 창이 열린 테이블](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/718670/ss_5206dd7f298f61caac7ef81018ae05c32060b242.1920x1080.jpg)](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/718670/ss_5206dd7f298f61caac7ef81018ae05c32060b242.1920x1080.jpg) | [![위에 날짜와 자금, 아래에 Map과 Menu가 있는 마을](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1918520/ss_951a3a1cf44fe443b7ee5a034425bac5a8adfa26.1920x1080.jpg)](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1918520/ss_951a3a1cf44fe443b7ee5a034425bac5a8adfa26.1920x1080.jpg) |
+| [Games by Malcs · 공식 상점](https://store.steampowered.com/app/1267910/Melvor_Idle/) | [Weather Factory · 공식 프레스 키트](https://weatherfactory.biz/cultist-simulator-streamer-press-kit/) | [Kairosoft · 공식 상점](https://store.steampowered.com/app/1918520/Ninja_Village/) |
+
+| 보는 항목 | Melvor Idle | Cultist Simulator | Ninja Village | 무림 문파에 가져온 판단 |
+| --- | --- | --- | --- | --- |
+| 정보 위계 | 왼쪽에는 기능 목록, 가운데에는 내 체력·음식·장비, 오른쪽에는 상대와 전리품 조작이 모인다. | 고른 카드의 밝은 설명지가 우상단에 뜨고, 진행 중인 행동 상자는 테이블 앞으로 나온다. | 날짜와 자금은 꼭대기에 붙고 그 사이 화면은 마을이 차지한다. | A는 구매와 비용을 한 책장에, B는 선택한 무공을 금빛 단추 위에, C는 수련 상태를 마을 옆 작업대에 놓는다. |
+| 패널 재질 | 같은 계열의 무광 청회색 면을 명도로 나눠 수치가 많은 칸도 경계를 읽을 수 있다. | 청록 탁자, 짙은 행동 상자, 밝은 카드 설명지가 서로 다른 깊이를 만든다. | 풀밭·흙길·지붕은 픽셀로 묘사하고 메뉴는 단단한 갈색 테로 감싼다. | 기존 한지 틀의 반복을 A는 종이와 책등, B는 옻칠과 금박, C는 입체 무대와 무광 패널로 나눈다. |
+| 버튼과 피드백 | 상대 바로 아래에 전리품 보기와 전투 이탈이 서로 다른 색으로 붙는다. | 결과가 든 행동 창에 Collect All이 있고 카드에는 초 단위 시간이 붙는다. | Map과 Menu가 양쪽 아래 모서리에서 장면과 분리된다. | 비용 430을 행동 단추 안에 두고, 결과 48→100을 바로 위에 둔다. 서랍은 장면 높이에 상관없이 같은 곳에서 연다. |
+| 타이포 | 작은 산세리프라도 수치 열의 끝과 체력 막대 시작점이 맞는다. | 밝은 설명지에 큰 세리프 카드명과 작은 본문을 쓴다. | 상단 자금은 굵고 명도가 높은 숫자, 하단 메뉴는 짧은 이름이다. | A·B의 송명은 경지와 무공 이름에 쓴다. 비용·속도·조건은 별도 줄로 두고, C는 고딕의 굵기 차로 장소와 조작을 나눈다. |
+| 아이콘 | 기술마다 다른 작은 물건 모양을 반복하고 적의 실루엣은 중앙에 크게 둔다. | 카드마다 색면과 도형이 짝을 이루고, 같은 도형이 설명지 아래에도 나온다. | 지붕과 지형의 윤곽으로 시설을 알아보고 화면 조작에는 글자를 쓴다. | 심법에는 실제 제본된 무공서 그림, 해금에는 잠금 표식과 조건, 서랍에는 손잡이 윤곽과 한글 이름을 함께 쓴다. |
+| 연출 | 생명과 공격 간격이 나란한 막대로 표현돼 전투가 어느 시점인지 보인다. | 행동 칸의 원호와 시간표, 결과로 나타난 카드가 진행과 완료를 구별한다. | 마을 한복판의 작게 그린 주민과 길가 시설 덕분에 관리 대상이 장소 안에 보인다. | 무대는 운기조식 상태를 표시하고, 진행률·강화 전후 수치·해금 문장은 정지 상태에서도 읽힌다. |
+| 화면 밀도 | 정보량은 많지만 캐릭터와 상대의 비교 단위가 일정하다. | 카드가 많아도 자세한 풀이는 선택된 한 장에 집중된다. | 건물 수가 늘어도 상하 조작부가 차지하는 띠는 작다. | 기존 초반 화면의 잠긴 무공 세 자리 대신 다음 해금 하나를 보인다. 세부 셈과 기록은 서랍에서 읽는다. |
+
+## 방향별 재질과 제작량
+
+수량은 브라우저에서 따로 배치해야 하는 **최종 그림 파일 수**로 셌다. 한 원본에 자세 넷을 모아 받아도 결과는 네 장이다. 현재 자산에는 배경 9장, 주인공 7복장×4자세, 초상 7장, 상대 23장, 전각 7장, 제자 4자세가 있다. 아래 수량은 각 안을 선택했을 때의 제작 견적이다. [현재 그림](../public/assets) · [그림 제작 기준](design/art-guide.md)
+
+### A · 강호 수련첩
+
+**왼쪽에는 수련하는 산수를 표구하고, 오른쪽에는 지금 펼친 무공서 한 권을 놓는다.**
+
+| 요소 | 시안의 선택 |
+| --- | --- |
+| 팔레트 | 한지 `#F8F1DF`, 먹 `#292C29`, 쪽빛 `#35566A`, 인주 `#943C30`. 인주는 강화, 쪽빛은 내공과 포커스 계열에 쓴다. |
+| 글꼴 | 송명으로 경지·책명을 조판한다. 본문은 맑은 고딕·Apple SD Gothic Neo, 재화 큰 숫자는 Georgia를 쓴다. |
+| 패널·버튼 | 중앙의 접지, 좁은 천 책등, 종이 단면의 겹선으로 두 페이지를 묶는다. 인주 단추 안 가는 속선이 비용까지 감싸고 호흡 가속은 먹선으로 두른다. |
+| 참고 | Melvor Idle의 역할별 구획, Cultist Simulator의 선택 카드와 설명지에서 가져왔다. |
+| 이번에 만든 그림 | [초가 목판 산수 1장](../design-lab/assets/woodcut.webp). 기존 [삼류 배경](../public/assets/bg-1.jpg)을 참조 이미지로 첨부했다. 좌측 안개를 제목의 자리로 비우고 소나무·초가를 오른쪽으로 옮겨 작은 화면에서도 제목과 인물의 윤곽이 겹치지 않게 했다. |
+| 실적용 견적 | **기본 1장**이다. 첫 배경을 이 판화로 쓰고 나머지 여덟 배경에는 각 장면의 빈 하늘을 골라 제목을 놓는다. 좌선·대치·공격·피격, 초상, 무공서, 장식 마스크를 재사용한다. 안개 여백을 확보하기 어려운 후반 배경을 두 장까지 다시 그릴 경우 총 **1~3장**이다. |
+
+### B · 월하금전
+
+**검은 옻칠 산수에 금박 달을 띄우고, 그 아래 장식장의 명패에서 무공을 고른다.**
+
+| 요소 | 시안의 선택 |
+| --- | --- |
+| 팔레트 | 흑칠 `#120F11`, 자단 `#362826`, 고금색 `#D4AC62`, 상아 `#F2E2C1`. 넓은 금박 면은 달과 구매 단추가 차지한다. |
+| 글꼴 | 송명의 큰 경지명 아래 상태를 작게 둔다. 맑은 고딕·Apple SD Gothic Neo로 작동과 조건을, Georgia로 잔량을 적는다. |
+| 패널·버튼 | 상단은 가로 병풍 한 폭이다. 하단은 초상 명패, 무공, 돌파의 세 칸이다. 무공 강화는 황동을 면으로 채우고, 보조 행동은 얇은 금선으로 두른다. |
+| 참고 | Cultist Simulator의 어두운 테이블과 전면의 물성 있는 카드, Melvor Idle의 독립된 행동·상태 패널을 참고했다. |
+| 이번에 만든 그림 | [금박 월송도 1장](../design-lab/assets/lacquer.webp). 어두운 산수에 실제로 빛을 받는 금박 잎맥과 달 표면이 필요했다. 기존 좌선 인물, 초상, 무공서는 따뜻한 색으로 조정해 그림을 견줬다. |
+| 실적용 견적 | 메인부터 끝 장면까지 **22장**이다. 경지 배경 9폭, 금빛 조명에 맞춘 초상 7장, 타이틀·끝맺음 2장, 큰 순간 4장이다. 현재 시안의 첫 병풍을 채택하면 남은 제작량은 21장이다. 인물은 채색 삽화로 올리는 구성이다. 인물까지 금선 공예로 통일하면 주인공 28자세와 상대 23장이 더 들어 총 **73장**이 된다. |
+
+B의 금박 달은 작은 화면에서도 경지의 분위기를 전한다. 반면 기존 좌선 인물의 옷 주름은 소나무의 금선과 붓질이 다르다. 본 제작 단가를 가르는 선택은 배경의 금박을 어디까지 인물에 적용하느냐다.
+
+### C · 산중 수련터
+
+**손바닥 위의 초가 마당에서 작은 문도가 수련하고, 옆 작업대에서 성장 값을 읽는다.**
+
+| 요소 | 시안의 선택 |
+| --- | --- |
+| 팔레트 | 연옥 `#E3EEE3`, 상아 `#FFF9E9`, 솔잎 `#28684E`, 볏짚 `#F8E6BC`, 짙은 청록 `#213F36`. 황토색 면은 다음 해금에 쓴다. |
+| 글꼴 | 맑은 고딕·Apple SD Gothic Neo의 굵은 제목과 보통 본문, Segoe UI 계열 숫자를 쓴다. 가로쓰기와 짧은 조작명을 유지한다. |
+| 패널·버튼 | 흙과 채색 목재로 만든 섬을 무대에 놓는다. 둥근 크림색 작업판, 아래쪽 짧은 그림자, 초록색 누름 단추가 손으로 다루는 장난감 인상을 잇는다. |
+| 참고 | Ninja Village의 마을 중심 구도와 아래쪽 이동 단추를 참고했다. 시설·인물의 실루엣이 성장의 흔적이 되는 구성을 빌렸다. |
+| 이번에 만든 그림 | [초가 수련터 디오라마 1장](../design-lab/assets/courtyard.webp). 지붕, 바위 단면, 물길, 좌선 인물까지 한 장에 담아 작은 마을의 축척을 검토했다. 실제 초상과 무공서는 인물표와 작업대에 남겼다. |
+| 실적용 견적 | 초반 전투까지 우선 **9장**이다. 빈 마당 1, 주인공 4자세, 첫 상대 3종, 초상 1이다. 전 경지를 입체 무대로 통일하면 배경 9, 주인공 28, 상대 23, 전각 7, 제자 4, 산문 12, 깃발 10, 영수 2, 원영·법보·연단로 8, 초상 7, 표지·끝맺음·큰 순간 6으로 **약 116장**이다. 초반 9장이 이 수에 포함된다. 서랍 속 물건은 기존 도감 삽화를 쓴다는 가정이다. |
+
+C에서는 390px에서도 지붕과 물길의 형태가 남는다. 좌선 인물은 작다. 강화 숫자와 상태는 작업대에서 잘 읽히지만, 비무의 피격·검기까지 이 축척으로 읽힐지는 별도 전투 구도가 필요하다. 생성한 섬은 방향 확인용이며, 실제 무대에서는 빈 바닥과 움직이는 인물·전각을 분리해 제작해야 한다.
+
+## 감사 결함을 다시 확인한 결과
+
+아래 값은 390×844 첫 화면에서 잰 CSS 픽셀이다. y는 뷰포트 위쪽으로부터 단추 윗변까지의 거리다. 기존 서랍은 문서 아래에서 시작하고 시안의 서랍은 화면 아래에 고정된다. 기존값 908은 이번 초반 상태의 값이다. 감사에서 보고한 1,169는 선계 진행의 값이다. [기존 감사](ui-audit.md)
+
+| 항목 | 기존 | A | B | C |
+| --- | ---: | ---: | ---: | ---: |
+| 서랍 진입 y | 908 | 787 | 790 | 790 |
+| 서랍까지 필요한 세로 스크롤 | 필요 | 0 | 0 | 0 |
+| 서랍 터치 면적 | 책갈피가 화면 밖 | 130×48 | 130×48 | 124×48 |
+| 설정 터치 면적 | 감사 선계 26×26 | 85×44 | 87×44 | 87×44 |
+| 강화 단위 ‘최대’ 터치 면적 | 감사 선계 47×29 | 302×44 | 302×44 | 302×44 |
+| 심법 강화 y | 무공서 안 | 535 | 539 | 594 |
+| 해금 설명을 여는 줄 y | 마우스 올림 | 643 | 632 | 670 |
+
+- **포커스.** 세 안에서 설정을 열면 닫기 단추에 포커스가 간다. Shift+Tab은 마지막 ‘연출 줄이기’로, Tab은 다시 닫기로 갔다. Escape로 닫은 뒤 설정 단추로 복귀했다. 모달을 연 동안 배경은 기본 `dialog.showModal()`의 비활성 영역이다.
+- **터치.** 터치 이벤트로 첫 화면의 서랍과 해금 줄을 각각 열었다. 서랍 안에서도 ‘비무 · 잠김’을 누르면 현재 24/25와 조건이 보인다. 단추 윤곽 외에 ‘잠김’, ‘돌파 대기’, 선택 상태를 적어 색을 보지 않아도 구별한다.
+- **연출.** 세 시안은 정지 구도다. 운영체제의 동작 줄이기와 설정의 선택에 관계없이 상태 점, 숫자, 전후 값이 남는다. 실제 게임의 경맥 애니메이션이나 비무 프레임 시간은 이 시안의 측정 대상 밖이다.
+
+현재 화면은 임시 Chrome 프로필에서 빌드 결과의 `?notitle`을 열어 찍었다. 길잡이는 완료로 두고 개발자용 상태에서 심법·내공·시간을 맞췄다. 캡처 동안 벽시계를 고정해 두 창의 생산량이 같게 했다. 데스크톱은 DPR 1.25, 모바일은 DPR 3과 터치 에뮬레이션을 적용했다. PNG는 각각 2048×983, 390×844로 맞췄다. 각 시안은 로컬 파일로 열어 두 크기의 그림 로드, 첫 화면 조작 면적, 설정 포커스를 확인했다. 2560×1440, 1920×969, 1300×930, 500×844에서도 문서의 가로 넘침을 확인했다. 실물 휴대폰 조작성과 플레이어의 행동 발견 시간은 별도 검증이 필요하다.
+
+## 추천의 범위
+
+A는 이 장면의 강화 단추가 B와 비슷한 높이에 있고, C보다 59px 위에 있다. 책을 펼친 면이 다음 경지와 다음 구매의 관계를 설명하면서도 이미 제작한 수묵 원화와 자연스럽게 이어진다는 점이 선택 근거다. B는 경지에 오르는 순간의 무게를 가장 크게 전하고, C는 문파가 자라는 장소를 가장 쉽게 기억하게 한다. 장기 방치 중에도 반복해서 읽을 정보와 후반까지 일관되게 제작할 분량을 함께 고려해 A를 우선한다. 채택 전에는 무공 네 권이 모두 열린 비무 장면에서 책장 폭과 무대의 체력 표시를 함께 비교하는 편이 좋다.
+
+## 그림 생성 기록
+
+내장 imagegen으로 안마다 배경 한 장을 생성했다. 아래는 실제 입력한 프롬프트다. 최종 WebP 세 장은 [시안 전용 그림 폴더](../design-lab/assets)에 있다. 송명은 저장소에서 이미 사용하는 패키지의 [배포 글꼴과 라이선스](../design-lab/fonts/OFL.txt)를 시안에 함께 넣었다.
+
+<details><summary>A안 생성 프롬프트</summary>
+
+```text
+Use case: illustration-story. Asset: wide panoramic training landscape for the opening chapter of a Korean martial arts game, an exquisite horizontal hand-printed woodblock plate. Input image 1 is the actual game's style reference. Keep its quiet Korean ink wash on warm unbleached hanji, thatched hermitage and pine, mist, and level clearing. Compose anew: a sculptural old pine and modest thatched hut on the RIGHT half, pale distant peaks to the left with ample light breathing room for Korean typography added in HTML. Make the pine bark, hand-carved rock hatching and delicate engraved needles the strongest dark values. Restrained faded indigo in a few receding mountain layers, warm ivory mist between ranges. Graphic, assured, spacious. Lower third is a flat earthen training clearing, particularly at 66% from left. Landscape, 2.6:1 or wider. No text, seals, letters, border, humans, UI, weaponry, typography or watermark.
+```
+
+</details>
+
+<details><summary>B안 생성 프롬프트</summary>
+
+```text
+Use case: stylized-concept. Asset: widescreen background mural for a premium Korean wuxia idle RPG. A master artisan's real black urushi lacquer inlaid with finely chased antique gold foil depicting an enormous winding Korean pine on the right, a small thatched mountain hermitage below it, distant jagged ridges, a flat round gold moon in the upper middle-right reflected in a sea of black near the base. Cropped panoramic artwork, straight-on macro museum photography of one flat crafted panel, NOT a frame, NOT a screen mockup. Sparse gilded fine contour lines, rich deep near-black lacquer and dark oxblood crags; realistic worn metal leaf with light grazing its grain, striking contrast, quiet expensive and cinematic. Keep left third almost empty midnight lacquer atmosphere; reserve clear landing at two-thirds width for a seated martial artist to be added separately. Main visual mass center-right. Landscape aspect 2.6:1 or wider. No person, lettering, label, watermark, UI, border, hinge, sword or emblem.
+```
+
+</details>
+
+<details><summary>C안 생성 프롬프트</summary>
+
+```text
+Use case: stylized-concept. Asset: hero scene for a cozy Korean idle martial-arts village game. One finely handcrafted, colorful isometric tabletop miniature of a tiny rural Korean mountain training yard, a single modest straw-roof hanok and persimmon tree with amber leaves, a curved jade pine, flowers, rustic fence, stepping stones, layered rocky island, tiny stream and delicate waterfall spilling from underside of right edge. Place a very small dark-haired Korean martial artist in cream robes meditating in the open courtyard. Tilt-shift orthographic high three-quarter view, premium game diorama maquette, painted wood and clay, small details sculpted rather than outlined, crisp planes of sunlight, soft contact shadows, playful but dignified, simple cheerful silhouettes. Entire island visible with generous margins centered in frame, warm creamy pale mint seamless studio backdrop, airy mint fog, no horizon, soft afternoon illumination from top left. Wide landscape 2:1. No lettering, border, logo, badges, people except seated trainee, UI or icons.
+```
+
+</details>

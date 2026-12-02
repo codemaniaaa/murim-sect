@@ -1,0 +1,88 @@
+.theme-a {
+  --display:"Song Myung",Batang,serif; --ink:#292c29; --muted:#625c4d; --paper:#f8f1df; --ground:#e6dfcc;
+  --line:#a99b80; --fill:#35566a; --track:#d7cbb3; --focus:#005b84;
+  background-image:repeating-linear-gradient(97deg,transparent 0 .25rem,#8d79520a .28rem .31rem);
+}
+.theme-a .shell { max-width:114rem; }
+.mast { border-bottom:.2rem double #493f32; }
+.seal { color:#a33e30; border-color:#a33e30; }
+.resources { justify-content:flex-end; }
+.resource + .resource { border-left:.0625rem solid var(--line); padding-left:1.5rem; }
+.resource i { color:var(--muted); border:.0625rem solid var(--line); }
+.settings { border-left:.0625rem solid var(--line); border-radius:0; }
+.spread {
+  display:grid; grid-template-columns:minmax(0,2.16fr) minmax(22rem,1fr);
+  margin:1.55rem 0 .7rem; background:var(--paper); border:.0625rem solid #b1a58a;
+  border-left:.52rem solid #303e42; border-right:.3rem solid #303e42;
+  box-shadow:0 .12rem #eee5cf,0 .19rem #a69a81,0 .3rem #f9efd9,0 .45rem #6e736c,0 .85rem 1.8rem #50472a22;
+}
+.leaf { min-width:0; padding:1.7rem 2rem 1.5rem; }
+.left-leaf { background:linear-gradient(90deg,transparent 95%,#a68c6129); }
+.right-leaf { display:flex; flex-direction:column; border-left:.0625rem solid #ac9e85; background:linear-gradient(90deg,#98815b30,transparent 7%); }
+.leaf-title { margin-bottom:1rem; padding-bottom:.62rem; border-bottom:.19rem double #79705c; }
+.leaf-title h1,.leaf-title h2 { font-size:2rem; }
+.leaf-title>span { color:#776955; letter-spacing:.24em; font-family:Batang,serif; font-size:.88rem; }
+.landscape {
+  position:relative; height:clamp(17rem,38vh,26rem); border:.0625rem solid #968c76;
+  background:#eae2d2 url("assets/woodcut.webp") center 55% / cover;
+}
+.scene-title { position:absolute; top:1.6rem; left:1.8rem; }
+.scene-title small { font-weight:700; letter-spacing:.17em; color:#56442c; }
+.scene-title h2 { margin:.4rem 0; font-size:clamp(2.75rem,3.1vw,4.15rem); letter-spacing:-.065em; }
+.actor { position:absolute; left:56%; bottom:7%; height:32%; filter:drop-shadow(0 .17rem .07rem #655a4766); }
+.scene-state { position:absolute; left:.95rem; bottom:.85rem; gap:.5rem; padding:.27rem .65rem; font-size:.8125rem; color:#fff; background:#33474b; }
+.scene-state i { background:#d0dbb9; }
+.realm { padding:1.35rem 0 1.15rem; }
+.realm-head small,.skill small,.character small { letter-spacing:.08em; }
+.pending { color:var(--muted); border:.0625rem solid #b7a98b; }
+.leaf-foot { border-top:.0625rem solid var(--line); padding-top:.85rem; }
+.leaf-foot>span { font-size:.9rem; color:var(--muted); }
+.leaf-foot>span b { color:var(--ink); font-family:Georgia,serif; font-size:1.3rem; }
+.boost { background:transparent; border:.09rem solid #675b48; }
+.skill { padding:.5rem 0 0; }
+.manual { padding:.85rem 0 1rem; }
+.manual-art { width:7rem; height:7.25rem; background:radial-gradient(ellipse at 48% 80%,#baa78066,transparent 62%); }
+.book-art { transform:rotate(-8deg); filter:drop-shadow(.35rem .5rem .18rem #46332533); }
+.upgrade-gain { border-top:.0625rem solid var(--line); padding-top:.85rem; }
+.buy { color:#fffae9; background:#943c30; box-shadow:inset 0 0 0 .2rem #943c30,inset 0 0 0 .25rem #d3a281; }
+.quantity { color:var(--muted); border-bottom:.0625rem solid var(--line); }
+.unit { text-decoration:underline; text-underline-offset:.23rem; }
+.unlock { margin:1.15rem 0; border:.0625rem solid #b9ab8e; background:#eee3c9; }
+.unlock>.icon:first-child { color:#873c2e; }
+.character { position:relative; overflow:hidden; min-height:8rem; margin-top:auto; padding:1.2rem 1rem 1.2rem 45%; background:linear-gradient(90deg,#d5cdbc77,#efe5ce 83%),url("../public/assets/bg-1.jpg") center 62%/cover; border-block:.12rem double #b1a58a; display:flex; align-items:center; }
+.character .portrait { position:absolute; left:2%; top:.5rem; height:145%; }
+.character h3 { font-size:1.65rem; margin:.3rem 0; }
+.character p { font-size:.87rem; color:#554b39; }
+.dock { padding:.55rem 0; }
+.dock a,.dock button { color:#4c4d44; }
+.dock .current { color:#8c352a; box-shadow:inset 0 -.15rem #943c30; }
+@media(max-width:65rem) and (min-width:52.01rem) { .leaf {padding:1.1rem;} .spread{grid-template-columns:1.65fr 1fr;} }
+@media(max-width:52rem) {
+  .theme-a .shell { padding-inline:.7rem; }
+  .mast{padding-inline:.4rem;}
+  .resources {justify-content:start;}
+  .settings {border:0;}
+  .spread {display:flex; flex-direction:column; margin:.75rem 0; border-left-width:.28rem; border-right-width:.12rem;}
+  .leaf {display:contents;}
+  .left-leaf>.leaf-title {order:1; margin:.85rem .9rem .65rem;}
+  .leaf-title h1,.leaf-title h2 {font-size:1.48rem;}
+  .landscape {order:2; margin:0 .85rem; height:12rem; background-position:62% 55%;}
+  .scene-title {left:.65rem; top:.65rem;}
+  .scene-title h2 {font-size:2.2rem;}
+  .scene-title small {font-size:.8125rem;}
+  .scene-state {left:.55rem; bottom:.5rem;}
+  .actor {left:51%; height:31%;}
+  .right-leaf>.leaf-title {order:3; margin:1rem .9rem 0;}
+  .right-leaf .skill {order:4; padding:0 .9rem;}
+  .manual {gap:.8rem; padding:.55rem 0 .2rem;}
+  .manual-art {width:3.7rem; height:3.8rem;}
+  .manual h3 {font-size:1.7rem; display:inline; margin-right:.5rem;}
+  .manual small {display:block;}
+  .skill-level {font-size:.875rem;}
+  .upgrade-gain {margin:.35rem 0 .55rem; padding-top:.4rem;}
+  .unlock {order:5; width:calc(100% - 1.8rem); margin:.65rem .9rem;}
+  .leaf-foot {order:6; padding:.7rem 0; margin:0 .9rem;}
+  .realm {order:7; margin:0 .9rem; padding:.8rem 0;}
+  .character {order:8; margin:.3rem .9rem .9rem;}
+  .dock {background:var(--paper); border-top:.12rem double #6a604b;}
+}

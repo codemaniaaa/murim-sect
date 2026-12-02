@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>산중 수련터 · 무림 문파</title>
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="c.css">
+    <script src="preview.js" defer>
+    </script>
+  </head>
+  <body class="theme-c">
+    <div class="shell">
+      <header class="mast">
+        <div class="brand">
+          <span class="seal" aria-hidden="true">武<br>林</span>무림 문파
+        </div>
+        <div class="resources">
+          <span class="resource"><i>氣</i><span>내공</span><strong>8,640</strong><small>+48/초</small></span><span class="resource"><i>名</i><span>명성</span><strong>0</strong></span>
+        </div>
+        <button type="button" class="settings" data-open="settings" aria-label="설정"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>설정</span>
+        </button>
+      </header>
+      <main id="training" class="village">
+        <div class="village-head">
+          <div>
+            <small>삼류 초입</small>
+            <h1>산중 수련터</h1>
+          </div><span class="live"><i></i>운기조식 중</span>
+        </div>
+        <div class="village-grid">
+          <section class="map" aria-label="초가와 수련 마당">
+            <div class="map-art" role="img" aria-label="초가 마당에서 좌선하는 주인공의 미니어처">
+            </div>
+            <div class="map-strip">
+              <div class="map-player">
+                <img src="../public/assets/portrait-1.webp" class="avatar" alt="">
+                <div>
+                  <b>주인공</b><small>수련 시간 6분</small>
+                </div>
+              </div>
+              <button type="button" class="boost" data-open="breath"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11c5 0 4-6 1-5M3 12h15c4 0 5 5 1 5M5 16h6c4 0 3 5 0 5"/></svg>호흡 가속 <small>30초 ×2</small>
+              </button>
+            </div>
+          </section>
+          <aside class="workbench">
+            <section class="skill">
+              <div class="panel-title">
+                <h2>무공 수련</h2>
+                <div class="quantity">
+                  <span>강화 단위</span>
+                  <button type="button" class="unit" data-open="amount">1레벨씩 ⌄</button>
+                </div>
+              </div>
+              <div class="manual">
+                <div class="manual-art">
+                  <img src="../public/assets/item-manual.webp" class="book-art" alt="">
+                </div>
+                <div>
+                  <small>내공 생산</small>
+                  <h3>심법</h3><span class="skill-level">24레벨 <i>·</i> 토납법</span>
+                </div>
+              </div>
+              <div class="upgrade-gain">
+                <span>25레벨 <b>소주천</b></span><span>초당 <strong>48 → 100</strong></span>
+              </div>
+              <button type="button" class="buy" data-open="upgrade"><span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 13 6-6 6 6m-12 5 6-6 6 6"/></svg> 심법 강화</span><b>내공 430</b>
+              </button>
+            </section>
+            <button type="button" class="unlock" data-open="unlock"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0m-4 8v2"/></svg><span><small>다음 해금</small><strong>검법과 비무</strong></span><b>24 / 25</b><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
+            <section class="realm">
+              <div class="realm-head">
+                <div>
+                  <small>다음 경지</small>
+                  <h2>삼류 숙련</h2>
+                </div><span class="pending">돌파 대기</span>
+              </div>
+              <div class="meter-row">
+                <span>내공</span><b>8,640 <em>/ 12,000</em></b><meter value="8640" max="12000" aria-label="돌파 내공">72%</meter>
+              </div>
+              <div class="meter-row fame">
+                <span>명성</span><b>0 <em>/ 42</em></b><meter value="0" max="42" aria-label="돌파 명성">0%</meter>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+      <nav class="dock " aria-label="화면 이동">
+        <a class="current" href="#training" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 18 6-9 4 5 4-10 6 14z"/></svg>수련</a>
+        <button type="button" class="drawer-link" data-open="drawer"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 11h16m-11 3h6"/></svg>서랍</button>
+        <button type="button" data-open="record"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6zM3 7h4M3 12h4M3 17h4M10 8h6m-6 4h6"/></svg>기록</button>
+      </nav>
+    </div>
+    <dialog aria-labelledby="sheet-heading">
+      <div class="dialog-head">
+        <h2 id="sheet-heading">
+        </h2>
+        <button class="close" type="button" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+      </div>
+    </dialog>
+  </body>
+</html>
