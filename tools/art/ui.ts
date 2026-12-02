@@ -8,6 +8,7 @@ async function atlas(sheet: string, columns: number[], rows: number[], names: st
   const file = 'art/prepared/ui/' + sheet + '.png';
   const { width: w, height: h } = await sharp(file).metadata();
   for (const [index, name] of names.entries()) {
+    if (!name) continue;
     const col = index % columns.length;
     const row = Math.floor(index / columns.length);
     const left = columns[col];
@@ -41,4 +42,7 @@ export async function woodblockUI() {
   await atlas('tabs', [0, 835], [0, 273, 500, 728], [
     'tab', 'tab-current', 'tab-next', 'tab-sealed', 'header', 'resource', 'red-dot', 'divider',
   ], 620);
+  await atlas('meters', [0, 885], [0, 225, 400, 649], [
+    'track', 'fill-blue', 'fill-ink', '', 'seal-empty', 'seal-done', 'seal-bound', 'seal-next',
+  ], 640);
 }

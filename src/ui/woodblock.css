@@ -140,3 +140,35 @@ button.primary:disabled { --primary-face: var(--plate-off); color: #473d32; }
   mask: none;
 }
 .skills-head .row-title::after { filter: brightness(0) invert(93%); }
+
+/* 남은 길이는 게임이 정한다. 사각형 속의 종이 홈과 양 끝의 붓결만 그린다. */
+.meter, .card-bar, .tab-progress, .locked-bar, .locked-book-bar {
+  border-image: url('/assets/ui/track.webp') 9 18 fill / 0.0625rem 0.1875rem / 0 repeat;
+  background: transparent;
+}
+.meter-fill, .card-bar i, .tab-progress i, .locked-bar i, .locked-book-bar i {
+  border-image: var(--fill, url('/assets/ui/fill-blue.webp')) 3 24 fill / 0.0625rem 0.25rem / 0 repeat;
+  background: transparent;
+}
+.meter-fill.ink, .card-bar i, .tab-progress i, .locked-bar i, .locked-book-bar i {
+  --fill: url('/assets/ui/fill-ink.webp');
+}
+.meter-fill.ink { background: transparent; }
+.realm-meter { color: #50463a; }
+:root .seal-slot .seal-box { border-image: var(--socket, url('/assets/ui/seal-empty.webp')) 21 fill / 0.3125rem / 0 repeat; }
+.seal-slot[data-state='done'] { --socket: url('/assets/ui/seal-done.webp'); }
+.seal-slot[data-state='sealed'] { --socket: url('/assets/ui/seal-bound.webp'); }
+.seal-slot[data-state='next'] { --socket: url('/assets/ui/seal-next.webp'); }
+.seal-slot[data-state='done'] .seal-box::after, .realm-next i {
+  background: url('/assets/ui/stamp-red.webp') center / 100% 100%;
+}
+.seal-name { color: #493d31; opacity: 1; }
+.seal-slot:is([data-state='next'], [data-state='sealed']) .seal-name { color: #87281d; }
+.set-range input[type='range']::-webkit-slider-runnable-track {
+  background: url('/assets/ui/track.webp') left center / auto 100% repeat-x;
+}
+.set-range input[type='range']::-webkit-slider-thumb {
+  border-image: url('/assets/ui/fill-ink.webp') 5 fill / 0.125rem / 0 repeat;
+}
+.set-range input[type='range']::-moz-range-track { background: url('/assets/ui/track.webp') left center / auto 100% repeat-x; }
+.set-range input[type='range']::-moz-range-thumb { background: url('/assets/ui/fill-ink.webp') center / cover; }

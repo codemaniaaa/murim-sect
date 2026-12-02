@@ -1,0 +1,78 @@
+{
+  "immortal": [
+    {
+      "element": "break-qi-label",
+      "min": 6.72,
+      "samples": 14
+    },
+    {
+      "element": "break-qi",
+      "min": 6.69,
+      "samples": 56
+    },
+    {
+      "element": "명성",
+      "min": 6.7,
+      "samples": 19
+    },
+    {
+      "element": "break-fame",
+      "min": 6.7,
+      "samples": 74
+    }
+  ],
+  "mortal": [
+    {
+      "element": "realm-next-text",
+      "min": 4.86,
+      "samples": 404
+    },
+    {
+      "element": "break-qi-label",
+      "min": 6.73,
+      "samples": 16
+    },
+    {
+      "element": "break-qi",
+      "min": 6.71,
+      "samples": 68
+    },
+    {
+      "element": "명성",
+      "min": 6.74,
+      "samples": 10
+    },
+    {
+      "element": "break-fame",
+      "min": 6.69,
+      "samples": 67
+    }
+  ],
+  "seals": [
+    {
+      "element": "seal-name",
+      "min": 12.3,
+      "samples": 53
+    },
+    {
+      "element": "seal-name",
+      "min": 11.8,
+      "samples": 60
+    },
+    {
+      "element": "seal-name",
+      "min": 6.49,
+      "samples": 49
+    },
+    {
+      "element": "seal-name",
+      "min": 7.64,
+      "samples": 16
+    },
+    {
+      "element": "seal-name",
+      "min": 7.47,
+      "samples": 21
+    }
+  ]
+}
