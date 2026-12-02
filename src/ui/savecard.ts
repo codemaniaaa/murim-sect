@@ -1,5 +1,5 @@
 import * as G from '../core/game';
-import { formatDuration } from '../core/format';
+import { formatDuration, formatNumber } from '../core/format';
 
 /**
  * 저장 책갈피와 불러오기 확인 카드에 적는 진행의 요약. 경지 이름을 크게 적고 그 아래에 플레이 시간을 적는다.
@@ -8,7 +8,7 @@ import { formatDuration } from '../core/format';
 export function saveSummary(s: G.GameState): { stage: string; detail: string } {
   return {
     stage: G.stageName(s.stage),
-    detail: `플레이 ${formatDuration(s.time)}${s.rebirths > 0 ? ` · 환골탈태 ${s.rebirths}회` : ''}`,
+    detail: `플레이 ${formatDuration(s.time)}${s.rebirths > 0 ? ` · 환골탈태 ${formatNumber(s.rebirths)}번` : ''}`,
   };
 }
 

@@ -87,11 +87,11 @@ describe('초상 띠의 서열 줄', () => {
   });
 
   it('도전하는 중이면 다음 상대의 자리를 적는다', () => {
-    expect(standingLine(mortal(87, 19))).toBe(`강호 서열 ${G.foeRank(87)}위에 도전하고 있다`);
+    expect(standingLine(mortal(87, 19))).toBe(`다음 상대 · 강호 서열 ${G.foeRank(87)}위`);
   });
 
   it('천하오절이 나온 뒤에는 5위부터 도전한다', () => {
-    expect(standingLine(mortal(B.LADDER_FOE_COUNT, B.STAGE_FINAL_FIVE))).toBe('강호 서열 5위에 도전하고 있다');
+    expect(standingLine(mortal(B.LADDER_FOE_COUNT, B.STAGE_FINAL_FIVE))).toBe('다음 상대 · 강호 서열 5위');
   });
 
   it('비무가 열리기 전이면 나서지 않았다고 적는다', () => {

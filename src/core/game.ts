@@ -769,7 +769,7 @@ export function foeRank(foe: number): number {
   return B.RANK_BOTTOM - foe;
 }
 
-/** 상대를 부르는 말. '서열 41위 창수', '선방 108위 요호', '선방 96위 백년 요호' */
+/** 상대를 부르는 말. '서열 41위 창수', '선방 108위 요호', '선방 96위 백 년 요호' */
 export function foeName(foe: number): string {
   return `${immortalFoe(foe) ? '선방' : '서열'} ${foeRank(foe)}위 ${foeTitle(foe)}`;
 }

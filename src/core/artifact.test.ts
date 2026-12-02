@@ -118,14 +118,14 @@ describe('법보', () => {
     for (let foe = B.IMMORTAL_FOE + 12; foe < B.IMMORTAL_FOE + 16; foe++) expect(G.forecast(s, foe)).toBe('win');
   });
 
-  it('축기와 금단의 상대는 백년, 천년 묵은 것이다', () => {
+  it('축기와 금단의 상대는 백 년, 천 년 묵은 것이다', () => {
     expect(G.foeName(B.IMMORTAL_FOE + 11)).toBe('선방 97위 야차');
-    expect(G.foeName(B.IMMORTAL_FOE + 12)).toBe('선방 96위 백년 요호');
-    expect(G.foeName(B.IMMORTAL_FOE + 24)).toBe('선방 84위 천년 요호');
+    expect(G.foeName(B.IMMORTAL_FOE + 12)).toBe('선방 96위 백 년 요호');
+    expect(G.foeName(B.IMMORTAL_FOE + 24)).toBe('선방 84위 천 년 요호');
     // 좁은 자리에는 어느 서열인지를 빼고 적는다
-    expect(G.foeShortName(B.IMMORTAL_FOE + 24)).toBe('84위 천년 요호');
+    expect(G.foeShortName(B.IMMORTAL_FOE + 24)).toBe('84위 천 년 요호');
     expect(G.foeShortName(59)).toBe(G.foeName(59).replace('서열 ', ''));
-    expect(G.foeName(B.IMMORTAL_FOE + 35)).toBe('선방 73위 천년 야차');
+    expect(G.foeName(B.IMMORTAL_FOE + 35)).toBe('선방 73위 천 년 야차');
   });
 
   it('금단의 마지막 상대는 선방 73위다', () => {

@@ -15,7 +15,7 @@ describe('저장 책갈피의 진행 요약', () => {
   it('환골탈태를 했으면 횟수를 덧붙인다', () => {
     const s = G.createState();
     s.rebirths = 3;
-    expect(saveSummary(s).detail).toContain('환골탈태 3회');
+    expect(saveSummary(s).detail).toContain('환골탈태 3번');
   });
 });
 

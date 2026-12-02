@@ -127,9 +127,9 @@ describe('영수', () => {
     for (let foe = B.IMMORTAL_FOE + 36; foe < B.IMMORTAL_FOE + 40; foe++) expect(G.forecast(s, foe)).toBe('win');
   });
 
-  it('원영과 화신의 상대는 만년, 십만년 묵은 것이다', () => {
-    expect(G.foeName(B.IMMORTAL_FOE + 36)).toBe('선방 72위 만년 요호');
-    expect(G.foeName(B.IMMORTAL_FOE + 48)).toBe('선방 60위 십만년 요호');
+  it('원영과 화신의 상대는 만 년, 십만 년 묵은 것이다', () => {
+    expect(G.foeName(B.IMMORTAL_FOE + 36)).toBe('선방 72위 만 년 요호');
+    expect(G.foeName(B.IMMORTAL_FOE + 48)).toBe('선방 60위 십만 년 요호');
     expect(G.foeRank(B.IMMORTAL_FOE + 59)).toBe(49);
     expect(G.foeStage(B.IMMORTAL_FOE + 59)).toBe(B.STAGE_AVATAR + 2);
   });

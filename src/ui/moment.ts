@@ -25,7 +25,7 @@ export interface MomentDef {
 
 /** 이야기의 차례다 */
 export const MOMENTS: MomentDef[] = [
-  { id: 'rebirth', file: 'scene-rebirth.jpg', title: '환골탈태', line: '낡은 몸을 벗었다. 쌓은 내공은 근골로 남고, 삼류 초입에서 다시 오른다', focus: 78, after: 2600 },
+  { id: 'rebirth', file: 'scene-rebirth.jpg', title: '환골탈태', line: '낡은 몸을 벗었다. 쌓은 내공에 따라 근골을 얻고, 삼류 초입에서 다시 오른다', focus: 78, after: 2600 },
   { id: 'summit', file: 'scene-summit.jpg', title: '천하제일', line: '강호 서열의 백 명을 모두 꺾었다. 더 오를 곳은 하늘뿐이다', focus: 100, after: 2800 },
   { id: 'ascend', file: 'scene-ascend.jpg', title: '등선', line: '강호를 떠나 선계에 든다. 남은 문파가 향화를 올려 보낸다', focus: 42, after: 2400 },
   { id: 'kalpa', file: 'scene-tribulation.jpg', title: '천겁', line: '번개 아홉 줄기를 견뎠다. 선골을 얻고, 연기 초입에서 다시 오른다', focus: 100, after: 3200 },

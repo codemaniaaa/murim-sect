@@ -1,3 +1,4 @@
+import { formatDuration } from '../core/format';
 import * as B from '../core/balance';
 import * as G from '../core/game';
 
@@ -40,7 +41,7 @@ export const GUIDE_STEPS: Step[] = [
     target: 'breath',
     side: 'above',
     title: '호흡을 가다듬는다',
-    text: `누르면 ${B.BREATH_DURATION}초 동안 내공이 ${B.BREATH_MULT}배로 쌓인다. 끝나면 다시 누를 수 있다`,
+    text: `누르면 ${B.BREATH_DURATION}초 동안 내공 생산이 ${B.BREATH_MULT}배가 된다. 끝나면 다시 누를 수 있다`,
     ready: always,
     done: (s) => G.breathActive(s),
   },
@@ -65,7 +66,7 @@ export const GUIDE_STEPS: Step[] = [
     target: 'break',
     side: 'above',
     title: '돌파한다',
-    text: `내공과 명성이 차면 다음 경지로 넘어간다. 경지가 오르면 전체가 ${B.STAGE_MULT}배가 된다`,
+    text: `내공과 명성을 채워 돌파하면 내공 생산과 공격·체력이 ${B.STAGE_MULT}배가 된다`,
     ready: (s) => G.canBreakthrough(s) || s.stage > 0,
     done: (s) => s.stage > 0,
   },
@@ -74,7 +75,7 @@ export const GUIDE_STEPS: Step[] = [
     // 설정 단추는 머리 줄의 끝에 있다. 그 아래에 띄운다
     side: 'below',
     title: '자리를 비워도 된다',
-    text: '창을 닫아도 수련은 이어진다. 돌아오면 그동안 쌓인 것을 알려 준다. 길잡이는 여기까지다. 다시 읽고 싶으면 설정의 도움말을 연다',
+    text: `창을 닫아도 수련은 이어진다. ${formatDuration(B.SECLUSION_DEEP_AFTER)} 넘게 비우면 돌아올 때 수련 결과를 보여 준다. 길잡이는 여기까지다. 다시 읽고 싶으면 설정의 도움말을 연다`,
     ready: (s) => s.stage > 0,
     // 마지막 쪽지는 읽고 직접 닫는다
     done: () => false,

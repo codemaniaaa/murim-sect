@@ -68,6 +68,6 @@ export function standingLine(s: G.GameState): string {
     if (s.ascended) return '선방 1위. 더 꺾을 상대가 없다';
     return `강호 서열 ${G.foeRank(G.lastBeaten(s))}위까지 꺾었다`;
   }
-  if (G.duelUnlocked(s)) return `${s.ascended ? '선방' : '강호 서열'} ${G.foeRank(s.rank)}위에 도전하고 있다`;
+  if (G.duelUnlocked(s)) return `다음 상대 · ${s.ascended ? '선방' : '강호 서열'} ${G.foeRank(s.rank)}위`;
   return '아직 비무에 나서지 않았다';
 }

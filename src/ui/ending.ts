@@ -61,7 +61,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
     <div class="ending-side">
       <header class="ending-head">
         <h1 class="ending-name">선계의 문이 열렸다</h1>
-        <p class="ending-played">플레이 ${escapeHtml(info.played)} 만에</p>
+        <p class="ending-played">입문한 지 ${escapeHtml(info.played)} 만에</p>
       </header>
       <div class="ending-window" tabindex="0">
         <div class="ending-roll">
