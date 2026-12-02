@@ -3,6 +3,7 @@
  * - title.png, ending.png, scene-*.png: 타이틀 화면, 끝맺음 장면, 큰 순간에 가득 까는 그림. 줄이지 않고 JPEG로만 바꾼다
  * - paper.png: 한지. 밝기를 고르게 펴고 이어 붙여도 이음매가 보이지 않게 한 뒤, 결만 남긴 투명한 그림으로 만든다
  * - strokes-sheet.png: 붓 자국 여섯 가지. 칸마다 잘라 먹의 짙기를 투명도로 바꾼다. 색은 쓰는 쪽에서 입힌다
+ * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -431,6 +432,52 @@ async function sealBase(): Promise<void> {
   console.log(`seal-base.webp ${SEAL_SIZE}×${SEAL_SIZE} (먹 ${w}×${h}) ${Math.round(out.size / 1024)}KB`);
 }
 
+// ---------------------------------------------------------------- 무공서의 책등
+
+/** 책등 그림의 가로(픽셀). 화면에서 가장 클 때가 51픽셀(2560×1440)이고, 배율 2의 화면에서도 남게 잡는다 */
+const SPINE_WIDTH = 128;
+/** 이보다 어두운 점이 띠다. 바탕은 순백이고 띠에서 가장 밝은 실도 이보다 어둡다 */
+const SPINE_WHITE = 238;
+/** 띠의 가장자리에서 안으로 들여 자르는 픽셀. 가장자리의 흰 바탕이 섞인 점을 버린다 */
+const SPINE_INSET = 3;
+
+/**
+ * 무공서의 책등(book-spine.webp). 실로 꿰맨 표지의 왼쪽 가장자리를 정면에서 본 세로 띠다.
+ * 흰 바탕에서 띠만 네모로 잘라 줄인다. 화면은 이것을 무공서 왼쪽 띠의 높이에 맞춰 깔고, 이름은 그 위에 글씨로 적는다.
+ * 받은 파일이 WebP였다. 받은 그대로 둔다
+ */
+async function bookSpine(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/book-spine.webp`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  // 띠가 절반 넘게 차지하는 열과 행만 띠로 본다. 가장자리 밖으로 비어져 나온 실 몇 점에 끌려가지 않는다
+  const filled = (count: number, total: number) => count > total / 2;
+  const cols: number[] = new Array(width).fill(0);
+  const rows: number[] = new Array(height).fill(0);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] >= SPINE_WHITE) continue;
+      cols[x]++;
+      rows[y]++;
+    }
+  }
+  const tall = Math.max(...cols);
+  const wide = Math.max(...rows);
+  const x0 = cols.findIndex((c) => filled(c, tall));
+  const x1 = cols.length - 1 - [...cols].reverse().findIndex((c) => filled(c, tall));
+  const y0 = rows.findIndex((r) => filled(r, wide));
+  const y1 = rows.length - 1 - [...rows].reverse().findIndex((r) => filled(r, wide));
+  if (x0 < 0 || y0 < 0) throw new Error('book-spine: 띠가 없다');
+  const w = x1 - x0 + 1 - SPINE_INSET * 2;
+  const h = y1 - y0 + 1 - SPINE_INSET * 2;
+  const outHeight = Math.round((SPINE_WIDTH * h) / w);
+  const out = await sharp(`${RAW}/book-spine.webp`)
+    .extract({ left: x0 + SPINE_INSET, top: y0 + SPINE_INSET, width: w, height: h })
+    .resize(SPINE_WIDTH, outHeight, { fit: 'fill', kernel: 'lanczos3' })
+    .webp({ quality: 84, effort: 6 })
+    .toFile(`${CSS_OUT}/book-spine.webp`);
+  console.log(`book-spine.webp ${SPINE_WIDTH}×${outHeight} (띠 ${w}×${h}, 세로가 가로의 ${(h / w).toFixed(2)}배) ${Math.round(out.size / 1024)}KB`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -442,6 +489,7 @@ async function main(): Promise<void> {
   await slashArcs();
   await auraSwirl();
   await sealBase();
+  await bookSpine();
 }
 
 void main();
