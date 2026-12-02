@@ -28,7 +28,7 @@
 | [design/player-journey.md](design/player-journey.md) | 시점별 플레이 경험과 봇으로 잰 시점 | 확정 |
 | [design/ui.md](design/ui.md) | 화면 구성, 타이틀 화면, 설정창, 길잡이 | 계속 추가 |
 | [ui-audit.md](ui-audit.md) | 개편 전 화면 측정과 입력 결함 | 점검 기록 |
-| [ui-directions.md](ui-directions.md) | 출시 게임 세 작품과 비교한 메인 화면 시안 세 가지, 모바일 측정과 그림 견적 | 방향 검토 |
+| [ui-directions.md](ui-directions.md) | 초반 세 방향과 참고 이미지 기반의 진선 비무첩, 출시 게임 비교·모바일 측정·그림 견적 | 방향 검토 |
 | [design/art.md](design/art.md) | 그림체, 연출, 들어간 리소스 | 확정 |
 | [design/art-guide.md](design/art-guide.md) | 그림 제작 안내. 규격, 묶음마다의 프롬프트와 받은 결과 | 기록 |
 | [design/sound-guide.md](design/sound-guide.md) | 효과음 제작 안내. 소리 열다섯 가지, 프롬프트, 올리는 곳. 배경 소리(환경음 넷, 음악 넷)의 프롬프트와 받은 결과 | 기록 |

@@ -1,6 +1,10 @@
-# 무림 문파 메인 화면의 세 방향
+# 무림 문파 메인 화면의 네 방향
 
-**A안 ‘강호 수련첩’을 추천한다.** 이 게임에서 자주 하는 판단은 지금 내공을 써서 심법을 올릴지, 다음 돌파까지 모을지다. A는 펼친 책 왼쪽에 돌파 조건을, 오른쪽에 이번 강화의 비용과 이득을 둔다. 모바일에서는 무공서를 산수 바로 아래로 옮긴다. 인주색 단추 한 곳에 시선이 모이고, 그 단추가 살려 주는 원화가 이미 일곱 복장과 스물세 상대에 걸쳐 있다.
+**첨부한 두 시안의 인상을 게임에 옮기는 데에는 D안 ‘진선 비무첩’을 추천한다.** 원본에서 가장 눈에 띄는 것은 금박의 양보다 밝은 구름 위에 선 두 인물, 그 사이의 전투 시계, 바로 옆에서 읽는 성장 정보다. D는 이 세 위치를 살리고, 공법서 네 권까지 한 화면에 넣는다. 초반의 구매 한 번을 가장 또렷하게 보여 주는 방향은 A안 ‘강호 수련첩’이다.
+
+[![D안. 금장 틀의 선계 비무와 오른쪽 성장 서랍](../design-lab/shots/d-2048x983.png)](../design-lab/shots/d-2048x983.png)
+
+[D안 HTML 열기](../design-lab/d.html) · [모바일 첫 화면](../design-lab/shots/d-390x844.png) · [모바일 서랍을 연 화면](../design-lab/shots/d-drawer-390x844.png)
 
 | | A · 강호 수련첩 | B · 월하금전 | C · 산중 수련터 |
 | --- | --- | --- | --- |
@@ -8,7 +12,7 @@
 | 모바일 | [![A 모바일](../design-lab/shots/a-390x844.png)](../design-lab/shots/a-390x844.png) | [![B 모바일](../design-lab/shots/b-390x844.png)](../design-lab/shots/b-390x844.png) | [![C 모바일](../design-lab/shots/c-390x844.png)](../design-lab/shots/c-390x844.png) |
 | HTML | [수련첩 열기](../design-lab/a.html) | [금전 열기](../design-lab/b.html) | [수련터 열기](../design-lab/c.html) |
 
-저장소를 내려받아 HTML을 브라우저로 직접 열 수 있다. 데스크톱 캡처는 ‘심법 강화’에, 모바일 캡처는 ‘서랍’에 키보드 포커스를 둔 모습이다. 설정, 서랍, 해금 줄, 강화 단위를 열어 입력 상태를 확인할 수 있다. 강화와 호흡 가속은 결과를 미리 보여 준다.
+저장소를 내려받아 HTML을 브라우저로 직접 열 수 있다. A~C는 같은 초반 진행이다. 이 세 안의 데스크톱 캡처는 ‘심법 강화’에, 모바일 캡처는 ‘서랍’에 키보드 포커스를 둔 모습이다. D는 참고 이미지의 진선 대성 후반 비무를 재현한 정지 장면이다. 수치와 전투 시계는 캡처 비교용 표시값이다.
 
 ## 현재 화면과 비교 장면
 
@@ -86,7 +90,28 @@ B의 금박 달은 작은 화면에서도 경지의 분위기를 전한다. 반�
 
 C에서는 390px에서도 지붕과 물길의 형태가 남는다. 좌선 인물은 작다. 강화 숫자와 상태는 작업대에서 잘 읽히지만, 비무의 피격·검기까지 이 축척으로 읽힐지는 별도 전투 구도가 필요하다. 생성한 섬은 방향 확인용이며, 실제 무대에서는 빈 바닥과 움직이는 인물·전각을 분리해 제작해야 한다.
 
-## 감사 결함을 다시 확인한 결과
+### D · 진선 비무첩
+
+**먹빛 산수 위에 선계 비무를 금장으로 표구하고, 오른쪽 장부에 초상·영근·천겁·금제를 차례로 담는다.**
+
+| 요소 | 시안의 선택 |
+| --- | --- |
+| 첫째 참고 이미지 | 홍인 낙관, 흰 도포의 주인공과 백호, 자색 기운, 공중의 법보와 연단로, 철퇴를 든 태고 야차, 오른쪽 붉은 술 장식을 살렸다. 초상과 영근 아래에 번개 그림을 넣어 ‘천겁’이 독립된 행동임을 드러냈다. |
+| 둘째 참고 이미지 | 문파 명패와 여섯 재화를 상단에서 구획하고 전투 계기 양끝에 초상을 놓았다. 창 아래에는 자동화 조작, 세로 책등과 색이 다른 표지 네 권을 배치했다. 서랍 책갈피 여덟 개는 넷씩 두 줄이다. |
+| 팔레트·글꼴 | 먹빛 숯종이 `#282522`, 상아지 `#F5EAD3`, 닳은 금 `#B99049`, 인주 `#983B28`, 쪽빛 `#254C7B`다. 제목과 명패는 송명, 본문은 바탕 계열, 큰 전투 숫자와 자원량은 Georgia와 송명으로 조판한다. |
+| 재질·피드백 | 굵은 구름 금구는 무대 귀퉁이에, 얇은 금선은 무공서·재화·서랍 가장자리에 쓴다. 호흡은 남색, 절초 준비는 인주, 천겁은 검은 붓자국으로 구분한다. 마지막 경지의 돌파는 잠겨 있고 ‘선협편의 끝’을 누르면 달성 조건을 읽을 수 있다. |
+| 게임 원화 재사용 | 원본과 구도가 같은 선계 누각 `bg-9`, 열린 선계의 문, 진선 복장의 주인공과 초상, 태고 야차, 백호, 법보, 연단로, 영근과 천겁 삽화를 썼다. 전투의 테·원판·이름패도 기존 `hud-*` 네 장이다. 인물·체력·시간·피해량은 각각 독립된 요소다. |
+| 상업 게임과의 접점 | 앞서 본 Melvor Idle처럼 전투 중에도 상대 상태와 성장 수치를 함께 읽을 수 있다. Cultist Simulator처럼 어두운 바닥과 밝은 읽기 면으로 문서의 앞뒤를 구분했다. 금구·비무 구도·팔레트는 사용자가 준 두 이미지에서 가져왔다. |
+| 새 그림과 이유 | 두 참고 이미지를 모두 내장 imagegen에 전달해 [금장 한지 판재](../design-lab/assets/d-gilt-leaf.webp)와 [먹빛 산수 바탕](../design-lab/assets/d-ink-mountains.webp)을 만들었다. 판재에서 가운데 종이를 비운 [금장 테](../design-lab/assets/d-gilt-edge.webp)를 추출했다. 모서리와 직선 구간을 나눠 늘리므로 무대·책·버튼에 같은 조각을 쓸 수 있다. |
+| 실적용 제작량 | 기본은 **원본 2장, 최종 파일 3개**로 시안에 모두 들어 있다. 서랍의 붉은 술을 전용 그림으로 만들면 1개, 호흡·절초용 채색 명패를 각각 그리면 2개, 공법서 네 표지를 별도로 그리면 4개가 더 든다. 모두 제작해도 최종 파일은 **10개**다. 기존 주인공·상대 원화와 경지 배경 9장을 재사용한다. |
+
+2048×983에서는 무대가 1,425×482 CSS px이며 네 공법서와 오른쪽 금제까지 한 화면에 보인다. 390×844에서는 재화를 세 칸씩 두 줄로 접고, 공법서는 두 권씩 놓는다. ‘문파 서랍’은 첫 화면 y=791의 121×47px 단추다. 한 번 탭하면 데스크톱과 같은 서랍이 열리고, 초상·영근·천겁에 이어 금제까지 안에서 스크롤해 읽는다. 설정은 44×44px, 첫 공법 강화는 167×44px다. 터치로 서랍의 비무·주인공 책갈피와 해금 상세를 열었고 설정에서 Tab·Shift+Tab 순환과 Escape 후 포커스 복귀를 확인했다.
+
+| 390×844 비무 무대 | 같은 화면에서 문파 서랍을 연 상태 |
+| --- | --- |
+| [<img src="../design-lab/shots/d-390x844.png" width="260" alt="첫 화면 하단에 문파 서랍을 둔 후반 비무">](../design-lab/shots/d-390x844.png) | [<img src="../design-lab/shots/d-drawer-390x844.png" width="260" alt="서랍 안의 여덟 책갈피와 주인공 정보">](../design-lab/shots/d-drawer-390x844.png) |
+
+## 초반 세 안에서 감사 결함을 다시 확인한 결과
 
 아래 값은 390×844 첫 화면에서 잰 CSS 픽셀이다. y는 뷰포트 위쪽으로부터 단추 윗변까지의 거리다. 기존 서랍은 문서 아래에서 시작하고 시안의 서랍은 화면 아래에 고정된다. 기존값 908은 이번 초반 상태의 값이다. 감사에서 보고한 1,169는 선계 진행의 값이다. [기존 감사](ui-audit.md)
 
@@ -108,11 +133,23 @@ C에서는 390px에서도 지붕과 물길의 형태가 남는다. 좌선 인물
 
 ## 추천의 범위
 
-A는 이 장면의 강화 단추가 B와 비슷한 높이에 있고, C보다 59px 위에 있다. 책을 펼친 면이 다음 경지와 다음 구매의 관계를 설명하면서도 이미 제작한 수묵 원화와 자연스럽게 이어진다는 점이 선택 근거다. B는 경지에 오르는 순간의 무게를 가장 크게 전하고, C는 문파가 자라는 장소를 가장 쉽게 기억하게 한다. 장기 방치 중에도 반복해서 읽을 정보와 후반까지 일관되게 제작할 분량을 함께 고려해 A를 우선한다. 채택 전에는 무공 네 권이 모두 열린 비무 장면에서 책장 폭과 무대의 체력 표시를 함께 비교하는 편이 좋다.
+심법 24레벨로 맞춘 A~C 중에서 A는 강화 단추가 B와 비슷한 높이에 있고, C보다 59px 위에 있다. 책을 펼친 면이 다음 경지와 다음 구매의 관계를 설명하면서도 이미 제작한 수묵 원화와 자연스럽게 이어진다는 점이 선택 근거다. B는 경지에 오르는 순간의 무게를 가장 크게 전하고, C는 문파가 자라는 장소를 가장 쉽게 기억하게 한다. 장기 방치 중에도 반복해서 읽을 정보와 후반까지 일관되게 제작할 분량을 함께 고려해 A를 우선한다. 채택 전에는 무공 네 권이 모두 열린 비무 장면에서 책장 폭과 무대의 체력 표시를 함께 비교하는 편이 좋다.
 
 ## 그림 생성 기록
 
-내장 imagegen으로 안마다 배경 한 장을 생성했다. 아래는 실제 입력한 프롬프트다. 최종 WebP 세 장은 [시안 전용 그림 폴더](../design-lab/assets)에 있다. 송명은 저장소에서 이미 사용하는 패키지의 [배포 글꼴과 라이선스](../design-lab/fonts/OFL.txt)를 시안에 함께 넣었다.
+내장 imagegen으로 A~C는 배경 한 장씩, D는 판재와 외곽 바탕을 생성했다. 아래는 실제 입력한 프롬프트다. 최종 WebP는 [시안 전용 그림 폴더](../design-lab/assets)에 있다. 송명은 저장소에서 이미 사용하는 패키지의 [배포 글꼴과 라이선스](../design-lab/fonts/OFL.txt)를 시안에 함께 넣었다.
+
+<details><summary>D안 생성 프롬프트 두 개 · 공통 참조는 첨부한 두 시안</summary>
+
+```text
+Use case: product-mockup. Game UI production texture, square 1024x1024 nine-slice panel. The two attached images are style references, focus on the antique gold cloud-fittings of the arena frame in both and the luminous ivory panels on the right. Deliver ONE empty square panel full bleed, face on and perfectly axis-aligned. Light warm ivory handmade paper #eee3cd in the center with very fine fibers, gold leaf flecks barely visible, uniform lightness. Antique brushed gilt-bronze frame flush to the four canvas edges: hairline straight double rails, band of dark patina, bright outer lip, four beautifully chased symmetrical L-shaped Chinese ruyi-cloud corner caps with authentic tight spirals. Keep corner decoration confined entirely within each 14%-square corner. Between corners each edge is straight, THIN (2% total thickness), all 4 edges design-identical for CSS nine-slice. Compelling crisply engraved low-relief worn gold, traditional illustrated Korean fantasy RPG style and realistic specular gold highlights like the references. NO outside margin, NO exterior background, NO black drop shadow outside, NO skew. No lettering, icon, central design, ink stains, characters or landscape. This is one reusable frame/ivory material texture only; do not render game UI or any content from the reference screenshots.
+```
+
+```text
+Use case: illustration-story. Game-screen outer wallpaper only. Both references show a quiet grey-black printed landscape behind the parchment panels, and a few blossoms/leaves visible at the very outside. Produce just that underlying background as a wide 2.1:1 landscape asset. Full bleed charcoal-black handmade paper with fine subtle warm paper texture. A dark ink-wash panorama of layered Korean mountains and distant pine groves along the bottom half, tone on tone in soft charcoal grey, ash brown and warm black. A thin real old plum branch with just a few antique coral blossoms grazing the top left corner. A very small cluster of vermilion maple leaves in lower left corner. Keep center and right quiet, ink-wash silhouette of mountain ridges visible as the eye traces down. Luxurious weathered martial arts folio, restrained delicate printmaking as in supplied references, matte and two-dimensional. No game panel, frame, UI, human figures, text, seals or watermark.
+```
+
+</details>
 
 <details><summary>A안 생성 프롬프트</summary>
 
