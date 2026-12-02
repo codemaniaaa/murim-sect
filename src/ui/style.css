@@ -86,6 +86,14 @@ body {
   min-height: 100vh;
   font-size: 0.875rem;
   font-weight: 500;
+  /*
+   * 줄은 낱말 사이에서만 넘긴다. 한글은 그냥 두면 글자마다 줄이 바뀔 수 있어서 '신법으/로', '레/벨마다'처럼 낱말 가운데가 꺾였다.
+   * 한 낱말이 칸보다 길 때만 그 안에서 꺾는다
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  /* 여러 줄인 글의 끝줄에 낱말 하나만 남지 않게 한다('…은자를 / 모은다') */
+  text-wrap: pretty;
   /* 벼루의 결. 위쪽이 아주 조금 밝다 */
   background: linear-gradient(180deg, #303433 0, var(--slab) 26.25rem) no-repeat var(--slab);
 }
@@ -1333,11 +1341,12 @@ button.info[aria-expanded='true'] {
 /*
  * 글이 바뀌어도 단추의 너비는 그대로다. 아랫줄에 적힐 수 있는 가장 긴 글에 맞춰 너비를 정해 둔다.
  * 너비가 글을 따라가면 상대가 바뀌거나 초가 줄 때마다 단추와 그 옆의 것들이 좌우로 움직인다.
- * 호흡 가속은 '30초 동안 내공 2배', 절초는 '겨룰 때 쓴다'가 가장 길다.
- * 도전은 순위와 이름만 적는다. 강호에서는 윗줄의 '천하제일'이, 선계에서는 '46위 백만년 야차'가 가장 길어서
+ * 호흡 가속은 '30초 동안 내공 2배'에 맞췄고(지금은 '30초간 생산 ×2'라 조금 남는다), 절초는 '겨룰 때 쓴다'가 가장 길다.
+ * 도전은 순위와 이름만 적는다. 강호에서는 윗줄의 '천하제일'이, 선계에서는 '60위 십만 년 요호'가 가장 길어서
  * 너비를 세계마다 따로 둔다. 선계의 긴 이름에 맞춘 너비를 강호에서도 쓰면 오른쪽이 절반쯤 빈다.
  * 전에는 너비가 가장 긴 글보다 한 할쯤 좁아서 '30초 동안 내공…', '아직 이…', '겨룰 때 …'처럼 잘렸다(사용자가 짚었다).
- * 지금 글꼴(Noto Serif KR 500, 0.8125rem)로 잰 가장 긴 글의 너비에 한두 픽셀을 더했다
+ * 지금 글꼴(Noto Serif KR 500, 0.8125rem)로 잰 가장 긴 글의 너비에 한두 픽셀을 더했다.
+ * 선계의 이름은 나이를 띄어 적으면서('십만년' → '십만 년') 6.25rem을 2픽셀 넘쳐 '56위 십만 년 귀…'로 잘렸다. 다시 재서 넓혔다
  */
 .act[data-id='breath'] .act-text {
   width: 7rem;
@@ -1348,7 +1357,7 @@ button.info[aria-expanded='true'] {
 }
 
 .act[data-id='challenge'].far .act-text {
-  width: 6.25rem;
+  width: 6.5rem;
 }
 
 .act[data-id='ult'] .act-text {
@@ -2943,6 +2952,8 @@ button.info[aria-expanded='true'] {
   font-size: 0.8125rem;
   line-height: 1.35;
   text-align: center;
+  /* 좁은 칸의 두 줄짜리 글이다. 끝줄을 고르는 규칙(pretty)이 '은자 / 수입 ×2'처럼 앞말을 갈라놓지 않게 한다 */
+  text-wrap: wrap;
 }
 
 .vault.board .relic[data-state='next'] {
@@ -3130,7 +3141,8 @@ button.info[aria-expanded='true'] {
 .ladder-row {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-  gap: 0 0.625rem;
+  /* 칸 사이는 0.5rem이다. 0.625rem이면 '선방 56위 십만 년 귀선 한 방이 세다'가 2px 모자라 성향만 아랫줄로 떨어졌다 */
+  gap: 0 0.5rem;
   align-items: center;
   padding: 0.25rem 0;
   border-top: 1px solid var(--line);
@@ -3169,7 +3181,7 @@ button.info[aria-expanded='true'] {
 }
 
 .ladder-name span {
-  margin-left: 0.25rem;
+  margin-left: 0.125rem;
   font-size: 0.8125rem;
   color: var(--ink-soft);
 }
@@ -5317,4 +5329,22 @@ button.info[aria-expanded='true'] {
 
 .calm .ink-more.nudge {
   animation: none;
+}
+
+/*
+ * 한두 줄짜리 덧말은 두 줄로 넘어갈 때 길이를 고르게 나눈다.
+ * 칸보다 낱말 하나만큼 길면 끝줄에 그 낱말만 남았다('삼류 대성에 오르면 / 열린다', '자리를 / 비워도 이어진다')
+ */
+.card-effect,
+.card-milestone,
+.card-line.wide,
+.forecast,
+.locked-cond,
+.locked-book-cond,
+.ladder-sub,
+.tour-note,
+.set-hint,
+.notice-text,
+.done-text {
+  text-wrap: balance;
 }

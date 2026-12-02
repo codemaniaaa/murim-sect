@@ -48,3 +48,14 @@ export function sectLines(s: G.GameState, fmt: Fmt): SectLine[] {
   lines.push({ label: '내공 생산', value: formatMultiplier(G.sectMult(s)), sum: true });
   return lines;
 }
+
+/**
+ * 맞수 문파 하나를 복속시켜 얻는 것. rivals는 복속시킨 뒤의 문파 수다.
+ * 등선한 뒤에는 조공이 내공 생산에 닿지 않고 제자가 올리는 향화를 늘린다. 전에는 선계에서도 '내공 생산'이라고 적었다.
+ * 하계 분파의 줄('향화 생산 ×1 → ×1.5')과 같은 꼴로 적는다. '제자마다 향화'로 적으면 좁은 창에서 세 줄이 된다
+ */
+export function tributeGain(ascended: boolean, rivals: number): string {
+  const silver = `은자 수입 ×${B.WAR_SILVER_MULT}`;
+  if (!ascended) return `${silver} · 내공 생산 ×${B.WAR_QI_MULT}`;
+  return `${silver} · 향화 생산 ×${rivals} → ×${rivals + 1}`;
+}

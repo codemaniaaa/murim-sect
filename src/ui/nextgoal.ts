@@ -117,7 +117,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_KALPA, name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁에 대비해 호심경을 벼릴 수 있다` };
   }
   if (peak < B.STAGE_TRIBULATION) {
-    return { at: B.STAGE_TRIBULATION, name: '천겁', cond: `${G.stageName(B.STAGE_TRIBULATION)}에 오르면 넘을 수 있다. 선계의 몸을 처음으로 돌리고 선골을 얻는다` };
+    return { at: B.STAGE_TRIBULATION, name: '천겁', cond: `${G.stageName(B.STAGE_TRIBULATION)}에 오르면 넘길 수 있다. 선골을 얻고 연기 초입에서 다시 오른다` };
   }
   const kalpaWall = '도겁과 진선의 벽은 한 생으로 넘기 어렵다. 천겁으로 선골을 쌓으며 오른다';
   if (peak < B.STAGE_TRUE) {
@@ -127,10 +127,10 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_SEAL, name: '금제 수련', cond: `${G.stageName(B.STAGE_SEAL)}에 오르면 열린다. 얻은 것 하나를 봉하고 다시 올라 영력 생산을 늘린다` };
   }
   if (!G.trueSummitReached(s)) {
-    return { name: '선계의 문', when: '선방 1위를 꺾으면', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 선골을 쌓거나 금제를 마치면 마지막 싸움에 힘이 된다` };
+    return { name: '선계의 문', when: '선방 1위 격파', cond: `선방 1위를 꺾으면 열린다. 선협편의 끝이다. 선골을 쌓거나 금제를 마치면 마지막 싸움에 힘이 된다` };
   }
   if (s.seals < B.SEALS.length) {
-    return { name: '남은 금제', when: `${B.SEALS.length - s.seals}개 남았다`, cond: `선계의 문이 열렸다. 금제가 ${B.SEALS.length - s.seals}개 남았다` };
+    return { name: '남은 금제', when: `${B.SEALS.length - s.seals}개`, cond: `선계의 문이 열렸다. 금제가 ${B.SEALS.length - s.seals}개 남았다` };
   }
   return { name: '선협편의 끝', when: '수련은 이어진다', cond: '선계의 문을 열고 금제 다섯을 다 넘겼다. 수련은 이어진다' };
 }

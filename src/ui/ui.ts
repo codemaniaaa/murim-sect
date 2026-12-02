@@ -25,8 +25,9 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 const BANNER_SECONDS = 2.6;
 
 import { readAmount, type BuyAmount } from './amount';
-import { sectLines } from './sectcalc';
+import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
+import { dots, tidy } from './wrap';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
   duel: '검법과 비무가 열렸다',
@@ -48,10 +49,10 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   war: '문파 대전이 열렸다',
   automation: '자동 돌파와 자동 탐험이 열렸다',
   autoWar: '문파 대전 자동 출정이 열렸다',
-  deathGate: '생사현관이 보인다. 자동 타통도 열린다',
+  deathGate: '생사현관이 보인다. 자동 타통도 열렸다',
   autoTour: '무림대회 자동 출전이 열렸다',
   finalFive: '천하오절이 모습을 드러냈다',
-  tribulation: '천겁을 넘을 수 있게 됐다',
+  tribulation: '천겁을 넘길 수 있게 됐다',
   autoKalpa: '이제 천겁을 자동으로 넘길 수 있다',
   seal: '금제 수련을 할 수 있게 됐다',
   artifact: '법보를 벼릴 수 있게 됐다',
@@ -63,7 +64,9 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
 };
 
 function setText(node: HTMLElement, text: string): void {
-  if (node.textContent !== text) node.textContent = text;
+  // 줄이 넘어갈 때 가운뎃점과 값이 앞말에서 떨어지지 않게 붙여서 적는다
+  const tidied = tidy(text);
+  if (node.textContent !== tidied) node.textContent = tidied;
 }
 
 function setHidden(node: HTMLElement, hidden: boolean): void {
@@ -74,9 +77,6 @@ function setMeter(node: HTMLElement, ratio: number): void {
   const width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 10}%`;
   if (node.style.width !== width) node.style.width = width;
 }
-
-/** 맞수 문파 하나를 복속시켰을 때 얻는 것 */
-const TRIBUTE_TEXT = `은자 수입 ×${B.WAR_SILVER_MULT} · 내공 생산 ×${B.WAR_QI_MULT}`;
 
 /** 무공서의 표지에 옅게 찍는 한자 */
 const SKILL_MARK: Record<SkillId, string> = { mentalArt: '心', swordArt: '劍', footwork: '步', bodyGuard: '護' };
@@ -454,7 +454,7 @@ const TEMPLATE = `
               <div class="card-line"><span data-id="root-have"></span><span data-id="root-cost"></span></div>
             </div>
             <p class="card-note" data-id="root-note" hidden>향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자와 복속 문파가 많을수록 향화가 더 쌓인다. 영근 하나마다 영력 생산이 늘어난다</p>
-            <div class="card-act"><button data-id="root-grow">영근을 기른다</button></div>
+            <div class="card-act"><button data-id="root-grow">영근 기르기</button></div>
           </div>
           ${resetCard('kalpa', '천겁', 'tribulate', '돌아감', ['영력', '공법', '경지', '선방', '명성'], ['법보', '단약', '영수', '영근', '하계'], '<label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 자동</label>')}
           <div class="row sheet card" data-id="seal-row" hidden>
@@ -778,7 +778,7 @@ const HELP_LOOP: [string, string][] = [
 const HELP_CARDS: [string, string][] = [
   ['화면 읽기', '왼쪽은 주인공의 몸(무대, 돌파, 무공), 오른쪽은 몸 밖의 일이다. 붉은 점<span class="help-dot" aria-hidden="true"></span>은 할 일이나 새 기록이 있다는 뜻이다.'],
   ['다음 해금', '무대 아래 돌파 줄의 다음 경지 밑에 다음에 열릴 것이 늘 적혀 있다. 마우스를 올리면 풀이가 보인다. 다음에 열릴 책갈피를 누르면 그 조건도 보인다.'],
-  ['누르는 것', '강화는 1레벨, 10레벨, 최대에서 고른다. 호흡 가속을 누르면 잠시 생산량이 두 배가 된다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.'],
+  ['누르는 것', `강화는 1레벨, 10레벨, 최대에서 고른다. 호흡 가속을 누르면 ${B.BREATH_DURATION}초간 생산이 ${B.BREATH_MULT}배가 된다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.`],
   ['비무에서 지면', '먼저 쓰러지면 체력을, 시간이 모자라면 공격이나 속도를 높인다. 진 까닭은 기록 책갈피에서 본다.'],
   ['두 번 누르기', '환골탈태·등선·천겁·금제·처음부터는 ‘확인’을 한 번 더 눌러야 한다.'],
   ['자리를 비우면', '다른 탭을 봐도 수련은 이어진다. 마지막 저장 후 1분 이상 지나 돌아오면 그동안의 수련을 정산한다. 10분을 넘기면 결과를 보여 준다. 진행은 10초마다 저장한다.'],
@@ -848,7 +848,7 @@ const SETTINGS_TEMPLATE = `
           ${soundRow('ambience', '환경음')}
           ${soundRow('music', '음악')}
         </div>
-        <p class="set-hint sound-note">효과음은 막대에서 손을 떼면 한 번 울린다. 다른 탭으로 가면 배경 소리는 멎는다</p>
+        <p class="set-hint sound-note">효과음은 막대에서 손을 떼면 한 번 울린다. 다른 탭으로 가면 환경음과 음악은 멎는다</p>
       </div>
       <div class="set-panel" data-set-panel="save" hidden>
         <div class="save-now">
@@ -918,7 +918,7 @@ const SETTINGS_TEMPLATE = `
           .reverse()
           .map(([size, unit]) => `<span><b>${unit}</b><i>10<sup>${Math.round(Math.log10(size))}</sup></i></span>`)
           .join('')}</div>
-        <p class="help-note">낯설면 설정의 화면에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</p>
+        <p class="help-note">낯설면 설정의 ‘화면’에서 숫자 표기를 지수로 바꾼다. 1.23e24는 1.23 × 10<sup>24</sup>이다.</p>
       </div>
       <div class="set-panel credits" data-set-panel="credits" hidden>
         <div class="credits-title"><span class="seal seal-brand" aria-hidden="true">武林</span><b>무림 문파</b><span class="set-hint">${__APP_VERSION__}판</span></div>
@@ -1481,7 +1481,7 @@ export function createUi(
     $('mute-all').setAttribute('aria-pressed', String(!muted));
     $('mute-all-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     setText($('mute-all-text'), muted ? '꺼짐' : '켜짐');
-    setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '머리 줄의 스피커로도 껐다 켠다');
+    setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '화면 위쪽의 스피커 단추로도 껐다 켠다');
     const quick = $('mute-quick');
     $('mute-quick-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     quick.title = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
@@ -1773,7 +1773,7 @@ export function createUi(
     else setText($('save-hint'), '저장 내용을 읽을 수 없다. 처음부터 끝까지 붙여 넣었는지 확인한다');
   });
   $('save-undo').addEventListener('click', () => {
-    void saves.before().then((before) => askAdopt(before, '직전 진행', '떠 둔 진행이 없다'));
+    void saves.before().then((before) => askAdopt(before, '직전 진행', '되돌릴 직전 진행이 없다'));
   });
   $('save-adopt').addEventListener('click', async () => {
     if (!toAdopt) return;
@@ -1784,7 +1784,7 @@ export function createUi(
     const ok = await saves.adopt(chosen);
     button.disabled = false;
     if (!ok) {
-      setText($('save-hint'), '진행을 보관할 수 없어 교체를 멈췄다. 저장 공간을 확인한다.');
+      setText($('save-hint'), '진행을 보관할 수 없어 교체를 멈췄다. 저장 공간을 확인한다');
       return;
     }
     closeConfirm();
@@ -1832,7 +1832,7 @@ export function createUi(
     if (now < resetArmedUntil) {
       resetArmedUntil = 0;
       if (!await onReset()) {
-        setText($('save-hint'), '진행을 보관할 수 없어 처음부터 시작하지 못했다. 저장 공간을 확인한다.');
+        setText($('save-hint'), '진행을 보관할 수 없어 처음부터 시작하지 못했다. 저장 공간을 확인한다');
         return;
       }
       clearLog();
@@ -1874,7 +1874,7 @@ export function createUi(
     if (key === logDrawn) return;
     logDrawn = key;
     // 기록에는 고른 파일의 이름처럼 바깥에서 온 글이 섞이므로 걸러서 넣는다
-    $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${escapeHtml(text)}</span><span class="log-ago">${ago}</span></li>`).join('');
+    $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${escapeHtml(tidy(text))}</span><span class="log-ago">${ago}</span></li>`).join('');
   }
 
   function banner(title: string, sub: string, picture: ItemKey | null = null): void {
@@ -2079,8 +2079,9 @@ export function createUi(
       } else if (e.type === 'conquest') {
         const rival = B.RIVALS[e.rival];
         if (!title) title = rival.name;
-        subs.push(`복속 · ${TRIBUTE_TEXT}`);
-        log(`${josa(rival.name, '을', '를')} 복속시켰다. ${TRIBUTE_TEXT}`);
+        const gain = tributeGain(getState().ascended, e.rival + 1);
+        subs.push(`복속 · ${gain}`);
+        log(`${josa(rival.name, '을', '를')} 복속시켰다. ${gain}`);
       } else if (e.type === 'relic') {
         const relic = B.RELICS[e.relic];
         if (!title) {
@@ -2111,7 +2112,7 @@ export function createUi(
           picture = { title, item: `item-weapon-${e.weapon}` as ItemKey };
           subs.push(`병기의 공격 ×${w.mult}`);
         }
-        log(`${josa(w.name, '을', '를')} 벼렸다. 공격 배수가 ${w.mult}배가 됐다`);
+        log(`${josa(w.name, '을', '를')} 벼렸다. 병기의 공격 ×${w.mult}`);
       } else if (e.type === 'duelEnd' && !e.repeat) {
         if (e.won) log(`${josa(foeLabel(e.foe), '을', '를')} 꺾었다. 명성 +${formatNumber(e.fame)}`);
         else if (e.reason === 'defeated') log(`${foeLabel(e.foe)}에게 졌다. 먼저 쓰러졌다`);
@@ -2430,7 +2431,7 @@ export function createUi(
       setText(note, `다음 대회까지 ${formatDuration(Math.ceil(s.tourCooldown))}`);
       $('tour-bar').style.width = `${(Math.max(0, Math.min(1, 1 - s.tourCooldown / B.TOUR_COOLDOWN)) * 100).toFixed(1)}%`;
     } else {
-      setText(note, `서열 100위부터 쉬지 않고 겨룬다 · 이긴 판마다 은자 ${formatNumber(B.TOUR_PRIZE_SECONDS * G.silverRate(s))}`);
+      setText(note, dots(`서열 100위부터 쉬지 않고 겨룬다 · 이긴 판마다 은자 ${formatNumber(B.TOUR_PRIZE_SECONDS * G.silverRate(s))}`));
       button.disabled = !G.canEnterTour(s);
     }
   }
@@ -2542,7 +2543,7 @@ export function createUi(
         setText($(`hall-effect-${id}`), s.ascended ? '선계에서는 폐관실 효과 없음' : `깊은 폐관 수련의 내공 +${Math.round(G.seclusionBonus(s) * 100)}%`);
         setText(
           $(`hall-note-${id}`),
-          s.ascended ? '' : `자리를 비운 지 ${josa(formatDuration(B.SECLUSION_DEEP_AFTER), '이', '가')} 지난 뒤부터 · 레벨마다 +${Math.round(B.SECLUSION_BONUS_PER_LEVEL * 100)}%`,
+          s.ascended ? '' : dots(`자리를 비운 지 ${josa(formatDuration(B.SECLUSION_DEEP_AFTER), '이', '가')} 지난 뒤부터 · 레벨마다 +${Math.round(B.SECLUSION_BONUS_PER_LEVEL * 100)}%`),
         );
       } else {
         setText($(`hall-effect-${id}`), `초당 은자 ${formatNumber(G.escortIncome(s))}`);
@@ -2597,7 +2598,10 @@ export function createUi(
       cell.dataset.state = state;
       const [name, effect] = info[index];
       setText(cell.querySelector<HTMLElement>('.relic-name')!, state === 'shut' ? '？？？' : name);
-      setText(cell.querySelector<HTMLElement>('.relic-effect')!, state === 'shut' ? '' : effect);
+      // 칸이 좁아 효과가 늘 두 줄로 놓인다. 값을 앞말에 붙이면('은자 / 수입 ×2') 더 어색해서 여기서는 붙이지 않는다
+      const effectNode = cell.querySelector<HTMLElement>('.relic-effect')!;
+      const shown = state === 'shut' ? '' : effect;
+      if (effectNode.textContent !== shown) effectNode.textContent = shown;
     }
   }
 
@@ -2631,7 +2635,7 @@ export function createUi(
     } else {
       setText($('cave-depth'), '비동 심층');
       setItem($<HTMLImageElement>('cave-item'), 'item-spring');
-      setText($('cave-relic'), `영천수 한 병 · ${springUse}`);
+      setText($('cave-relic'), dots(`영천수 한 병 · ${springUse}`));
     }
     setHidden($('cave-meter'), !s.exploring);
     const have = G.totalDisciples(s);
@@ -2685,7 +2689,7 @@ export function createUi(
       return;
     }
     setText($('branch-name'), branch.name);
-    setText($('branch-effect'), `공사 ${formatNumber(branch.work)} · 향화 생산 ${formatMultiplier(G.branchMult(s))} → ${formatMultiplier(1 + B.BRANCH_INCENSE_BONUS * (s.branches + 1))}`);
+    setText($('branch-effect'), dots(`공사 ${formatNumber(branch.work)} · 향화 생산 ${formatMultiplier(G.branchMult(s))} → ${formatMultiplier(1 + B.BRANCH_INCENSE_BONUS * (s.branches + 1))}`));
     setHidden($('branch-meter'), !s.building);
     const left = formatDuration(Math.ceil(G.branchSecondsLeft(s)));
     if (s.building) {
@@ -2695,7 +2699,7 @@ export function createUi(
       button.disabled = true;
     } else {
       setText($('branch-note'), `지금 전력으로 ${left}. 분신이 맡고 있으면 이어서 세운다`);
-      setText(button, '분파를 세운다');
+      setText(button, '분파 세우기');
       button.disabled = !G.canBuild(s);
     }
   }
@@ -2718,7 +2722,10 @@ export function createUi(
       cell.classList.toggle('done', i < s.rivals);
       cell.classList.toggle('next', i === s.rivals);
     });
-    setText($('tribute-effect'), `은자 수입 ${formatMultiplier(G.tributeSilverMult(s))} · 내공 생산 ${formatMultiplier(G.tributeQiMult(s))}`);
+    setText(
+      $('tribute-effect'),
+      `은자 수입 ${formatMultiplier(G.tributeSilverMult(s))} · ${s.ascended ? `향화 생산 ×${1 + s.rivals}` : `내공 생산 ${formatMultiplier(G.tributeQiMult(s))}`}`,
+    );
 
     updateBranch(s);
     const rival = G.nextRival(s);
@@ -2733,12 +2740,13 @@ export function createUi(
     }
     setHidden(button, false);
     setText($('war-rival'), rival.name);
-    setText($('war-effect'), `병력 ${formatNumber(rival.strength)} · 복속시키면 ${TRIBUTE_TEXT}`);
+    // 줄이 넘어가면 '복속시키면'의 뒤에서 넘어가게 한다. 가운뎃점마다 넘기면 세 줄이 된다
+    setText($('war-effect'), `${dots(`병력 ${formatNumber(rival.strength)} · 복속시키면`)} ${dots(tributeGain(s.ascended, s.rivals + 1))}`);
     setHidden($('war-meter'), !s.warring);
     const left = formatDuration(Math.ceil(G.warSecondsLeft(s)));
     if (s.warring) {
       setMeter($('war-bar'), s.warProgress / rival.strength);
-      setText($('war-note'), `남은 병력 ${formatNumber(rival.strength - s.warProgress)} · 지금 전력으로 ${left}`);
+      setText($('war-note'), dots(`남은 병력 ${formatNumber(rival.strength - s.warProgress)} · 지금 전력으로 ${left}`));
       setText(button, '공략하는 중');
       button.disabled = true;
     } else {
@@ -2867,9 +2875,9 @@ export function createUi(
       after: formatMultiplier(G.sboneMultAfter(s)),
       ready: can,
       line: low
-        ? `${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 넘을 수 있다`
+        ? `${G.stageName(B.STAGE_TRIBULATION)}에 다시 오르면 넘길 수 있다`
         : weak
-          ? `지금 체력으로는 ${ORDINALS[G.kalpaForecast(s).withstood]}째 줄기에서 쓰러진다. 금신결을 올리거나 호심경을 벼린다`
+          ? `지금 체력으로는 ${ORDINALS[G.kalpaForecast(s).withstood]}째 줄기에서 쓰러진다. ${s.guard ? '금신결을 올린다' : '금신결을 올리거나 호심경을 벼린다'}`
           : gain < 1
             ? '아직 얻을 선골이 없다. 영력을 더 쌓는다'
             : '',
@@ -2914,7 +2922,7 @@ export function createUi(
       setText($('seal-text'), `${seal.name} 금제 중 · ${seal.rule}. ${goal}에 다시 오르면 풀리고 영력 생산이 ${B.SEAL_MULT}배가 된다`);
       setMeter($('seal-bar'), climbProgress(s.stage, B.IMMORTAL_STAGE, B.STAGE_TRIBULATION));
       const armed = now < liftArmedUntil;
-      setText(lift, armed ? ARMED_LABEL : '금제를 푼다');
+      setText(lift, armed ? ARMED_LABEL : '금제 풀기');
       return;
     }
     const can = G.canStartSeal(s);
@@ -2923,7 +2931,7 @@ export function createUi(
       `${ORDINALS[s.seals]}째는 ${seal.name} · ${seal.rule}. ${s.stage < B.STAGE_TRIBULATION ? `${goal}에 올라 있어야 건다` : G.withstandsKalpa(s) ? '금제를 걸면 천겁을 함께 넘긴다' : '번개 아홉 줄기를 버텨야 금제를 건다'}`,
     );
     const armed = can && now < sealArmedUntil;
-    setText(start, armed ? ARMED_LABEL : '금제를 건다');
+    setText(start, armed ? ARMED_LABEL : '금제 걸기');
     start.disabled = !can;
     start.classList.toggle('ready', armed);
   }
@@ -2984,7 +2992,7 @@ export function createUi(
       setText($('beast-level'), `${s.beast}레벨`);
       setText(
         $('beast-effect'),
-        G.sealed(s, 'beast') ? '금제로 봉해져 있다 · 기르는 것은 이어진다' : `공격 +${formatNumber(G.beastAtk(s) * G.artifactMult(s, 'atk'))} · 함께 싸운다`,
+        dots(G.sealed(s, 'beast') ? '금제로 봉해져 있다 · 기르는 것은 이어진다' : `공격 +${formatNumber(G.beastAtk(s) * G.artifactMult(s, 'atk'))} · 함께 싸운다`),
       );
       const next = G.nextMilestone(s.beast);
       if (next === null) {
@@ -3013,12 +3021,12 @@ export function createUi(
       setText($('guard-state'), s.guard ? '호신 법보 · 벼렸다' : '호신 법보');
       setText($('guard-effect'), `체력 ×${B.GUARD.mult} · 천겁에 대비`);
       const forecast = G.kalpaForecast(s);
-      const sum = `번개 아홉 줄기의 총피해 ${formatNumber(forecast.total)} · 현재 체력 ${formatNumber(forecast.hp)}`;
+      const sum = `번개 아홉 줄기의 총피해 ${formatNumber(forecast.total)} · 지금 체력 ${formatNumber(forecast.hp)}`;
       setText(
         $('kalpa-note'),
         forecast.withstood >= B.KALPA_BOLTS
-          ? `${sum} · 아홉 줄기를 다 버틴다`
-          : `${sum} · ${ORDINALS[forecast.withstood]}째 줄기에서 쓰러진다`,
+          ? dots(`${sum} · 아홉 줄기를 다 버틴다`)
+          : dots(`${sum} · ${ORDINALS[forecast.withstood]}째 줄기에서 쓰러진다`),
       );
       const forge = $<HTMLButtonElement>('guard-forge');
       setHidden(forge, s.guard);
@@ -3083,7 +3091,7 @@ export function createUi(
     setText($('furnace-count'), `단약 ${formatNumber(s.pills)}알`);
     setText(
       $('furnace-effect'),
-      G.sealed(s, 'pill') ? '금제로 봉해져 있다 · 굽는 것은 이어진다' : `영력 생산 ${formatMultiplier(G.pillMult(s))} · 한 알마다 +${Math.round(B.PILL_BONUS * 100)}%`,
+      dots(G.sealed(s, 'pill') ? '금제로 봉해져 있다 · 굽는 것은 이어진다' : `영력 생산 ${formatMultiplier(G.pillMult(s))} · 한 알마다 +${Math.round(B.PILL_BONUS * 100)}%`),
     );
     setText($('furnace-stock'), `남은 영천수 ${formatNumber(stock)}병`);
     setHidden($('furnace-meter'), !s.baking);
@@ -3099,7 +3107,7 @@ export function createUi(
       bake.disabled = true;
     } else {
       setText($('furnace-note'), `영천수 한 병으로 한 알을 굽는다. ${josa(formatDuration(B.PILL_SECONDS), '이', '가')} 걸린다`);
-      setText(bake, '단약을 굽는다');
+      setText(bake, '단약 굽기');
       bake.disabled = false;
     }
   }
@@ -3393,7 +3401,7 @@ export function createUi(
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
     if (!req) {
-      setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '무협의 마지막 경지다');
+      setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
       setText($('break-fame'), '');
       setMeter($('break-qi-bar'), 1);
