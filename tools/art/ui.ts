@@ -57,4 +57,17 @@ export async function woodblockUI() {
     { input: await sharp(fibers).flip().png().toBuffer(), left: 0, top: 116 },
     { input: await sharp(fibers).flip().flop().png().toBuffer(), left: 160, top: 116 },
   ]).webp({ quality: 83 }).toFile(dest + '/overlay-paper.webp');
+  await atlas('title', [0, 885], [0, 310, 560], ['title-paper', 'title-blue', 'title-pressed', 'title-off'], 810);
+  await atlas('title', [0, 1100], [560], ['', 'title-seal'], 220);
+  // 한자 양옆의 마른 붓선을 한 쌍으로 만들어 글줄 바깥에만 찍는다.
+  const ruleCell = await sharp('art/prepared/ui/title.png')
+    .extract({ left: 30, top: 600, width: 1000, height: 180 }).png().toBuffer();
+  const rule = await sharp(ruleCell).trim({ background: '#00000000', threshold: 8 })
+    .resize({ width: 360 }).png().toBuffer();
+  const { height } = await sharp(rule).metadata();
+  const top = Math.floor((100 - height) / 2);
+  await sharp({ create: { width: 721, height: 100, channels: 4, background: '#00000000' } }).composite([
+    { input: rule, left: 0, top },
+    { input: await sharp(rule).flop().png().toBuffer(), left: 361, top },
+  ]).webp({ quality: 88, alphaQuality: 100 }).toFile(dest + '/title-rules.webp');
 }

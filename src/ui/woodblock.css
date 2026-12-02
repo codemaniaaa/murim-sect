@@ -232,3 +232,42 @@ button.info[aria-expanded='true'], button.info:hover:enabled {
 .modal-sheet, .elsewhere-sheet, .annals-panel, .return-scroll, .stage-notice, .guide, #game-tooltip {
   background: #f3e6d0 url('/assets/ui/overlay-paper.webp') center / 6rem auto repeat padding-box;
 }
+
+.title .title-seal {
+  background: url('/assets/ui/title-seal.webp') center / 100% 100% no-repeat;
+  color: #fff5dc;
+  filter: none;
+  box-shadow: none;
+}
+.title-hanja {
+  border-image: url('/assets/ui/title-rules.webp') 0 360 / 0 3.25rem / 0 3.6rem stretch;
+  color: #fffaf0;
+  text-shadow: 0 0 0.0625rem #29212a, 0 0 0.125rem #29212a, 0 0.0625rem 0.25rem #29212a;
+}
+.title .title-enter {
+  background: transparent;
+  border-color: transparent;
+  border-image: url('/assets/ui/title-paper.webp') 42 fill / 0.75rem / 0 repeat;
+  color: #261e16;
+}
+.title .title-enter span { color: #46382c; }
+.title .title-enter:hover:enabled {
+  background: transparent;
+  border-image-source: url('/assets/ui/title-blue.webp');
+  color: #fff9e9;
+}
+.title .title-enter:hover:enabled span { color: #fff9e9; }
+.title .title-enter:active:enabled { border-image-source: url('/assets/ui/title-pressed.webp'); }
+.title .title-enter:disabled {
+  border-image-source: url('/assets/ui/title-off.webp');
+  color: #40372f;
+  opacity: 1;
+}
+.title .title-menu .title-link {
+  background: transparent;
+  border-image: var(--plate-ink) 16 fill / 0.25rem / 0 repeat;
+  color: #fff9e9;
+  text-decoration: none;
+}
+.title .title-link:hover:enabled { border-image-source: var(--plate-blue); }
+.title .title-link:active:enabled { border-image-source: var(--plate-ink); }

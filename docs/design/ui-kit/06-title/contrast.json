@@ -1,0 +1,85 @@
+{
+  "title-disabled": [
+    {
+      "text": "입문하기",
+      "min": 5.32,
+      "samples": 392
+    },
+    {
+      "text": "삼류 초입에서 시작한다",
+      "min": 5.08,
+      "samples": 67
+    }
+  ],
+  "title-hover": [
+    {
+      "text": "입문하기",
+      "min": 7.49,
+      "samples": 437
+    },
+    {
+      "text": "삼류 초입에서 시작한다",
+      "min": 8.06,
+      "samples": 135
+    }
+  ],
+  "title-normal": [
+    {
+      "text": "무림",
+      "min": 7.81,
+      "samples": 11366
+    },
+    {
+      "text": "문파",
+      "min": 7.4,
+      "samples": 9911
+    },
+    {
+      "text": "武林",
+      "min": 6.34,
+      "samples": 209
+    },
+    {
+      "text": "武林門派",
+      "min": 9.92,
+      "samples": 152
+    },
+    {
+      "text": "설정",
+      "min": 12.65,
+      "samples": 108
+    },
+    {
+      "text": "입문하기",
+      "min": 10.49,
+      "samples": 392
+    },
+    {
+      "text": "삼류 초입에서 시작한다",
+      "min": 7.01,
+      "samples": 67
+    },
+    {
+      "text": "만든 이들",
+      "min": 12.1,
+      "samples": 218
+    },
+    {
+      "text": "1.40.12판",
+      "min": 5.07,
+      "samples": 50
+    }
+  ],
+  "title-pressed": [
+    {
+      "text": "입문하기",
+      "min": 10.1,
+      "samples": 449
+    },
+    {
+      "text": "삼류 초입에서 시작한다",
+      "min": 10.77,
+      "samples": 160
+    }
+  ]
+}

@@ -9,6 +9,7 @@
 | ③ 책갈피·머리 줄·구분선 | [전](02-frames/2048x983.webp) · [후](03-tabs/2048x983.webp) | [2560](03-tabs/2560x1440.webp) · [1920](03-tabs/1920x969.webp) · [1300](03-tabs/1300x930.webp) · [500](03-tabs/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 5.97:1. [표본](03-tabs/contrast.json) |
 | ④ 진행 막대·금제 도장 칸 | [전](03-tabs/2048x983.webp) · [후](04-meters/2048x983.webp) | [2560](04-meters/2560x1440.webp) · [1920](04-meters/1920x969.webp) · [1300](04-meters/1300x930.webp) · [500](04-meters/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 4.86:1. [표본](04-meters/contrast.json) |
 | ⑤ 창·족자·툴팁 | [설정 전](05-overlays/before.webp) · [후](05-overlays/2048x983.webp) | [2560](05-overlays/2560x1440.webp) · [1920](05-overlays/1920x969.webp) · [1300](05-overlays/1300x930.webp) · [500](05-overlays/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 6.50:1. [표본](05-overlays/contrast.json) |
+| ⑥ 타이틀 | [전](06-title/before.webp) · [후](06-title/2048x983.webp) | [2560](06-title/2560x1440.webp) · [1920](06-title/1920x969.webp) · [1300](06-title/1300x930.webp) · [500](06-title/500x800.webp) | 상태 112건·사각형 10,341개·글줄 일치. 좌표 차이 0px. 최저 대비 5.07:1. [표본](06-title/contrast.json) |
 
 ### ① 단추·체크박스
 
@@ -89,3 +90,16 @@
 | return-scroll | 18,980 | notice-scroll | 22,842 |
 | note-slip | 11,826 | scroll-thumb | 4,860 |
 | overlay-paper | 5,484 | **묶음 합계** | **131,504** |
+
+### ⑥ 타이틀의 게임용 그림
+
+입문·이어 하기 단추에 밝은 닥종이와 쪽빛 겹테, 눌린 먹판과 빛바랜 종이를 입혔다. 작은 인주 낙관의 두 글자와 붓글씨 제목은 기존 글꼴로 찍는다. 한자 부제의 양끝에는 기준 시트와 맞춘 마른 붓선을 넣었다. [호버](06-title/title-hover.webp) · [눌림](06-title/title-pressed.webp) · [비활성](06-title/title-disabled.webp)
+
+| WebP | 바이트 | WebP | 바이트 |
+| --- | ---: | --- | ---: |
+| title-paper | 33,198 | title-blue | 43,726 |
+| title-pressed | 35,200 | title-off | 38,002 |
+| title-seal | 14,466 | title-rules | 7,872 |
+| **묶음 합계** | **172,464** | | |
+
+여섯 묶음의 배포용 UI 그림은 **54장, 866,972바이트**다. 2048×983 @1.25의 새 Chrome 프로필을 각각 열어 재니 타이틀은 33장 463,546바이트, 입문 직후(`?notitle`)는 30장 408,010바이트를 요청했다. 두 화면 모두 첫 화면 목표인 1.5MB 안에 들었다. [화면별 요청 파일과 바이트](06-title/entry-bytes.json)
