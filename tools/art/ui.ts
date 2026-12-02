@@ -29,4 +29,13 @@ export async function woodblockUI() {
   await atlas('marks', [0, 450, 890, 1320], [0, 445], [
     'check', 'check-on', 'stamp-ink', 'stamp-indigo', 'check-off', 'check-off-on', 'stamp-red', 'stamp-off',
   ], 144);
+  await atlas('frames', [0, 890], [0, 442], ['mount', 'drawer', 'folio', 'cover'], 824);
+  const master = 'art/raw/ui/woodblock-kit-master.png';
+  await sharp(master).extract({ left: 1545, top: 31, width: 97, height: 58 })
+    .webp({ quality: 90 }).toFile(dest + '/spine.webp');
+  // 다섯 매듭은 제각각 다른 원본이다. 책이 길어질 때 실의 간격만 벌어진다.
+  for (const [index, y] of [110, 204, 293, 382, 469].entries()) {
+    await sharp(master).extract({ left: 1545, top: y - 8, width: 36, height: 17 })
+      .webp({ quality: 94 }).toFile(dest + '/stitch-' + (index + 1) + '.webp');
+  }
 }

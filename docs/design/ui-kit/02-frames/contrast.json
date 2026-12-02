@@ -1,0 +1,128 @@
+{
+  "fresh": [
+    {
+      "element": "realm-goal",
+      "min": 4.96,
+      "samples": 862
+    },
+    {
+      "element": "book-spine",
+      "min": 6.81,
+      "samples": 111
+    },
+    {
+      "element": "slot-spine-swordArt",
+      "min": 11.15,
+      "samples": 126
+    },
+    {
+      "element": "slot-cond-swordArt",
+      "min": 9.8,
+      "samples": 118
+    }
+  ],
+  "immortal": [
+    {
+      "element": "realm-goal",
+      "min": 4.95,
+      "samples": 814
+    },
+    {
+      "element": "book-spine",
+      "min": 6.81,
+      "samples": 111
+    },
+    {
+      "element": "level-mentalArt",
+      "min": 10.74,
+      "samples": 149
+    },
+    {
+      "element": "book-spine",
+      "min": 7.41,
+      "samples": 112
+    },
+    {
+      "element": "level-swordArt",
+      "min": 10.83,
+      "samples": 151
+    },
+    {
+      "element": "book-spine",
+      "min": 7.72,
+      "samples": 106
+    },
+    {
+      "element": "level-footwork",
+      "min": 10.6,
+      "samples": 157
+    },
+    {
+      "element": "book-spine",
+      "min": 6.31,
+      "samples": 159
+    },
+    {
+      "element": "level-bodyGuard",
+      "min": 10.6,
+      "samples": 158
+    }
+  ],
+  "mortal": [
+    {
+      "element": "realm-goal",
+      "min": 4.86,
+      "samples": 968
+    },
+    {
+      "element": "book-spine",
+      "min": 6.81,
+      "samples": 111
+    },
+    {
+      "element": "level-mentalArt",
+      "min": 10.74,
+      "samples": 149
+    },
+    {
+      "element": "book-spine",
+      "min": 7.41,
+      "samples": 112
+    },
+    {
+      "element": "level-swordArt",
+      "min": 10.83,
+      "samples": 151
+    },
+    {
+      "element": "book-spine",
+      "min": 7.72,
+      "samples": 106
+    },
+    {
+      "element": "level-footwork",
+      "min": 10.6,
+      "samples": 157
+    },
+    {
+      "element": "book-spine",
+      "min": 6.31,
+      "samples": 159
+    },
+    {
+      "element": "level-bodyGuard",
+      "min": 10.6,
+      "samples": 158
+    },
+    {
+      "element": "hero-band-name",
+      "min": 12.65,
+      "samples": 515
+    },
+    {
+      "element": "rebirth-line",
+      "min": 6.84,
+      "samples": 123
+    }
+  ]
+}

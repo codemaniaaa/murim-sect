@@ -2814,3 +2814,9 @@ Refined Korean indigo silk scroll mounting. Deep botanical indigo, very fine str
 imagegen의 `remove_chroma_key.py`에서 `--auto-key border --soft-matte --transparent-threshold 46 --opaque-threshold 165 --edge-contract 1 --despill`로 배경을 뺐다. 이 중간본을 [art/prepared/ui](../../art/prepared/ui)에 두어 그림 도구가 없는 환경에서도 `npm run art`로 같은 WebP가 나오게 했다. 가장자리를 확대해 밝은 바탕 위에서 확인했다.
 
 가변 단추는 원본 16px의 모서리를 고정해 9-slice로 그리고, 고정 크기의 체크·낙관은 144px 너비로 보관한다. 기존 글자, 포커스, 남은 시간의 원호와 눌림 동작을 쓴다. [전후 화면과 파일별 용량](ui-kit/README.md)
+
+## 서른셋째 묶음: 판과 표구
+
+- **첨부**. [UI 키트 기준 시트](../../art/raw/ui/woodblock-kit-master.png)를 썼다.
+- **프롬프트**. 같은 닥종이·먹·왼쪽 위 조명으로 모서리가 반듯한 네 판을 마젠타 위에 2×2로 놓는다. 차례로 산수화의 가는 겹선 표구, 종이를 포갠 서랍 표지, 글을 읽는 가는 계선의 낱장, 무공서의 빈 표지다. 가운데는 밝고 고르게 두고 인물과 글씨는 그리지 않는다.
+- **결과**. [생성 원본](../../art/raw/ui/woodblock-frames.png)에서 앞 묶음과 같은 크로마키 처리로 네 판을 얻었다. 무대에서는 원래 바깥 겹줄이 있던 자리만 두른다. 책등은 기준 시트의 실매듭 다섯 개를 각각 잘라 책 길이에 따라 간격만 벌린다. 잠긴 책등과 본문의 대비를 실측한 뒤 먹의 농도를 조정했다. [전후와 용량](ui-kit/README.md)
