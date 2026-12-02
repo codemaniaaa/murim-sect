@@ -73,6 +73,7 @@ src/
     inkscroll.ts 서랍의 먹 굴림
     elsewhere.ts 다른 창에서 열렸을 때의 알림
     nextgoal.ts 다음 해금과 돌파 줄의 한 줄(다음 경지 밑에 적는 것)
+    forms.ts   깨친 초식의 점과 이름, 초식 목록의 줄
     savecard.ts 저장 책갈피의 진행 요약과 마지막 저장의 글
     topmenu.ts 머리 줄 메뉴를 접을지(좁은 창에서 이름을 숨긴다)
     amount.ts  강화와 영입의 단위(1, 10, 최대)

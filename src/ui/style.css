@@ -2045,6 +2045,280 @@ button.info[aria-expanded='true'] {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * 깨친 초식. 무공서의 효과 줄 끝에 먹점 여섯과 지금 쓰는 초식의 이름을 둔다.
+ * 초식은 깨치는 순간 무대에 이름이 한 번 뜨고는 어디에도 남지 않았고, 효과가 2배가 되는 것도 수치로만 보였다(사용자가 짚었다).
+ * 점은 여섯 가운데 깨친 만큼 차고, '式' 칸 곁의 이름은 마지막으로 깨친 초식이다. 재화의 한자 도장 칸과 같은 모양이다.
+ * 효과 글은 줄이지 않는다. 숫자 표기를 바꿔 효과 글이 길어지면 초식의 이름이 '…'로 줄어든다
+ */
+.book .card-effect {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.book .card-effect > :first-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.card-forms {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+
+/* 막대 곁의 것은 좁은 화면에서만 쓴다 */
+.card-forms.by-bar {
+  display: none;
+}
+
+/* 성이 오른 뒤로는 여섯 점이 다 찼고 이름에 '12성'까지 붙는다. 점을 거둬야 이름이 든다(2048×983에서 점까지 181픽셀, 남는 자리 147픽셀) */
+.card-forms.stars .form-dots {
+  display: none;
+}
+
+/*
+ * 무공서의 안쪽 너비로 점까지 둘지를 가린다. 효과 글이 가장 길 때(6.55rem) 틈과 점과 이름까지 15.1rem이 든다.
+ * 그보다 좁으면 점을 거두고 이름만 둔다. 점까지 두면 이름이 '자부…'로 줄었다(1680×900에서 찾았다).
+ * 권마다 따로 가리지 않고 너비로 가려서 네 권이 같은 모양이다
+ */
+.book-body {
+  container: book / inline-size;
+}
+
+@container book (max-width: 15.125rem) {
+  .card-effect .form-dots {
+    display: none;
+  }
+}
+
+/* 단추의 기본 모양(먹빛으로 뒤집히는 것)을 따르지 않는다. 무공서 한 권이 통째로 누르는 자리다 */
+.card-forms:hover:not(:disabled) {
+  background: none;
+  color: inherit;
+}
+
+.form-dots {
+  display: flex;
+  flex: none;
+  gap: 0.125rem;
+}
+
+.form-dots i {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.0625rem rgba(30, 28, 25, 0.4);
+}
+
+.form-dots i.on {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.form-now {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  font-family: var(--font-print);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.form-now span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-now i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-family: var(--font-hanja);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.625rem;
+  line-height: 1;
+}
+
+/* 목록을 펼쳐 둔 권은 '式' 칸을 먹으로 채워 어느 권의 것인지 알린다 */
+.card-forms[aria-expanded='true'] .form-now i {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/*
+ * 펼친 초식 목록. 누른 무공서의 바로 위에 그 권의 너비로 뜬다.
+ * 무공서는 책등의 그림을 잘라 내느라 넘치는 것을 가리므로, 목록은 무공서 안이 아니라 네 권을 담은 격자에 둔다.
+ * 격자의 칸을 가리키면 그 칸이 자리의 기준이 돼서, 몇째 권인지만 알면 길이를 재지 않고 놓을 수 있다
+ */
+.skills {
+  position: relative;
+}
+
+.book:not(.locked-book) {
+  cursor: pointer;
+}
+
+.forms-pop {
+  position: absolute;
+  z-index: 5;
+  /* 끝 줄까지 적는다. 시작 줄만 적으면 칸이 격자의 끝까지 늘어난다 */
+  grid-row: 1 / 2;
+  grid-column: 1 / 2;
+  left: 0;
+  /* 무공서가 좁으면 머리 줄이 넘친다(1300 창에서 207픽셀인 권에 13~28픽셀). 그럴 때는 권보다 넓게 뜬다 */
+  width: max(100%, 15rem);
+  box-sizing: border-box;
+  bottom: calc(100% + 0.375rem);
+  padding: 0.5625rem 0.6875rem 0.625rem;
+  background: var(--chip) var(--grain) 0 0 / var(--grain-size);
+  border: 1px solid var(--ink);
+  box-shadow: 0 0.375rem 1rem rgba(0, 0, 0, 0.45);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.forms-pop[data-at='1'] {
+  grid-column: 2 / 3;
+}
+
+/* 오른쪽의 두 권은 오른쪽 끝을 맞춘다. 권보다 넓게 떠도 화면 밖으로 나가지 않는다 */
+.forms-pop[data-at='2'] {
+  grid-column: 3 / 4;
+  left: auto;
+  right: 0;
+}
+
+.forms-pop[data-at='3'] {
+  grid-column: 4 / 5;
+  left: auto;
+  right: 0;
+}
+
+/* 두 권씩 놓일 때는 셋째와 넷째 권이 둘째 줄에 있다 */
+@container column (max-width: 40rem) {
+  .forms-pop[data-at='1'] {
+    left: auto;
+    right: 0;
+  }
+
+  .forms-pop[data-at='2'] {
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
+    left: 0;
+    right: auto;
+  }
+
+  .forms-pop[data-at='3'] {
+    grid-column: 2 / 3;
+    grid-row: 2 / 3;
+  }
+}
+
+.forms-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+
+.forms-head b {
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.forms-head span {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.forms-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forms-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid rgba(30, 28, 25, 0.14);
+  white-space: nowrap;
+}
+
+.forms-list i {
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.0625rem rgba(30, 28, 25, 0.4);
+}
+
+.forms-list .done i {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.forms-list b {
+  font-family: var(--font-print);
+}
+
+.forms-list span {
+  margin-left: auto;
+  color: var(--ink-soft);
+}
+
+/* 곱하는 값의 자리는 비어 있어도 잡아 둔다. 레벨이 줄마다 같은 자리에 선다 */
+.forms-list em {
+  min-width: 1.75rem;
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* 아직 깨치지 못한 것은 옅게, 바로 다음 것만 쪽빛으로 적는다 */
+.forms-list li:not(.done) b {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.forms-list .next b {
+  color: var(--accent);
+}
+
+.forms-sum {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.forms-sum :last-child {
+  margin-left: auto;
+}
+
 .card-milestone {
   display: flex;
   align-items: center;
@@ -2065,12 +2339,41 @@ button.info[aria-expanded='true'] {
     row-gap: 0.25rem;
   }
 
+  /*
+   * 좁은 무공서에서는 효과 줄에 초식의 점과 이름이 들지 않는다(1300 창에서 줄 151픽셀에 효과 글이 105픽셀까지).
+   * 점만 막대 곁으로 옮긴다. 막대가 그만큼 짧아지고 다음 단계의 글은 전처럼 아랫줄에 선다. 이름은 펼친 목록에 있다
+   */
   .skills .card-milestone .meter {
-    flex: 1 0 100%;
+    flex: 1 1 0;
   }
 
-  .skills .card-milestone span {
-    margin-left: auto;
+  .skills .card-milestone > span {
+    flex: 1 0 100%;
+    text-align: right;
+  }
+
+  /* 끝까지 올려 다음 단계가 없으면 빈 글이 줄 하나를 차지하지 않게 한다 */
+  .skills .card-milestone > span:empty {
+    display: none;
+  }
+
+  .book .card-effect {
+    display: block;
+  }
+
+  .book .card-effect > :first-child {
+    white-space: normal;
+  }
+
+  .book .card-effect .card-forms {
+    display: none;
+  }
+
+  /* 점이 막대보다 굵어서 그대로 두면 줄이 높아진다(무공서가 3픽셀 높아졌다). 위아래를 그만큼 당겨 막대의 높이에 맞춘다 */
+  .card-forms.by-bar {
+    display: flex;
+    flex: none;
+    margin: -0.125rem 0;
   }
 }
 
