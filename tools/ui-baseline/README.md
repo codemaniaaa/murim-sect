@@ -68,6 +68,8 @@
 2. `node tools/ui-baseline/capture.mjs tools/ui-baseline/after`로 새 폴더에 찍는다. 이미 있는 폴더에는 덮어쓰지 않는다. 좌표만 다시 잴 때는 끝에 `--geometry-only`를 붙인다.
 3. `node tools/ui-baseline/compare.mjs tools/ui-baseline/v1 tools/ui-baseline/after`로 같은 창 크기·옵션·상태를 대조한다. 요소의 추가·누락, 글자·줄 조각 수·폰트 크기 변경 또는 1 CSS px 초과 차이가 있으면 실패한다.
 
+기준을 찍은 뒤 판 번호를 올렸으면 마지막 명령에 `--edition-change`를 붙인다. 타이틀의 한 줄 판 번호가 현재 `package.json`의 번호일 때 숫자가 인쇄된 폭만 달라질 수 있다. 번호 칸 자체의 사각형과 글자의 크기·시작점·높이는 계속 대조한다.
+
 각 JSON의 `boxes`는 요소별 `[x, y, width, height]`, `textRuns`는 직접 가진 글자의 폰트 크기·문자열·줄 조각별 사각형이다. 좌표는 뷰포트 기준이다. `scope`는 해당 상태에서 잰 DOM 범위, `scroll`은 페이지 스크롤 위치다. 같은 기준에서 포인터 상태만 바꾸면 호흡 가속 단추의 위쪽은 기본 713.766px, 호버 712.766px, 눌림 715.966px다.
 
 새 임시 프로필로 다시 잰 결과, 크기·굴림 옵션·상태 조합 112건에서 요소 사각형 10,341개와 글줄을 대조했다. 최대 좌표 차이는 0.000 CSS px였다. 깨끗한 재설치 뒤 형 검사, Vitest 46개 파일의 505개 시험, 운영 빌드를 통과했다.

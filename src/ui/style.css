@@ -59,6 +59,8 @@
   /* 큰 글씨(로고, 타이틀, 경지 낙관, 끝맺음과 큰 순간의 그림)는 붓맛이 있는 송명으로 둔다 */
   --font-display: 'Song Myung', 'Nanum Myeongjo', 'Noto Serif KR', 'AppleMyungjo', 'Batang', serif;
   --font-brush: 'East Sea Dokdo', 'Song Myung', 'Nanum Myeongjo', serif;
+  /* 본문 명조로 잰 두 자리 끝 번호의 너비다. 판이 바뀌어도 글의 시작점을 지킨다. */
+  --edition-width: 3.472rem;
   /* 낙관에 새기는 한자. 따로 싣지 않고 기기에 있는 명조를 쓴다 */
   --font-hanja: 'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', 'Song Myung', serif;
 
@@ -4792,6 +4794,7 @@ button.info[aria-expanded='true'] {
 }
 
 .credits-title .set-hint {
+  min-inline-size: var(--edition-width);
   margin-left: auto;
 }
 

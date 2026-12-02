@@ -210,6 +210,8 @@
 }
 
 .title-edition {
+  /* 끝 번호가 한 자리여도 만든 이들에서와 같은 두 자리 번호 칸을 쓴다. */
+  min-inline-size: var(--edition-width);
   position: absolute;
   left: 1.5rem;
   bottom: 1rem;
