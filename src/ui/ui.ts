@@ -28,6 +28,7 @@ import { readAmount, type BuyAmount } from './amount';
 import { dormantText, relicWorks } from './mortal';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
+import { formLadder, type FormLadder } from './forms';
 import { dots, tidy } from './wrap';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
@@ -103,9 +104,18 @@ function skillCard(id: SkillId): string {
           <span class="card-role" data-id="art-${id}">${def.role}</span>
           <span class="card-level" data-id="level-${id}"></span>
         </div>
-        <div class="card-effect" data-id="effect-${id}"></div>
+        <div class="card-effect">
+          <span data-id="effect-${id}"></span>
+          <button class="card-forms" data-id="forms-${id}" aria-expanded="false" aria-controls="forms-pop">
+            <span class="form-dots" aria-hidden="true">${'<i></i>'.repeat(B.FORM_MILESTONES.length)}</span>
+            <span class="form-now" data-id="form-now-${id}" hidden><i aria-hidden="true">式</i><span data-id="form-name-${id}"></span></span>
+          </button>
+        </div>
         <div class="card-milestone" data-id="ms-tip-${id}">
           <div class="meter small"><div class="meter-fill" data-id="msbar-${id}"></div></div>
+          <button class="card-forms by-bar" data-id="forms-bar-${id}" aria-expanded="false" aria-controls="forms-pop">
+            <span class="form-dots" aria-hidden="true">${'<i></i>'.repeat(B.FORM_MILESTONES.length)}</span>
+          </button>
           <span data-id="ms-${id}"></span>
         </div>
         <button class="buy" data-id="buy-${id}"><span class="buy-label" data-id="buy-label-${id}">강화</span><span class="buy-cost"><i class="buy-glyph" data-id="buy-glyph-${id}" aria-hidden="true">氣</i><span data-id="buy-cost-${id}"></span></span></button>
@@ -407,7 +417,10 @@ const TEMPLATE = `
           <button data-amount="max">최대</button>
         </div>
       </div>
-      <div class="skills">${B.SKILL_ORDER.map(skillCard).join('')}</div>
+      <div class="skills" data-id="skills">
+        ${B.SKILL_ORDER.map(skillCard).join('')}
+        <div class="forms-pop" id="forms-pop" data-id="forms-pop" role="group" hidden></div>
+      </div>
     </section>
     <aside class="right">
       <div class="ledger" data-id="ledger">
@@ -1685,9 +1698,13 @@ export function createUi(
       }
     }
     if (e.key !== 'Escape') return;
-    // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다
+    // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다. 펼친 초식 목록은 그 둘이 닫힌 뒤에 접는다
     if (!$('settings').hidden) closeSettings();
-    else $('annals-panel').hidden = true;
+    else if (!$('annals-panel').hidden) $('annals-panel').hidden = true;
+    else if (formsOpen !== null) {
+      formsOpen = null;
+      update();
+    }
   });
   // 길잡이. 갓 시작한 진행에서만 저절로 뜬다. 도움말에서 다시 볼 수 있다
   const guide = createGuide(root, (id) => root.querySelector<HTMLElement>(`[data-id="${id}"]`), getState());
@@ -1827,6 +1844,20 @@ export function createUi(
     activeTab = tab;
     // 잠긴 책갈피도 누르면 펼쳐서 여는 조건을 보인다. 그 밖에는 열린 책갈피로 돌아간다
     pickedTab = tab;
+    update();
+  });
+  // 무공서를 누르면 그 무공의 초식 목록을 편다. 다시 누르거나 다른 곳을 누르면 접는다. 강화 단추는 제 일만 한다
+  $('skills').addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('.buy, .forms-pop')) return;
+    const card = target.closest<HTMLElement>('.book:not(.locked-book)');
+    const id = B.SKILL_ORDER.find((skill) => card?.dataset.id === `card-${skill}`);
+    formsOpen = id === undefined || formsOpen === id ? null : id;
+    update();
+  });
+  document.addEventListener('click', (e) => {
+    if (formsOpen === null || (e.target as HTMLElement).closest('[data-id="skills"]')) return;
+    formsOpen = null;
     update();
   });
   $('amount').addEventListener('click', (e) => {
@@ -2186,6 +2217,82 @@ export function createUi(
     if (sword) setMeter($(`slot-fill-${id}`), unlockProgress(s.skills.mentalArt, B.SWORD_UNLOCK_LEVEL));
   }
 
+  /** 초식 목록을 펼쳐 둔 무공. 한 번에 한 권만 펼친다 */
+  let formsOpen: SkillId | null = null;
+  /** 펼친 목록에 마지막으로 그린 것. 초식을 깨치거나 성이 오를 때만 다시 그린다 */
+  let formsDrawn = '';
+  /** 무공서마다 마지막으로 그린 점과 이름. 달라질 때만 손댄다 */
+  const formsShown: Partial<Record<SkillId, string>> = {};
+
+  /**
+   * 무공서에 깨친 초식을 그린다. 점은 여섯 가운데 깨친 만큼 차고, 그 곁에 지금 쓰는 초식을 적는다.
+   * 초식 단추는 한 권에 두 자리가 있다. 넓은 화면에서는 효과 줄 끝에 점과 이름이, 좁은 화면에서는 막대 곁에 점만 보인다(스타일이 한쪽만 드러낸다)
+   */
+  function updateSkillForms(s: G.GameState, id: SkillId): void {
+    const ladder = formLadder(id, s.skills[id], s.forms[id], s.ascended);
+    const key = `${ladder.got}|${ladder.current ?? ''}`;
+    if (formsShown[id] === key) return;
+    formsShown[id] = key;
+    for (const dots of $(`card-${id}`).querySelectorAll('.form-dots')) {
+      for (let i = 0; i < dots.children.length; i++) dots.children[i].classList.toggle('on', i < ladder.got);
+    }
+    setHidden($(`form-now-${id}`), ladder.current === null);
+    setText($(`form-name-${id}`), ladder.current ?? '');
+    // 성이 오른 뒤로는 이름에 '3성'이 붙어 길어지고 점은 여섯이 다 찼다. 효과 줄에서는 점을 거두고 이름만 둔다
+    $(`forms-${id}`).classList.toggle('stars', ladder.mastery > 1);
+    // 점은 눈으로 보는 것이라 읽어 주는 말을 따로 단다
+    const label =
+      ladder.current === null
+        ? `${B.SKILLS[id].name}의 초식 목록. 아직 깨친 초식이 없다`
+        : `${B.SKILLS[id].name}의 초식 목록. 여섯 가운데 ${ladder.got}개를 깨쳤고 지금은 ${ladder.current}`;
+    for (const button of [$(`forms-${id}`), $(`forms-bar-${id}`)]) button.setAttribute('aria-label', label);
+  }
+
+  /** 펼친 초식 목록의 줄들. 깨친 것에는 곱하는 값을, 다음 것은 레벨만, 아직 모르는 것은 이름을 가린다 */
+  function formsHtml(id: SkillId, ladder: FormLadder): string {
+    const line = (state: string, name: string, when: string, mult: string): string =>
+      `<li class="${state}"><i aria-hidden="true"></i><b>${escapeHtml(name)}</b><span>${when}</span><em>${mult}</em></li>`;
+    const each = formatMultiplier(B.MILESTONE_MULT);
+    const rows = ladder.rows.map((row) => line(row.state, row.name ?? '？？？', `${row.level}레벨`, row.state === 'done' ? each : ''));
+    // 여섯을 다 깨친 뒤로는 마지막 초식의 성이 오른다. 오른 성은 한 줄로 모으고 다음 성을 그 아래에 적는다
+    if (ladder.masterySpan) {
+      const [from, to] = ladder.masterySpan;
+      rows.push(line('done', from === to ? '2성' : `2성~${ladder.mastery}성`, from === to ? `${from}레벨` : `${from}~${to}레벨`, formatMultiplier(B.MILESTONE_MULT ** (ladder.mastery - 1))));
+    }
+    if (ladder.masteryNext !== null) rows.push(line('next', `${ladder.mastery + 1}성`, `${ladder.masteryNext}레벨`, ''));
+    const count = ladder.mastery > 1 ? `깨친 초식 ${ladder.got} · ${ladder.mastery}성` : `깨친 초식 ${ladder.got}`;
+    return `
+      <div class="forms-head"><b>${B.SKILLS[id].name}의 초식</b><span>깨칠 때마다 효과 ${each}</span></div>
+      <ol class="forms-list">${rows.join('')}</ol>
+      <div class="forms-sum"><span>${count}</span><span>효과 ${formatMultiplier(ladder.mult)}</span></div>`;
+  }
+
+  /** 펼친 초식 목록. 무공서 한 권의 바로 위에 뜬다 */
+  function updateFormsPop(s: G.GameState): void {
+    // 환골탈태나 등선으로 그 무공서가 다시 잠기면 접는다
+    if (formsOpen !== null && s.skills[formsOpen] <= 0) formsOpen = null;
+    for (const id of B.SKILL_ORDER) {
+      const open = String(formsOpen === id);
+      for (const button of [$(`forms-${id}`), $(`forms-bar-${id}`)]) {
+        if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
+      }
+    }
+    const pop = $('forms-pop');
+    setHidden(pop, formsOpen === null);
+    if (formsOpen === null) {
+      formsDrawn = '';
+      return;
+    }
+    const ladder = formLadder(formsOpen, s.skills[formsOpen], s.forms[formsOpen], s.ascended);
+    const key = [formsOpen, s.ascended, ladder.got, ladder.mastery, ladder.rows.map((row) => row.name ?? '').join(',')].join('|');
+    if (formsDrawn === key) return;
+    formsDrawn = key;
+    // 몇째 권 위에 뜰지는 스타일이 정한다. 두 권씩 놓이는 좁은 화면에서는 줄도 달라진다
+    pop.dataset.at = String(B.SKILL_ORDER.indexOf(formsOpen));
+    pop.setAttribute('aria-label', `${B.SKILLS[formsOpen].name}의 초식`);
+    pop.innerHTML = formsHtml(formsOpen, ladder);
+  }
+
   function updateSkill(s: G.GameState, id: SkillId): void {
     const level = s.skills[id];
     const card = $(`card-${id}`);
@@ -2208,6 +2315,7 @@ export function createUi(
             ? `속도 ${formatSpeed(hero.spd)}`
             : `체력 ${formatNumber(hero.hp)}`;
     setText($(`effect-${id}`), effect);
+    updateSkillForms(s, id);
 
     const next = G.nextMilestone(level);
     const tip = $(`ms-tip-${id}`);
@@ -3480,6 +3588,7 @@ export function createUi(
     updateForecast(s);
     updateTabs(s);
     for (const id of B.SKILL_ORDER) updateSkill(s, id);
+    updateFormsPop(s);
     updateDuel(s);
     updateRealm(s);
     updateSect(s);
