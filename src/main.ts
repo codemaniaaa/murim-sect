@@ -81,10 +81,26 @@ async function boot(): Promise<void> {
   /** 다른 창이 진행을 맡아서 이 창이 물러났는가. 물러난 창은 수련도 저장도 하지 않는다 */
   let yielded = false;
 
-  // 저장을 읽을 수 없으면 처음부터 시작한다
   const loaded = await Store.load();
+  if (loaded && 'problem' in loaded) {
+    const messages = {
+      read: '저장소를 읽을 수 없다. 저장소가 준비되면 다시 시도한다.',
+      version: '더 새로운 판에서 저장한 진행이다. 최신 판으로 다시 연다.',
+      invalid: '저장과 예비본을 읽을 수 없다. 기존 진행을 보존하고 자동 저장은 멈췄다.',
+    };
+    const message = document.createElement('p');
+    message.textContent = messages[loaded.problem];
+    const retry = document.createElement('button');
+    retry.textContent = '다시 읽기';
+    retry.onclick = () => window.location.reload();
+    root.replaceChildren(message, retry);
+    retry.focus();
+    return;
+  }
   let state = loaded?.state ?? G.createState();
-  let savedAt = 0;
+  let savedAt = loaded?.savedAt ?? 0;
+  let replacing = false;
+  const isOwner = () => !yielded && (!ownerStore || owns(ownerStore, ownerId));
 
   // 무대는 화면 틀이 만들어진 뒤에 생기므로 이름만 먼저 잡아 둔다
   let stage: Stage | null = null;
@@ -106,7 +122,7 @@ async function boot(): Promise<void> {
       stage: G.stageName(state.stage),
       played: formatDuration(state.time),
       // 깊은 폐관만 폐관 수련이라 부른다. 그보다 짧으면 이어서 수련한 것과 같다
-      away: away >= B.SECLUSION_DEEP_AFTER ? formatDuration(away) : null,
+      away: away > B.SECLUSION_DEEP_AFTER ? formatDuration(away) : null,
       art: titleArtUrl(),
       version: __APP_VERSION__,
     };
@@ -219,32 +235,40 @@ async function boot(): Promise<void> {
   }
 
   function saveState(): void {
-    if (yielded) return;
+    if (yielded || replacing) return;
     // 알림을 놓쳤을 때를 대비해 적기 전에 한 번 더 본다
     if (ownerStore && !owns(ownerStore, ownerId)) {
       yieldToOther();
       return;
     }
-    const now = Date.now();
+    const now = Math.max(Date.now(), savedAt + 1);
     // 실제로 적힌 뒤에만 저장한 때를 옮긴다. 늦게 풀린 앞의 저장이 더 나중의 때를 되돌리지 않게 한다
-    void Store.save(state, now).then((ok) => {
+    void Store.save(state, now, isOwner).then((ok) => {
       if (ok) savedAt = Math.max(savedAt, now);
     });
   }
 
   /** 진행을 통째로 바꾼다. 처음부터 시작하거나 저장을 가져올 때다. 바꾸기 직전의 진행은 따로 떠 둔다 */
-  function replaceState(next: G.GameState): void {
-    // 물러난 창의 낡은 진행으로 떠 둔 진행을 덮지 않는다. 그러면 맡은 창에서 되돌릴 것이 없어진다
-    if (yielded) return;
-    void Store.keepBefore(state);
-    state = next;
-    // 가져온 저장이 오래된 것이어도 그사이의 시간을 폐관으로 셈하지 않는다
-    last = Date.now();
-    carry = 0;
-    awaySince = 0;
-    saveState();
-    // 타이틀 화면에서 설정을 열어 바꿨으면 그 글과 그림도 따라 바뀐다
-    title?.refresh(titleInfo(state.time === 0));
+  async function replaceState(next: G.GameState): Promise<boolean> {
+    if (replacing) return false;
+    if (!isOwner()) { yieldToOther(); return false; }
+    replacing = true;
+    try {
+      const now = Math.max(Date.now(), savedAt + 1);
+      const ok = await Store.replace(state, next, now, isOwner);
+      if (!isOwner()) { yieldToOther(); return false; }
+      if (!ok) return false;
+      state = next;
+      savedAt = now;
+      last = Date.now();
+      carry = 0;
+      awaySince = 0;
+      momentQueue.length = 0;
+      title?.refresh(titleInfo(state.time === 0));
+      return true;
+    } finally {
+      replacing = false;
+    }
   }
 
   const ui = createUi(
@@ -318,8 +342,6 @@ async function boot(): Promise<void> {
     if (ui.onSeclusion(report)) {
       stage?.comeBack(performance.now());
       sound.play('bell');
-      // 걸어 나와 자리에 설 때까지는 비무를 시작하지 않는다
-      state.rest = Math.max(state.rest, B.SECLUSION_RETURN_REST);
     }
     saveState();
   }
@@ -330,10 +352,14 @@ async function boot(): Promise<void> {
   if (!skipTitle) {
     title = showTitle(titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
     // 타이틀 화면에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
-    const idle = () => {
+    let idleDraw = -Infinity;
+    const idle = (now: number) => {
       // 물러난 창은 화면을 다시 적지 않는다. 가려진 채로 계속 돌 까닭이 없다
       if (!title || yielded) return;
-      ui.update();
+      if (now - idleDraw >= TICK * 1000) {
+        ui.update();
+        idleDraw = now;
+      }
       requestAnimationFrame(idle);
     };
     requestAnimationFrame(idle);
@@ -360,7 +386,7 @@ async function boot(): Promise<void> {
   /** 지난번부터 흐른 시간만큼 진행한다. 타이머와 화면 그리기가 함께 부른다. 먼저 부른 쪽이 돌리고 나중 쪽은 할 것이 없다 */
   function advance(): void {
     // 물러난 창은 그 자리에서 멈춘다
-    if (yielded) return;
+    if (yielded || replacing) return;
     const wall = Date.now();
     const elapsed = Math.max(0, (wall - last) / 1000);
     last = wall;
@@ -377,6 +403,7 @@ async function boot(): Promise<void> {
     }
   }
 
+  let lastUiFrame = -Infinity;
   function frame(now: number): void {
     if (yielded) return;
     advance();
@@ -386,7 +413,10 @@ async function boot(): Promise<void> {
     stage?.onEvents(events, now);
     sound.onEvents(events, state);
     noteMoments(events);
-    ui.update();
+    if (events.length || now - lastUiFrame >= TICK * 1000) {
+      ui.update();
+      lastUiFrame = now;
+    }
     stage?.draw(state, now);
     // 무대의 배경에 맞는 환경음을 깔고, 세계에 맞는 음악을 튼다
     sound.setScene(ambienceFor(state), state.ascended ? 'immortal' : 'mortal');

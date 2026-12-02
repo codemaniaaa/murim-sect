@@ -6,8 +6,10 @@
  * 실행: npm run sfx
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { PATCHES, type Patch } from '../../src/sfx-names';
+
+import { publishAudio } from './publish';
 
 const RAW = 'audio/raw';
 const OUT = 'public/assets/sfx';
@@ -98,37 +100,37 @@ function duration(file: string): number {
   return Math.round(Number(out.trim()) * 1000) / 1000;
 }
 
-rmSync(OUT, { recursive: true, force: true });
-mkdirSync(OUT, { recursive: true });
-const files: Partial<Record<Patch, string[]>> = {};
-const raw = existsSync(RAW) ? readdirSync(RAW).sort() : [];
-const unknown: string[] = [];
-for (const name of raw) {
-  // 환경음과 음악은 다른 스크립트가 맡는다
-  if (/^(amb|bgm)-/.test(name)) continue;
-  const match = /^([A-Za-z]+)(?:-(\d+))?\.([a-z0-9]+)$/.exec(name);
-  if (!match || !EXTENSIONS.includes(match[3])) {
-    if (!name.startsWith('.')) unknown.push(name);
-    continue;
+publishAudio(OUT, 'src/sfx.json', (directory) => {
+  const files: Partial<Record<Patch, string[]>> = {};
+  const raw = readdirSync(RAW).sort();
+  const unknown: string[] = [];
+  for (const name of raw) {
+    // 환경음과 음악은 다른 스크립트가 맡는다
+    if (/^(amb|bgm)-/.test(name)) continue;
+    const match = /^([A-Za-z]+)(?:-(\d+))?\.([a-z0-9]+)$/.exec(name);
+    if (!match || !EXTENSIONS.includes(match[3])) {
+      if (!name.startsWith('.')) unknown.push(name);
+      continue;
+    }
+    const patch = PATCHES.find((p) => p.toLowerCase() === match[1].toLowerCase());
+    if (!patch) {
+      unknown.push(name);
+      continue;
+    }
+    const source = `${RAW}/${name}`;
+    // 먼저 가장 큰 순간의 크기를 재서 빈 소리의 기준을 잡는다
+    const from = FROM[patch] ?? 0;
+    const loudest = peakOf(source, `aformat=channel_layouts=mono${from > 0 ? `,atrim=start=${from}` : ''}`);
+    const filter = shape(LIMIT[patch], loudest - (LEAD_WITHIN[patch] ?? SILENCE), loudest - SILENCE, from);
+    const gain = PEAK - peakOf(source, filter);
+    const out = `${patch}${match[2] ? `-${match[2]}` : ''}.mp3`;
+    ffmpeg(['-y', '-i', source, '-af', `${filter},volume=${gain.toFixed(2)}dB`, '-c:a', 'libmp3lame', '-q:a', '4', `${directory}/${out}`]);
+    (files[patch] ??= []).push(out);
+    console.log(`${name} → ${out}  ${duration(`${directory}/${out}`)}초  ${(statSync(`${directory}/${out}`).size / 1024).toFixed(1)}KB  크기 ${gain >= 0 ? '+' : ''}${gain.toFixed(1)}dB`);
   }
-  const patch = PATCHES.find((p) => p.toLowerCase() === match[1].toLowerCase());
-  if (!patch) {
-    unknown.push(name);
-    continue;
-  }
-  const source = `${RAW}/${name}`;
-  // 먼저 가장 큰 순간의 크기를 재서 빈 소리의 기준을 잡는다
-  const from = FROM[patch] ?? 0;
-  const loudest = peakOf(source, `aformat=channel_layouts=mono${from > 0 ? `,atrim=start=${from}` : ''}`);
-  const filter = shape(LIMIT[patch], loudest - (LEAD_WITHIN[patch] ?? SILENCE), loudest - SILENCE, from);
-  const gain = PEAK - peakOf(source, filter);
-  const out = `${patch}${match[2] ? `-${match[2]}` : ''}.mp3`;
-  ffmpeg(['-y', '-i', source, '-af', `${filter},volume=${gain.toFixed(2)}dB`, '-c:a', 'libmp3lame', '-q:a', '4', `${OUT}/${out}`]);
-  (files[patch] ??= []).push(out);
-  console.log(`${name} → ${out}  ${duration(`${OUT}/${out}`)}초  ${(statSync(`${OUT}/${out}`).size / 1024).toFixed(1)}KB  크기 ${gain >= 0 ? '+' : ''}${gain.toFixed(1)}dB`);
-}
 
-writeFileSync('src/sfx.json', `${JSON.stringify({ files }, null, 2)}\n`);
-const missing = PATCHES.filter((p) => !files[p]);
-if (unknown.length > 0) console.log(`이름을 알 수 없어 건너뛴 파일: ${unknown.join(', ')}`);
-console.log(missing.length > 0 ? `파일이 없어 합성음으로 나는 소리: ${missing.join(', ')}` : '모든 소리가 파일로 난다');
+  const missing = PATCHES.filter((p) => !files[p]);
+  if (unknown.length > 0) console.log(`이름을 알 수 없어 건너뛴 파일: ${unknown.join(', ')}`);
+  console.log(missing.length > 0 ? `파일이 없어 합성음으로 나는 소리: ${missing.join(', ')}` : '모든 소리가 파일로 난다');
+  return { files };
+});

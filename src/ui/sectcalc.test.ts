@@ -36,6 +36,16 @@ describe('문파의 셈', () => {
     expect(line.note).toBe(`내공 +${Math.round(5 * B.DISCIPLE_TIERS[1].bonus * 100)}%`);
   });
 
+  it('분파 세 곳과 복속 문파 세 곳에서 제자 한 명의 몫이 실제 수입 증가량과 같다', () => {
+    const s = G.createState();
+    s.ascended = true;
+    s.rivals = s.branches = 3;
+    const before = G.incenseRate(s);
+    s.disciples[0]++;
+    expect(G.incensePerDisciple(s)).toBeCloseTo(0.10);
+    expect(G.incenseRate(s) - before).toBeCloseTo(G.incensePerDisciple(s));
+  });
+
   it('선계에서는 향화를 셈하고 끝줄이 초당 향화와 초당 은자다', () => {
     const s = G.createState();
     s.ascended = true;

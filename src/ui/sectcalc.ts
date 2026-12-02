@@ -21,12 +21,11 @@ const differs = (m: number) => Math.abs(m - 1) > 1e-9;
 
 export function sectLines(s: G.GameState, fmt: Fmt): SectLine[] {
   const lines: SectLine[] = [];
-  const share = (1 + s.rivals) / B.INCENSE_DIVISOR;
   B.DISCIPLE_TIERS.forEach((tier, i) => {
     const count = s.disciples[i];
     if (count <= 0) return;
     const label = `${tier.name} ${count}명`;
-    if (s.ascended) lines.push({ label, value: `향화 ${(count * share).toFixed(1)}` });
+    if (s.ascended) lines.push({ label, value: `바탕 향화 ${(count / B.INCENSE_DIVISOR).toFixed(2)}` });
     else lines.push({ label, value: `은자 ${fmt(count * tier.income)}`, note: `내공 +${Math.round(count * tier.bonus * 100)}%` });
   });
   if (s.ascended) {

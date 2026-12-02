@@ -6,8 +6,10 @@
  * 실행: npm run sfx (효과음에 이어서 돈다)
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { AMBIENCES, type AmbienceName } from '../../src/ambience-names';
+
+import { publishAudio } from './publish';
 
 const RAW = 'audio/raw';
 const OUT = 'public/assets/ambience';
@@ -37,39 +39,38 @@ function measure(file: string): { loudness: number; range: number; seconds: numb
   return { loudness, range, seconds: Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]) };
 }
 
-if (existsSync(OUT)) rmSync(OUT, { recursive: true });
-mkdirSync(OUT, { recursive: true });
+publishAudio(OUT, 'src/ambience.json', (directory) => {
+  const files: Partial<Record<AmbienceName, string>> = {};
+  const found = readdirSync(RAW).sort();
+  for (const name of AMBIENCES) {
+    const source = found.find((f) => new RegExp(`^amb-${name}\\.(${EXTENSIONS.join('|')})$`, 'i').test(f));
+    if (!source) continue;
+    const input = `${RAW}/${source}`;
+    const before = measure(input);
+    const gain = LOUDNESS - before.loudness;
+    const output = `amb-${name}.mp3`;
+    ffmpeg([
+      '-y',
+      '-i',
+      input,
+      '-af',
+      `aresample=44100,volume=${gain.toFixed(2)}dB,alimiter=limit=${(10 ** (CEILING / 20)).toFixed(4)}:level=disabled`,
+      '-ac',
+      '2',
+      '-c:a',
+      'libmp3lame',
+      '-b:a',
+      BITRATE,
+      `${directory}/${output}`,
+    ]);
+    const after = measure(`${directory}/${output}`);
+    files[name] = output;
+    console.log(
+      `${name}: ${source} ${before.seconds.toFixed(1)}초, ${before.loudness.toFixed(1)} LUFS(폭 ${before.range.toFixed(1)}) → ${after.loudness.toFixed(1)} LUFS, ${Math.round(statSync(`${directory}/${output}`).size / 1024)}KB`,
+    );
+  }
 
-const files: Partial<Record<AmbienceName, string>> = {};
-const found = existsSync(RAW) ? readdirSync(RAW).sort() : [];
-for (const name of AMBIENCES) {
-  const source = found.find((f) => new RegExp(`^amb-${name}\\.(${EXTENSIONS.join('|')})$`, 'i').test(f));
-  if (!source) continue;
-  const input = `${RAW}/${source}`;
-  const before = measure(input);
-  const gain = LOUDNESS - before.loudness;
-  const output = `amb-${name}.mp3`;
-  ffmpeg([
-    '-y',
-    '-i',
-    input,
-    '-af',
-    `aresample=44100,volume=${gain.toFixed(2)}dB,alimiter=limit=${(10 ** (CEILING / 20)).toFixed(4)}:level=disabled`,
-    '-ac',
-    '2',
-    '-c:a',
-    'libmp3lame',
-    '-b:a',
-    BITRATE,
-    `${OUT}/${output}`,
-  ]);
-  const after = measure(`${OUT}/${output}`);
-  files[name] = output;
-  console.log(
-    `${name}: ${source} ${before.seconds.toFixed(1)}초, ${before.loudness.toFixed(1)} LUFS(폭 ${before.range.toFixed(1)}) → ${after.loudness.toFixed(1)} LUFS, ${Math.round(statSync(`${OUT}/${output}`).size / 1024)}KB`,
-  );
-}
-
-const missing = AMBIENCES.filter((name) => !files[name]);
-if (missing.length > 0) console.log(`받지 않은 환경음: ${missing.join(', ')}. 그 배경에서는 소리가 없다`);
-writeFileSync('src/ambience.json', `${JSON.stringify({ files }, null, 2)}\n`);
+  const missing = AMBIENCES.filter((name) => !files[name]);
+  if (missing.length > 0) console.log(`받지 않은 환경음: ${missing.join(', ')}. 그 배경에서는 소리가 없다`);
+  return { files };
+});

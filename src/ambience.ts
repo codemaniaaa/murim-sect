@@ -82,6 +82,7 @@ export class Ambience {
   private want: AmbienceName | null = null;
   private bed: Bed | null = null;
   private timer = 0;
+  private retry = 0;
 
   constructor(
     private readonly ctx: AudioContext,
@@ -100,24 +101,21 @@ export class Ambience {
     this.want = wanted;
     if (this.bed) this.leave(this.bed, fade);
     this.bed = null;
-    if (!wanted) {
-      window.clearInterval(this.timer);
-      this.timer = 0;
-      return;
-    }
+    window.clearInterval(this.timer);
+    window.clearTimeout(this.retry);
+    if (!wanted) return;
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
     gain.connect(this.out);
     const bed: Bed = { name: wanted, gain, buffer: null, sources: [], next: 0, leaving: false };
     this.bed = bed;
     void this.load(bed);
-    if (!this.timer) this.timer = window.setInterval(() => this.tick(), TICK_MS);
   }
 
-  private async load(bed: Bed): Promise<void> {
+  private async load(bed: Bed, retryDelay = 1000): Promise<void> {
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}assets/ambience/${FILES[bed.name]}`);
-      if (!response.ok) return;
+      if (!response.ok) throw new Error(String(response.status));
       const buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
       // 받는 사이에 다른 소리로 바뀌었으면 틀지 않는다
       if (bed.leaving) return;
@@ -127,8 +125,9 @@ export class Ambience {
       bed.gain.gain.linearRampToValueAtTime(GAIN[bed.name], now + SWITCH_SECONDS);
       bed.next = now + 0.05;
       this.tick();
+      this.timer = window.setInterval(() => this.tick(), TICK_MS);
     } catch {
-      // 받지 못하면 그 소리 없이 돈다
+      if (!bed.leaving) this.retry = window.setTimeout(() => void this.load(bed, Math.min(60_000, retryDelay * 2)), retryDelay);
     }
   }
 

@@ -36,9 +36,20 @@ export function savedAtOf(text: string | null): number | null {
   if (!text) return null;
   try {
     const data = JSON.parse(text) as { savedAt?: unknown };
-    return typeof data.savedAt === 'number' && data.savedAt > 0 ? data.savedAt : null;
+    return finite(data.savedAt) && data.savedAt > 0 ? data.savedAt : null;
   } catch {
     return null;
+  }
+}
+
+/** 더 높은 판에서 남긴 진행은 이전 판이 덮어쓰지 않는다. */
+export function newerSave(text: string | null): boolean {
+  if (!text) return false;
+  try {
+    const data = JSON.parse(text);
+    return data?.app === SAVE_APP && Number.isInteger(data.version) && data.version > SAVE_VERSION;
+  } catch {
+    return false;
   }
 }
 
@@ -63,6 +74,7 @@ function repair(state: GameState, fresh: GameState): void {
     const base = fresh[group] as Record<string, number>;
     for (const key of Object.keys(base)) if (!finite(now[key])) now[key] = base[key];
   }
+  if (!Number.isInteger(state.weapon) || !B.WEAPONS[state.weapon]) state.weapon = fresh.weapon;
   state.disciples = state.disciples.map((v) => (finite(v) ? v : 0));
   // 겨루던 판이 깨졌으면 겨루지 않던 것으로 본다
   const d = state.duel as Record<string, unknown> | null;
@@ -73,14 +85,16 @@ function repair(state: GameState, fresh: GameState): void {
 export function deserialize(text: string | null): GameState | null {
   if (!text) return null;
   try {
-    const data = JSON.parse(text) as { version?: unknown; state?: unknown };
+    const data = JSON.parse(text) as { app?: unknown; version?: unknown; state?: unknown };
     const version = data.version;
     if (typeof version !== 'number' || !Number.isInteger(version)) return null;
     if (version < SAVE_VERSION_MIN || version > SAVE_VERSION) return null;
-    if (!data.state || typeof data.state !== 'object') return null;
+    if (data.app !== undefined && data.app !== SAVE_APP) return null;
+    if (!data.state || typeof data.state !== 'object' || Array.isArray(data.state)) return null;
     let raw = data.state as RawState;
     for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v](raw);
 
+    if (!finite(raw.qi) || !finite(raw.time)) return null;
     // 새로 생긴 값이 빠져 있어도 기본값으로 채워지게 새 상태 위에 덮어쓴다
     const fresh = createState();
     const saved = raw as Partial<GameState>;
@@ -89,8 +103,6 @@ export function deserialize(text: string | null): GameState | null {
     state.halls = { ...fresh.halls, ...saved.halls };
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
     state.forms = { ...fresh.forms, ...saved.forms };
-    // 내공과 시간이 깨졌으면 진행을 믿을 수 없어서 읽지 않는다
-    if (!Number.isFinite(state.qi) || !Number.isFinite(state.time)) return null;
     repair(state, fresh);
     // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다
     state.peak = Math.max(state.peak, state.stage);

@@ -121,6 +121,24 @@ describe('저장 형식', () => {
     expect((JSON.parse(serialize(s)) as { version: number }).version).toBe(SAVE_VERSION);
   });
 
+  it('빈 상태와 다른 게임의 저장은 다음 후보에 자리를 넘긴다', () => {
+    const data = JSON.parse(serialize(played()));
+    for (const state of [{}, { qi: 1 }, { time: 1 }, []]) {
+      expect(deserialize(JSON.stringify({ ...data, state }))).toBeNull();
+    }
+    expect(deserialize(JSON.stringify({ ...data, app: 'other' }))).toBeNull();
+  });
+
+  it('표에 없는 병기로도 저장을 복구해 첫 화면의 능력치를 계산한다', () => {
+    for (const weapon of [-1, 0.5, B.WEAPONS.length]) {
+      const s = played();
+      s.weapon = weapon;
+      const restored = deserialize(serialize(s))!;
+      expect(restored.weapon).toBe(0);
+      expect(Number.isFinite(G.heroStats(restored).atk)).toBe(true);
+    }
+  });
+
   it('상태가 깨진 저장은 읽지 않는다', () => {
     const broken = JSON.parse(serialize(played())) as { state: Record<string, unknown> };
     broken.state.qi = null;

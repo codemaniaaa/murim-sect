@@ -358,7 +358,7 @@ export function nextForm(id: SkillId, level: number, immortal = false): string |
 
 /** 무공의 효과. 레벨에 비례하고 마일스톤마다 2배가 된다 */
 export function skillEffect(level: number): number {
-  return level * 2 ** milestoneCount(level);
+  return level * B.MILESTONE_MULT ** milestoneCount(level);
 }
 
 /** 현재 레벨에서 다음 한 레벨을 사는 비용 */
@@ -1060,7 +1060,7 @@ function endTour(s: GameState): GameEvent {
   if (improved) s.tourBest = wins;
   s.silver += prize;
   s.duel = null;
-  s.rest = B.DUEL_REST;
+  s.rest = Math.max(s.rest, B.DUEL_REST);
   s.tourCooldown = B.TOUR_COOLDOWN;
   return { type: 'tourEnd', wins, best: s.tourBest, improved, prize };
 }
@@ -1075,7 +1075,7 @@ function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
     if (!d.repeat) s.rank = d.foe + 1;
   }
   s.duel = null;
-  s.rest = B.DUEL_REST;
+  s.rest = Math.max(s.rest, B.DUEL_REST);
   return { type: 'duelEnd', foe: d.foe, won, repeat: d.repeat, fame, reason };
 }
 
@@ -1526,10 +1526,14 @@ export function growRoot(s: GameState): GameEvent[] {
   return [{ type: 'root', root: s.root }];
 }
 
+/** 복속 문파와 분파를 포함한 제자 한 명의 초당 향화. */
+export function incensePerDisciple(s: GameState): number {
+  return s.ascended ? ((1 + s.rivals) / B.INCENSE_DIVISOR) * branchMult(s) : 0;
+}
+
 /** 하계 문파가 1초에 올려 보내는 향화. 제자가 많을수록, 복속시킨 문파가 많을수록 많다 */
 export function incenseRate(s: GameState): number {
-  if (!s.ascended) return 0;
-  return ((totalDisciples(s) * (1 + s.rivals)) / B.INCENSE_DIVISOR) * branchMult(s);
+  return totalDisciples(s) * incensePerDisciple(s);
 }
 
 // ---------------------------------------------------------------- 법보
@@ -2414,64 +2418,99 @@ function levelSum(s: GameState): number {
   return s.skills.mentalArt + s.skills.swordArt + s.skills.footwork + s.skills.bodyGuard + s.beast;
 }
 
-/** 대리 강화와 자동 타통, 자동 돌파가 지금 가진 내공으로 할 수 있는 일을 다 한다 */
-function idleGrowth(s: GameState): GameEvent[] {
+function upgradeRounds(s: GameState, seconds: number): number {
+  const elapsed = s.autoUpgradeTimer + seconds;
+  const rounds = Math.floor((elapsed + 1e-9) / B.AUTO_UPGRADE_INTERVAL);
+  s.autoUpgradeTimer = Math.max(0, elapsed - rounds * B.AUTO_UPGRADE_INTERVAL);
+  return rounds;
+}
+
+/** 일반 레벨 구매는 사건이 없어도 내공을 쓴다. 지난 시간에 해당하는 강화 횟수만 허용한다. */
+function idleGrowth(s: GameState, seconds: number): GameEvent[] {
+  if (!s.autoUpgrade || !sectUnlocked(s)) return autoAdvance(s);
   const events: GameEvent[] = [];
-  for (let round = 0; round < 400; round++) {
-    const bought = s.autoUpgrade && sectUnlocked(s) ? autoUpgradeStep(s) : [];
+  const rounds = upgradeRounds(s, seconds);
+  if (rounds === 0) return autoAdvance(s);
+  for (let i = 0; i < rounds; i++) {
+    const before = levelSum(s);
+    events.push(...autoUpgradeStep(s));
     const advanced = autoAdvance(s);
-    if (bought.length === 0 && advanced.length === 0) break;
-    events.push(...bought, ...advanced);
+    events.push(...advanced);
+    if (levelSum(s) === before && !advanced.length) break;
   }
   return events;
 }
 
-/**
- * 구간 하나 동안의 자동 비무를 셈한다. 이길 수 있는 상대를 차례로 꺾고,
- * 남는 시간에는 꺾은 상대를 되풀이해 명성을 모은다(repeatFoe). 실제 비무와 같은 계산으로 한 판씩 미리 돌려 본다.
- */
-function idleDuels(s: GameState, seconds: number): GameEvent[] {
-  const events: GameEvent[] = [];
-  if (!(s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s))) {
-    // 겨루지 않아도 절초의 기다림은 흐른다. 전에는 여기서 그냥 돌아가서 몇 시간을 비워도 기다림이 그대로 남았다
-    s.ultCooldown = Math.max(0, s.ultCooldown - seconds);
-    return events;
-  }
-  let left = seconds;
-  for (let guard = 0; guard < 500 && left > 0 && !allFoesBeaten(s); guard++) {
-    const r = rehearse(s, s.rank, false);
-    if (r.outcome !== 'win') {
-      // 절초를 기다리면 이길 수도 있다. 기다리는 동안은 꺾은 상대를 되풀이한다
-      if (s.ultCooldown > 0 && s.ultCooldown < left) {
-        left -= s.ultCooldown;
-        s.ultCooldown = 0;
-        continue;
-      }
-      break;
-    }
-    const spent = r.seconds + B.DUEL_REST;
-    const foe = s.rank;
-    const fame = fameReward(foe);
-    s.fame += fame;
-    s.rank = foe + 1;
-    s.ultCooldown = r.ult ? Math.max(0, B.ULT_COOLDOWN - spent) : Math.max(0, s.ultCooldown - spent);
-    left -= spent;
-    events.push({ type: 'duelEnd', foe, won: true, repeat: false, fame, reason: 'win' });
+/** 승패 판정과 피해는 실시간과 폐관의 미완료 비무가 공유한다. */
+function fightStep(s: GameState, dt: number, events: GameEvent[]): void {
+  const d = s.duel!;
+  s.rest = Math.max(0, s.rest - dt);
+  const h = heroStats(s);
+  const f = duelFoeStats(d);
+  // 새 상대와 맞붙는 첫머리에 절초를 자동으로 쓴다. 이미 꺾은 상대에게는 쓰지 않는다
+  if (d.elapsed === 0 && !d.repeat && autoUltWouldFire(s, h, f)) events.push(fireUltimate(s, true));
+  d.elapsed += dt;
+  d.foeHp -= h.atk * h.spd * dt;
+  d.heroHp -= f.atk * f.spd * dt;
+  if (d.tour) {
+    if (d.foeHp <= 0) events.push(...nextTourRound(s));
+    else if (d.heroHp <= 0 || d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endTour(s));
+  } else if (d.foeHp <= 0) {
+    events.push(endDuel(s, 'win'));
     events.push(...summitStep(s));
     events.push(...trueSummitStep(s));
-    // 명성이 차서 경지를 넘으면 다음 상대를 보는 눈이 달라진다
-    events.push(...idleGrowth(s));
+  } else if (d.heroHp <= 0) events.push(endDuel(s, 'defeated'));
+  else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
+}
+
+function idleDuels(s: GameState, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  let left = seconds;
+  const spend = (duration: number) => {
+    left -= duration;
+    s.ultCooldown = Math.max(0, s.ultCooldown - duration);
+  };
+  while (left > 1e-9) {
+    if (s.duel) {
+      const dt = Math.min(B.TICK, left);
+      spend(dt);
+      fightStep(s, dt, events);
+      if (!s.duel) events.push(...autoAdvance(s));
+      continue;
+    }
+    if (s.rest > 0) {
+      const used = Math.min(left, s.rest);
+      s.rest -= used;
+      spend(used);
+      continue;
+    }
+    if (!(s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s))) {
+      spend(left);
+      break;
+    }
+    if (!allFoesBeaten(s) && canBeat(s, s.rank)) {
+      spend(Math.min(left, B.TICK));
+      events.push(...startDuel(s, s.rank, false));
+      continue;
+    }
+    // 이미 이긴 상대는 같은 결과가 반복된다. 완결된 판만 묶고 남은 판은 다음 구간에 이어 간다.
+    const again = repeatFoe(s);
+    const available = s.ultCooldown > 0 ? Math.min(left, s.ultCooldown) : left;
+    if (again < 0) {
+      spend(available);
+      continue;
+    }
+    const cycle = B.TICK + rehearse(s, again, true).seconds + B.DUEL_REST;
+    const count = Math.floor(available / cycle);
+    if (count > 0) {
+      s.fame += count * Math.max(1, Math.round(fameReward(again) * B.FAME_REPEAT_RATIO));
+      spend(count * cycle);
+      events.push(...autoAdvance(s));
+    } else {
+      spend(Math.min(left, B.TICK));
+      events.push(...startDuel(s, again, true));
+    }
   }
-  const again = left > 0 ? repeatFoe(s) : -1;
-  if (again >= 0) {
-    const r = rehearse(s, again, true);
-    const each = Math.max(1, Math.round(fameReward(again) * B.FAME_REPEAT_RATIO));
-    const cycle = r.seconds + B.DUEL_REST;
-    // 구간이 짧아도 판 수가 깎이지 않게 소수로 셈한다
-    s.fame += (left / cycle) * each;
-    events.push(...idleGrowth(s));
-  }
-  s.ultCooldown = Math.max(0, s.ultCooldown - Math.max(0, left));
   return events;
 }
 
@@ -2517,7 +2556,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   // 탐험대가 길어 온 영천수로 이어서 굽는다
   events.push(...idleBaking(s, seconds));
   events.push(...idleBranches(s, seconds));
-  events.push(...idleGrowth(s));
+  events.push(...idleGrowth(s, seconds));
   events.push(...idleDuels(s, seconds));
   events.push(...idleTours(s, seconds));
   events.push(...autoKalpaStep(s));
@@ -2568,16 +2607,22 @@ export function seclude(
       const ended = endTour(s);
       if (onEvent) onEvent(ended);
     }
-    s.duel = null;
-    s.rest = 0;
     s.breath = 0;
     const count = Math.max(1, Math.min(B.SECLUSION_SEGMENTS, Math.ceil(rest / B.SECLUSION_SEGMENT_MIN)));
     for (let i = 0; i < count; i++) {
-      const done = idleSegment(s, rest / count);
-      if (onEvent) for (const e of done) onEvent(e);
+      // 다시 오르는 첫머리에는 강화 한 번으로 생산이 크게 바뀐다. 이때만 강화 간격마다 생산을 다시 잰다.
+      let left = rest / count;
+      while (left > 1e-9) {
+        const growing = s.autoUpgrade && s.stage < s.peak && s.lifeTime < B.SECLUSION_SIM_LIMIT;
+        const step = growing ? Math.min(left, B.AUTO_UPGRADE_INTERVAL) : left;
+        const done = idleSegment(s, step);
+        if (onEvent) for (const e of done) onEvent(e);
+        left -= step;
+      }
     }
   }
 
+  if (seconds > B.SECLUSION_DEEP_AFTER) s.rest = Math.max(s.rest, B.SECLUSION_RETURN_REST);
   let bonusQi = 0;
   if (seconds > B.SECLUSION_DEEP_AFTER && seclusionBonus(s) > 0) {
     bonusQi = (s.pastQi + s.lifeQi - deepFrom) * seclusionBonus(s);
@@ -2622,13 +2667,7 @@ export function tick(s: GameState): GameEvent[] {
 
   if (sectUnlocked(s)) {
     s.silver += silverRate(s) * dt;
-    if (s.autoUpgrade) {
-      s.autoUpgradeTimer += dt;
-      if (s.autoUpgradeTimer >= B.AUTO_UPGRADE_INTERVAL) {
-        s.autoUpgradeTimer = 0;
-        events.push(...autoUpgradeStep(s));
-      }
-    }
+    if (s.autoUpgrade && upgradeRounds(s, dt) > 0) events.push(...autoUpgradeStep(s));
   }
   if (s.autoSect && avatarUnlocked(s)) {
     s.autoSectTimer += dt;
@@ -2649,24 +2688,7 @@ export function tick(s: GameState): GameEvent[] {
   if (s.tourCooldown > 0) s.tourCooldown = Math.max(0, s.tourCooldown - dt);
 
   if (s.duel) {
-    const d = s.duel;
-    const h = heroStats(s);
-    const f = duelFoeStats(d);
-    // 새 상대와 맞붙는 첫머리에 절초를 자동으로 쓴다. 이미 꺾은 상대에게는 쓰지 않는다
-    if (d.elapsed === 0 && !d.repeat && autoUltWouldFire(s, h, f)) events.push(fireUltimate(s, true));
-    d.elapsed += dt;
-    d.foeHp -= h.atk * h.spd * dt;
-    d.heroHp -= f.atk * f.spd * dt;
-    if (d.tour) {
-      if (d.foeHp <= 0) events.push(...nextTourRound(s));
-      else if (d.heroHp <= 0 || d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endTour(s));
-    } else if (d.foeHp <= 0) {
-      events.push(endDuel(s, 'win'));
-      events.push(...summitStep(s));
-      events.push(...trueSummitStep(s));
-    }
-    else if (d.heroHp <= 0) events.push(endDuel(s, 'defeated'));
-    else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
+    fightStep(s, dt, events);
   } else if (s.rest > 0) {
     s.rest = Math.max(0, s.rest - dt);
   } else if (s.autoDuel && autoDuelUnlocked(s) && duelUnlocked(s)) {

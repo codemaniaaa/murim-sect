@@ -13,6 +13,7 @@
 | [overview.md](overview.md) | 전제, 확정된 방향, 설계 기둥, 넣지 않는 것 | 확정 |
 | [decisions.md](decisions.md) | 결정 기록과, 해 보고 정할 것 | 계속 추가 |
 | [roadmap.md](roadmap.md) | 개발 단계와 통과 기준, 단계마다 만든 것 | 계속 추가 |
+| [code-review.md](code-review.md) | 1.40.10 전체 리뷰와 후속 수정 검증 | 기록 |
 | [risks.md](risks.md) | 위험 요소와 대응, 지금의 모습 | 확정 |
 | [glossary.md](glossary.md) | 용어 풀이와 코드의 식별자 | 확정 |
 | [design/core-loop.md](design/core-loop.md) | 핵심 루프와 단기, 중기, 장기 목표 | 확정 |
