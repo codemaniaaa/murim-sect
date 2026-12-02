@@ -52,6 +52,9 @@
   /* 막대에 쓰는 긴 획과 그 붓끝. 굵은 붓 자국의 몸통을 이어 붙여 길게 엮은 것이다(tools/art/textures.ts) */
   --brush-gauge: url('./textures/stroke-gauge.webp');
   --brush-gauge-tip: url('./textures/stroke-gauge-tip.webp');
+  /* 제목의 인장과 손글씨. 둘 다 먹의 짙기만 담겨 있어 마스크로 쓰고 색은 쓰는 자리에서 입힌다 */
+  --seal-stamp: url('./textures/seal-base.webp');
+  --brand-logo: url('./textures/brand-logo.webp');
 
   /*
    * 글자는 명조 하나(Noto Serif KR)로 적는다. 본문은 500, 이름과 제목은 700이다.
@@ -311,24 +314,53 @@ button.active:hover {
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.5625rem;
   align-self: center;
   margin-right: 0.375rem;
 }
 
+/*
+ * 제목의 인장과 손글씨. 위쪽 띠와 만든 이들에 놓인다.
+ * 전에는 단색 붉은 네모와 송명 글씨였는데 밋밋하다고 사용자가 짚었다. 인장은 경지 낙관과 같은 받은 인장 그림으로 찍고,
+ * 글씨는 받은 붓글씨를 먹빛으로 칠한다. 둘의 키는 2.0625rem이다. 위쪽 띠의 안쪽 높이(2.0875rem)보다 낮아 띠가 높아지지 않는다
+ */
 .seal-brand {
-  width: 1.875rem;
-  height: 1.875rem;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 2.0625rem;
+  height: 2.0625rem;
+  background: none;
+  /* 종이 번짐은 걸지 않는다. 닳은 가장자리가 그림에 있고, 번짐을 걸면 글자의 획까지 흔들린다 */
+  filter: none;
+  color: #fff6ea;
+  font-family: var(--font-print);
+  font-weight: 800;
   font-size: 0.75rem;
   letter-spacing: -0.02em;
   writing-mode: vertical-rl;
+  transform: rotate(-3deg);
 }
 
+.seal-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+}
+
+/* 글씨는 그림이라 글자를 적지 않는다. 이름은 aria-label이 읽어 준다. 비율은 가공한 그림의 것이다(443×128) */
 .brand-name {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  display: block;
+  flex: none;
+  height: 2.0625rem;
+  aspect-ratio: 443 / 128;
+  background: var(--ink);
+  -webkit-mask: var(--brand-logo) center / 100% 100% no-repeat;
+  mask: var(--brand-logo) center / 100% 100% no-repeat;
 }
 
 .res {
@@ -3798,6 +3830,19 @@ button.info[aria-expanded='true'] {
     font-size: 1.1875rem;
   }
 
+  /*
+   * 좁은 화면에서는 제목을 줄인다. 인장은 전의 크기(1.875rem)로, 손글씨는 그보다 조금 낮게 둔다.
+   * 그대로 두면 500 창에서 제목이 39픽셀 넓어져 명성이 둘째 줄로 밀리고 띠가 4.5픽셀 높아졌다
+   */
+  .seal-brand {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .brand-name {
+    height: 1.6875rem;
+  }
+
   .banner-title {
     font-size: 4rem;
   }
@@ -4886,13 +4931,6 @@ button.info[aria-expanded='true'] {
   align-items: center;
   gap: 0.625rem;
   padding-bottom: 0.5rem;
-}
-
-.credits-title b {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.25rem;
-  letter-spacing: 0.04em;
 }
 
 .credits-title .set-hint {
