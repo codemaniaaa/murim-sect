@@ -636,7 +636,6 @@ const TEMPLATE = `
         <div class="tab-panel" data-panel="war" hidden>
           <div class="tab-note">
             <span data-id="war-power"></span>
-            <label class="toggle" data-id="auto-war-box" hidden><input type="checkbox" data-id="auto-war" /> 자동 출정</label>
           </div>
           <div class="entry" data-id="war-entry">
             <div class="card-head">${item('item-drum')}<span class="card-name" data-id="war-rival"></span><span class="card-level" data-id="war-count"></span></div>
@@ -645,7 +644,10 @@ const TEMPLATE = `
               <div class="meter small" data-id="war-meter"><div class="meter-fill ink" data-id="war-bar"></div></div>
               <span data-id="war-note"></span>
             </div>
-            <button class="buy" data-id="march"></button>
+            <div class="entry-act" data-id="war-act">
+              <button class="buy" data-id="march"></button>
+              <label class="toggle" data-id="auto-war-box" hidden><input type="checkbox" data-id="auto-war" /> 자동 출정</label>
+            </div>
           </div>
           <div class="entry" data-id="branch-entry" hidden>
             <div class="card-head">${item('item-gate', 'branch-item')}<span class="card-name" data-id="branch-name"></span><span class="card-level" data-id="branch-count"></span></div>
@@ -657,7 +659,7 @@ const TEMPLATE = `
             <button class="buy" data-id="branch-build"></button>
           </div>
           <div class="vault">
-            <div class="vault-title">복속한 문파</div>
+            <div class="vault-title">복속한 문파<span class="vault-count" data-id="war-vault-count"></span></div>
             <div class="relic" data-id="tribute-row" hidden><span class="relic-name">조공</span><span class="relic-effect" data-id="tribute-effect"></span></div>
             <div class="banner-board">${B.RIVALS.map(
               (rival, i) => `<div class="banner-cell" data-id="rival-banner-${i}">
@@ -667,7 +669,7 @@ const TEMPLATE = `
             ).join('')}</div>
           </div>
           <div class="vault" data-id="branch-vault" hidden>
-            <div class="vault-title">하계 분파</div>
+            <div class="vault-title">하계 분파<span class="vault-count" data-id="branch-vault-count"></span></div>
             <div class="relic" data-id="branch-row" hidden><span class="relic-name">향화</span><span class="relic-effect" data-id="branch-mult"></span></div>
             <div class="gate-board">${B.BRANCHES.map(
               (branch, i) => `<div class="gate-cell" data-id="branch-gate-${i}"><div class="gate-figure"><img src="${import.meta.env.BASE_URL}assets/${sprites.gates[i].file}" alt="" style="height:${(sprites.gates[i].sourceHeight * GATE_REM_PER_PX).toFixed(3)}rem" /></div><span>${branch.name.replace(/ 분파$/, '')}</span></div>`,
@@ -3128,20 +3130,15 @@ export function createUi(
   /** 하계 분파. 대전 책갈피에 놓인다. 문파 대전과 같은 전력으로 세운다 */
   function updateBranch(s: G.GameState): void {
     const open = G.branchUnlocked(s);
-    reveal($('branch-entry'), !open);
+    const branch = G.nextBranch(s);
+    // 열 곳을 모두 세웠으면 위 칸을 접고 아래 장부(하계 분파 10/10곳)만 남긴다
+    reveal($('branch-entry'), !open || !branch);
     reveal($('branch-vault'), !open);
     if (!open) return;
     setText($('branch-count'), `분파 ${s.branches}/${B.BRANCHES.length}곳`);
+    setText($('branch-vault-count'), `${s.branches}/${B.BRANCHES.length}곳`);
     reveal($('branch-row'), s.branches <= 0);
     setText($('branch-mult'), `${formatMultiplier(G.branchMult(s))} · 초당 +${formatRate(G.incenseRate(s))}`);
-    const branch = G.nextBranch(s);
-    // 칸 앞에는 다음에 세울 분파의 산문을 놓는다. 다 세웠으면 마지막(곤륜)의 산문이다
-    const gate = sprites.gates[Math.min(s.branches, sprites.gates.length - 1)].file;
-    const head = $<HTMLImageElement>('branch-item');
-    if (head.dataset.file !== gate) {
-      head.dataset.file = gate;
-      head.src = `${import.meta.env.BASE_URL}assets/${gate}`;
-    }
     // 분파 열 곳을 산문으로 세운다. 세운 곳은 빛이 들고, 세우는 곳은 반쯤 옅다.
     // 공사가 얼마나 남았는지는 위의 분파 칸에 막대와 글로 있어서 산문 아래에는 적지 않는다
     B.BRANCHES.forEach((_, i) => {
@@ -3149,15 +3146,16 @@ export function createUi(
       cell.classList.toggle('built', i < s.branches);
       cell.classList.toggle('building', i === s.branches && s.building);
     });
-    const button = $<HTMLButtonElement>('branch-build');
-    if (!branch) {
-      setText($('branch-name'), '분파를 모두 세웠다');
-      setText($('branch-effect'), `향화 ${formatMultiplier(G.branchMult(s))}`);
-      setText($('branch-note'), '');
-      setHidden($('branch-meter'), true);
-      setHidden(button, true);
-      return;
+    if (!branch) return;
+    // 칸 앞에는 다음에 세울 분파의 산문을 놓는다
+    const gate = sprites.gates[s.branches].file;
+    const head = $<HTMLImageElement>('branch-item');
+    if (head.dataset.file !== gate) {
+      head.dataset.file = gate;
+      head.src = `${import.meta.env.BASE_URL}assets/${gate}`;
     }
+    const button = $<HTMLButtonElement>('branch-build');
+    setHidden(button, false);
     setText($('branch-name'), branch.name);
     setText($('branch-effect'), dots(`공사 ${formatNumber(branch.work)} · 향화 생산 ${formatMultiplier(G.branchMult(s))} → ${formatMultiplier(1 + B.BRANCH_INCENSE_BONUS * (s.branches + 1))}`));
     setHidden($('branch-meter'), !s.building);
@@ -3177,13 +3175,17 @@ export function createUi(
   /** 문파 대전. 다음 맞수 하나와 우리 전력, 지금까지 복속시킨 문파를 보여 준다 */
   function updateWar(s: G.GameState): void {
     if (!G.warUnlocked(s)) return;
-    reveal($('auto-war-box'), !G.autoWarUnlocked(s));
+    const rival = G.nextRival(s);
+    // 열 곳을 모두 복속시켰으면 위 칸을 접고 아래 장부(복속한 문파 10/10곳)만 남긴다
+    setHidden($('war-entry'), !rival);
+    reveal($('auto-war-box'), !G.autoWarUnlocked(s) || !rival);
     $<HTMLInputElement>('auto-war').checked = s.autoWar;
     setText(
       $('war-power'),
       `문파 전력 ${formatNumber(G.sectPower(s))} · 제자 전력 ${formatNumber(G.disciplePower(s))} × 위명 ${formatRate(G.renownMult(s))}`,
     );
     setText($('war-count'), `복속 ${s.rivals}/${B.RIVALS.length}곳`);
+    setText($('war-vault-count'), `${s.rivals}/${B.RIVALS.length}곳`);
     reveal($('tribute-row'), s.rivals <= 0);
     // 맞수 열 곳의 깃발. 복속한 곳에는 붉은 '服' 낙관이 찍히고, 다음 맞수는 빛깔 그대로 이름을 붉게 하고, 남은 곳은 빛을 뺀다.
     // 다음 맞수인지, 공략하는 중인지는 위의 대전 칸에 있어서 깃발 아래에는 이름만 적는다
@@ -3198,16 +3200,9 @@ export function createUi(
     );
 
     updateBranch(s);
-    const rival = G.nextRival(s);
+    if (!rival) return;
     const button = $<HTMLButtonElement>('march');
-    if (!rival) {
-      setText($('war-rival'), '천하에 맞수가 없다');
-      setText($('war-effect'), '맞수 문파를 모두 복속시켰다');
-      setText($('war-note'), '');
-      setHidden($('war-meter'), true);
-      setHidden(button, true);
-      return;
-    }
+    setHidden($('war-act'), false);
     setHidden(button, false);
     setText($('war-rival'), rival.name);
     // 줄이 넘어가면 '복속시키면'의 뒤에서 넘어가게 한다. 가운뎃점마다 넘기면 세 줄이 된다
