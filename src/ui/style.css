@@ -66,6 +66,7 @@
    * 쓰는 자리에서 크기를 --grain-size로 맞춘다. 그림은 512픽셀이고 그 절반 남짓으로 깔아서 촘촘한 화면에서도 또렷하다
    */
   --grain: url('./textures/paper.webp');
+  --backdrop: url('./textures/backdrop-mortal.webp');
   --grain-size: 18rem;
   /* 붓으로 그은 줄. 먹의 짙기만 담긴 그림이라 마스크로 써서 색은 쓰는 자리에서 입힌다 */
   --brush-line: url('./textures/stroke-line.webp');
@@ -128,6 +129,7 @@
   --paper-vignette: rgba(22, 54, 48, 0.065);
   /* 선계 옥지 결, 금니 운문 모서리, 청옥 단추 패 */
   --grain: url('./textures/paper-jade.webp');
+  --backdrop: url('./textures/backdrop-immortal.webp');
   --corner-tl: url('./textures/corner-immortal-tl.webp');
   --corner-tr: url('./textures/corner-immortal-tr.webp');
   --corner-bl: url('./textures/corner-immortal-bl.webp');
@@ -180,15 +182,18 @@ body {
 }
 
 /*
- * 화면 뒤에 무대의 배경을 흐리게 깐다(src/main.ts). 먹색 여백 대신 무대가 놓인 곳이 화면 끝까지 이어진다.
- * 가장자리는 어둡게 눌러 가운데의 무대와 종이에 눈이 가게 한다
+ * 화면 바깥 전용 배경. 하계(수묵 산수 벼랑)와 선계(청록·남빛 운해) 전용 그림을 깔아
+ * 넓은 창(QHD 등) 좌우 여백과 카드 사이 틈에서도 격 있는 여백을 유지한다
  */
 .backdrop {
   position: fixed;
-  inset: -2.5rem;
+  inset: 0;
   z-index: 0;
-  background: var(--slab) center / cover no-repeat;
-  filter: blur(0.875rem) brightness(0.5) saturate(0.85);
+  background-color: var(--slab);
+  background-image: var(--backdrop);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 
@@ -196,7 +201,8 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.55));
+  /* 가운데 UI 틈(행동 띠·무공 제목)은 어둡게 눌러 글자 대비를 지키고, 좌우 바깥 산수는 살린다 */
+  background: radial-gradient(ellipse 70% 68% at 50% 56%, rgba(12, 15, 17, 0.46) 0%, rgba(12, 15, 17, 0.14) 74%, rgba(8, 10, 12, 0.28) 100%);
 }
 
 .defs {

@@ -9,7 +9,7 @@ import { TICK } from './core/balance';
 import * as G from './core/game';
 import { exportSave, importSave } from './core/save';
 import { PATCHES, Sound, renderPatch } from './sound';
-import { Stage, ambienceFor, backdropUrl, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
+import { Stage, ambienceFor, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
 import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
@@ -311,19 +311,11 @@ async function boot(): Promise<void> {
     (id) => openMoment(id),
   );
   stage = new Stage(ui.canvas);
-  // 화면 뒤에 무대의 배경을 흐리게 깐다. 무대 밖의 빈 자리도 같은 곳으로 보인다. 경지가 바뀌어 배경이 바뀔 때만 다시 적는다
+  // 화면 바깥 전용 수묵/선계 배경(CSS --backdrop이 하계·선계 테마에 맞춰 바뀐다)
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
   backdrop.setAttribute('aria-hidden', 'true');
   document.body.prepend(backdrop);
-  let backdropShown = '';
-  const showBackdrop = () => {
-    const url = backdropUrl(state) ?? '';
-    if (url === backdropShown) return;
-    backdropShown = url;
-    backdrop.style.backgroundImage = url ? `url("${url}")` : '';
-  };
-  showBackdrop();
   // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다
   stage.onHit = () => sound.hit();
 
@@ -421,7 +413,6 @@ async function boot(): Promise<void> {
     stage?.draw(state, now);
     // 무대의 배경에 맞는 환경음을 깔고, 세계에 맞는 음악을 튼다
     sound.setScene(ambienceFor(state), state.ascended ? 'immortal' : 'mortal');
-    showBackdrop();
     // 큰 순간의 그림은 무대의 연출이 끝나고, 화면을 덮은 것이 없을 때 띄운다
     if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) openMoment(momentQueue.shift()!.id);
     // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
