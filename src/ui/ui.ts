@@ -29,6 +29,7 @@ import { dormantText, relicWorks } from './mortal';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
+import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
 
 const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], string> = {
@@ -350,7 +351,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" title="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" title="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" data-tip="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" data-tip="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -765,7 +766,7 @@ const FULLSCREEN_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hi
  */
 function segments(id: string, items: (readonly [value: string, label: string, title?: string])[]): string {
   return `<div class="paper-segmented set-seg" data-id="${id}">${items
-    .map(([value, label, title]) => `<button data-value="${value}" aria-pressed="false"${title ? ` title="${title}"` : ''}>${label}</button>`)
+    .map(([value, label, title]) => `<button data-value="${value}" aria-pressed="false"${title ? ` data-tip="${title}"` : ''}>${label}</button>`)
     .join('')}</div>`;
 }
 
@@ -867,7 +868,7 @@ const SETTINGS_TEMPLATE = `
           <button class="sound-master-button" data-id="mute-all"><span class="sound-icon" data-id="mute-all-icon"></span><span data-id="mute-all-text"></span></button>
         </div>
         <div class="sound-rows" data-id="sound-rows">
-          ${soundRow('fx', '효과음', `<label class="toggle sound-sub" title="돌파, 해금, 초식처럼 큰 일이 있을 때에만 울린다"><input type="checkbox" data-id="fx-moments" /> 큰 순간에만 울린다</label>`)}
+          ${soundRow('fx', '효과음', `<label class="toggle sound-sub" data-tip="돌파, 해금, 초식처럼 큰 일이 있을 때에만 울린다"><input type="checkbox" data-id="fx-moments" /> 큰 순간에만 울린다</label>`)}
           ${soundRow('ambience', '환경음')}
           ${soundRow('music', '음악')}
         </div>
@@ -1162,10 +1163,12 @@ export function createUi(
   root.innerHTML = TEMPLATE;
   // 설정창은 틀 밖에 붙인다. 다시 만들어질 때를 대비해 전에 붙인 것은 떼어 낸다
   document.querySelector('.modal-host')?.remove();
+  document.querySelector('.ink-tip')?.remove();
   const modalHost = document.createElement('div');
   modalHost.className = 'modal-host';
   modalHost.innerHTML = SETTINGS_TEMPLATE;
   document.body.appendChild(modalHost);
+  const tooltip = attachInkTooltip();
   const elements = new Map<string, HTMLElement>();
   for (const host of [modalHost, root]) {
     for (const node of host.querySelectorAll<HTMLElement>('[data-id]')) elements.set(node.dataset.id!, node);
@@ -1273,6 +1276,13 @@ export function createUi(
     pending.push(...events);
     onActionEvents(events);
   };
+
+  // 주요 단추를 누르면 먹물 파동이 짧게 번진다. 연출을 줄였을 때는 건너뛴다
+  root.addEventListener('click', (event) => {
+    if (prefersCalm()) return;
+    const target = (event.target as Element | null)?.closest<HTMLButtonElement>('button.act, .book button.buy, button.primary');
+    if (target && !target.disabled) playOnce(target, 'ink-pop', 420);
+  });
 
   // ---------------------------------------------------------------- 버튼
 
@@ -1513,8 +1523,9 @@ export function createUi(
     setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '화면 위쪽의 스피커 단추로도 껐다 켠다');
     const quick = $('mute-quick');
     $('mute-quick-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
-    quick.title = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
-    quick.setAttribute('aria-label', quick.title);
+    const muteLabel = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
+    setTip(quick, muteLabel);
+    quick.setAttribute('aria-label', muteLabel);
     quick.classList.toggle('off', muted);
   };
   fxVolume.value = String(sound.volume());
@@ -2304,6 +2315,12 @@ export function createUi(
     // 비급을 해독했으면 역할 대신 그 이름을 무공 이름 옆에 적는다
     const art = G.artName(s, id);
     setText($(`art-${id}`), art ?? B.SKILLS[id].role);
+    // 초식 승급(성)과 비급 해독에 따라 무공서 표지의 장식을 한 단계씩 높인다
+    const bookTier = level >= 450 ? 'star' : art || G.milestoneCount(level) >= 3 ? 'manual' : '';
+    if (card.dataset.tier !== bookTier) {
+      if (bookTier) card.dataset.tier = bookTier;
+      else delete card.dataset.tier;
+    }
     const hero = G.heroStats(s);
     const effect =
       id === 'mentalArt'
@@ -2320,13 +2337,13 @@ export function createUi(
     const next = G.nextMilestone(level);
     const tip = $(`ms-tip-${id}`);
     if (next === null) {
-      tip.removeAttribute('title');
+      setTip(tip, '');
       setText($(`ms-${id}`), '');
       setMeter($(`msbar-${id}`), 1);
     } else {
       const index = B.MILESTONES.indexOf(next);
       const action = index < B.FORM_MILESTONES.length ? '다음 초식을 깨치면' : '다음 성에 이르면';
-      tip.title = `${action} 효과가 ${B.MILESTONE_MULT}배가 된다`;
+      setTip(tip, `${action} 효과가 ${B.MILESTONE_MULT}배가 된다`);
       const prev = index > 0 ? B.MILESTONES[index - 1] : 0;
       // 초식을 깨칠 때마다 효과가 2배가 된다. 자리가 좁아서 이름과 레벨만 적고 나머지는 풍선말에 둔다
       setText($(`ms-${id}`), `${next}레벨 ${G.nextForm(id, level, s.ascended)}`);
@@ -2531,7 +2548,7 @@ export function createUi(
     button.classList.toggle('waiting', !ready);
     button.style.setProperty('--left', (ready ? 0 : s.ultCooldown / B.ULT_COOLDOWN).toFixed(3));
     button.disabled = !ready || !s.duel;
-    button.title = `지금의 공격으로 ${B.ULT_SECONDS}초 동안 때린 만큼을 한 번에 준다. 다시 쓰기까지 ${B.ULT_COOLDOWN}초`;
+    setTip(button, `지금의 공격으로 ${B.ULT_SECONDS}초 동안 때린 만큼을 한 번에 준다. 다시 쓰기까지 ${B.ULT_COOLDOWN}초`);
     button.classList.toggle('charged', ready);
     $<HTMLInputElement>('auto-ult').checked = s.autoUlt;
   }
@@ -2962,7 +2979,7 @@ export function createUi(
         climb: null,
       });
       const after = $('summit-after-box');
-      if (!after.title) after.title = '등선할 때 근골의 자릿수만큼 영근을 얻는다';
+      setTip(after, '등선할 때 근골의 자릿수만큼 영근을 얻는다');
       const armed = now < ascendArmedUntil;
       const button = $<HTMLButtonElement>('ascend');
       setText(button, armed ? ARMED_LABEL : '등선');
@@ -3099,7 +3116,7 @@ export function createUi(
       if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(moment.file)}')`;
       card.disabled = at === undefined;
       card.classList.toggle('unknown', card.disabled);
-      card.title = card.disabled ? '' : `${moment.title}의 그림을 다시 본다`;
+      setTip(card, card.disabled ? '' : `${moment.title}의 그림을 다시 본다`);
       setText(card.children[0] as HTMLElement, card.disabled ? '？？？' : moment.title);
       setText(card.children[1] as HTMLElement, at === undefined ? '아직' : whenText(at));
     }
@@ -3526,10 +3543,8 @@ export function createUi(
     node.classList.toggle('fading', s.fortuneTimer <= 5);
     setText($('fortune-time'), String(Math.ceil(s.fortuneTimer)));
     const label = `기연 보상 · ${qiName(s)} ${formatNumber(G.fortuneReward(s))}. 누르면 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
-    if (node.title !== label) {
-      node.title = label;
-      node.setAttribute('aria-label', label);
-    }
+    setTip(node, label);
+    if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
   }
 
   function updateRealm(s: G.GameState): void {
@@ -3570,6 +3585,9 @@ export function createUi(
     if (pending.length > 0) handle(pending.splice(0));
     const s = getState();
     const now = performance.now();
+    // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다
+    const world = s.ascended ? 'immortal' : 'mortal';
+    if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
 
     setText($('qi'), formatNumber(s.qi));
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);
@@ -3620,8 +3638,8 @@ export function createUi(
     // 다음 해금은 돌파 줄의 '다음 경지' 아래에 한 줄로 적는다. 긴 풀이는 마우스를 올리면 보인다
     const next = nextUnlock(s);
     setText($('realm-next-text'), goalLine(next, s.stage));
-    const tip = `다음 해금 · ${next.name}: ${next.cond}`;
-    if ($('realm-next').title !== tip) $('realm-next').title = tip;
+    setTip($('realm-next'), `다음 해금 · ${next.name}: ${next.cond}`);
+    tooltip.refresh();
 
     setText($('reset'), now < resetArmedUntil ? ARMED_LABEL : '처음부터');
     const saved = saves.savedAt();

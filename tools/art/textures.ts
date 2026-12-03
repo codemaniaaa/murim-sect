@@ -618,18 +618,327 @@ async function brandLogo(): Promise<void> {
   console.log(`brand-logo.webp ${outWidth}×${LOGO_HEIGHT} (글씨 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
 }
 
+// ---------------------------------------------------------------- 표구 장식, 선계 옥지, 족자 축봉, 재화 옥패, 단추 패
+
+/** 선계 옥지 결의 빛깔. 어두운 결은 짙은 청옥빛, 밝은 자리는 맑은 옥백색이다 */
+const JADE_DARK = [36, 68, 60];
+const JADE_LIGHT = [245, 252, 249];
+
+/**
+ * 선계 옥지(paper-jade.png). 한지(paper.png)와 같은 방식으로 밝기를 펴고 이음매를 없앤 뒤
+ * 미세한 청백옥 섬유 결만 투명하게 남긴다
+ */
+async function jadePaper(): Promise<void> {
+  const n = PAPER_TILE;
+  const base = sharp(`${RAW}/paper-jade.png`).resize(n, n, { kernel: 'lanczos3' }).greyscale();
+  const sharpPixels = await base.clone().blur(0.7).raw().toBuffer();
+  const blurPixels = await base.clone().blur(PAPER_FLATTEN).raw().toBuffer();
+  const flat = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) flat[i] = sharpPixels[i] / Math.max(1, blurPixels[i]);
+  const detail = seamless(seamless(flat, n, false), n, true);
+
+  const rgba = Buffer.alloc(n * n * 4);
+  let covered = 0;
+  for (let i = 0; i < n * n; i++) {
+    const off = (detail[i] - 1) * 100;
+    const color = off < 0 ? JADE_DARK : JADE_LIGHT;
+    const alpha = Math.min(0.11, Math.max(0, Math.abs(off) - 0.4) * 0.025);
+    rgba[i * 4] = color[0];
+    rgba[i * 4 + 1] = color[1];
+    rgba[i * 4 + 2] = color[2];
+    rgba[i * 4 + 3] = Math.round(alpha * 255);
+    covered += alpha;
+  }
+  const info = await sharp(rgba, { raw: { width: n, height: n, channels: 4 } })
+    .webp({ quality: 65, alphaQuality: 65, effort: 6 })
+    .toFile(`${CSS_OUT}/paper-jade.webp`);
+  console.log(`paper-jade.webp ${n}×${n} ${Math.round(info.size / 1024)}KB, 평균 불투명도 ${((covered / (n * n)) * 100).toFixed(1)}%`);
+}
+
+/** 표구 모서리 장식 한 변의 크기(픽셀). 화면에서 최대 2rem(약 35~50픽셀)이라 128이면 배율 2.5까지 또렷하다 */
+const CORNER_SIZE = 128;
+
+/**
+ * 표구 모서리 전통 장식(frame-corners-sheet.png). 왼쪽이 하계 회문, 오른쪽이 선계 운문이다.
+ * 먹의 짙기를 불투명도로 바꾸고 각 세계의 빛깔을 입혀 네 모서리 방향(tl, tr, bl, br)으로 낸다
+ */
+async function frameCorners(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/frame-corners-sheet.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const halfW = Math.floor(width / 2);
+
+  async function extractHalf(xStart: number, xEnd: number, name: string, rgb: readonly [number, number, number], opacity: number): Promise<void> {
+    let x0 = xEnd;
+    let y0 = height;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = xStart; x < xEnd; x++) {
+        if (data[y * width + x] < INK_WHITE - 10) {
+          x0 = Math.min(x0, x);
+          y0 = Math.min(y0, y);
+          x1 = Math.max(x1, x);
+          y1 = Math.max(y1, y);
+        }
+      }
+    }
+    if (x1 < 0) throw new Error(`frame-corners-sheet: ${name} 먹이 없다`);
+    const w = x1 - x0 + 1;
+    const h = y1 - y0 + 1;
+    const side = Math.max(w, h);
+    const rgba = Buffer.alloc(side * side * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ink = Math.min(1, Math.max(0, (INK_WHITE - data[(y0 + y) * width + (x0 + x)]) / (INK_WHITE - INK_BLACK)));
+        const idx = (y * side + x) * 4;
+        rgba[idx] = rgb[0];
+        rgba[idx + 1] = rgb[1];
+        rgba[idx + 2] = rgb[2];
+        rgba[idx + 3] = Math.round(ink * opacity * 255);
+      }
+    }
+    const base = sharp(rgba, { raw: { width: side, height: side, channels: 4 } }).resize(CORNER_SIZE, CORNER_SIZE, { kernel: 'lanczos3' });
+    const opts = { quality: 85, alphaQuality: 92, effort: 6 } as const;
+    const tl = await base.clone().webp(opts).toFile(`${CSS_OUT}/${name}-tl.webp`);
+    await base.clone().flop().webp(opts).toFile(`${CSS_OUT}/${name}-tr.webp`);
+    await base.clone().flip().webp(opts).toFile(`${CSS_OUT}/${name}-bl.webp`);
+    await base.clone().flip().flop().webp(opts).toFile(`${CSS_OUT}/${name}-br.webp`);
+    console.log(`${name}-{tl,tr,bl,br}.webp ${CORNER_SIZE}×${CORNER_SIZE} (먹 ${w}×${h}) ${(tl.size / 1024).toFixed(1)}KB`);
+  }
+
+  // 하계 회문은 따뜻한 묵갈색, 선계 운문은 고서 금니 빛으로 칠한다
+  await extractHalf(0, halfW, 'corner-mortal', [66, 56, 44], 0.62);
+  await extractHalf(halfW, width, 'corner-immortal', [156, 120, 44], 0.78);
+}
+
+/** 족자 축봉(scroll-rod.png). 투명 여백을 잘라내고 복귀·알림 족자 폭에 맞춰 줄인다 */
+async function scrollRod(): Promise<void> {
+  const trimmed = sharp(`${RAW}/scroll-rod.png`).trim({ threshold: 10 });
+  const meta = await trimmed.clone().toBuffer({ resolveWithObject: true });
+  const outW = 640;
+  const outH = Math.max(16, Math.round((outW * meta.info.height) / meta.info.width));
+  const out = await trimmed.resize(outW, outH, { kernel: 'lanczos3' }).webp({ quality: 88, alphaQuality: 92, effort: 6 }).toFile(`${CSS_OUT}/scroll-rod.webp`);
+  console.log(`scroll-rod.webp ${outW}×${outH} (원본 ${meta.info.width}×${meta.info.height}) ${(out.size / 1024).toFixed(1)}KB`);
+}
+
+/**
+ * 재화 도장·옥패 바탕(currency-seals-sheet.png). 왼쪽부터 먹 도장, 은패, 팔각 청옥패, 금박 원패 넷이다.
+ * 알파 채널에서 가로 네 덩어리를 찾아 정사각형(96×96)으로 낸다
+ */
+async function currencySeals(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/currency-seals-sheet.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const colHas = new Uint8Array(width);
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) {
+      if (data[(y * width + x) * 4 + 3] > 24) {
+        colHas[x] = 1;
+        break;
+      }
+    }
+  }
+  const spans: [number, number][] = [];
+  let inSpan = false;
+  let start = 0;
+  for (let x = 0; x < width; x++) {
+    if (colHas[x] && !inSpan) {
+      inSpan = true;
+      start = x;
+    } else if (!colHas[x] && inSpan) {
+      inSpan = false;
+      if (x - start > 60) spans.push([start, x - 1]);
+    }
+  }
+  if (inSpan && width - start > 60) spans.push([start, width - 1]);
+  const names = ['seal-ink', 'seal-silver', 'seal-jade', 'seal-gold'];
+  if (spans.length !== names.length) throw new Error(`currency-seals-sheet: 칸이 ${spans.length}개다`);
+  for (let i = 0; i < names.length; i++) {
+    const [sx, ex] = spans[i];
+    let y0 = height;
+    let y1 = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = sx; x <= ex; x++) {
+        if (data[(y * width + x) * 4 + 3] > 24) {
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+    }
+    const w = ex - sx + 1;
+    const h = y1 - y0 + 1;
+    const out = await sharp(`${RAW}/currency-seals-sheet.png`)
+      .extract({ left: sx, top: y0, width: w, height: h })
+      .resize(96, 96, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+      .webp({ quality: 88, alphaQuality: 92, effort: 6 })
+      .toFile(`${CSS_OUT}/${names[i]}.webp`);
+    console.log(`${names[i]}.webp 96×96 (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+  }
+}
+
+/**
+ * 행동 단추용 목패·옥패 바탕(btn-plaque-sheet.png). 위가 하계 한지 목패, 아래가 선계 옥지 패다.
+ * 알파 채널에서 세로 두 덩어리를 잘라 9-slice(border-image)용으로 낸다
+ */
+async function btnPlaques(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/btn-plaque-sheet.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const rowHas = new Uint8Array(height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 24) {
+        rowHas[y] = 1;
+        break;
+      }
+    }
+  }
+  const spans: [number, number][] = [];
+  let inSpan = false;
+  let start = 0;
+  for (let y = 0; y < height; y++) {
+    if (rowHas[y] && !inSpan) {
+      inSpan = true;
+      start = y;
+    } else if (!rowHas[y] && inSpan) {
+      inSpan = false;
+      if (y - start > 60) spans.push([start, y - 1]);
+    }
+  }
+  if (inSpan && height - start > 60) spans.push([start, height - 1]);
+  const names = ['plaque-mortal', 'plaque-immortal'];
+  if (spans.length !== names.length) throw new Error(`btn-plaque-sheet: 패가 ${spans.length}개다`);
+  for (let i = 0; i < names.length; i++) {
+    const [sy, ey] = spans[i];
+    let x0 = width;
+    let x1 = -1;
+    for (let y = sy; y <= ey; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 24) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+        }
+      }
+    }
+    const w = x1 - x0 + 1;
+    const h = ey - sy + 1;
+    const outW = 640;
+    const outH = Math.round((outW * h) / w);
+    const out = await sharp(`${RAW}/btn-plaque-sheet.png`)
+      .extract({ left: x0, top: sy, width: w, height: h })
+      .resize(outW, outH, { fit: 'fill', kernel: 'lanczos3' })
+      .webp({ quality: 88, alphaQuality: 92, effort: 6 })
+      .toFile(`${CSS_OUT}/${names[i]}.webp`);
+    console.log(`${names[i]}.webp ${outW}×${outH} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+  }
+}
+
+/**
+ * 선계 공법서의 책등(book-spine-immortal.png). 감청·청옥 비단에 금실 오침 제본이다.
+ * 하계 책등(bookSpine)과 같은 방식으로 흰 바탕에서 띠만 잘라 줄인다
+ */
+async function immortalBookSpine(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/book-spine-immortal.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const filled = (count: number, total: number) => count > total / 2;
+  const cols: number[] = new Array(width).fill(0);
+  const rows: number[] = new Array(height).fill(0);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[y * width + x] >= SPINE_WHITE) continue;
+      cols[x]++;
+      rows[y]++;
+    }
+  }
+  const tall = Math.max(...cols);
+  const wide = Math.max(...rows);
+  const x0 = cols.findIndex((c) => filled(c, tall));
+  const x1 = cols.length - 1 - [...cols].reverse().findIndex((c) => filled(c, tall));
+  const y0 = rows.findIndex((r) => filled(r, wide));
+  const y1 = rows.length - 1 - [...rows].reverse().findIndex((r) => filled(r, wide));
+  if (x0 < 0 || y0 < 0) throw new Error('book-spine-immortal: 띠가 없다');
+  const w = x1 - x0 + 1 - SPINE_INSET * 2;
+  const h = y1 - y0 + 1 - SPINE_INSET * 2;
+  const outHeight = Math.round((SPINE_WIDTH * h) / w);
+  const out = await sharp(`${RAW}/book-spine-immortal.png`)
+    .extract({ left: x0 + SPINE_INSET, top: y0 + SPINE_INSET, width: w, height: h })
+    .resize(SPINE_WIDTH, outHeight, { fit: 'fill', kernel: 'lanczos3' })
+    .webp({ quality: 86, effort: 6 })
+    .toFile(`${CSS_OUT}/book-spine-immortal.webp`);
+  console.log(`book-spine-immortal.webp ${SPINE_WIDTH}×${outHeight} (띠 ${w}×${h}, 세로가 가로의 ${(h / w).toFixed(2)}배) ${(out.size / 1024).toFixed(1)}KB`);
+}
+
+/**
+ * 진열판·액자 빈 틀(slot-frame-sheet.png). 왼쪽이 하계 옻칠 목틀, 오른쪽이 선계 청옥 금선 액자다.
+ * 9-slice(border-image)용 정사각형(256×256)으로 낸다
+ */
+async function slotFrames(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/slot-frame-sheet.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const colHas = new Uint8Array(width);
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) {
+      if (data[(y * width + x) * 4 + 3] > 24) {
+        colHas[x] = 1;
+        break;
+      }
+    }
+  }
+  const spans: [number, number][] = [];
+  let inSpan = false;
+  let start = 0;
+  for (let x = 0; x < width; x++) {
+    if (colHas[x] && !inSpan) {
+      inSpan = true;
+      start = x;
+    } else if (!colHas[x] && inSpan) {
+      inSpan = false;
+      if (x - start > 100) spans.push([start, x - 1]);
+    }
+  }
+  if (inSpan && width - start > 100) spans.push([start, width - 1]);
+  const names = ['slot-mortal', 'slot-immortal'];
+  if (spans.length !== names.length) throw new Error(`slot-frame-sheet: 틀이 ${spans.length}개다`);
+  for (let i = 0; i < names.length; i++) {
+    const [sx, ex] = spans[i];
+    let y0 = height;
+    let y1 = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = sx; x <= ex; x++) {
+        if (data[(y * width + x) * 4 + 3] > 24) {
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+      }
+    }
+    const w = ex - sx + 1;
+    const h = y1 - y0 + 1;
+    const out = await sharp(`${RAW}/slot-frame-sheet.png`)
+      .extract({ left: sx, top: y0, width: w, height: h })
+      .resize(256, 256, { fit: 'fill', kernel: 'lanczos3' })
+      .webp({ quality: 88, alphaQuality: 92, effort: 6 })
+      .toFile(`${CSS_OUT}/${names[i]}.webp`);
+    console.log(`${names[i]}.webp 256×256 (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+  }
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
   await scene('ending');
   for (const name of MOMENT_SCENES) await scene(name);
   await paper();
+  await jadePaper();
+  await frameCorners();
+  await scrollRod();
+  await currencySeals();
+  await btnPlaques();
+  await slotFrames();
   await strokes();
   await inkFx();
   await slashArcs();
   await auraSwirl();
   await sealBase();
   await bookSpine();
+  await immortalBookSpine();
   await brandLogo();
 }
 
