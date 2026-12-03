@@ -3496,11 +3496,19 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 잠긴 책갈피. 빗살 무늬 대신 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 비활성 상태를 한눈에 드러낸다.
- * 바로 다음에 열릴 하나(.locked-next)는 옅은 이름과 진행 막대를 두고,
+ * 잠긴 책갈피. 누를 수 없는 비활성 상태로 두고, 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 구분한다.
+ * 바로 다음에 열릴 하나(.locked-next)는 옅은 이름과 진행 막대를 두고 마우스를 올리면 해금 조건 툴팁을 띄운다.
  * 그 뒤의 봉인된 칸(.locked-sealed)은 한 단 더 깊게 눌러 자물쇠만 은은히 남긴다.
  */
-.tabs button.locked-next:not(.on) {
+.tabs button.locked {
+  cursor: default;
+}
+
+.tabs button.locked:active {
+  transform: none;
+}
+
+.tabs button.locked-next {
   background-color: color-mix(in srgb, var(--paper-deep) 84%, var(--ink) 16%);
   background-image: var(--grain);
   background-size: var(--grain-size);
@@ -3509,21 +3517,13 @@ button.info[aria-expanded='true'] {
     inset 0 -1px 0 rgba(var(--ink-rgb), 0.08);
 }
 
-.tabs button.locked-next:not(.on):hover {
-  background-color: color-mix(in srgb, var(--paper-deep) 88%, var(--ink) 12%);
-}
-
-.tabs button.locked-sealed:not(.on) {
+.tabs button.locked-sealed {
   background-color: color-mix(in srgb, var(--paper-deep) 74%, var(--ink) 26%);
   background-image: var(--grain);
   background-size: var(--grain-size);
   box-shadow:
     inset 0 0.1875rem 0.5rem rgba(var(--ink-rgb), 0.22),
     inset 0 -1px 0 rgba(var(--ink-rgb), 0.1);
-}
-
-.tabs button.locked-sealed:not(.on):hover {
-  background-color: color-mix(in srgb, var(--paper-deep) 79%, var(--ink) 21%);
 }
 
 .tabs button.locked-next .tab-name {
@@ -3534,16 +3534,7 @@ button.info[aria-expanded='true'] {
   opacity: 0;
 }
 
-.tabs button.locked-next.on,
-.tabs button.locked-sealed.on {
-  background-color: color-mix(in srgb, var(--paper) 82%, var(--paper-deep) 18%);
-  background-image: var(--grain);
-  background-size: var(--grain-size);
-  color: var(--ink-soft);
-  box-shadow: inset 0 -0.1875rem 0 var(--ink-soft);
-}
-
-.tabs button.locked-sealed:not(.on) .tab-lock {
+.tabs button.locked-sealed .tab-lock {
   opacity: 0.62;
   filter: var(--lock-filter) saturate(0.75);
 }
