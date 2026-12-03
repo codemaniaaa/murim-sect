@@ -115,17 +115,17 @@ export function achievementsViewHtml(s: G.GameState): string {
   const mortalGot = mortal.filter((a) => unlockedSet.has(a.id)).length;
   const immortalGot = immortal.filter((a) => unlockedSet.has(a.id)).length;
 
-  const mortalSection = `<section class="ach-group">
+  const mortalSection = `<section class="ach-group" data-ach-world="mortal">
     <div class="codex-group-head"><b>무협편</b><span>${mortalGot}/${mortal.length}</span></div>
     <div class="ach-grid">${renderCards(mortal)}</div>
   </section>`;
 
   const immortalSection = s.ascended
-    ? `<section class="ach-group">
+    ? `<section class="ach-group" data-ach-world="immortal">
         <div class="codex-group-head"><b>선협편</b><span>${immortalGot}/${immortal.length}</span></div>
         <div class="ach-grid">${renderCards(immortal)}</div>
       </section>`
-    : `<section class="ach-group">
+    : `<section class="ach-group" data-ach-world="immortal">
         <div class="codex-group-head"><b>선협편</b><span>0/${immortal.length}</span></div>
         <p class="codex-veiled">등선한 뒤 선계의 업적이 열린다</p>
       </section>`;
