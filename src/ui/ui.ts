@@ -291,7 +291,7 @@ function resetCard(id: keyof typeof RESET_ART, title: string, button: string, lo
 function sealSlots(): string {
   return B.SEALS.map(
     (seal, i) =>
-      `<li class="seal-slot" data-slot="${i}"><span class="seal-box"><img class="seal-obj" data-kind="${seal.kind}" src="${SEAL_ART[seal.kind]}" alt="" /><img class="seal-talisman" src="${TALISMAN_URL}" alt="" /></span><span class="seal-name">${seal.name}</span></li>`,
+      `<li class="seal-slot" data-slot="${i}"><span class="seal-box"><img class="seal-obj" data-kind="${seal.kind}" src="${SEAL_ART[seal.kind]}" alt="" /><img class="seal-talisman" src="${TALISMAN_URL}" alt="" /><span class="seal seal-done-stamp" aria-hidden="true">解</span></span><span class="seal-name">${seal.name}</span></li>`,
   ).join('');
 }
 
@@ -3947,7 +3947,6 @@ export function createUi(
     // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다
     const world = s.ascended ? 'immortal' : 'mortal';
     if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
-    $('stage-wrap').classList.toggle('dueling', Boolean(s.duel));
 
     setText($('qi'), formatNumber(s.qi));
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);

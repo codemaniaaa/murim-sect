@@ -314,16 +314,37 @@ button.active:hover {
 
 /* ---------------------------------------------------------------- 낙관과 한자 */
 
+/*
+ * 게임 전역 인주 낙관 공용 바탕.
+ * 바탕 모양만 받은 인장 그림(--seal-stamp)으로 찍고, 글자에는 #rough 번짐을 걸지 않아
+ * 어떤 크기·테마(하계 한지 / 선계 옥지)에서도 한자 획이 또렷하게 읽힌다.
+ */
+:where(.seal) {
+  position: relative;
+}
+
 .seal {
+  isolation: isolate;
   display: inline-grid;
   place-items: center;
-  background: var(--seal);
-  color: var(--paper);
+  background: none;
+  color: #fff6ea;
   font-family: var(--font-hanja);
   font-weight: 900;
   line-height: 1;
-  border-radius: 0.1875rem;
-  filter: url(#rough);
+  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
+  filter: none;
+}
+
+.seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 /* 재화 옆에 찍는 작은 한자. 위쪽 띠에서는 수묵 도장과 옥패 바탕에 한자를 얹는다 */
@@ -565,7 +586,11 @@ button.active:hover {
   height: 9.5rem;
   margin-bottom: 0.125rem;
   overflow: hidden;
-  border: 1px solid var(--ink);
+  border: 1px solid color-mix(in srgb, var(--ink) 48%, var(--line-deep));
+  border-radius: 0.25rem;
+  box-shadow:
+    0 0.1875rem 0.5625rem rgba(var(--ink-rgb), 0.14),
+    0 1px 0.125rem rgba(var(--ink-rgb), 0.09);
   /* 그림은 src/ui/ui.ts가 요소에 바로 적는다(background-image) */
   background: var(--paper-deep) center 35% / cover no-repeat;
 }
@@ -682,7 +707,7 @@ button.active:hover {
 /* 줄들의 자리 */
 .train-panel {
   display: grid;
-  gap: 0.625rem;
+  gap: 0.75rem;
   padding-top: 0.75rem;
 }
 
@@ -711,10 +736,91 @@ button.active:hover {
   transition: background-color 480ms ease, border-color 480ms ease;
 }
 
-.right .sheet {
+/*
+ * 무대 아래 다음 경지 돌파 띠. 고서 목판본의 쌍변(雙邊) 계선과 네 모서리 절제된 꺾쇠로 마감한다.
+ * 무대 표구 문양과 중복되지 않으면서도 평범한 사각형으로 보이지 않게 한다.
+ */
+.left .sheet {
+  position: relative;
+  padding: 0.6875rem 1.125rem;
+  border: 1.5px solid var(--ink);
   box-shadow:
-    inset 0 0 0.625rem var(--paper-vignette),
-    0 1px 0.25rem rgba(var(--ink-rgb), 0.08);
+    inset 0 0 0 0.25rem rgba(var(--paper-rgb), 0.92),
+    inset 0 0 0 0.3125rem rgba(var(--ink-rgb), 0.34),
+    inset 0 0 0.95rem var(--paper-vignette),
+    0 0.125rem 0.5rem rgba(10, 12, 12, 0.22);
+}
+
+.left .sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ink), var(--ink)) left top / 0.75rem 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left top / 2px 0.75rem no-repeat,
+    linear-gradient(var(--ink), var(--ink)) right top / 0.75rem 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) right top / 2px 0.75rem no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 0.75rem 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) left bottom / 2px 0.75rem no-repeat,
+    linear-gradient(var(--ink), var(--ink)) right bottom / 0.75rem 2px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) right bottom / 2px 0.75rem no-repeat;
+  opacity: 0.72;
+}
+
+:root[data-world='immortal'] .left .sheet {
+  border-color: #214a43;
+  box-shadow:
+    inset 0 0 0 0.25rem rgba(var(--paper-rgb), 0.92),
+    inset 0 0 0 0.3125rem rgba(168, 134, 62, 0.55),
+    inset 0 0 0.95rem var(--paper-vignette),
+    0 0.125rem 0.5rem rgba(10, 12, 12, 0.22);
+}
+
+:root[data-world='immortal'] .left .sheet::before {
+  background:
+    linear-gradient(#9f7d32, #9f7d32) left top / 0.75rem 2px no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) left top / 2px 0.75rem no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) right top / 0.75rem 2px no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) right top / 2px 0.75rem no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) left bottom / 0.75rem 2px no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) left bottom / 2px 0.75rem no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) right bottom / 0.75rem 2px no-repeat,
+    linear-gradient(#9f7d32, #9f7d32) right bottom / 2px 0.75rem no-repeat;
+  opacity: 0.9;
+}
+
+/*
+ * 오른쪽 서랍(.ledger) 안에 놓이는 기능 카드(경맥 타통·환골탈태·등선의 문·영근·천겁·금제).
+ * 서랍 바탕(--paper)보다 한 단 밝은 한지(--chip)와 입체 그림자·상단 띠선으로
+ * 단순 사각 선이 아니라 서책 위에 얹힌 독립 카드로 구분되게 한다.
+ */
+.right .sheet {
+  background-color: var(--chip);
+  border: 1px solid color-mix(in srgb, var(--ink) 42%, var(--line-deep));
+  border-radius: 0.25rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(var(--ink-rgb), 0.06),
+    0 0.1875rem 0.5625rem rgba(var(--ink-rgb), 0.14),
+    0 1px 0.125rem rgba(var(--ink-rgb), 0.09);
+}
+
+.right .sheet:not(.reset) {
+  border-top: 2px solid color-mix(in srgb, var(--ink) 74%, transparent);
+}
+
+:root[data-world='immortal'] .right .sheet {
+  border-color: color-mix(in srgb, #214a43 45%, var(--line-deep));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(24, 54, 48, 0.07),
+    0 0.1875rem 0.5625rem rgba(18, 42, 38, 0.14),
+    0 1px 0.125rem rgba(18, 42, 38, 0.09);
+}
+
+:root[data-world='immortal'] .right .sheet:not(.reset) {
+  border-top: 2px solid #2b6258;
 }
 
 .row-title {
@@ -1124,22 +1230,21 @@ button.info[aria-expanded='true'] {
 }
 
 /* 넘긴 금제의 낙관. 봉했던 것이 풀렸다 */
-.seal-slot[data-state='done'] .seal-box::after {
-  content: '解';
+.seal-done-stamp {
+  display: none;
   position: absolute;
   right: -0.4375rem;
   bottom: -0.3125rem;
-  display: grid;
-  place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.125rem;
-  background: var(--seal);
-  color: var(--paper);
-  font-family: var(--font-hanja);
-  font-weight: 900;
-  font-size: 0.6875rem;
+  z-index: 2;
+  width: 1.375rem;
+  height: 1.375rem;
+  font-size: 0.75rem;
   transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+.seal-slot[data-state='done'] .seal-done-stamp {
+  display: grid;
 }
 
 .seal-slot[data-state='done'] .seal-name {
@@ -1195,12 +1300,12 @@ button.info[aria-expanded='true'] {
   height: calc(100% - 0.25rem);
 }
 
-.seal-slots.mini .seal-box::after {
+.seal-slots.mini .seal-done-stamp {
   right: -0.3125rem;
   bottom: -0.25rem;
-  width: 1rem;
-  height: 1rem;
-  font-size: 0.5625rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  font-size: 0.6875rem;
 }
 
 .seal-slots.mini .seal-name {
@@ -1227,10 +1332,28 @@ button.info[aria-expanded='true'] {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4375rem 0.875rem;
-  border: 1px solid var(--line-deep);
+  padding: 0.5rem 0.875rem;
+  background-color: var(--chip);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  border: 1px solid color-mix(in srgb, var(--ink) 38%, var(--line-deep));
+  border-left: 3px solid var(--gold-trim);
+  border-radius: 0.25rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 0.125rem 0.4375rem rgba(var(--ink-rgb), 0.12),
+    0 1px 0.125rem rgba(var(--ink-rgb), 0.08);
   font-size: 0.875rem;
   color: var(--ink-soft);
+}
+
+:root[data-world='immortal'] .done-strip {
+  border-color: color-mix(in srgb, #214a43 42%, var(--line-deep));
+  border-left-color: var(--gold-trim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0.125rem 0.4375rem rgba(18, 42, 38, 0.12),
+    0 1px 0.125rem rgba(18, 42, 38, 0.08);
 }
 
 .done-strip .row-title {
@@ -1484,13 +1607,12 @@ button.info[aria-expanded='true'] {
   height: 2rem;
   border-radius: 3px;
   background: var(--ink);
-  color: var(--paper);
+  color: #fff6ea;
   font-family: var(--font-hanja);
   font-weight: 900;
   font-size: 1.1875rem;
   font-style: normal;
   line-height: 1;
-  filter: url(#rough);
 }
 
 .act-text {
@@ -1790,17 +1912,32 @@ button.info[aria-expanded='true'] {
 }
 
 .realm-next i {
+  position: relative;
+  isolation: isolate;
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
   font-style: normal;
   font-family: var(--font-hanja);
-  font-size: 0.6875rem;
+  font-weight: 900;
+  font-size: 0.75rem;
+  line-height: 1;
   color: #fff6ea;
+  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
+  transform: rotate(-3deg);
+}
+
+.realm-next i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--seal);
-  border-radius: 2px;
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 /*
@@ -3109,43 +3246,28 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 무대 오른쪽 위의 미니 두루마리 알림.
- * 초식 각성·제자 해금·경맥 타통 같은 중간 이정표를 작은 족자처럼 잠깐 펼쳤다 말아 넣는다.
- * 비무 중에는 대결 띠·절초 컷인·상대를 가리지 않도록 비어 있는 좌하단 바닥 자리로 옮긴다
+ * 무대 왼쪽 아래의 미니 두루마리 알림.
+ * 초식 각성·제자 해금·경맥 타통·업적·희귀 기연 같은 중간 이정표를 작은 족자처럼 잠깐 펼쳤다 말아 넣는다.
+ * 평상시와 비무 중 모두 좌하단에 고정해 대결 띠·절초 컷인·우하단 기연 가속 띠와 겹치지 않고 자리가 튀지 않게 한다
  */
 .stage-toasts {
   position: absolute;
-  top: 0.75rem;
-  right: 0.875rem;
+  bottom: 0.625rem;
+  left: 0.75rem;
   z-index: 6;
   display: grid;
-  justify-items: end;
-  gap: 0.4375rem;
-  max-width: min(21rem, calc(100% - 8.5rem));
-  pointer-events: none;
-}
-
-.stage-wrap.dueling .stage-toasts {
-  top: auto;
-  right: auto;
-  bottom: 0.5625rem;
-  left: 0.75rem;
   justify-items: start;
-  max-width: min(16.5rem, calc(100% - 1.5rem));
+  gap: 0.4375rem;
+  max-width: min(21rem, calc(100% - 1.5rem));
+  pointer-events: none;
 }
 
 @container app (max-width: 40rem) {
   .stage-toasts {
-    top: 0.5625rem;
-    right: 0.5625rem;
-    gap: 0.3125rem;
-    max-width: min(14.5rem, calc(100% - 6.5rem));
-  }
-
-  .stage-wrap.dueling .stage-toasts {
     bottom: 0.4375rem;
     left: 0.5625rem;
-    max-width: min(14.5rem, calc(100% - 1.125rem));
+    gap: 0.3125rem;
+    max-width: min(15.5rem, calc(100% - 1.125rem));
   }
 }
 
@@ -3201,11 +3323,12 @@ button.info[aria-expanded='true'] {
   width: 1.5625rem;
   height: 1.5625rem;
   margin: 0.3125rem 0 0.3125rem 0.5rem;
-  color: var(--paper);
+  color: #fff6ea;
   font-family: var(--font-hanja);
   font-weight: 900;
   font-size: 0.875rem;
   line-height: 1;
+  text-shadow: 0 1px 1px rgba(20, 14, 12, 0.32);
   transform: rotate(-3deg);
 }
 
@@ -3263,7 +3386,7 @@ button.info[aria-expanded='true'] {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(0.875rem) scaleY(0.88);
+    transform: translateX(-0.875rem) scaleY(0.88);
   }
   to {
     opacity: 1;
@@ -3274,7 +3397,7 @@ button.info[aria-expanded='true'] {
 @keyframes toast-out {
   to {
     opacity: 0;
-    transform: translateX(0.5rem) scaleY(0.92);
+    transform: translateX(-0.5rem) scaleY(0.92);
   }
 }
 
@@ -4244,8 +4367,9 @@ button.info[aria-expanded='true'] {
   position: absolute;
   right: 0.25rem;
   bottom: 0.25rem;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 1.9375rem;
+  height: 1.9375rem;
+  color: #fff6ea;
   font-size: 1rem;
   transform: rotate(-6deg);
 }
@@ -4256,7 +4380,7 @@ button.info[aria-expanded='true'] {
   font-size: 0.8125rem;
 }
 
-.peak-card span {
+.peak-card > span {
   font-size: 0.75rem;
   color: var(--ink-soft);
 }
@@ -4760,20 +4884,31 @@ button.info[aria-expanded='true'] {
 .banner-stamp {
   display: none;
   position: absolute;
+  isolation: isolate;
   right: -0.5rem;
-  bottom: 0.125rem;
-  width: 1.375rem;
-  height: 1.375rem;
+  bottom: 0.0625rem;
+  width: 1.5rem;
+  height: 1.5rem;
   place-items: center;
-  border-radius: 0.125rem;
-  background: var(--seal);
-  color: var(--paper);
+  background: none;
+  color: #fff6ea;
   font-family: var(--font-hanja);
   font-weight: 900;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1;
-  filter: url(#rough);
+  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
   transform: rotate(-8deg);
+}
+
+.banner-stamp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .banner-cell.done .banner-stamp {
@@ -5396,19 +5531,33 @@ button.info[aria-expanded='true'] {
 
 /* 경지의 낙관 */
 .annal-seal {
+  position: relative;
+  isolation: isolate;
   justify-self: center;
   display: grid;
   place-items: center;
-  width: 1.375rem;
-  height: 1.375rem;
-  border-radius: 0.125rem;
-  background: var(--seal);
-  color: var(--paper);
+  width: 1.4375rem;
+  height: 1.4375rem;
+  background: none;
+  color: #fff6ea;
   font-family: var(--font-hanja);
   font-style: normal;
   font-weight: 900;
   font-size: 0.8125rem;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
   transform: rotate(-4deg);
+}
+
+.annal-seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .annals-list li.realm .annal-label {

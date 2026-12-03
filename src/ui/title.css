@@ -187,7 +187,8 @@ html:has(.title) {
   font-style: normal;
   text-shadow: none;
   writing-mode: vertical-rl;
-  box-shadow: 0 0.125rem 0.75rem rgba(0, 0, 0, 0.4);
+  box-shadow: none;
+  filter: drop-shadow(0 0.125rem 0.5rem rgba(0, 0, 0, 0.45));
 }
 
 .title-seal span {
