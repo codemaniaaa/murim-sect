@@ -2684,8 +2684,8 @@ export class Stage {
     this.trail.hero = trailAfter(this.trail.hero, heroRatio, step);
     this.trail.foe = trailAfter(this.trail.foe, foeRatio, step);
     this.trail.at = now;
-    this.drawHudBar(at.heroBar[0], at.heroBar[1], y, heroRatio, this.trail.hero, aura, false);
-    this.drawHudBar(at.foeBar[0], at.foeBar[1], y, foeRatio, this.trail.foe, FOE_BAR, true);
+    this.drawHudBar(at.heroBar[0], at.heroBar[1], y, heroRatio, this.trail.hero, aura, false, now);
+    this.drawHudBar(at.foeBar[0], at.foeBar[1], y, foeRatio, this.trail.foe, FOE_BAR, true, now);
     // 초상. 주인공은 지금 복장의 초상, 상대는 그 그림에서 얼굴을 잘라 온다. 상대는 무대에서처럼 왼쪽을 본다
     const portrait = this.portrait();
     if (portrait) {
@@ -2708,11 +2708,11 @@ export class Stage {
       this.drawPlate(heroName, heroWidth, at.heroBar[0], y + 21, 1, 'left');
       this.drawPlate(foeName, foeWidth, at.foeBar[1], y + 21, 1, 'right');
     }
-    this.drawDial(at.cx, y, left);
+    this.drawDial(at.cx, y, left, now);
   }
 
-  /** 대결 띠의 막대. 틀 안을 채운다. 초상 쪽(바깥)에 붙어 있고 가운데 쪽부터 빈다 */
-  private drawHudBar(x0: number, x1: number, y: number, ratio: number, trail: number, color: string, fromRight: boolean): void {
+  /** 대결 띠의 막대. 청동 구름 틀 안을 수묵 붓결·칠기 음영·기운 광택으로 채운다 */
+  private drawHudBar(x0: number, x1: number, y: number, ratio: number, trail: number, color: string, fromRight: boolean, now: number): void {
     const ctx = this.ctx;
     const frame = this.hud.get('hud-bar');
     const info = sprites.hud['hud-bar'];
@@ -2730,17 +2730,99 @@ export class Stage {
       return fromRight ? [innerR - len, len] : [from, len];
     };
     ctx.save();
-    ctx.fillStyle = 'rgba(24, 22, 20, 0.78)';
+    // 1) 음각 홈(빈 자리): 위쪽이 깊고 가운데가 은은히 비치는 먹칠 홈
+    const trough = ctx.createLinearGradient(0, innerT, 0, innerT + innerH);
+    trough.addColorStop(0, 'rgba(14, 13, 12, 0.9)');
+    trough.addColorStop(0.45, 'rgba(34, 31, 27, 0.84)');
+    trough.addColorStop(1, 'rgba(20, 18, 16, 0.9)');
+    ctx.fillStyle = trough;
     ctx.fillRect(innerL, innerT, span, innerH);
+
+    // 2) 맞은 피해 잔상: 고서 금박 빛깔로 서서히 줄어든다
     const [tx, tw] = fill(innerL, trail);
-    ctx.fillStyle = 'rgba(240, 222, 170, 0.85)';
-    ctx.fillRect(tx, innerT, tw, innerH);
+    if (tw > 0.5) {
+      const trailGrad = ctx.createLinearGradient(0, innerT, 0, innerT + innerH);
+      trailGrad.addColorStop(0, 'rgba(250, 236, 186, 0.92)');
+      trailGrad.addColorStop(0.55, 'rgba(218, 178, 96, 0.88)');
+      trailGrad.addColorStop(1, 'rgba(156, 114, 46, 0.9)');
+      ctx.fillStyle = trailGrad;
+      ctx.fillRect(tx, innerT, tw, innerH);
+    }
+
+    // 3) 체력 본체: 단색 대신 칠기·옥석 입체 음영 + 붓결 텍스처 + 흐르는 기운 광택
     const [fx, fw] = fill(innerL, ratio);
-    ctx.fillStyle = color;
-    ctx.fillRect(fx, innerT, fw, innerH);
-    // 위쪽에 옅은 빛을 얹어 칠한 것처럼 보이게 한다
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-    ctx.fillRect(fx, innerT, fw, innerH * 0.38);
+    if (fw > 0.5) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fx, innerT, fw, innerH);
+      ctx.clip();
+
+      ctx.fillStyle = color;
+      ctx.fillRect(fx, innerT, fw, innerH);
+
+      // 초상 쪽(뿌리)은 짙고 줄어드는 선단 쪽은 밝아지는 가로 명암
+      const flow = ctx.createLinearGradient(fromRight ? innerR : innerL, 0, fromRight ? innerL : innerR, 0);
+      flow.addColorStop(0, 'rgba(14, 10, 10, 0.28)');
+      flow.addColorStop(0.55, 'rgba(255, 255, 255, 0.04)');
+      flow.addColorStop(1, 'rgba(255, 246, 214, 0.26)');
+      ctx.fillStyle = flow;
+      ctx.fillRect(fx, innerT, fw, innerH);
+
+      // 수묵 붓 자국 결을 겹쳐 손으로 칠한 회화 질감을 입힌다
+      const darkGrain = this.ink('stroke-bar', '#161210');
+      if (darkGrain) {
+        ctx.globalAlpha = 0.24;
+        ctx.drawImage(darkGrain, innerL - 4, innerT - 2, span + 8, innerH + 4);
+      }
+      const lightGrain = this.ink('stroke-bar', '#fff6dc');
+      if (lightGrain) {
+        ctx.globalAlpha = 0.16;
+        ctx.drawImage(lightGrain, innerL + 6, innerT - 3, span + 6, innerH + 3);
+      }
+      ctx.globalAlpha = 1;
+
+      // 둥근 칠기·옥석의 상단 하이라이트와 하단 음영
+      const gloss = ctx.createLinearGradient(0, innerT, 0, innerT + innerH);
+      gloss.addColorStop(0, 'rgba(255, 250, 232, 0.45)');
+      gloss.addColorStop(0.32, 'rgba(255, 246, 218, 0.12)');
+      gloss.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+      gloss.addColorStop(1, 'rgba(12, 8, 8, 0.46)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(fx, innerT, fw, innerH);
+
+      // 평온 모드가 아닐 때는 초상 쪽에서 선단으로 은은한 비단빛이 흐른다
+      if (!this.calm) {
+        const phase = ((now / 3600) % 1);
+        const bandW = Math.max(24, span * 0.24);
+        const sweepX = fromRight
+          ? innerR - (span + bandW) * phase
+          : innerL - bandW + (span + bandW) * phase;
+        const sheen = ctx.createLinearGradient(sweepX, innerT, sweepX + bandW, innerT + innerH);
+        sheen.addColorStop(0, 'rgba(255, 248, 224, 0)');
+        sheen.addColorStop(0.5, 'rgba(255, 248, 224, 0.22)');
+        sheen.addColorStop(1, 'rgba(255, 248, 224, 0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(fx, innerT, fw, innerH);
+      }
+
+      // 줄어드는 선단의 금빛 테두리선
+      if (ratio > 0.01 && ratio < 0.995) {
+        const tipX = fromRight ? fx : fx + fw;
+        const tipGlow = ctx.createLinearGradient(tipX - 5, 0, tipX + 5, 0);
+        tipGlow.addColorStop(0, 'rgba(255, 246, 214, 0)');
+        tipGlow.addColorStop(0.5, 'rgba(255, 248, 222, 0.85)');
+        tipGlow.addColorStop(1, 'rgba(255, 246, 214, 0)');
+        ctx.fillStyle = tipGlow;
+        ctx.fillRect(tipX - 5, innerT, 10, innerH);
+      }
+      ctx.restore();
+    }
+
+    // 홈 위·아래의 미세한 음각 테두리
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(innerL, innerT, span, 1);
+    ctx.fillStyle = 'rgba(232, 214, 170, 0.18)';
+    ctx.fillRect(innerL, innerT + innerH - 1, span, 1);
     ctx.restore();
     if (frame) {
       const sw = info.width;
@@ -2772,8 +2854,8 @@ export class Stage {
     if (ring) ctx.drawImage(ring, x - RING_D / 2, y - RING_D / 2, RING_D, RING_D);
   }
 
-  /** 청동 원판. 남은 초를 크게 적고, 둘레의 금빛 고리가 남은 몫만큼 남는다. 5초 아래에서는 붉다 */
-  private drawDial(x: number, y: number, left: number): void {
+  /** 청동 원판. 음각 홈 안을 금니 광택 고리와 빛나는 선단 구슬이 따라 돌며 남은 초를 알린다 */
+  private drawDial(x: number, y: number, left: number, now: number): void {
     const ctx = this.ctx;
     const dial = this.hud.get('hud-dial');
     const info = sprites.hud['hud-dial'];
@@ -2781,19 +2863,78 @@ export class Stage {
     if (dial) ctx.drawImage(dial, x - DIAL_D / 2, y - dh / 2, DIAL_D, dh);
     const warn = left < 5;
     const ratio = Math.max(0, Math.min(1, left / B.DUEL_TIME_LIMIT));
+    const r = DIAL_D * 0.345;
+    const startA = -Math.PI / 2;
+    const endA = startA + Math.PI * 2 * ratio;
     ctx.save();
+
+    // 1) 청동판 안쪽 음각 홈(360도 트랙)
     ctx.beginPath();
-    ctx.arc(x, y, DIAL_D * 0.345, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = warn ? 'rgb(206, 62, 38)' : 'rgba(240, 210, 128, 0.95)';
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.lineWidth = 4.2;
+    ctx.strokeStyle = 'rgba(26, 20, 14, 0.42)';
     ctx.stroke();
+
+    if (ratio > 0.005) {
+      // 2) 은은한 바깥 광채
+      ctx.beginPath();
+      ctx.arc(x, y, r, startA, endA);
+      ctx.lineWidth = 5.6;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = warn ? 'rgba(218, 60, 34, 0.36)' : 'rgba(224, 176, 78, 0.28)';
+      ctx.stroke();
+
+      // 3) 금니·주홍 금속 그라데이션 호
+      const arcGrad = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      if (warn) {
+        arcGrad.addColorStop(0, '#ff9868');
+        arcGrad.addColorStop(0.5, '#d43a22');
+        arcGrad.addColorStop(1, '#8c1c12');
+      } else {
+        arcGrad.addColorStop(0, '#fae7a8');
+        arcGrad.addColorStop(0.5, '#cfa048');
+        arcGrad.addColorStop(1, '#946822');
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, r, startA, endA);
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = arcGrad;
+      ctx.stroke();
+
+      // 4) 호 안쪽의 얇은 금빛 하이라이트 실선
+      ctx.beginPath();
+      ctx.arc(x, y, r - 0.65, startA, endA);
+      ctx.lineWidth = 0.9;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = warn ? 'rgba(255, 224, 200, 0.62)' : 'rgba(255, 250, 232, 0.68)';
+      ctx.stroke();
+
+      // 5) 남은 시간 끝머리에 맺히는 빛 구슬(불씨)
+      const tipX = x + Math.cos(endA) * r;
+      const tipY = y + Math.sin(endA) * r;
+      const pulse = warn && !this.calm ? 0.75 + 0.25 * Math.sin(now * 0.016) : 1;
+      const beadGlow = ctx.createRadialGradient(tipX, tipY, 0.4, tipX, tipY, 5.2 * pulse);
+      beadGlow.addColorStop(0, warn ? 'rgba(255, 238, 210, 0.95)' : 'rgba(255, 250, 228, 0.95)');
+      beadGlow.addColorStop(0.45, warn ? 'rgba(226, 68, 36, 0.65)' : 'rgba(232, 184, 82, 0.55)');
+      beadGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = beadGlow;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 5.2 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 1.85, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff9e6';
+      ctx.fill();
+    }
+
     ctx.font = `700 21px ${PRINT_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(250, 244, 228, 0.85)';
+    ctx.strokeStyle = 'rgba(250, 244, 228, 0.88)';
     const text = String(Math.ceil(left));
     ctx.strokeText(text, x, y + 1);
     ctx.fillStyle = warn ? WARN : INK;
