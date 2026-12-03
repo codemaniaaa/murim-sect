@@ -32,6 +32,90 @@
   }
 }
 
+/* 배경 위를 천천히 건너는 운해 안개와 새벽빛 기운 입자 */
+.title-mist,
+.title-motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.title-mist span {
+  position: absolute;
+  left: -25%;
+  width: 150%;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.title-mist-a {
+  top: 44%;
+  height: 36%;
+  background:
+    radial-gradient(ellipse 38% 58% at 24% 52%, rgba(242, 238, 228, 0.2), transparent 72%),
+    radial-gradient(ellipse 42% 62% at 68% 48%, rgba(235, 234, 226, 0.17), transparent 74%);
+  animation: title-cloud-a 54s ease-in-out infinite alternate;
+}
+
+.title-mist-b {
+  top: 56%;
+  height: 34%;
+  background:
+    radial-gradient(ellipse 46% 52% at 38% 55%, rgba(226, 232, 238, 0.16), transparent 74%),
+    radial-gradient(ellipse 36% 56% at 82% 46%, rgba(244, 236, 218, 0.14), transparent 72%);
+  animation: title-cloud-b 68s ease-in-out infinite alternate;
+}
+
+@keyframes title-cloud-a {
+  from {
+    transform: translate3d(-6%, 0, 0);
+  }
+  to {
+    transform: translate3d(8%, -1.5%, 0);
+  }
+}
+
+@keyframes title-cloud-b {
+  from {
+    transform: translate3d(7%, 0, 0);
+  }
+  to {
+    transform: translate3d(-7%, 1.2%, 0);
+  }
+}
+
+.title-motes i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(0.1875rem * var(--s));
+  height: calc(0.1875rem * var(--s));
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 212, 0.95) 0%, rgba(236, 198, 120, 0.45) 55%, transparent 100%);
+  box-shadow: 0 0 0.375rem rgba(245, 214, 146, 0.5);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: title-mote var(--t) linear var(--d) infinite;
+}
+
+@keyframes title-mote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.7);
+  }
+  18% {
+    opacity: 0.72;
+  }
+  78% {
+    opacity: 0.48;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), -34vh, 0) scale(1.1);
+  }
+}
+
 /* 하늘은 그림에서 이미 어둡다. 차림이 놓이는 아래쪽만 먹으로 조금 누른다 */
 .title-shade {
   position: absolute;
@@ -240,6 +324,14 @@
     transform: scale(1.04);
   }
 
+  .title-mist span {
+    animation: none;
+  }
+
+  .title-motes {
+    display: none;
+  }
+
   .title.opening {
     animation: title-fade 260ms ease forwards;
   }
@@ -248,6 +340,14 @@
 .calm .title-art {
   animation: none;
   transform: scale(1.04);
+}
+
+.calm .title-mist span {
+  animation: none;
+}
+
+.calm .title-motes {
+  display: none;
 }
 
 .calm .title.opening {

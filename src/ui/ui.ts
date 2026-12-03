@@ -29,6 +29,7 @@ import { dormantText, relicWorks } from './mortal';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
+import { createToaster } from './toast';
 import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
 
@@ -355,9 +356,10 @@ const TEMPLATE = `
   </header>
   <main class="layout">
     <section class="left">
-      <div class="stage-wrap">
+      <div class="stage-wrap" data-id="stage-wrap">
         <canvas data-id="stage"></canvas>
         <div class="stage-seal" data-id="realm"><span class="stage-seal-base" aria-hidden="true"></span><span class="stage-seal-name" data-id="realm-name"></span><span class="stage-seal-sub" data-id="realm-sub"></span></div>
+        <div class="stage-toasts" data-id="stage-toasts" aria-live="polite" aria-atomic="false"></div>
         <button class="fortune" data-id="fortune" hidden>
           <span class="fortune-body" aria-hidden="true">
             <span class="fortune-glow"></span>
@@ -1178,6 +1180,7 @@ export function createUi(
     if (!found) throw new Error(`화면 요소가 없다: ${id}`);
     return found as T;
   };
+  const toaster = createToaster($('stage-toasts'));
 
   // 무공의 단위와 제자의 단위는 따로다. 전에는 무공 제목 옆의 단위가 제자 영입에도 걸려서, 무공을 1레벨씩으로 바꾸면
   // 문파의 영입도 말없이 한 명씩이 되었고, 새로 열면 늘 1로 돌아갔다(사용자가 짚었다)
@@ -1833,6 +1836,7 @@ export function createUi(
     }
     closeConfirm();
     clearLog();
+    toaster.clear();
     $('return').hidden = true;
     returning = false;
     saveText.value = '';
@@ -1894,6 +1898,7 @@ export function createUi(
         return;
       }
       clearLog();
+      toaster.clear();
       activeTab = 'train';
       pickedTab = null;
       closeSettings();
@@ -1989,6 +1994,15 @@ export function createUi(
           const form = G.formName(e.skill, B.FORM_MILESTONES.length - 1, immortal);
           const learned = mastery > 1 ? `${josa(form, '이', '가')} ${mastery}성에 이르렀다` : `초식 ${josa(e.form, '을', '를')} 깨쳤다`;
           log(`${art} ${e.level}레벨. ${learned}. 효과가 ${B.MILESTONE_MULT}배가 됐다`);
+          if (!returning) {
+            toaster.push({
+              badge: '式',
+              title: mastery > 1 ? `${form} ${mastery}성` : e.form,
+              detail: `${art} ${e.level}레벨 · 효과 ×${B.MILESTONE_MULT}`,
+              tone: 'accent',
+              key: `form-${e.skill}`,
+            });
+          }
         }
       } else if (e.type === 'fortune') {
         if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
@@ -2004,10 +2018,18 @@ export function createUi(
           gain.classList.remove('rise');
           void gain.offsetWidth;
           gain.classList.add('rise');
-        }
-        else log('기연이 사라졌다');
+        } else log('기연이 사라졌다');
       } else if (e.type === 'tierUnlock') {
         log(`${josa(B.DISCIPLE_TIERS[e.tier].name, '을', '를')} 들일 수 있게 됐다`);
+        if (!returning) {
+          toaster.push({
+            badge: '門',
+            title: B.DISCIPLE_TIERS[e.tier].name,
+            detail: '새 제자를 들일 수 있다',
+            tone: 'ink',
+            key: `tier-${e.tier}`,
+          });
+        }
       } else if (e.type === 'hall') {
         log(`${josa(B.HALLS[e.hall].name, '을', '를')} ${e.level}레벨로 올렸다`);
       } else if (e.type === 'elixir') {
@@ -2021,6 +2043,15 @@ export function createUi(
         // 자동 타통이 뚫는 여덟 맥은 생마다 되풀이되므로 적지 않는다
         if (gate || !getState().autoMeridian) {
           log(`${josa(G.meridianName(e.index), '을', '를')} 뚫었다. 내공 생산이 ${gate ? B.DEATH_GATE_MULT : B.MERIDIAN_MULT}배가 됐다`);
+          if (!gate && !returning) {
+            toaster.push({
+              badge: '脈',
+              title: `${G.meridianName(e.index)} 타통`,
+              detail: `내공 생산 ×${B.MERIDIAN_MULT}`,
+              tone: 'accent',
+              key: 'meridian',
+            });
+          }
         }
       } else if (e.type === 'rebirth') {
         turned = true;
@@ -2062,6 +2093,15 @@ export function createUi(
         log(`선방 1위에 올랐다. 입문한 지 ${formatDuration(e.time)} 만이다. 선계의 문이 열렸다`);
       } else if (e.type === 'root') {
         log(`향화를 바쳐 영근을 길렀다. 영근 ${e.root}, 영력 생산 ${formatMultiplier(1 + B.ROOT_MULT_PER * e.root)}`);
+        if (!returning) {
+          toaster.push({
+            badge: '根',
+            title: `영근 ${formatNumber(e.root)}`,
+            detail: `영력 생산 ${formatMultiplier(1 + B.ROOT_MULT_PER * e.root)}`,
+            tone: 'accent',
+            key: 'root',
+          });
+        }
       } else if (e.type === 'artifact') {
         const artifact = B.ARTIFACTS[e.artifact];
         if (!title) {
@@ -2076,6 +2116,14 @@ export function createUi(
           title = '단약';
           picture = { title, item: 'item-pill' };
           subs.push(`연단로의 첫 단약 · 한 알마다 영력 생산 +${Math.round(B.PILL_BONUS * 100)}%`);
+        } else if (e.count > 1 && !returning) {
+          toaster.push({
+            badge: '丹',
+            title: `단약 ${formatNumber(e.count)}알`,
+            detail: `영력 생산 ${formatMultiplier(1 + B.PILL_BONUS * e.count)}`,
+            tone: 'gold',
+            key: 'pill',
+          });
         }
         log(`단약을 구웠다. 모두 ${formatNumber(e.count)}알, 영력 생산 ${formatMultiplier(1 + B.PILL_BONUS * e.count)}`);
       } else if (e.type === 'branchStart') {
@@ -2094,7 +2142,18 @@ export function createUi(
         log(`향화를 바쳐 ${josa(B.GUARD.name, '을', '를')} 벼렸다. 체력이 ${B.GUARD.mult}배가 됐다`);
       } else if (e.type === 'beast') {
         // 대리 강화가 올리는 레벨은 적지 않는다. 공격이 두 배가 되는 레벨만 적는다
-        if (e.milestone) log(`${B.BEAST_NAME}가 ${e.level}레벨이 됐다. 수련으로 공격이 올랐다`);
+        if (e.milestone) {
+          log(`${B.BEAST_NAME}가 ${e.level}레벨이 됐다. 수련으로 공격이 올랐다`);
+          if (!returning) {
+            toaster.push({
+              badge: '靈',
+              title: `${B.BEAST_NAME} ${e.level}레벨`,
+              detail: '수련으로 공격이 크게 올랐다',
+              tone: 'gold',
+              key: 'beast',
+            });
+          }
+        }
       } else if (e.type === 'studyStart') {
         log(`${B.MANUALS[e.manual].name} 해독을 시작했다. ${josa(formatDuration(B.MANUALS[e.manual].seconds), '이', '가')} 걸린다`);
       } else if (e.type === 'manual') {
@@ -2128,6 +2187,14 @@ export function createUi(
             picture = { title, item: 'item-spring' };
           }
           subs.push(`비동 심층의 샘물 · 한 병마다 내공 생산 +${Math.round(B.DEEP_CAVE_BONUS * 100)}%`);
+        } else if (!returning) {
+          toaster.push({
+            badge: '泉',
+            title: `영천수 ${formatNumber(e.count)}병`,
+            detail: `내공 생산 ${mult}`,
+            tone: 'accent',
+            key: 'spring',
+          });
         }
         log(`탐험대가 영천수를 길어 왔다. 모두 ${formatNumber(e.count)}병, 내공 생산 ${mult}`);
       } else if (e.type === 'summit') {
@@ -3588,6 +3655,7 @@ export function createUi(
     // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다
     const world = s.ascended ? 'immortal' : 'mortal';
     if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
+    $('stage-wrap').classList.toggle('dueling', Boolean(s.duel));
 
     setText($('qi'), formatNumber(s.qi));
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);
@@ -3712,6 +3780,7 @@ export function createUi(
       node.classList.add('show');
       $('seclusion').hidden = true;
       $('banner').hidden = true;
+      toaster.clear();
       returning = true;
       return true;
     },

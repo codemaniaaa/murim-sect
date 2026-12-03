@@ -28,6 +28,22 @@ export interface TitleHandle {
   refresh(info: TitleInfo): void;
 }
 
+/** 타이틀 화면 위를 천천히 떠오르는 새벽빛 입자들. 결정적 값으로 고르게 흩어 둔다 */
+function titleMotesHtml(): string {
+  const count = 18;
+  const parts: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = (((i * 37 + 11) % 96) + 2).toFixed(1);
+    const y = (54 + ((i * 23 + 7) % 42)).toFixed(1);
+    const dur = (9 + (i % 6) * 2.2).toFixed(1);
+    const delay = (-((i * 1.9) % 14)).toFixed(1);
+    const size = (0.75 + (i % 4) * 0.3).toFixed(2);
+    const drift = ((i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.7)).toFixed(1);
+    parts.push(`<i style="--x:${x}%;--y:${y}%;--t:${dur}s;--d:${delay}s;--s:${size};--dx:${drift}rem"></i>`);
+  }
+  return parts.join('');
+}
+
 /**
  * 타이틀 화면을 보인다. 누르는 순간에 게임이 돌기 시작해야 해서 걷히는 것을 기다리지 않는다.
  */
@@ -38,6 +54,8 @@ export function showTitle(info: TitleInfo, on: { settings(): void; credits(): vo
   screen.setAttribute('aria-label', '무림 문파');
   screen.innerHTML = `
     <div class="title-art" aria-hidden="true"></div>
+    <div class="title-mist" aria-hidden="true"><span class="title-mist-a"></span><span class="title-mist-b"></span></div>
+    <div class="title-motes" aria-hidden="true">${titleMotesHtml()}</div>
     <div class="title-shade" aria-hidden="true"></div>
     <header class="title-head">
       <h1 class="title-name">무림<span>문파</span><i class="seal title-seal" aria-hidden="true"><span>武林</span></i></h1>

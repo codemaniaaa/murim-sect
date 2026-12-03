@@ -1,0 +1,236 @@
+/**
+ * 무대의 자연 환경 연출. 배경마다 어울리는 빛과 입자를 시간과 번호만으로 계산한다.
+ * 난수나 DOM을 쓰지 않아 테스트할 수 있고, 프레임마다 객체를 새로 쌓아 두지 않는다.
+ */
+
+export type AtmosphereKind = 'hill' | 'cloud' | 'night' | 'storm' | 'glory';
+
+/** 배경 번호가 어느 환경에 속하는가. stage.ts의 배경 번호(0~8)와 짝을 이룬다 */
+export function atmosphereKind(bgIndex: number): AtmosphereKind {
+  if (bgIndex <= 2) return 'hill';
+  if (bgIndex === 5) return 'storm';
+  if (bgIndex === 6) return 'night';
+  if (bgIndex === 7) return 'glory';
+  return 'cloud';
+}
+
+/** 0 이상 1 미만의 결정적 몫. 입자마다 겹치지 않는 위상을 만드는 데 쓴다 */
+function hash(n: number): number {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** 햇살 줄기 하나. 왼쪽 위에서 오른쪽 아래로 비스듬히 내려온다 */
+export interface Sunbeam {
+  xTop: number;
+  widthTop: number;
+  slant: number;
+  alpha: number;
+}
+
+/** 산자락(hill)과 금빛 서광(glory)에서 비치는 대각선 빛줄기 */
+export function sunbeams(kind: 'hill' | 'glory', timeSec: number, w: number, calm: boolean): Sunbeam[] {
+  const base = kind === 'glory' ? 0.12 : 0.092;
+  const specs = [
+    { x: 0.14, width: 0.14, slant: 0.22, phase: 0.2, weight: 0.9 },
+    { x: 0.38, width: 0.18, slant: 0.26, phase: 2.1, weight: 1.0 },
+    { x: 0.64, width: 0.13, slant: 0.2, phase: 4.3, weight: 0.78 },
+  ];
+  return specs.map((s) => {
+    const breathe = calm ? 0.8 : 0.72 + 0.28 * Math.sin(timeSec * 0.38 + s.phase);
+    return {
+      xTop: w * s.x,
+      widthTop: w * s.width,
+      slant: w * s.slant,
+      alpha: base * s.weight * breathe,
+    };
+  });
+}
+
+/** 산자락에 흩날리는 꽃잎·낙엽 하나 */
+export interface Petal {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  angle: number;
+  alpha: number;
+  /** 0은 연분홍 매화잎, 1은 옅은 황금빛 대나무잎 */
+  tint: 0 | 1;
+}
+
+export function petalAt(index: number, count: number, timeSec: number, w: number, h: number): Petal {
+  const seed = index * 3.17 + 1.1;
+  const cycle = 11 + hash(seed) * 7;
+  const phase = ((timeSec / cycle) + hash(seed + 4.3)) % 1;
+  const startX = ((index + 0.5) / count) * (w + 120) - 90;
+  const driftX = phase * (110 + hash(seed + 8.1) * 70);
+  const sway = Math.sin(timeSec * (1.2 + hash(seed + 2.7) * 0.8) + seed * 5) * (10 + hash(seed + 6.4) * 10);
+  const x = ((startX + driftX + sway) % (w + 80) + (w + 80)) % (w + 80) - 40;
+  const y = -12 + phase * (h * 0.94);
+  const fade = Math.sin(Math.min(1, phase * 5) * Math.PI * 0.5) * Math.min(1, (1 - phase) * 4.5);
+  return {
+    x,
+    y,
+    rx: 2.4 + hash(seed + 1.9) * 1.4,
+    ry: 1.1 + hash(seed + 3.4) * 0.6,
+    angle: timeSec * (0.9 + hash(seed + 5.2) * 0.9) + seed,
+    alpha: 0.42 * fade,
+    tint: index % 3 === 0 ? 1 : 0,
+  };
+}
+
+/** 먼 하늘을 가로지르는 수묵 학 한 마리 */
+export interface Crane {
+  x: number;
+  y: number;
+  scale: number;
+  /** 날갯짓 위상(-1~1) */
+  wing: number;
+  alpha: number;
+}
+
+/**
+ * 구름 문파와 맑은 선계 하늘을 천천히 미끄러지는 학.
+ * 하늘이 붐비지 않게 긴 주기의 일부 구간에서만 나타나 왼쪽에서 오른쪽으로 건너간다.
+ */
+export function craneAt(index: number, timeSec: number, w: number, h: number): Crane | null {
+  const cycle = index === 0 ? 32 : 43;
+  const offset = index === 0 ? 6 : 24;
+  const u = ((timeSec + offset) % cycle) / cycle;
+  // 주기의 55% 동안만 하늘을 건너고 나머지는 구름 너머로 사라져 있다
+  const span = 0.55;
+  if (u > span) return null;
+  const p = u / span;
+  const x = -28 + p * (w + 56);
+  const baseY = h * (index === 0 ? 0.19 : 0.27);
+  const y = baseY + Math.sin(p * Math.PI * 2 + index * 1.7) * 7;
+  const fade = Math.min(1, p * 7) * Math.min(1, (1 - p) * 7);
+  return {
+    x,
+    y,
+    scale: index === 0 ? 1 : 0.78,
+    wing: Math.sin(timeSec * (2.6 + index * 0.35) + index * 2.1),
+    alpha: (index === 0 ? 0.46 : 0.34) * fade,
+  };
+}
+
+/** 구름 너머로 천천히 떠오르는 영기 입자 */
+export interface SpiritMote {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+}
+
+export function spiritMoteAt(index: number, count: number, timeSec: number, w: number, h: number): SpiritMote {
+  const seed = index * 5.13 + 2.3;
+  const cycle = 8 + hash(seed) * 6;
+  const p = ((timeSec / cycle) + hash(seed + 1.7)) % 1;
+  const baseX = ((index + 0.5) / count) * w;
+  const x = baseX + Math.sin(timeSec * 0.7 + seed * 3) * 14;
+  const y = h * (0.86 - p * 0.74);
+  const fade = Math.sin(p * Math.PI);
+  return {
+    x,
+    y,
+    r: 1.1 + hash(seed + 4.1) * 1.5,
+    alpha: 0.48 * fade,
+  };
+}
+
+/** 별밤에 맴도는 반딧불 하나 */
+export interface Firefly {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+}
+
+export function fireflyAt(index: number, count: number, timeSec: number, w: number, h: number): Firefly {
+  const seed = index * 4.27 + 0.7;
+  const baseX = ((index + 0.5) / count) * w;
+  const baseY = h * (0.44 + hash(seed + 2.1) * 0.42);
+  const x = baseX + Math.sin(timeSec * (0.35 + hash(seed) * 0.25) + seed * 4) * 26;
+  const y = baseY + Math.cos(timeSec * (0.42 + hash(seed + 3.1) * 0.25) + seed * 2) * 14;
+  const pulse = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(timeSec * (1.4 + hash(seed + 6.2) * 1.2) + seed * 7));
+  return {
+    x,
+    y,
+    r: 1.4 + hash(seed + 5.4) * 1.2,
+    alpha: 0.72 * pulse,
+  };
+}
+
+/** 별밤 하늘을 가르는 유성 하나 */
+export interface Meteor {
+  x: number;
+  y: number;
+  tailX: number;
+  tailY: number;
+  alpha: number;
+}
+
+/** 주기마다 한 번 오른쪽 위에서 왼쪽 아래로 짧게 떨어지는 유성 */
+export function meteorAt(timeSec: number, w: number, h: number): Meteor | null {
+  const cycle = 10.5;
+  const duration = 0.68;
+  const epoch = Math.floor(timeSec / cycle);
+  const local = timeSec - epoch * cycle;
+  if (local < 0 || local > duration) return null;
+  const p = local / duration;
+  const sx = w * (0.52 + hash(epoch * 3.7 + 1.2) * 0.4);
+  const sy = h * (0.06 + hash(epoch * 5.1 + 2.4) * 0.14);
+  const spanX = -w * 0.22;
+  const spanY = h * 0.26;
+  const ease = 1 - (1 - p) * (1 - p);
+  const x = sx + spanX * ease;
+  const y = sy + spanY * ease;
+  const tail = 0.22 * (1 - p * 0.35);
+  const alpha = Math.sin(p * Math.PI) * 0.85;
+  return {
+    x,
+    y,
+    tailX: x - spanX * tail,
+    tailY: y - spanY * tail,
+    alpha,
+  };
+}
+
+/** 천겁 전야의 빗줄기 하나 */
+export interface RainDrop {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  alpha: number;
+}
+
+export function rainAt(index: number, count: number, timeSec: number, w: number, h: number): RainDrop {
+  const seed = index * 2.91 + 0.4;
+  const cycle = 0.55 + hash(seed) * 0.28;
+  const p = ((timeSec / cycle) + hash(seed + 3.8)) % 1;
+  const slant = -42;
+  const startX = ((index + hash(seed + 1.4)) / count) * (w + 60);
+  const x = startX + p * slant;
+  const y = -20 + p * (h + 40);
+  const len = 14 + hash(seed + 6.7) * 10;
+  return {
+    x,
+    y,
+    dx: -len * 0.24,
+    dy: len,
+    alpha: 0.18 + hash(seed + 9.2) * 0.14,
+  };
+}
+
+/** 먹구름 위를 스치는 먼 번갯불의 짙기. 움직임을 줄인 설정에서는 번쩍이지 않는다 */
+export function stormFlashAlpha(timeSec: number, calm: boolean): number {
+  if (calm) return 0;
+  const cycle = 11.4;
+  const local = ((timeSec % cycle) + cycle) % cycle;
+  // 짧은 두 번의 잔광(0.0~0.16초, 0.22~0.42초)
+  if (local < 0.16) return Math.sin((local / 0.16) * Math.PI) * 0.14;
+  if (local >= 0.22 && local < 0.42) return Math.sin(((local - 0.22) / 0.2) * Math.PI) * 0.09;
+  return 0;
+}

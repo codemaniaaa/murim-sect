@@ -11,7 +11,9 @@ import * as G from '../core/game';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { BREAK_GATHER_MS, prefersCalm, KALPA_MS } from '../timing';
 import { addFloater, type Floater } from './floaters';
+import { atmosphereKind, craneAt, fireflyAt, meteorAt, petalAt, rainAt, spiritMoteAt, stormFlashAlpha, sunbeams } from './atmosphere';
 import { bandLayout, DIAL_D, faceBox, RING_D, RING_INNER, trailAfter } from './hud';
+import { breatheScale, CUTIN_MS, cutinFrame, HITSTOP_ULT_MS, HITSTOP_WIN_MS, ultFormTitle, ZOOM_ULT_MS, ZOOM_WIN_MS, zoomPunchAt } from './juice';
 import sprites from './sprites.json';
 
 const HEIGHT = 320;
@@ -492,10 +494,13 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
+const STROKES = ['stroke-bar', 'stroke-ring', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-cutin', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2', 'seal-base'] as const;
 /** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 type StrokeName = (typeof STROKES)[number];
+/** 무대 자연 입자 그림. 채색을 그대로 살려 그린다(꽃잎 둘, 대나무잎 하나, 학 두 자세) */
+const STAGE_PARTICLES = ['fx-petal-0', 'fx-petal-1', 'fx-leaf-0', 'fx-crane-0', 'fx-crane-1'] as const;
+type ParticleName = (typeof STAGE_PARTICLES)[number];
 
 /** 기운의 소용돌이가 기운의 반지름보다 얼마나 넓게 그려지는가. 처음에는 1.35배로 짙기와 함께 몸 둘레를 크게 덮어 무거웠다(사용자가 짚었다) */
 const AURA_SWIRL_REACH = 1.05;
@@ -604,6 +609,8 @@ export class Stage {
   private stamps: Stamp[] = [];
   /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
   private strokes = new Map<StrokeName, HTMLImageElement>();
+  /** 무대 자연 입자 그림(꽃잎, 대나무잎, 수묵 학) */
+  private particles = new Map<ParticleName, HTMLImageElement>();
   /** 원영의 그림. 받기 전에는 도형으로 그린다 */
   private nascent: HTMLImageElement | null = null;
   /** 비무 대결 띠의 그림 */
@@ -619,6 +626,13 @@ export class Stage {
   private tinted = new Map<string, HTMLCanvasElement>();
   private scene: Scene | null = null;
   private shakeUntil = 0;
+  /** 타격 순간 전투 연출만 아주 잠깐 멈추는 끝 시각(히트스톱). 코어 틱에는 닿지 않는다 */
+  private hitstopUntil = 0;
+  private hitstopNow = 0;
+  /** 절초·승리 순간 무대가 살짝 당겨졌다 풀리는 연출 */
+  private zoomPunch: { born: number; ms: number; peak: number; cx: number; cy: number; vignette: boolean } | null = null;
+  /** 절초 발동 시 무대 위쪽을 가로지르는 먹물 컷인 띠 */
+  private ultCutin: { born: number; label: string; aura: string } | null = null;
   /** 검이 닿는 순간마다 부른다. 소리를 내는 쪽이 건다 */
   onHit: (() => void) | null = null;
   /** 기연을 잡은 때. 그 자리에서 금빛 기운이 주인공에게 흘러든다 */
@@ -700,7 +714,7 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
-    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
+    void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성·絶0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
     void document.fonts?.load(`600 11px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}${B.REALM_NAMES.join('')}${B.IMMORTAL_REALM_NAMES.join('')}${B.SUBSTAGE_NAMES.join('')}`);
     void document.fonts?.load(`700 15px ${PRINT_FONT}`, '0123456789.,만억조경해');
   }
@@ -725,6 +739,13 @@ export class Stage {
       const image = new Image();
       image.onload = () => {
         this.strokes.set(name, image);
+      };
+      image.src = assetUrl(`${name}.webp`);
+    }
+    for (const name of STAGE_PARTICLES) {
+      const image = new Image();
+      image.onload = () => {
+        this.particles.set(name, image);
       };
       image.src = assetUrl(`${name}.webp`);
     }
@@ -845,8 +866,13 @@ export class Stage {
   onEvents(events: G.GameEvent[], now: number): void {
     for (const e of events) {
       if (e.type === 'breakthrough' || e.type === 'rebirth' || e.type === 'summit' || e.type === 'ascend' || e.type === 'tribulation' || e.type === 'trueSummit') {
-        // 몸을 새로 짓거나 세계가 바뀌면 앞 비무의 결과와 피해 숫자를 걷는다. 등선한 뒤의 선계 무대에 하계의 '패'와 피해가 남아 보였다
-        if (e.type === 'rebirth' || e.type === 'ascend' || e.type === 'tribulation') this.floaters = [];
+        // 몸을 새로 짓거나 세계가 바뀌면 앞 비무의 결과와 피해 숫자·컷인을 걷는다. 등선한 뒤의 선계 무대에 하계의 '패'와 피해가 남아 보였다
+        if (e.type === 'rebirth' || e.type === 'ascend' || e.type === 'tribulation') {
+          this.floaters = [];
+          this.ultCutin = null;
+          this.zoomPunch = null;
+          this.hitstopUntil = 0;
+        }
         // 기운이 모였다가 터지는 장면을 건다. 움직임을 줄인 기기에서는 고리만 퍼진다
         // 천하제일이 되는 순간은 환골탈태처럼 화면 전체가 빛에 덮인다
         if (this.calm) this.rings.push({ born: now });
@@ -902,6 +928,11 @@ export class Stage {
         const x = this.width * 0.56;
         if (e.won && !e.repeat) {
           this.floaters = addFloater(this.floaters, { text: '승', x, y: 130, born: now, color: INK, size: 72, kind: 'result' });
+          if (!this.calm) {
+            this.hitstopNow = now;
+            this.hitstopUntil = Math.max(this.hitstopUntil, now + HITSTOP_WIN_MS);
+            this.zoomPunch = { born: now, ms: ZOOM_WIN_MS, peak: 1.024, cx: x, cy: HEIGHT * GROUND_RATIO - 95, vignette: false };
+          }
         } else if (!e.won) {
           this.floaters = addFloater(this.floaters, { text: '패', x, y: 130, born: now, color: WARN, size: 72, kind: 'result' });
         }
@@ -932,6 +963,11 @@ export class Stage {
     const t = now / 1000;
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
+    // 히트스톱 동안에는 전투 동작과 먹물 방울만 잠깐 멈춰 타격의 무게를 살린다
+    const frozen = !this.calm && now < this.hitstopUntil;
+    const combatNow = frozen ? this.hitstopNow : now;
+    const combatT = combatNow / 1000;
+    const combatDt = frozen ? 0 : dt;
 
     if (this.sceneLater > 0 && now >= this.sceneLater) {
       this.sceneLater = 0;
@@ -944,8 +980,25 @@ export class Stage {
     const gather = scene ? Math.min(1, sceneAge / BREAK_GATHER_MS) : 0;
     const after = scene ? sceneAge - BREAK_GATHER_MS : -1;
 
-    // 터지는 순간과 세게 맞은 순간에는 화면이 잠깐 흔들린다
+    // 터지는 순간과 세게 맞은 순간에는 화면이 잠깐 흔들리고, 절초·승리에는 살짝 당겨졌다 풀린다
     ctx.save();
+    let zoomVignette = 0;
+    if (this.zoomPunch && !this.calm) {
+      const zAge = now - this.zoomPunch.born;
+      if (zAge >= this.zoomPunch.ms) {
+        this.zoomPunch = null;
+      } else {
+        const z = zoomPunchAt(zAge, this.zoomPunch.ms, this.zoomPunch.peak);
+        if (z > 1.0001) {
+          ctx.translate(this.zoomPunch.cx, this.zoomPunch.cy);
+          ctx.scale(z, z);
+          ctx.translate(-this.zoomPunch.cx, -this.zoomPunch.cy);
+        }
+        if (this.zoomPunch.vignette) {
+          zoomVignette = Math.max(0, 1 - zAge / 260) * 0.24;
+        }
+      }
+    }
     if (now < this.shakeUntil) {
       ctx.fillStyle = PAPER;
       ctx.fillRect(0, 0, w, HEIGHT);
@@ -953,7 +1006,9 @@ export class Stage {
       ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
     }
 
-    this.drawBackground(w, ground, backgroundFor(s), now);
+    const bg = backgroundFor(s);
+    this.drawBackground(w, ground, bg, now);
+    this.drawSkyAtmosphere(w, bg, t);
     // 문을 넘은 뒤에는 문이 보이지 않는다
     // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
     if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now, s.ascended);
@@ -963,8 +1018,9 @@ export class Stage {
       this.drawIncense(w, s, now);
       if (G.furnaceUnlocked(s)) this.drawFurnace(w, s, now);
     }
-    this.drawMist(w, backgroundFor(s), now);
+    this.drawMist(w, bg, now);
     if (!s.ascended) this.drawSect(w, ground, s, now);
+    this.drawForegroundAtmosphere(w, bg, t);
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다
     if (scene) {
@@ -991,13 +1047,13 @@ export class Stage {
     if (duel) {
       const heroBeat = Math.min(hero.spd, 2);
       const foeBeat = Math.min(G.duelFoeStats(duel).spd, 1.8);
-      const hp = (t * heroBeat) % 1;
-      const fp = (t * foeBeat + 0.5) % 1;
+      const hp = (combatT * heroBeat) % 1;
+      const fp = (combatT * foeBeat + 0.5) % 1;
       if (hp >= 0.08 && hp < 0.34) swing = (hp - 0.08) / 0.26;
-      slashTurn = Math.floor(t * heroBeat) % 2;
+      slashTurn = Math.floor(combatT * heroBeat) % 2;
 
       // 검이 닿는 순간마다 먹물이 튀고 그 한 번의 피해가 뜬다
-      const heroBeatIndex = Math.floor(t * heroBeat);
+      const heroBeatIndex = Math.floor(combatT * heroBeat);
       if (hp >= 0.2 && heroBeatIndex !== this.lastHeroBeat) {
         this.lastHeroBeat = heroBeatIndex;
         this.onHit?.();
@@ -1014,7 +1070,7 @@ export class Stage {
           kind: 'hit',
         });
       }
-      const foeBeatIndex = Math.floor(t * foeBeat + 0.5);
+      const foeBeatIndex = Math.floor(combatT * foeBeat + 0.5);
       if (fp >= 0.12 && foeBeatIndex !== this.lastFoeBeat) {
         this.lastFoeBeat = foeBeatIndex;
         this.splash(heroX, ground - 86 * fit, -1, 4, fit, now);
@@ -1206,7 +1262,8 @@ export class Stage {
       }
       // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
       if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, G.sealed(s, 'artifact'), fit, now);
-      this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume]);
+      const heroBreathe = pose === 'meditate' || pose === 'stance' ? breatheScale(combatNow, 1700, 0.013, 0, this.calm) : 1;
+      this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume], heroBreathe);
       // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
       if (s.stage >= B.STAGE_BEAST && walk >= 1) {
         const bob = this.calm ? 0 : Math.sin(now / 1300) * 1.2 * fit;
@@ -1258,7 +1315,7 @@ export class Stage {
         const sit = this.beasts.get('sit');
         ctx.ellipse(bx, by + 1, 22 * fit, 5 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
-        if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT);
+        if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT, breatheScale(now, 1250, 0.018, 0.7, this.calm));
       }
     }
 
@@ -1382,9 +1439,10 @@ export class Stage {
       }
       if (foeArt) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다
-        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, enter, look.unit);
+        const foeBreathe = breatheScale(combatNow, 1500, 0.013, 1.4, this.calm);
+        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, enter, look.unit, foeBreathe);
         // 맞는 순간에는 붉은 기를 아주 옅게 스치고 사라지게 얹는다
-        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, FOE_FLASH_ALPHA * (1 - Math.max(0, now - this.foeFlash) / FOE_FLASH_MS), look.unit);
+        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, FOE_FLASH_ALPHA * (1 - Math.max(0, now - this.foeFlash) / FOE_FLASH_MS), look.unit, foeBreathe);
       } else {
         ctx.globalAlpha = enter;
         this.drawFigure(foeX - foeShift, ground, {
@@ -1408,11 +1466,20 @@ export class Stage {
       const age = now - ult.born;
       if (!ult.struck) {
         ult.struck = true;
-        this.floaters = addFloater(this.floaters, { text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
+        if (this.calm) {
+          this.floaters = addFloater(this.floaters, { text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
+        }
         this.floaters = addFloater(this.floaters, { text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
         this.splash(foeX, ground - 92 * fit, 1, 26, fit, now);
         this.foeFlash = now + 160;
-        if (!this.calm) this.shakeUntil = now + 260;
+        if (!this.calm) {
+          this.shakeUntil = now + 260;
+          this.hitstopNow = now;
+          this.hitstopUntil = Math.max(this.hitstopUntil, now + HITSTOP_ULT_MS);
+          this.zoomPunch = { born: now, ms: ZOOM_ULT_MS, peak: 1.036, cx: (heroX + foeX) * 0.5, cy: ground - 96 * fit, vignette: true };
+          const form = ultFormTitle(s);
+          this.ultCutin = { born: now, label: form, aura: auraOf(realm) };
+        }
       }
       if (age > ULT_STROKE_MS) {
         this.ult = null;
@@ -1518,7 +1585,7 @@ export class Stage {
     }
 
     this.drawStamps(now, false);
-    this.drawDrops(now, dt);
+    this.drawDrops(now, combatDt);
     this.drawRings(heroX, auraY, now, realm);
     this.drawFloaters(now);
 
@@ -1535,6 +1602,16 @@ export class Stage {
     }
     this.drawStamps(now, true);
     ctx.restore();
+
+    // 절초 발동 시 가장자리 먹빛 비네트와 수묵 컷인 띠는 카메라 흔들림 바깥에 또렷하게 올린다
+    if (zoomVignette > 0.005) {
+      const edge = ctx.createRadialGradient(w * 0.5, HEIGHT * 0.5, Math.min(w, HEIGHT) * 0.34, w * 0.5, HEIGHT * 0.5, Math.max(w, HEIGHT) * 0.72);
+      edge.addColorStop(0, 'rgba(24, 22, 20, 0)');
+      edge.addColorStop(1, `rgba(24, 22, 20, ${zoomVignette})`);
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, w, HEIGHT);
+    }
+    if (this.ultCutin) this.drawUltCutin(w, now);
   }
 
   /** 맞은 자리에서 먹물이 튄다. dir은 튀는 쪽(오른쪽이 1) */
@@ -1672,15 +1749,329 @@ export class Stage {
     flip: boolean,
     alpha: number,
     unit = UNIT,
+    scaleY = 1,
   ): void {
     const ctx = this.ctx;
-    const h = info.sourceHeight * unit * scale;
-    const w = (h * info.width) / info.height;
+    const baseH = info.sourceHeight * unit * scale;
+    const w = (baseH * info.width) / info.height;
+    const h = baseH * scaleY;
     ctx.save();
     ctx.translate(x, ground + 2);
     if (flip) ctx.scale(-1, 1);
     ctx.globalAlpha = alpha;
     ctx.drawImage(image, -w * info.anchorX, -h, w, h);
+    ctx.restore();
+  }
+
+  /**
+   * 배경 바로 위에 깔리는 하늘 연출. 햇살 줄기, 먼 학, 별밤 유성, 천겁 먹구름의 먼 번갯불이다.
+   * 안개와 전각보다 먼저 그려서 풍경 뒤쪽의 깊이감만 더한다.
+   */
+  private drawSkyAtmosphere(w: number, bgIndex: number, t: number): void {
+    const ctx = this.ctx;
+    const kind = atmosphereKind(bgIndex);
+    if (kind === 'hill' || kind === 'glory') {
+      const tint = kind === 'glory' ? '255, 234, 176' : '255, 248, 224';
+      for (const beam of sunbeams(kind, t, w, this.calm)) {
+        const grad = ctx.createLinearGradient(beam.xTop, 0, beam.xTop + beam.slant, HEIGHT * 0.92);
+        grad.addColorStop(0, `rgba(${tint}, ${beam.alpha})`);
+        grad.addColorStop(0.55, `rgba(${tint}, ${beam.alpha * 0.45})`);
+        grad.addColorStop(1, `rgba(${tint}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(beam.xTop, 0);
+        ctx.lineTo(beam.xTop + beam.widthTop, 0);
+        ctx.lineTo(beam.xTop + beam.widthTop + beam.slant * 1.25, HEIGHT);
+        ctx.lineTo(beam.xTop + beam.slant * 0.85, HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+      }
+      return;
+    }
+    if (kind === 'cloud' && !this.calm) {
+      // 먼 하늘을 건너는 수묵 학. 받은 두 자세(날개 올림/내림)를 몸통 높이에 맞춰 번갈아 그린다
+      const up = this.particles.get('fx-crane-0');
+      const down = this.particles.get('fx-crane-1');
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 2; i++) {
+        const crane = craneAt(i, t, w, HEIGHT);
+        if (!crane) continue;
+        const s = crane.scale;
+        if (up && down) {
+          const raised = crane.wing >= 0;
+          const img = raised ? up : down;
+          const drawW = 36 * s;
+          const drawH = (drawW * img.naturalHeight) / img.naturalWidth;
+          // 날개 올린 그림은 몸통이 아래쪽(72%), 내린 그림은 위쪽(26%)에 있어 중심을 맞춰 몸이 흔들리지 않게 한다
+          const anchorY = raised ? 0.72 : 0.26;
+          const lift = -crane.wing * 1.4 * s;
+          ctx.globalAlpha = Math.min(0.84, crane.alpha * 1.65);
+          ctx.drawImage(img, crane.x - drawW / 2, crane.y - drawH * anchorY + lift, drawW, drawH);
+          continue;
+        }
+        const flap = crane.wing * 4.2 * s;
+        ctx.strokeStyle = `rgba(38, 36, 34, ${crane.alpha})`;
+        ctx.lineWidth = 1.45 * s;
+        ctx.beginPath();
+        ctx.moveTo(crane.x - 9 * s, crane.y - flap);
+        ctx.quadraticCurveTo(crane.x - 3 * s, crane.y - 2.6 * s - flap * 0.35, crane.x + 1 * s, crane.y);
+        ctx.quadraticCurveTo(crane.x + 5 * s, crane.y - 2.8 * s - flap * 0.35, crane.x + 10 * s, crane.y - flap * 0.85);
+        ctx.stroke();
+        // 목과 꼬리
+        ctx.lineWidth = 1.15 * s;
+        ctx.beginPath();
+        ctx.moveTo(crane.x - 5 * s, crane.y + 0.5 * s);
+        ctx.lineTo(crane.x + 6 * s, crane.y - 0.6 * s);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+    if (kind === 'night' && !this.calm) {
+      const m = meteorAt(t, w, HEIGHT);
+      if (m) {
+        const grad = ctx.createLinearGradient(m.x, m.y, m.tailX, m.tailY);
+        grad.addColorStop(0, `rgba(255, 250, 228, ${m.alpha})`);
+        grad.addColorStop(0.35, `rgba(196, 224, 255, ${m.alpha * 0.45})`);
+        grad.addColorStop(1, 'rgba(196, 224, 255, 0)');
+        ctx.save();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.tailX, m.tailY);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255, 255, 246, ${m.alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+    if (kind === 'storm') {
+      const flash = stormFlashAlpha(t, this.calm);
+      if (flash > 0.002) {
+        const glow = ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.68);
+        glow.addColorStop(0, `rgba(218, 228, 248, ${flash})`);
+        glow.addColorStop(1, 'rgba(218, 228, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, HEIGHT * 0.68);
+      }
+    }
+  }
+
+  /**
+   * 전각과 안개 앞, 인물 뒤에 흐르는 자연 입자.
+   * 움직임을 줄인 설정에서는 떠도는 입자와 빗줄기를 멈춰 차분하게 둔다.
+   */
+  private drawForegroundAtmosphere(w: number, bgIndex: number, t: number): void {
+    if (this.calm) return;
+    const ctx = this.ctx;
+    const kind = atmosphereKind(bgIndex);
+    ctx.save();
+    if (kind === 'hill') {
+      const count = 12;
+      const p0 = this.particles.get('fx-petal-0');
+      const p1 = this.particles.get('fx-petal-1');
+      const leaf = this.particles.get('fx-leaf-0');
+      for (let i = 0; i < count; i++) {
+        const p = petalAt(i, count, t, w, HEIGHT);
+        if (p.alpha <= 0.01) continue;
+        const img = p.tint === 1 ? leaf : i % 2 === 0 ? p0 : p1;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        if (img) {
+          const drawW = (p.tint === 1 ? 13 : 9.5) * (0.75 + p.rx * 0.14);
+          const drawH = (drawW * img.naturalHeight) / img.naturalWidth;
+          ctx.globalAlpha = Math.min(0.76, p.alpha * 1.65);
+          ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        } else {
+          ctx.fillStyle = p.tint === 0 ? `rgba(214, 148, 140, ${p.alpha})` : `rgba(182, 166, 118, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    } else if (kind === 'cloud' || kind === 'glory') {
+      const count = 14;
+      const tint = kind === 'glory' ? '255, 224, 148' : '226, 244, 246';
+      for (let i = 0; i < count; i++) {
+        const m = spiritMoteAt(i, count, t, w, HEIGHT);
+        if (m.alpha <= 0.01) continue;
+        ctx.fillStyle = `rgba(${tint}, ${m.alpha * 0.35})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 252, 242, ${m.alpha})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind === 'night') {
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const f = fireflyAt(i, count, t, w, HEIGHT);
+        ctx.fillStyle = `rgba(240, 224, 138, ${f.alpha * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 248, 198, ${f.alpha})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind === 'storm') {
+      // 어두운 겁운과 밝은 운무 양쪽에서 다 읽히도록 수묵 먹청빛 빗줄기로 긋는다
+      const count = 36;
+      ctx.lineWidth = 1.15;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < count; i++) {
+        const r = rainAt(i, count, t, w, HEIGHT);
+        ctx.strokeStyle = `rgba(62, 74, 92, ${Math.min(0.42, r.alpha * 1.25)})`;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x + r.dx, r.y + r.dy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /** 절초 컷인 비백 먹띠에 먹빛+기운 그라데이션을 입혀 캐시한다 */
+  private cutinRibbon(aura: string): HTMLCanvasElement | null {
+    const key = `fx-cutin|grad|${aura}`;
+    const made = this.tinted.get(key);
+    if (made) return made;
+    const image = this.strokes.get('fx-cutin');
+    if (!image) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(image, 0, 0);
+      ctx.globalCompositeOperation = 'source-in';
+      // 양끝은 짙은 먹빛, 가운데 초식 이름 뒤만 경지 기운색이 은은히 스며들게 한다
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      grad.addColorStop(0, 'rgba(18, 16, 15, 0.72)');
+      grad.addColorStop(0.24, 'rgba(20, 18, 17, 0.9)');
+      grad.addColorStop(0.5, `rgba(${aura}, 0.88)`);
+      grad.addColorStop(0.76, 'rgba(20, 18, 17, 0.9)');
+      grad.addColorStop(1, 'rgba(18, 16, 15, 0.72)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // 위아래를 먹으로 아주 옅게 눌러 단색 덩어리 느낌을 없앤다
+      ctx.globalCompositeOperation = 'source-atop';
+      const shade = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      shade.addColorStop(0, 'rgba(14, 12, 11, 0.34)');
+      shade.addColorStop(0.5, 'rgba(14, 12, 11, 0)');
+      shade.addColorStop(1, 'rgba(14, 12, 11, 0.38)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    this.tinted.set(key, canvas);
+    return canvas;
+  }
+
+  /**
+   * 절초가 터질 때 대결 띠 아래를 가로지르는 수묵 컷인 띠.
+   * 지금 검법의 가장 높은 초식 이름을 먹띠 위에 붓글씨로 긋는다.
+   */
+  private drawUltCutin(w: number, now: number): void {
+    const cut = this.ultCutin;
+    if (!cut) return;
+    const frame = cutinFrame(now - cut.born, CUTIN_MS);
+    if (!frame) {
+      this.ultCutin = null;
+      return;
+    }
+    const ctx = this.ctx;
+    const cy = 98;
+    const bandH = 44;
+    const top = cy - bandH / 2;
+    const ribbon = this.cutinRibbon(cut.aura);
+    ctx.save();
+    ctx.globalAlpha = frame.alpha;
+    ctx.beginPath();
+    ctx.rect(0, cy - 42, w * frame.reveal, 84);
+    ctx.clip();
+
+    if (ribbon) {
+      // 대결 띠와 인물 사이 숨통을 살려 슬림하게(60px) 긋고, 원본 획의 미세 기울기를 수평으로 바로잡는다
+      const drawW = Math.min(w * 0.88, Math.max(w * 0.68, 420));
+      const drawH = 60;
+      ctx.save();
+      ctx.translate(w * 0.5, cy);
+      ctx.rotate(0.032);
+      ctx.globalAlpha = frame.alpha * 0.92;
+      ctx.drawImage(ribbon, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+
+      // 가운데 글씨 위아래로 아주 가늘고 은은한 금니 실선을 얹어 시네마틱 프레임을 잡아 준다
+      const rule = ctx.createLinearGradient(w * 0.18, cy, w * 0.82, cy);
+      rule.addColorStop(0, 'rgba(244, 232, 200, 0)');
+      rule.addColorStop(0.28, 'rgba(244, 232, 200, 0.52)');
+      rule.addColorStop(0.72, 'rgba(244, 232, 200, 0.52)');
+      rule.addColorStop(1, 'rgba(244, 232, 200, 0)');
+      ctx.fillStyle = rule;
+      ctx.fillRect(w * 0.18, cy - 21, w * 0.64, 1);
+      ctx.fillRect(w * 0.18, cy + 20, w * 0.64, 1);
+    } else {
+      // 먹띠 그림을 아직 받지 못했을 때의 대체 띠
+      const bg = ctx.createLinearGradient(0, cy, w, cy);
+      bg.addColorStop(0, 'rgba(22, 20, 18, 0.04)');
+      bg.addColorStop(0.18, 'rgba(22, 20, 18, 0.78)');
+      bg.addColorStop(0.5, `rgba(${cut.aura}, 0.86)`);
+      bg.addColorStop(0.82, 'rgba(22, 20, 18, 0.78)');
+      bg.addColorStop(1, 'rgba(22, 20, 18, 0.04)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, top, w, bandH);
+
+      const rule = ctx.createLinearGradient(0, cy, w, cy);
+      rule.addColorStop(0, 'rgba(242, 232, 204, 0)');
+      rule.addColorStop(0.22, 'rgba(242, 232, 204, 0.72)');
+      rule.addColorStop(0.78, 'rgba(242, 232, 204, 0.72)');
+      rule.addColorStop(1, 'rgba(242, 232, 204, 0)');
+      ctx.fillStyle = rule;
+      ctx.fillRect(0, top, w, 1.5);
+      ctx.fillRect(0, top + bandH - 1.5, w, 1.5);
+    }
+
+    // 초식 이름 붓글씨와 오른쪽 인주 낙관(絶). 붓글씨 글꼴에 한자가 없어 따로 인장으로 찍어 조화를 맞춘다
+    ctx.font = `400 36px ${BRUSH_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(18, 16, 15, 0.86)';
+    const textX = w * 0.5 + frame.drift - 10;
+    ctx.strokeText(cut.label, textX, cy + 2);
+    ctx.fillStyle = '#faf5e8';
+    ctx.fillText(cut.label, textX, cy + 2);
+
+    const textW = ctx.measureText(cut.label).width;
+    const sealX = textX + textW / 2 + 17;
+    const sealY = cy;
+    const sealSize = 24;
+    const sealArt = this.ink('seal-base', '#9e2a2b');
+    ctx.save();
+    ctx.translate(sealX, sealY);
+    ctx.rotate(-0.07);
+    if (sealArt) {
+      ctx.drawImage(sealArt, -sealSize / 2, -sealSize / 2, sealSize, sealSize);
+    } else {
+      ctx.fillStyle = '#9e2a2b';
+      ctx.fillRect(-sealSize / 2, -sealSize / 2, sealSize, sealSize);
+    }
+    ctx.font = `700 13px ${PRINT_FONT}`;
+    ctx.fillStyle = '#fff6ea';
+    ctx.fillText('絶', 0, 0.5);
+    ctx.restore();
     ctx.restore();
   }
 

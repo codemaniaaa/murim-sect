@@ -920,6 +920,122 @@ async function slotFrames(): Promise<void> {
   }
 }
 
+/**
+ * 절초 컷인 비백(飛白) 먹띠(fx-cutin.png). 순백 바탕의 검은 붓 획을 먹의 짙기=불투명도로 바꿔
+ * 무대에서 경지 기운색과 먹빛으로 물들여 쓴다
+ */
+async function cutinStroke(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/fx-cutin.png`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const alpha = new Uint8Array(width * height);
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = Math.round(255 * Math.min(1, Math.max(0, (INK_WHITE - data[y * width + x]) / (INK_WHITE - INK_BLACK))));
+      alpha[y * width + x] = a;
+      if (a > INK_SEEN) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) throw new Error('fx-cutin: 먹 획이 없다');
+  x0 = Math.max(0, x0 - INK_PAD);
+  y0 = Math.max(0, y0 - INK_PAD);
+  x1 = Math.min(width - 1, x1 + INK_PAD);
+  y1 = Math.min(height - 1, y1 + INK_PAD);
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) rgba[(y * w + x) * 4 + 3] = alpha[(y0 + y) * width + x0 + x];
+  }
+  const outW = 960;
+  const outH = Math.round((outW * h) / w);
+  const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+    .resize(outW, outH, { kernel: 'lanczos3' })
+    .webp({ quality: 84, alphaQuality: 92, effort: 6 })
+    .toFile(`${OUT}/fx-cutin.webp`);
+  console.log(`fx-cutin.webp ${outW}×${outH} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+}
+
+/**
+ * 무대 자연 입자 시트(stage-particles-sheet.png). 투명 배경 위아래 두 줄이다.
+ * 윗줄 셋은 매화꽃잎 둘·대나무잎 하나(64px), 아랫줄 둘은 날개 올린·내린 수묵 학(128px)이다
+ */
+async function stageParticles(): Promise<void> {
+  const { data, info } = await sharp(`${RAW}/stage-particles-sheet.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const rowHas = new Uint8Array(height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 20) {
+        rowHas[y] = 1;
+        break;
+      }
+    }
+  }
+  const splitY = gap(Array.from(rowHas, Boolean), Math.round(height * 0.45), Math.round(height * 0.15));
+  const rowDefs: { y0: number; y1: number; names: string[]; maxSide: number }[] = [
+    { y0: 0, y1: splitY, names: ['fx-petal-0', 'fx-petal-1', 'fx-leaf-0'], maxSide: 64 },
+    { y0: splitY, y1: height, names: ['fx-crane-0', 'fx-crane-1'], maxSide: 128 },
+  ];
+  for (const row of rowDefs) {
+    const colHas = new Uint8Array(width);
+    for (let x = 0; x < width; x++) {
+      for (let y = row.y0; y < row.y1; y++) {
+        if (data[(y * width + x) * 4 + 3] > 20) {
+          colHas[x] = 1;
+          break;
+        }
+      }
+    }
+    const spans: [number, number][] = [];
+    let inSpan = false;
+    let start = 0;
+    for (let x = 0; x < width; x++) {
+      if (colHas[x] && !inSpan) {
+        inSpan = true;
+        start = x;
+      } else if (!colHas[x] && inSpan) {
+        inSpan = false;
+        if (x - start > 40) spans.push([start, x - 1]);
+      }
+    }
+    if (inSpan && width - start > 40) spans.push([start, width - 1]);
+    if (spans.length !== row.names.length) throw new Error(`stage-particles-sheet: 줄(${row.y0}~${row.y1})에서 ${spans.length}개가 잡혔다`);
+    for (let i = 0; i < row.names.length; i++) {
+      const [sx, ex] = spans[i];
+      let y0 = row.y1;
+      let y1 = row.y0;
+      for (let y = row.y0; y < row.y1; y++) {
+        for (let x = sx; x <= ex; x++) {
+          if (data[(y * width + x) * 4 + 3] > 20) {
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      const w = ex - sx + 1;
+      const h = y1 - y0 + 1;
+      const scale = row.maxSide / Math.max(w, h);
+      const outW = Math.max(1, Math.round(w * scale));
+      const outH = Math.max(1, Math.round(h * scale));
+      const out = await sharp(`${RAW}/stage-particles-sheet.png`)
+        .extract({ left: sx, top: y0, width: w, height: h })
+        .resize(outW, outH, { kernel: 'lanczos3' })
+        .webp({ quality: 88, alphaQuality: 95, effort: 6 })
+        .toFile(`${OUT}/${row.names[i]}.webp`);
+      console.log(`${row.names[i]}.webp ${outW}×${outH} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -934,6 +1050,8 @@ async function main(): Promise<void> {
   await slotFrames();
   await strokes();
   await inkFx();
+  await cutinStroke();
+  await stageParticles();
   await slashArcs();
   await auraSwirl();
   await sealBase();
