@@ -37,12 +37,12 @@ export function realmTimelinePoints(annals: Record<string, number>): RealmPoint[
 export function realmTimelineSvg(annals: Record<string, number>): string {
   const pts = realmTimelinePoints(annals);
   if (pts.length < 2) return '';
-  const W = 540;
-  const H = 122;
-  const padL = 34;
-  const padR = 26;
-  const padT = 20;
-  const padB = 24;
+  const W = 820;
+  const H = 204;
+  const padL = 62;
+  const padR = 34;
+  const padT = 30;
+  const padB = 30;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
   const maxAt = Math.max(1, pts[pts.length - 1].at);
@@ -61,7 +61,7 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
   let lastLabelX = coords[0].x;
   for (let i = 1; i < coords.length - 1; i++) {
     const isAscend = coords[i].realm === B.REALM_NAMES.length;
-    if (isAscend || (coords[i].x - lastLabelX >= 44 && coords[coords.length - 1].x - coords[i].x >= 36)) {
+    if (isAscend || (coords[i].x - lastLabelX >= 42 && coords[coords.length - 1].x - coords[i].x >= 38)) {
       labelled.add(i);
       lastLabelX = coords[i].x;
     }
@@ -70,19 +70,21 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
   const dots = coords
     .map((p, i) => {
       const last = i === coords.length - 1;
-      const r = last ? 4.2 : 2.8;
+      const r = last ? 6 : 4.2;
       const cls = last ? 'chart-dot peak' : 'chart-dot';
       // 시작점은 가파르게 오르는 초반 선·두 번째 점과 겹치지 않게 점 왼쪽에 둔다
       const label = labelled.has(i)
         ? i === 0
-          ? `<text class="chart-seal" x="${(p.x - 8).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" text-anchor="end">${p.seal}</text>`
-          : `<text class="chart-seal" x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle">${p.seal}</text>`
+          ? `<text class="chart-seal" x="${(p.x - 11).toFixed(1)}" y="${(p.y + 5).toFixed(1)}" text-anchor="end">${p.seal}</text>`
+          : `<text class="chart-seal" x="${p.x.toFixed(1)}" y="${(p.y - 12).toFixed(1)}" text-anchor="middle">${p.seal}</text>`
         : '';
       return `<circle class="${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}"><title>${p.name} · ${formatDuration(p.at)}</title></circle>${label}`;
     })
     .join('');
 
-  const midAt = Math.round(maxAt / 2);
+  const q1At = Math.round(maxAt * 0.25);
+  const midAt = Math.round(maxAt * 0.5);
+  const q3At = Math.round(maxAt * 0.75);
   const peak = coords[coords.length - 1];
   return `<div class="annals-chart">
     <div class="annals-sec-head"><b>경지 도달 흐름</b><span>${coords[0].name} → ${peak.name} · 총 ${formatDuration(maxAt)}</span></div>
@@ -90,12 +92,15 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
       <line class="chart-grid" x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" />
       <line class="chart-grid" x1="${padL}" y1="${(padT + innerH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + innerH / 2).toFixed(1)}" />
       <line class="chart-axis" x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" />
+      <text class="chart-tick" x="${padL - 10}" y="${padT + 4}" text-anchor="end">${peak.name}</text>
       <polygon class="chart-area" points="${area}" />
       <polyline class="chart-line" points="${line}" />
       ${dots}
-      <text class="chart-tick" x="${padL}" y="${H - 6}" text-anchor="start">0</text>
-      <text class="chart-tick" x="${(padL + innerW / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${formatDuration(midAt)}</text>
-      <text class="chart-tick" x="${W - padR}" y="${H - 6}" text-anchor="end">${formatDuration(maxAt)}</text>
+      <text class="chart-tick" x="${padL}" y="${H - 8}" text-anchor="start">0</text>
+      <text class="chart-tick" x="${(padL + innerW * 0.25).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(q1At)}</text>
+      <text class="chart-tick" x="${(padL + innerW * 0.5).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(midAt)}</text>
+      <text class="chart-tick" x="${(padL + innerW * 0.75).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(q3At)}</text>
+      <text class="chart-tick" x="${W - padR}" y="${H - 8}" text-anchor="end">${formatDuration(maxAt)}</text>
     </svg>
   </div>`;
 }
@@ -109,7 +114,7 @@ export function runSpeedDelta(currSec: number, prevSec: number | null): { text: 
   return { text: `▲ ${Math.round(diff)}% 길어짐`, cls: 'run-slow' };
 }
 
-/** 최근 환골탈태·천겁 회차 비교표(최신 8건). 기록이 없으면 빈 글 */
+/** 최근 환골탈태·천겁 회차 비교표(최신 12건). 기록이 없으면 빈 글 */
 export function runHistoryHtml(runs: readonly G.RunRecord[]): string {
   if (runs.length === 0) return '';
   // 각 항목의 직전 같은 갈래 회차 시간을 미리 매겨 둔다
@@ -119,7 +124,7 @@ export function runHistoryHtml(runs: readonly G.RunRecord[]): string {
     prevByKind[run.kind] = run.seconds;
     return { run, delta: runSpeedDelta(run.seconds, prev) };
   });
-  const recent = annotated.slice(-8).reverse();
+  const recent = annotated.slice(-12).reverse();
   const rows = recent
     .map(({ run, delta }) => {
       const kind = run.kind === 'rebirth' ? '환골탈태' : '천겁';

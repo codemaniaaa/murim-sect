@@ -4,6 +4,45 @@
  */
 import * as B from './balance';
 import type { ArtifactKind, FoeKind, HallId, RelicKind, SkillId } from './balance';
+import {
+  ACHIEVEMENTS,
+  achievementById,
+  achievementMult,
+  equippedTitle,
+  syncAchievements,
+  unclaimedAchievementCount,
+  type AchievementDef,
+} from './achievements';
+import {
+  CODEX_CATEGORIES,
+  CODEX_ENTRIES,
+  canClaimCodex,
+  codexCount,
+  codexMult,
+  codexReachableTier,
+  type CodexCategory,
+  type CodexEntry,
+} from './codex';
+
+export {
+  ACHIEVEMENTS,
+  achievementById,
+  achievementMult,
+  equippedTitle,
+  syncAchievements,
+  unclaimedAchievementCount,
+  type AchievementDef,
+};
+export {
+  CODEX_CATEGORIES,
+  CODEX_ENTRIES,
+  canClaimCodex,
+  codexCount,
+  codexMult,
+  codexReachableTier,
+  type CodexCategory,
+  type CodexEntry,
+};
 
 export interface DuelState {
   /** 상대 번호. 0이 서열 100위다 */
@@ -59,6 +98,12 @@ export interface GameState {
   fortuneTimer: number;
   /** 기연이 나타난 자리. 0과 1 사이의 값이고 화면이 위치로 바꿔 쓴다 */
   fortuneSpot: number;
+  /** 지금 나타나 있는 기연이 희귀 기연(奇)인가 */
+  fortuneRare: boolean;
+  /** 희귀 기연(奇)의 수련 가속이 남은 시간(초) */
+  fortuneBoost: number;
+  /** 지금까지 기연을 잡은 누적 횟수 */
+  fortunesTaken: number;
   /** 근골. 환골탈태로 얻고 내공 생산을 늘린다 */
   bone: number;
   /** 환골탈태한 횟수 */
@@ -166,6 +211,14 @@ export interface GameState {
   annals: Record<string, number>;
   /** 최근 환골탈태·천겁 회차 기록. 강호 기록의 회차 비교표에 쓴다(최대 30건) */
   runs: RunRecord[];
+  /** 달성한 업적의 열쇠 목록 */
+  achievements: string[];
+  /** 보상을 수령해 영구 배수가 적용된 업적의 열쇠 목록 */
+  claimedAchievements: string[];
+  /** 수령한 강호 화첩 수집 이정표 단계 수(0..CODEX_TIERS.length) */
+  codexClaimed: number;
+  /** 지금 주인공 초상 띠에 장착한 강호 칭호의 업적 열쇠. 빈 글이면 미장착 */
+  title: string;
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
 }
@@ -245,8 +298,9 @@ export type GameEvent =
   | { type: 'hall'; hall: HallId; level: number }
   | { type: 'elixir' }
   | { type: 'meridian'; index: number }
-  | { type: 'fortune'; phase: 'appear' | 'gone' }
-  | { type: 'fortune'; phase: 'taken'; qi: number }
+  | { type: 'fortune'; phase: 'appear' | 'gone'; rare?: true }
+  | { type: 'fortune'; phase: 'taken'; qi: number; rare?: true }
+  | { type: 'achievement'; id: string }
   | { type: 'recruit'; tier: number; count: number }
   | { type: 'tierUnlock'; tier: number }
   | { type: 'forge'; weapon: number }
@@ -285,6 +339,9 @@ export function createState(): GameState {
     fortuneActive: false,
     fortuneTimer: 0,
     fortuneSpot: 0.5,
+    fortuneRare: false,
+    fortuneBoost: 0,
+    fortunesTaken: 0,
     bone: 0,
     rebirths: 0,
     lifeQi: 0,
@@ -337,6 +394,10 @@ export function createState(): GameState {
     sealing: false,
     annals: { 'realm-0': 0 },
     runs: [],
+    achievements: [],
+    claimedAchievements: [],
+    codexClaimed: 0,
+    title: '',
     seed: 0x9e3779b9,
   };
 }
@@ -579,7 +640,9 @@ export function steadyQiRate(s: GameState): number {
       artifactMult(s, 'qi') *
       pillMult(s) *
       (sealed(s, 'sbone') ? 1 : sboneMult(s)) *
-      sealMult(s)
+      sealMult(s) *
+      achievementMult(s) *
+      codexMult(s)
     );
   }
   return (
@@ -593,7 +656,9 @@ export function steadyQiRate(s: GameState): number {
     relicMult(s, 'qi') *
     tourMult(s) *
     springMult(s) *
-    tributeQiMult(s)
+    tributeQiMult(s) *
+    achievementMult(s) *
+    codexMult(s)
   );
 }
 
@@ -628,8 +693,11 @@ export function qiBreakdown(s: GameState): { base: number; factors: QiFactor[] }
     add('영천수', springMult(s));
     add('조공', tributeQiMult(s));
   }
+  add('업적', achievementMult(s));
+  add('화첩', codexMult(s));
   add('영약', elixirMult(s));
   if (breathActive(s)) add('호흡 가속', B.BREATH_MULT);
+  if (fortuneBoostActive(s)) add('기연 가속', B.FORTUNE_BOOST_MULT);
   return { base: B.QI_PER_LEVEL * skillEffect(s.skills.mentalArt), factors };
 }
 
@@ -644,10 +712,17 @@ function gainQi(s: GameState, amount: number): void {
   s.lifeQi += amount;
 }
 
+/** 희귀 기연(奇)의 수련 가속이 켜져 있는가 */
+export function fortuneBoostActive(s: GameState): boolean {
+  return s.fortuneBoost > 0;
+}
+
 /** 초당 내공 생산 */
 export function qiRate(s: GameState): number {
-  const base = baseQiRate(s);
-  return breathActive(s) ? base * B.BREATH_MULT : base;
+  let rate = baseQiRate(s);
+  if (breathActive(s)) rate *= B.BREATH_MULT;
+  if (fortuneBoostActive(s)) rate *= B.FORTUNE_BOOST_MULT;
+  return rate;
 }
 
 export function boostBreath(s: GameState): void {
@@ -1361,21 +1436,25 @@ function nextRandom(s: GameState): number {
 
 function scheduleFortune(s: GameState): void {
   s.fortuneActive = false;
+  s.fortuneRare = false;
   s.fortuneTimer = B.FORTUNE_INTERVAL_MIN + nextRandom(s) * (B.FORTUNE_INTERVAL_MAX - B.FORTUNE_INTERVAL_MIN);
 }
 
-/** 기연을 잡았을 때 받는 내공 */
+/** 기연을 잡았을 때 받는 내공. 희귀 기연(奇)이면 두 배를 받는다 */
 export function fortuneReward(s: GameState): number {
-  return baseQiRate(s) * B.FORTUNE_REWARD_SECONDS;
+  return baseQiRate(s) * B.FORTUNE_REWARD_SECONDS * (s.fortuneRare ? B.FORTUNE_RARE_REWARD_MULT : 1);
 }
 
 /** 나타나 있는 기연을 잡는다 */
 export function takeFortune(s: GameState): GameEvent[] {
   if (!fortuneUnlocked(s) || !s.fortuneActive) return [];
+  const rare = s.fortuneRare;
   const qi = fortuneReward(s);
   gainQi(s, qi);
+  if (rare) s.fortuneBoost = B.FORTUNE_BOOST_DURATION;
+  s.fortunesTaken += 1;
   scheduleFortune(s);
-  return [{ type: 'fortune', phase: 'taken', qi }];
+  return [rare ? { type: 'fortune', phase: 'taken', qi, rare: true } : { type: 'fortune', phase: 'taken', qi }];
 }
 
 function fortuneStep(s: GameState, dt: number): GameEvent[] {
@@ -1388,7 +1467,50 @@ function fortuneStep(s: GameState, dt: number): GameEvent[] {
   s.fortuneActive = true;
   s.fortuneTimer = B.FORTUNE_STAY;
   s.fortuneSpot = nextRandom(s);
-  return [{ type: 'fortune', phase: 'appear' }];
+  // 첫 기연은 일반 인연으로 익히게 두고, 그 뒤부터 15% 확률로 희귀 기연(奇)이 뜬다
+  s.fortuneRare = s.fortunesTaken > 0 && nextRandom(s) < B.FORTUNE_RARE_CHANCE;
+  return [s.fortuneRare ? { type: 'fortune', phase: 'appear', rare: true } : { type: 'fortune', phase: 'appear' }];
+}
+
+/** 달성한 업적 하나의 보상을 수령한다 */
+export function claimAchievement(s: GameState, id: string): boolean {
+  if (!s.achievements.includes(id) || s.claimedAchievements.includes(id) || !achievementById(id)) return false;
+  s.claimedAchievements.push(id);
+  return true;
+}
+
+/** 달성했지만 아직 받지 않은 업적 보상을 모두 수령하고 수령한 건수를 돌려준다 */
+export function claimAllAchievements(s: GameState): number {
+  const claimed = new Set(s.claimedAchievements);
+  let count = 0;
+  for (const id of s.achievements) {
+    if (!claimed.has(id) && achievementById(id)) {
+      s.claimedAchievements.push(id);
+      claimed.add(id);
+      count++;
+    }
+  }
+  return count;
+}
+
+/** 도달한 강호 화첩 수집 이정표 보상을 수령하고 새로 오른 단계 수를 돌려준다 */
+export function claimCodex(s: GameState): number {
+  const reach = codexReachableTier(s);
+  if (reach <= s.codexClaimed) return 0;
+  const gained = reach - s.codexClaimed;
+  s.codexClaimed = reach;
+  return gained;
+}
+
+/** 달성한 업적의 강호 칭호를 주인공 초상 띠에 장착하거나(빈 글이면) 해제한다 */
+export function equipTitle(s: GameState, id: string): boolean {
+  if (id === '') {
+    s.title = '';
+    return true;
+  }
+  if (!s.achievements.includes(id) || !achievementById(id)) return false;
+  s.title = id;
+  return true;
 }
 
 // ---------------------------------------------------------------- 환골탈태
@@ -1449,6 +1571,7 @@ export function rebirth(s: GameState): GameEvent[] {
   s.duel = null;
   s.rest = 0;
   s.breath = 0;
+  s.fortuneBoost = 0;
   s.meridians = 0;
   return [...ended, { type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
 }
@@ -1514,6 +1637,7 @@ export function ascend(s: GameState): GameEvent[] {
   s.duel = null;
   s.rest = 0;
   s.breath = 0;
+  s.fortuneBoost = 0;
   s.elixir = 0;
   s.meridians = 0;
   s.ultCooldown = 0;
@@ -1947,6 +2071,7 @@ function kalpaReset(s: GameState): GameEvent {
   s.duel = null;
   s.rest = 0;
   s.breath = 0;
+  s.fortuneBoost = 0;
   s.ultCooldown = 0;
   return { type: 'tribulation', gained, sbone: s.sbone, count: s.kalpas };
 }
@@ -2593,6 +2718,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   events.push(...idleDuels(s, seconds));
   events.push(...idleTours(s, seconds));
   events.push(...autoKalpaStep(s));
+  for (const id of syncAchievements(s)) events.push({ type: 'achievement', id });
   return events;
 }
 
@@ -2641,6 +2767,7 @@ export function seclude(
       if (onEvent) onEvent(ended);
     }
     s.breath = 0;
+    s.fortuneBoost = 0;
     const count = Math.max(1, Math.min(B.SECLUSION_SEGMENTS, Math.ceil(rest / B.SECLUSION_SEGMENT_MIN)));
     for (let i = 0; i < count; i++) {
       // 다시 오르는 첫머리에는 강화 한 번으로 생산이 크게 바뀐다. 이때만 강화 간격마다 생산을 다시 잰다.
@@ -2695,6 +2822,7 @@ export function tick(s: GameState): GameEvent[] {
   s.lifeTime += dt;
   gainQi(s, qiRate(s) * dt);
   if (s.breath > 0) s.breath = Math.max(0, s.breath - dt);
+  if (s.fortuneBoost > 0) s.fortuneBoost = Math.max(0, s.fortuneBoost - dt);
   if (s.elixir > 0) s.elixir = Math.max(0, s.elixir - dt);
   if (s.ascended) s.incense += incenseRate(s) * dt;
 
@@ -2734,6 +2862,7 @@ export function tick(s: GameState): GameEvent[] {
       else s.rest = B.DUEL_REST;
     }
   }
+  for (const id of syncAchievements(s)) events.push({ type: 'achievement', id });
   return events;
 }
 

@@ -3121,7 +3121,7 @@ button.info[aria-expanded='true'] {
   display: grid;
   justify-items: end;
   gap: 0.4375rem;
-  max-width: min(17.5rem, calc(100% - 8.5rem));
+  max-width: min(21rem, calc(100% - 8.5rem));
   pointer-events: none;
 }
 
@@ -3255,11 +3255,9 @@ button.info[aria-expanded='true'] {
 
 .toast-detail {
   font-size: 0.8125rem;
-  line-height: 1.2;
+  line-height: 1.35;
   color: var(--ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: keep-all;
 }
 
 @keyframes toast-in {
@@ -6649,10 +6647,8 @@ button.act.charged.ink-pop::after {
 /* 강호 기록의 타임라인 수묵 차트와 최근 회차 비교표 */
 .annals-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.75rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
 }
 
 .annals-stats[hidden] {
@@ -6663,10 +6659,15 @@ button.act.charged.ink-pop::after {
 .annals-runs {
   display: grid;
   align-content: start;
-  gap: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.5rem;
+  padding: 0.6875rem 0.875rem;
   background: var(--chip);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-deep);
+  min-width: 0;
+}
+
+.annals-runs {
+  overflow-x: auto;
 }
 
 .annals-sec-head {
@@ -6674,7 +6675,7 @@ button.act.charged.ink-pop::after {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 .annals-sec-head b {
@@ -6686,6 +6687,7 @@ button.act.charged.ink-pop::after {
 .annals-sec-head span {
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
 }
 
 .timeline-svg {
@@ -6695,24 +6697,24 @@ button.act.charged.ink-pop::after {
 }
 
 .chart-grid {
-  stroke: rgba(var(--ink-rgb), 0.12);
+  stroke: rgba(var(--ink-rgb), 0.14);
   stroke-width: 1;
-  stroke-dasharray: 3 3;
+  stroke-dasharray: 4 4;
 }
 
 .chart-axis {
-  stroke: rgba(var(--ink-rgb), 0.36);
-  stroke-width: 1;
+  stroke: rgba(var(--ink-rgb), 0.38);
+  stroke-width: 1.2;
 }
 
 .chart-area {
-  fill: rgba(var(--accent-rgb), 0.14);
+  fill: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
 .chart-line {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -6720,30 +6722,30 @@ button.act.charged.ink-pop::after {
 .chart-dot {
   fill: var(--paper);
   stroke: var(--accent);
-  stroke-width: 1.75;
+  stroke-width: 2;
 }
 
 .chart-dot.peak {
   fill: var(--seal);
   stroke: var(--paper);
-  stroke-width: 1.5;
+  stroke-width: 1.8;
 }
 
 .chart-seal {
   fill: var(--ink);
   font-family: var(--font-hanja);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--chip);
-  stroke-width: 3px;
+  stroke-width: 3.5px;
   stroke-linejoin: round;
 }
 
 .chart-tick {
   fill: var(--ink-soft);
   font-family: var(--font-print);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .runs-table {
@@ -6787,4 +6789,522 @@ button.act.charged.ink-pop::after {
 
 .runs-table .run-slow {
   color: var(--warn);
+}
+
+/* ---------------------------------------------------------------- 5단계: 강호 기록 3탭 · 화첩 · 업적 · 칭호 · 희귀 기연 */
+
+.top-menu .menu-btn {
+  position: relative;
+}
+
+.menu-dot {
+  position: absolute;
+  top: -0.0625rem;
+  right: -0.25rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--seal);
+  box-shadow: 0 0 0 1.5px var(--paper);
+  pointer-events: none;
+}
+
+/* 주인공 초상 띠 & 강호 기록 머리의 장착 칭호 배지 */
+.hero-band-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.hero-title-badge,
+.annals-title-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid color-mix(in srgb, var(--seal) 58%, transparent);
+  background: color-mix(in srgb, var(--seal) 10%, var(--paper));
+  color: var(--seal);
+  font-family: var(--font-print);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+:root[data-world='immortal'] .hero-title-badge,
+:root[data-world='immortal'] .annals-title-badge {
+  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  color: var(--accent);
+}
+
+/* 희귀 기연(奇): 자줏빛·금빛 겹후광과 전용 낙관 */
+.fortune.rare .fortune-glow {
+  background: radial-gradient(
+    circle,
+    rgba(245, 212, 128, 0.78) 0%,
+    rgba(138, 66, 178, 0.45) 52%,
+    rgba(138, 66, 178, 0) 76%
+  );
+  transform: scale(1.22);
+}
+
+.fortune.rare .fortune-ring {
+  background: conic-gradient(
+    #9f54cc 0 calc(var(--left, 1) * 1turn),
+    rgba(245, 212, 128, 0.28) 0
+  );
+}
+
+.fortune.rare .fortune-mark {
+  background: radial-gradient(circle at 36% 30%, #f5dcff 0, #9b4dca 48%, #58237e 100%);
+  color: #fff6dc;
+  box-shadow:
+    0 1px 0.375rem rgba(72, 24, 112, 0.5),
+    inset 0 0 0 1.5px rgba(246, 218, 138, 0.85);
+}
+
+.fortune.rare .fortune-time {
+  color: #5b2680;
+}
+
+.fortune-gain.rare {
+  color: #7d36ab;
+  text-shadow:
+    0 0 0.45rem rgba(247, 224, 255, 0.96),
+    0 0 2px rgba(255, 244, 210, 0.95);
+}
+
+/* 무대 우하단 희귀 기연 가속 표시 띠 */
+.fortune-boost-pill {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.625rem;
+  z-index: 4;
+  pointer-events: none;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgba(138, 66, 178, 0.52);
+  background: rgba(var(--paper-rgb), 0.9);
+  color: #5a2480;
+  font-family: var(--font-print);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 0.5rem rgba(20, 12, 32, 0.16);
+}
+
+:root[data-world='immortal'] .fortune-boost-pill {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+}
+
+/* 강호 기록 3탭 막대와 스크롤 본문 */
+.annals-tabs {
+  display: flex;
+  gap: 0.375rem;
+  border-bottom: 1px solid var(--line-deep);
+  padding-bottom: 0.375rem;
+}
+
+.annals-tab {
+  position: relative;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-print);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.annals-tab:hover {
+  color: var(--ink);
+  background: rgba(var(--ink-rgb), 0.04);
+}
+
+.annals-tab.on {
+  color: var(--ink);
+  background: var(--chip);
+  border-color: var(--line-deep);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.annals-tab .tab-dot {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-left: 0.3125rem;
+  border-radius: 50%;
+  background: var(--seal);
+  vertical-align: super;
+}
+
+.annals-body {
+  max-height: min(72vh, 41rem);
+  overflow-y: auto;
+  padding-right: 0.125rem;
+}
+
+.annals-pane {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.annals-pane[hidden] {
+  display: none;
+}
+
+/* 통계 탭 상단 요약 카드와 빈 상태 문구 */
+.stats-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.stats-kpi {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0.6875rem;
+  border: 1px solid var(--line-deep);
+  background: var(--chip);
+}
+
+.stats-kpi span {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.stats-kpi b {
+  font-family: var(--font-print);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.annals-empty {
+  display: grid;
+  place-items: center;
+  min-height: 6.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--line-deep);
+  background: rgba(var(--ink-rgb), 0.02);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* 화첩 · 업적 공통 상단 보상 띠 */
+.annals-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--line-deep);
+  background: var(--chip);
+}
+
+.annals-bar-info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.annals-bar-hint {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.annals-claim {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--line-deep);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-print);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.annals-claim.ready {
+  border-color: var(--seal);
+  background: var(--seal);
+  color: #fffaf0;
+}
+
+.annals-claim:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* 강호 화첩(도감) 갤러리 */
+.codex-sections,
+.ach-sections {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.codex-group,
+.ach-group {
+  display: grid;
+  gap: 0.4375rem;
+}
+
+.codex-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+
+.codex-group-head span {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.codex-veiled {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px dashed var(--line-deep);
+  background: rgba(var(--ink-rgb), 0.02);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+  gap: 0.5rem;
+}
+
+.codex-card {
+  margin: 0;
+  display: grid;
+  grid-template-rows: 5.25rem auto;
+  border: 1px solid var(--line-deep);
+  background: var(--chip);
+  overflow: hidden;
+}
+
+.codex-card.locked {
+  border-style: dashed;
+  background: rgba(var(--ink-rgb), 0.025);
+}
+
+.codex-thumb {
+  display: grid;
+  place-items: center;
+  background: rgba(var(--paper-rgb), 0.55);
+  overflow: hidden;
+  padding: 0.25rem;
+}
+
+.codex-thumb.scene {
+  padding: 0;
+}
+
+.codex-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.codex-thumb.scene img {
+  object-fit: cover;
+}
+
+.codex-thumb.locked span {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: rgba(var(--ink-rgb), 0.22);
+}
+
+.codex-name {
+  padding: 0.25rem 0.375rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.codex-card.locked .codex-name {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.codex-hint {
+  padding: 0 0.375rem 0.3125rem;
+  text-align: center;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+
+/* 업적 · 칭호 카드 목록 */
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ach-card {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5625rem 0.6875rem;
+  border: 1px solid var(--line-deep);
+  background: var(--chip);
+}
+
+.ach-card.ready {
+  border-color: color-mix(in srgb, var(--seal) 68%, transparent);
+  box-shadow: inset 3px 0 0 var(--seal);
+}
+
+.ach-card.equipped {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ach-card.locked {
+  opacity: 0.68;
+  border-style: dashed;
+  background: rgba(var(--ink-rgb), 0.02);
+}
+
+/* 업적 한자 인장(B안): 수령 완료=조각 먹도장(선계는 옥패)+인주, 수령 대기=인주 조각 낙관, 장착=금패, 미달성=흐린 먹도장 */
+.ach-seal {
+  position: relative;
+  isolation: isolate;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--seal-ink) center / 100% 100% no-repeat;
+  color: var(--seal);
+  font-family: var(--font-hanja);
+  font-size: 1.1875rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+:root[data-world='immortal'] .ach-seal {
+  background-image: var(--seal-jade);
+}
+
+.ach-card.ready .ach-seal {
+  background: transparent;
+  color: #fffaf0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.22);
+}
+
+.ach-card.ready .ach-seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+}
+
+.ach-card.equipped .ach-seal {
+  background: var(--seal-gold) center / 100% 100% no-repeat;
+  color: var(--ink);
+}
+
+.ach-card.locked .ach-seal {
+  color: var(--ink-soft);
+  opacity: 0.58;
+  filter: grayscale(0.6);
+}
+
+.ach-body {
+  min-width: 0;
+}
+
+.ach-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.ach-title-tag {
+  font-size: 0.72rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--line-deep);
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+
+.ach-desc {
+  margin: 0.125rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.ach-btn {
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--line-deep);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ach-btn.claim {
+  border-color: var(--seal);
+  background: var(--seal);
+  color: #fffaf0;
+}
+
+.ach-btn.equip.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fffaf0;
+}
+
+.ach-locked-tag {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .stats-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .codex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  }
 }

@@ -305,6 +305,7 @@ async function boot(): Promise<void> {
       volume: () => sound.getVolume(),
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
       turnPage: () => sound.turnPage(),
+      chime: () => sound.play('bell', 1),
     },
     () => openEnding(),
     (id) => openMoment(id),

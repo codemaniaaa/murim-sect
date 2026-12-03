@@ -138,6 +138,8 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
     stats.fortunes++;
     events.push(...G.takeFortune(s));
   }
+  G.claimAllAchievements(s);
+  G.claimCodex(s);
   // 문이 열리면 바로 넘는다. 영근은 근골의 자릿수라 미뤄서 얻는 것이 거의 없다
   if (G.canAscend(s)) {
     events.push(...G.ascend(s));

@@ -3,7 +3,7 @@
  * 정식 저장이다. 형식이 바뀌어도 이전 저장을 버리지 않고 차례로 옮긴다.
  */
 import * as B from './balance';
-import { createState, fillAnnals, milestoneCount, type GameState } from './game';
+import { achievementById, createState, fillAnnals, milestoneCount, syncAchievements, type GameState } from './game';
 
 /** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올리고, 옮기는 함수를 MIGRATIONS에 더한다 */
 export const SAVE_VERSION = 3;
@@ -134,6 +134,16 @@ export function deserialize(text: string | null): GameState | null {
           )
           .slice(-30)
       : [];
+    // 업적·화첩 보상·칭호: 업적 필드가 없던 구버전 저장에서만 이미 달성한 업적을 소급 판정으로 채운다
+    state.achievements = Array.isArray(saved.achievements)
+      ? Array.from(new Set(saved.achievements.filter((id): id is string => typeof id === 'string' && Boolean(achievementById(id)))))
+      : [];
+    if (saved.achievements === undefined) syncAchievements(state);
+    state.claimedAchievements = Array.isArray(saved.claimedAchievements)
+      ? Array.from(new Set(saved.claimedAchievements.filter((id): id is string => typeof id === 'string' && state.achievements.includes(id))))
+      : [];
+    state.codexClaimed = Math.max(0, Math.min(B.CODEX_TIERS.length, Math.floor(state.codexClaimed)));
+    state.title = typeof saved.title === 'string' && state.achievements.includes(saved.title) ? saved.title : '';
     return state;
   } catch {
     return null;

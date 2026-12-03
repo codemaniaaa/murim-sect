@@ -304,6 +304,23 @@ export const FORTUNE_FIRST_DELAY = 15;
 export const FORTUNE_STAY = 20;
 /** 기연을 잡으면 받는 내공. 지금 생산량의 몇 초치인가 */
 export const FORTUNE_REWARD_SECONDS = 45;
+/** 희귀 기연(奇)이 등장할 확률. 첫 기연 이후부터 판정한다 */
+export const FORTUNE_RARE_CHANCE = 0.15;
+/** 희귀 기연(奇)을 잡았을 때 내공/영력 보상에 곱하는 배수 */
+export const FORTUNE_RARE_REWARD_MULT = 2;
+/** 희귀 기연(奇)의 수련 가속 지속 시간(초) */
+export const FORTUNE_BOOST_DURATION = 60;
+/** 희귀 기연(奇) 수련 가속 중 내공/영력 생산 배수 */
+export const FORTUNE_BOOST_MULT = 1.5;
+
+// ---------------------------------------------------------------- 업적과 강호 화첩
+
+/** 업적 하나를 수령할 때마다 내공·영력 생산에 더하는 비율(합연산) */
+export const ACHIEVEMENT_BONUS = 0.02;
+/** 강호 화첩(도감) 수집 이정표(점수) */
+export const CODEX_TIERS = [10, 20, 30, 40, 48] as const;
+/** 강호 화첩 이정표 하나를 수령할 때마다 내공·영력 생산에 더하는 비율(합연산) */
+export const CODEX_TIER_BONUS = 0.05;
 
 // ---------------------------------------------------------------- 문파
 

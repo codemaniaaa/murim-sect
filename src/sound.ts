@@ -447,8 +447,15 @@ export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch
       out.push({ patch: 'note', need: 2 });
       break;
     case 'fortune':
-      if (e.phase === 'appear') out.push({ patch: 'chime', need: 1 });
-      else if (e.phase === 'taken') out.push({ patch: 'bell', need: 1 });
+      if (e.phase === 'appear') {
+        out.push({ patch: 'chime', need: 1 });
+        if (e.rare) out.push({ patch: 'bell', need: 1 });
+      } else if (e.phase === 'taken') {
+        out.push({ patch: e.rare ? 'ascend' : 'bell', need: 1 });
+      }
+      break;
+    case 'achievement':
+      out.push({ patch: 'bell', need: 1 });
       break;
     case 'milestone':
       if (e.first) out.push({ patch: 'pluck', need: 1 });

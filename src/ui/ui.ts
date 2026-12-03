@@ -25,7 +25,9 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 const BANNER_SECONDS = 2.6;
 
 import { readAmount, readSkillAmount, skillBuyLimit, type BuyAmount, type SkillBuyAmount } from './amount';
+import { achievementsViewHtml, codexViewHtml } from './annals-views';
 import { realmTimelineSvg, runHistoryHtml } from './charts';
+import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
 import { dormantText, relicWorks } from './mortal';
 import { breakQiTip, etaText } from './preview';
@@ -356,7 +358,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span><kbd class="keycap" aria-hidden="true">R</kbd></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -368,11 +370,12 @@ const TEMPLATE = `
           <span class="fortune-body" aria-hidden="true">
             <span class="fortune-glow"></span>
             <span class="fortune-ring"></span>
-            <span class="fortune-mark">緣</span>
+            <span class="fortune-mark" data-id="fortune-mark">緣</span>
           </span>
           <span class="fortune-time" data-id="fortune-time"></span>
         </button>
         <div class="fortune-gain" data-id="fortune-gain" hidden></div>
+        <div class="fortune-boost-pill" data-id="fortune-boost" hidden></div>
         <div class="banner" data-id="banner" hidden>
           <img class="banner-item" data-id="banner-item" alt="" hidden />
           <div class="banner-title" data-id="banner-title"></div>
@@ -446,7 +449,10 @@ const TEMPLATE = `
           <div class="hero-band" data-id="hero-band">
             <img class="hero-band-portrait" data-id="hero-portrait" alt="" />
             <div class="hero-band-text">
-              <div class="hero-band-name" data-id="hero-band-name"></div>
+              <div class="hero-band-head">
+                <div class="hero-band-name" data-id="hero-band-name"></div>
+                <span class="hero-title-badge" data-id="hero-title" hidden></span>
+              </div>
               <div class="hero-band-sub" data-id="hero-band-sub"></div>
               <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
             </div>
@@ -735,13 +741,33 @@ const TEMPLATE = `
     <div class="sheet annals-panel">
       <div class="annals-head">
         <h2 class="annals-title">강호 기록</h2>
+        <span class="annals-title-badge" data-id="annals-title-badge" hidden></span>
         <span class="annals-sub" data-id="annals-count"></span>
         <button class="ghost" data-id="annals-close">닫기</button>
       </div>
-      <div class="annals-strip" data-id="annals-strip"></div>
-      <ol class="annals-list" data-id="annals-list"></ol>
-      <div class="annals-stats" data-id="annals-stats" hidden></div>
-      <div class="annals-tally" data-id="annals-tally"></div>
+      <div class="annals-tabs" role="tablist" aria-label="강호 기록 갈래">
+        <button class="annals-tab on" role="tab" aria-selected="true" data-annals-tab="chronicle">연대기</button>
+        <button class="annals-tab" role="tab" aria-selected="false" data-annals-tab="stats">통계</button>
+        <button class="annals-tab" role="tab" aria-selected="false" data-annals-tab="codex">강호 화첩<i class="tab-dot" data-id="codex-dot" hidden aria-hidden="true"></i></button>
+        <button class="annals-tab" role="tab" aria-selected="false" data-annals-tab="achievements">업적 · 칭호<i class="tab-dot" data-id="ach-dot" hidden aria-hidden="true"></i></button>
+      </div>
+      <div class="annals-body" data-id="annals-body">
+        <div class="annals-pane" data-annals-pane="chronicle">
+          <div class="annals-strip" data-id="annals-strip"></div>
+          <ol class="annals-list" data-id="annals-list"></ol>
+        </div>
+        <div class="annals-pane" data-annals-pane="stats" hidden>
+          <div class="stats-summary" data-id="stats-summary"></div>
+          <div class="annals-stats" data-id="annals-stats"></div>
+          <div class="annals-tally" data-id="annals-tally" hidden></div>
+        </div>
+        <div class="annals-pane" data-annals-pane="codex" hidden>
+          <div class="annals-codex" data-id="annals-codex"></div>
+        </div>
+        <div class="annals-pane" data-annals-pane="achievements" hidden>
+          <div class="annals-ach" data-id="annals-ach"></div>
+        </div>
+      </div>
     </div>
   </div>`;
 
@@ -1192,6 +1218,8 @@ export function createUi(
     setMusicVolume(volume: number): void;
     /** 책갈피를 넘기는 소리 */
     turnPage(): void;
+    /** 업적·화첩 보상을 받을 때 울리는 맑은 종소리 */
+    chime(): void;
   },
   /** 끝맺음 장면을 다시 본다 */
   onEnding: () => void,
@@ -1233,9 +1261,13 @@ export function createUi(
   let sealArmedUntil = 0;
   let liftArmedUntil = 0;
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
+  let annalsTab: 'chronicle' | 'stats' | 'codex' | 'achievements' = 'chronicle';
   let annalsList = '';
   let annalsTally = '';
   let annalsStats = '';
+  let annalsSummary = '';
+  let annalsCodex = '';
+  let annalsAch = '';
   let activeTab: TabId = 'duel';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
@@ -1491,6 +1523,60 @@ export function createUi(
   $('annals-strip').addEventListener('click', (e) => {
     const id = momentOf((e.target as HTMLElement).closest<HTMLElement>('[data-moment]')?.dataset.moment ?? '')?.id;
     if (id) onMoment(id);
+  });
+  // 강호 기록 3탭 전환과 화첩·업적 수령·칭호 장착
+  $('annals-panel').addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const tabBtn = target.closest<HTMLElement>('[data-annals-tab]');
+    if (tabBtn) {
+      const next = tabBtn.dataset.annalsTab as typeof annalsTab | undefined;
+      if (next && next !== annalsTab) {
+        annalsTab = next;
+        for (const btn of $('annals-panel').querySelectorAll<HTMLElement>('[data-annals-tab]')) {
+          const on = btn.dataset.annalsTab === annalsTab;
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-selected', String(on));
+        }
+        for (const pane of $('annals-panel').querySelectorAll<HTMLElement>('[data-annals-pane]')) {
+          pane.hidden = pane.dataset.annalsPane !== annalsTab;
+        }
+        $('annals-body').scrollTop = 0;
+        sound.turnPage();
+        updateAnnals(getState());
+      }
+      return;
+    }
+    if (target.closest('[data-codex-claim]')) {
+      const gained = G.claimCodex(getState());
+      if (gained > 0) {
+        sound.chime();
+        update();
+      }
+      return;
+    }
+    if (target.closest('[data-ach-claim-all]')) {
+      const gained = G.claimAllAchievements(getState());
+      if (gained > 0) {
+        sound.chime();
+        update();
+      }
+      return;
+    }
+    const claimBtn = target.closest<HTMLElement>('[data-ach-claim]');
+    if (claimBtn?.dataset.achClaim) {
+      if (G.claimAchievement(getState(), claimBtn.dataset.achClaim)) {
+        sound.chime();
+        update();
+      }
+      return;
+    }
+    const equipBtn = target.closest<HTMLElement>('[data-ach-equip]');
+    if (equipBtn && equipBtn.dataset.achEquip !== undefined) {
+      if (G.equipTitle(getState(), equipBtn.dataset.achEquip)) {
+        sound.turnPage();
+        update();
+      }
+    }
   });
   $('annals-close').addEventListener('click', () => {
     $('annals-panel').hidden = true;
@@ -2111,20 +2197,52 @@ export function createUi(
           }
         }
       } else if (e.type === 'fortune') {
-        if (e.phase === 'appear') log('기연이 나타났다. 사라지기 전에 누른다');
+        if (e.phase === 'appear') log(e.rare ? '희귀 기연(奇)이 나타났다. 사라지기 전에 누른다' : '기연이 나타났다. 사라지기 전에 누른다');
         else if (e.phase === 'taken') {
-          log(`기연을 잡았다. ${qiName(getState())} +${formatNumber(e.qi)}`);
+          const sNow = getState();
+          const rare = Boolean(e.rare);
+          const lore = fortuneLore(sNow.ascended, rare, sNow.fortunesTaken);
+          const energy = qiName(sNow);
+          const extra = rare ? ` · ${B.FORTUNE_BOOST_DURATION}초간 ×${B.FORTUNE_BOOST_MULT}` : '';
+          log(`${rare ? '희귀 기연' : '기연'}: ${lore} (${energy} +${formatNumber(e.qi)}${extra})`);
           // 잡은 자리에서 얻은 내공이 떠오른다
           const gain = $('fortune-gain');
-          const spot = getState().fortuneSpot;
+          const spot = sNow.fortuneSpot;
           gain.style.left = `${fortuneLeft(spot) * 100}%`;
           gain.style.top = `${fortuneTop(spot) * 100}%`;
+          gain.classList.toggle('rare', rare);
           setText(gain, `+${formatNumber(e.qi)}`);
           gain.hidden = false;
           gain.classList.remove('rise');
           void gain.offsetWidth;
           gain.classList.add('rise');
+          if (!returning) {
+            toaster.push({
+              badge: rare ? '奇' : '緣',
+              title: rare
+                ? `희귀 기연 · +${formatNumber(e.qi)} (${B.FORTUNE_BOOST_DURATION}초 ×${B.FORTUNE_BOOST_MULT})`
+                : `기연 · +${formatNumber(e.qi)}`,
+              detail: lore,
+              tone: rare ? 'gold' : 'ink',
+              key: 'fortune',
+              durationMs: rare ? 5200 : 4200,
+            });
+          }
         } else log('기연이 사라졌다');
+      } else if (e.type === 'achievement') {
+        const def = G.achievementById(e.id);
+        if (def) {
+          log(`업적 달성 · ${def.name} (칭호: ${def.title})`);
+          if (!returning) {
+            toaster.push({
+              badge: def.seal,
+              title: `업적 · ${def.name}`,
+              detail: `칭호 ‘${def.title}’ · 강호 기록에서 보상 수령`,
+              tone: 'gold',
+              key: `ach-${def.id}`,
+            });
+          }
+        }
       } else if (e.type === 'tierUnlock') {
         log(`${josa(B.DISCIPLE_TIERS[e.tier].name, '을', '를')} 들일 수 있게 됐다`);
         if (!returning) {
@@ -3279,49 +3397,90 @@ export function createUi(
     return card;
   });
   function updateAnnals(s: G.GameState): void {
+    const unclaimedAch = G.unclaimedAchievementCount(s);
+    const claimCodex = G.canClaimCodex(s);
+    setHidden($('annals-dot'), unclaimedAch === 0 && !claimCodex);
     if ($('annals-panel').hidden) return;
+
+    setHidden($('codex-dot'), !claimCodex);
+    setHidden($('ach-dot'), unclaimedAch === 0);
+    const eq = G.equippedTitle(s);
+    const headTitle = $('annals-title-badge');
+    setHidden(headTitle, !eq);
+    if (eq) setText(headTitle, eq.title);
+
     const done = G.annals(s);
-    // 맨 위의 띠. 큰 순간 넷의 그림이다. 아직 겪지 않은 것은 어둡게 가리고 이름도 감춘다
-    for (const [index, moment] of MOMENTS.entries()) {
-      const at = s.annals[moment.id];
-      const card = momentCards[index];
-      if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(moment.file)}')`;
-      card.disabled = at === undefined;
-      card.classList.toggle('unknown', card.disabled);
-      setTip(card, card.disabled ? '' : `${moment.title}의 그림을 다시 본다`);
-      setText(card.children[0] as HTMLElement, card.disabled ? '？？？' : moment.title);
-      setText(card.children[1] as HTMLElement, at === undefined ? '아직' : whenText(at));
-    }
-    // 이룬 일은 두 단의 연대기다. 경지에 오른 줄에는 그 경지의 낙관을 찍는다
-    const list = done
-      .map((e) => {
-        const seal = realmSeal(e.key);
-        return `<li class="${seal ? 'realm' : ''}"><span class="annal-at">${whenText(e.at)}</span>${seal ? `<i class="annal-seal">${seal}</i>` : '<i class="annal-dot"></i>'}<span class="annal-label">${e.label}</span></li>`;
-      })
-      .join('');
-    // 지금까지의 셈은 그림 딱지로 늘어놓는다. 플레이 시간은 머리에 적는다
     const [play, ...tally] = tallyLines(s);
-    const chips = tally
-      .map(([k, v]) => `<span class="annal-chip">${TALLY_ICON[k] ? `<img src="${TALLY_ICON[k]}" alt="" />` : ''}${k} <b>${v}</b></span>`)
-      .join('');
     const count = `${play[0]} ${play[1]} · 적힌 일 ${done.length}/${G.annalTotal()}`;
-    if (annalsList !== list) {
-      annalsList = list;
-      $('annals-list').innerHTML = list;
-      $('annals-list').classList.toggle('few', done.length < 8);
-    }
-    const stats = `${realmTimelineSvg(s.annals)}${runHistoryHtml(s.runs)}`;
-    if (annalsStats !== stats) {
-      annalsStats = stats;
-      const box = $('annals-stats');
-      box.innerHTML = stats;
-      box.hidden = !stats;
-    }
-    if (annalsTally !== chips) {
-      annalsTally = chips;
-      $('annals-tally').innerHTML = chips;
-    }
     setText($('annals-count'), count);
+
+    if (annalsTab === 'chronicle') {
+      // 맨 위의 띠. 큰 순간 넷의 그림이다. 아직 겪지 않은 것은 어둡게 가리고 이름도 감춘다
+      for (const [index, moment] of MOMENTS.entries()) {
+        const at = s.annals[moment.id];
+        const card = momentCards[index];
+        if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(moment.file)}')`;
+        card.disabled = at === undefined;
+        card.classList.toggle('unknown', card.disabled);
+        setTip(card, card.disabled ? '' : `${moment.title}의 그림을 다시 본다`);
+        setText(card.children[0] as HTMLElement, card.disabled ? '？？？' : moment.title);
+        setText(card.children[1] as HTMLElement, at === undefined ? '아직' : whenText(at));
+      }
+      // 이룬 일은 두 단의 연대기다. 경지에 오른 줄에는 그 경지의 낙관을 찍는다
+      const list = done
+        .map((e) => {
+          const seal = realmSeal(e.key);
+          return `<li class="${seal ? 'realm' : ''}"><span class="annal-at">${whenText(e.at)}</span>${seal ? `<i class="annal-seal">${seal}</i>` : '<i class="annal-dot"></i>'}<span class="annal-label">${e.label}</span></li>`;
+        })
+        .join('');
+      if (annalsList !== list) {
+        annalsList = list;
+        $('annals-list').innerHTML = list;
+        $('annals-list').classList.toggle('few', done.length < 8);
+      }
+    } else if (annalsTab === 'stats') {
+      const energy = qiName(s);
+      const summary = [
+        ['총 수련 시간', formatDuration(s.time)],
+        ['이번 생 경과', formatDuration(s.lifeTime)],
+        [`초당 ${energy}`, formatNumber(G.qiRate(s))],
+        ['잡은 기연', `${formatNumber(s.fortunesTaken)}회`],
+      ]
+        .map(([k, v]) => `<div class="stats-kpi"><span>${k}</span><b>${v}</b></div>`)
+        .join('');
+      if (annalsSummary !== summary) {
+        annalsSummary = summary;
+        $('stats-summary').innerHTML = summary;
+      }
+      const chart = realmTimelineSvg(s.annals) || '<div class="annals-empty">이류에 오르면 경지 도달 흐름이 그려진다</div>';
+      const runs = runHistoryHtml(s.runs) || '<div class="annals-empty">환골탈태나 천겁을 넘기면 회차별 속도 비교가 쌓인다</div>';
+      const stats = `${chart}${runs}`;
+      if (annalsStats !== stats) {
+        annalsStats = stats;
+        $('annals-stats').innerHTML = stats;
+      }
+      const chips = tally
+        .map(([k, v]) => `<span class="annal-chip">${TALLY_ICON[k] ? `<img src="${TALLY_ICON[k]}" alt="" />` : ''}${k} <b>${v}</b></span>`)
+        .join('');
+      const tallyBox = $('annals-tally');
+      setHidden(tallyBox, !chips);
+      if (annalsTally !== chips) {
+        annalsTally = chips;
+        tallyBox.innerHTML = chips;
+      }
+    } else if (annalsTab === 'codex') {
+      const html = codexViewHtml(s, assetUrl);
+      if (annalsCodex !== html) {
+        annalsCodex = html;
+        $('annals-codex').innerHTML = html;
+      }
+    } else {
+      const html = achievementsViewHtml(s);
+      if (annalsAch !== html) {
+        annalsAch = html;
+        $('annals-ach').innerHTML = html;
+      }
+    }
   }
 
   /** 영수와 분신. 선부의 아래쪽에 놓인다 */
@@ -3507,7 +3666,8 @@ export function createUi(
       ...(G.duelUnlocked(s) ? [`<dt>공격</dt><dd>${formatNumber(hero.atk)}</dd>`, `<dt>체력</dt><dd>${formatNumber(hero.hp)}</dd>`] : []),
     ].join('');
     const band = `${portrait.url}|${backdrop}|${sub}|${stats}`;
-    const drawn = head + rows.join('') + band;
+    const eq = G.equippedTitle(s);
+    const drawn = head + rows.join('') + band + (eq ? eq.id : '');
     if (drawn === heroDrawn) return;
     heroDrawn = drawn;
     const img = $<HTMLImageElement>('hero-portrait');
@@ -3518,6 +3678,9 @@ export function createUi(
     // assets/assets/bg-9.jpg가 되어 그림이 빠졌다. 개발 서버는 CSS를 페이지에 넣어서 드러나지 않았다
     $('hero-band').style.backgroundImage = backdrop ? `url("${backdrop}")` : 'none';
     setText($('hero-band-name'), G.stageName(s.stage));
+    const titleBadge = $('hero-title');
+    setHidden(titleBadge, !eq);
+    if (eq) setText(titleBadge, eq.title);
     setText($('hero-band-sub'), sub);
     $('hero-band-stats').innerHTML = stats;
     // 경지의 이름은 띠에 있으므로 셈의 머리에는 무엇의 셈인지만 적는다
@@ -3710,6 +3873,12 @@ export function createUi(
         node.classList.add('arrive');
       }
     }
+    const boostPill = $('fortune-boost');
+    const boostOn = s.fortuneBoost > 0;
+    setHidden(boostPill, !boostOn);
+    if (boostOn) {
+      setText(boostPill, `奇 기연 가속 ×${B.FORTUNE_BOOST_MULT} · ${Math.ceil(s.fortuneBoost)}초`);
+    }
     if (!show) return;
     // 자리는 코어가 정한 값 하나에서 가로와 세로를 뽑는다. 무대도 같은 식을 쓴다
     const left = `${fortuneLeft(s.fortuneSpot) * 100}%`;
@@ -3719,9 +3888,11 @@ export function createUi(
     // 남은 시간은 둘레의 고리가 줄어드는 것으로 보인다. 끝이 가까우면 붉어진다
     const remain = Math.max(0, Math.min(1, s.fortuneTimer / B.FORTUNE_STAY));
     node.style.setProperty('--left', remain.toFixed(3));
+    node.classList.toggle('rare', s.fortuneRare);
     node.classList.toggle('fading', s.fortuneTimer <= 5);
+    setText($('fortune-mark'), s.fortuneRare ? '奇' : '緣');
     setText($('fortune-time'), String(Math.ceil(s.fortuneTimer)));
-    const label = `기연 보상 · ${qiName(s)} ${formatNumber(G.fortuneReward(s))}. 누르면 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
+    const label = `${s.fortuneRare ? '희귀 기연' : '기연'} 보상 · ${qiName(s)} ${formatNumber(G.fortuneReward(s))}. 누르면 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
     if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
   }
 
