@@ -933,7 +933,7 @@ const SETTINGS_TEMPLATE = `
           </section>
           <section class="save-col">
             <h3>불러오기</h3>
-            <span class="set-hint">저장 파일을 열거나 저장 내용을 붙여 넣는다</span>
+            <span class="set-hint">파일을 열거나 내용을 붙여 넣는다</span>
             <label class="save-main file-pick"><input type="file" data-id="save-pick" accept=".txt,text/plain" />파일에서 불러오기</label>
             <textarea data-id="save-text" rows="2" spellcheck="false" placeholder="저장 내용을 여기에 붙여 넣는다" aria-label="저장 내용"></textarea>
             <button class="save-link" data-id="save-undo" hidden>직전 진행으로 되돌리기</button>
