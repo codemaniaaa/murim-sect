@@ -102,7 +102,7 @@ export function achievementsViewHtml(s: G.GameState): string {
         return `<div class="ach-card ${cls}">
           <span class="ach-seal" aria-hidden="true">${def.seal}</span>
           <div class="ach-body">
-            <div class="ach-head"><b>${def.name}</b><span class="ach-title-tag">${def.title}</span></div>
+            <div class="ach-head"><b>${def.name}</b><span class="ach-title-tag" data-tier="${def.tier}">${def.title}</span></div>
             <p class="ach-desc">${def.desc}</p>
           </div>
           <div class="ach-act">${action}</div>

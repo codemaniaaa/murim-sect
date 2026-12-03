@@ -3410,6 +3410,23 @@ export function createUi(
     $('annals-strip').appendChild(card);
     return card;
   });
+  /** 장착한 강호 칭호 명패를 품계와 고유 한자 인장에 맞춰 채운다 */
+  function setTitleBadge(node: HTMLElement, eq: G.AchievementDef | null): void {
+    setHidden(node, !eq);
+    const key = eq ? `${eq.id}:${eq.tier}` : '';
+    if (node.dataset.titleKey === key) return;
+    node.dataset.titleKey = key;
+    if (!eq) {
+      node.removeAttribute('data-tier');
+      node.removeAttribute('data-world');
+      node.textContent = '';
+      return;
+    }
+    node.dataset.tier = eq.tier;
+    node.dataset.world = eq.world;
+    node.innerHTML = `<span class="badge-seal" aria-hidden="true">${eq.seal}</span><span class="title-text">${eq.title}</span>`;
+  }
+
   function updateAnnals(s: G.GameState): void {
     const unclaimedAch = G.unclaimedAchievementCount(s);
     const claimCodex = G.canClaimCodex(s);
@@ -3419,9 +3436,7 @@ export function createUi(
     setHidden($('codex-dot'), !claimCodex);
     setHidden($('ach-dot'), unclaimedAch === 0);
     const eq = G.equippedTitle(s);
-    const headTitle = $('annals-title-badge');
-    setHidden(headTitle, !eq);
-    if (eq) setText(headTitle, eq.title);
+    setTitleBadge($('annals-title-badge'), eq);
 
     const done = G.annals(s);
     const [play, ...tally] = tallyLines(s);
@@ -3692,9 +3707,7 @@ export function createUi(
     // assets/assets/bg-9.jpg가 되어 그림이 빠졌다. 개발 서버는 CSS를 페이지에 넣어서 드러나지 않았다
     $('hero-band').style.backgroundImage = backdrop ? `url("${backdrop}")` : 'none';
     setText($('hero-band-name'), G.stageName(s.stage));
-    const titleBadge = $('hero-title');
-    setHidden(titleBadge, !eq);
-    if (eq) setText(titleBadge, eq.title);
+    setTitleBadge($('hero-title'), eq);
     setText($('hero-band-sub'), sub);
     $('hero-band-stats').innerHTML = stats;
     // 경지의 이름은 띠에 있으므로 셈의 머리에는 무엇의 셈인지만 적는다

@@ -53,6 +53,11 @@
   --slot-frame: url('./textures/slot-mortal.webp');
   --scroll-rod: url('./textures/scroll-rod.webp');
   --scroll-rod-v: url('./textures/scroll-rod-v.webp');
+  --title-wood: url('./textures/title-wood.webp');
+  --title-silver: url('./textures/title-silver.webp');
+  --title-crimson: url('./textures/title-crimson.webp');
+  --title-jade: url('./textures/title-jade.webp');
+  --title-imperial: url('./textures/title-imperial.webp');
   /*
    * 잠김을 뜻하는 놋쇠 자물쇠(책갈피, 무공서, 잠긴 책갈피를 펼친 칸). 받은 그림은 밝은 크림빛이라 한지에 묻혀서,
    * 밝기를 내리고 빛깔을 조금 살려 짙은 놋쇠로 둔다(사용자가 골랐다). 투명도만 올리면 여전히 바탕과 같은 색이었다
@@ -7071,27 +7076,168 @@ button.act.charged.ink-pop::after {
   gap: 0.375rem;
 }
 
+/*
+ * 장착한 강호 칭호 명패(5품계 AI 9-slice + 고유 한자 인장).
+ * 1품 목패 → 2품 은·청동패 → 3품 주홍 금패 → 4품 선계 청옥패 → 5품 선계 자금선패.
+ */
 .hero-title-badge,
 .annals-title-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0.0625rem 0.4375rem;
-  border: 1px solid color-mix(in srgb, var(--seal) 58%, transparent);
-  background: color-mix(in srgb, var(--seal) 10%, var(--paper));
-  color: var(--seal);
+  gap: 0.25rem;
+  padding: 0 0.125rem;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0.28125rem 0.9375rem;
+  border-image-source: var(--title-wood);
+  border-image-slice: 16 56 16 56 fill;
+  border-image-repeat: stretch;
+  background: none;
+  color: #26211c;
   font-family: var(--font-print);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  line-height: 1.35;
+  line-height: 1.25;
   white-space: nowrap;
+  overflow: hidden;
+  filter: drop-shadow(0 1px 0.1875rem rgba(14, 12, 10, 0.22));
 }
 
-:root[data-world='immortal'] .hero-title-badge,
-:root[data-world='immortal'] .annals-title-badge {
-  border-color: color-mix(in srgb, var(--accent) 58%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
-  color: var(--accent);
+.hero-title-badge[data-tier='silver'],
+.annals-title-badge[data-tier='silver'] {
+  border-width: 0.28125rem 1rem;
+  border-image-source: var(--title-silver);
+  border-image-slice: 16 58 16 58 fill;
+  color: #1f3038;
+}
+
+.hero-title-badge[data-tier='crimson'],
+.annals-title-badge[data-tier='crimson'] {
+  border-width: 0.3125rem 1.375rem;
+  border-image-source: var(--title-crimson);
+  border-image-slice: 18 78 18 78 fill;
+  color: #fff6de;
+  text-shadow: 0 1px 2px rgba(48, 12, 8, 0.65);
+}
+
+.hero-title-badge[data-tier='jade'],
+.annals-title-badge[data-tier='jade'] {
+  border-width: 0.3125rem 1.5rem;
+  border-image-source: var(--title-jade);
+  border-image-slice: 18 86 18 86 fill;
+  color: #17343a;
+}
+
+.hero-title-badge[data-tier='imperial'],
+.annals-title-badge[data-tier='imperial'] {
+  border-width: 0.3125rem 2.0625rem;
+  border-image-source: var(--title-imperial);
+  border-image-slice: 18 126 18 126 fill;
+  color: #fff7df;
+  text-shadow: 0 1px 2px rgba(18, 10, 42, 0.75);
+}
+
+/* 최상위 품계(3품 주홍 금패·5품 자금선패) 한정 은은한 금니 빛결 */
+.hero-title-badge[data-tier='crimson']::after,
+.annals-title-badge[data-tier='crimson']::after,
+.hero-title-badge[data-tier='imperial']::after,
+.annals-title-badge[data-tier='imperial']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 30%,
+    rgba(255, 238, 184, 0.28) 49%,
+    rgba(255, 248, 224, 0.42) 52%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+  animation: title-shimmer 5.6s ease-in-out infinite;
+}
+
+@keyframes title-shimmer {
+  0%, 66% {
+    transform: translateX(-130%);
+  }
+  88%, 100% {
+    transform: translateX(130%);
+  }
+}
+
+.calm .hero-title-badge::after,
+.calm .annals-title-badge::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-title-badge::after,
+  .annals-title-badge::after {
+    display: none;
+  }
+}
+
+/* 칭호 명패 왼쪽의 고유 한자 인장(무협편=사각 낙관, 선협편=팔각 옥인) */
+.badge-seal {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  font-family: var(--font-hanja);
+  font-size: 0.625rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff6ea;
+  text-shadow: none;
+}
+
+.badge-seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+}
+
+[data-world='immortal'] > .badge-seal::before {
+  -webkit-mask-image: var(--seal-jade);
+  mask-image: var(--seal-jade);
+}
+
+[data-tier='silver'] > .badge-seal::before {
+  background: #2f4b5a;
+}
+
+[data-tier='crimson'] > .badge-seal {
+  color: #5a1812;
+}
+
+[data-tier='crimson'] > .badge-seal::before {
+  background: #ebd089;
+}
+
+[data-tier='jade'] > .badge-seal {
+  color: #fffaf0;
+}
+
+[data-tier='jade'] > .badge-seal::before {
+  background: #2c6560;
+}
+
+[data-tier='imperial'] > .badge-seal {
+  color: #261746;
+}
+
+[data-tier='imperial'] > .badge-seal::before {
+  background: #f0d284;
 }
 
 /* 희귀 기연(奇): 자줏빛·금빛 겹후광과 전용 낙관 */
@@ -7509,18 +7655,61 @@ button.act.charged.ink-pop::after {
 
 .ach-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.375rem;
   font-size: 0.875rem;
 }
 
+/* 업적 목록 안의 칭호 미리보기 명패(5품계 축소 9-slice) */
 .ach-title-tag {
-  font-size: 0.72rem;
-  padding: 0 0.3125rem;
-  border: 1px solid var(--line-deep);
-  color: var(--ink-soft);
-  background: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.0625rem;
+  font-family: var(--font-print);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0.21875rem 0.75rem;
+  border-image-source: var(--title-wood);
+  border-image-slice: 16 56 16 56 fill;
+  border-image-repeat: stretch;
+  background: none;
+  color: #2b251f;
+}
+
+.ach-title-tag[data-tier='silver'] {
+  border-width: 0.21875rem 0.78125rem;
+  border-image-source: var(--title-silver);
+  border-image-slice: 16 58 16 58 fill;
+  color: #22343d;
+}
+
+.ach-title-tag[data-tier='crimson'] {
+  border-width: 0.25rem 1.0625rem;
+  border-image-source: var(--title-crimson);
+  border-image-slice: 18 78 18 78 fill;
+  color: #fff6de;
+  text-shadow: 0 1px 1.5px rgba(48, 12, 8, 0.55);
+}
+
+.ach-title-tag[data-tier='jade'] {
+  border-width: 0.25rem 1.15625rem;
+  border-image-source: var(--title-jade);
+  border-image-slice: 18 86 18 86 fill;
+  color: #17343a;
+}
+
+.ach-title-tag[data-tier='imperial'] {
+  border-width: 0.25rem 1.5625rem;
+  border-image-source: var(--title-imperial);
+  border-image-slice: 18 126 18 126 fill;
+  color: #fff7df;
+  text-shadow: 0 1px 1.5px rgba(18, 10, 42, 0.65);
 }
 
 .ach-desc {
