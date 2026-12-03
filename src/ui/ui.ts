@@ -30,7 +30,7 @@ import { realmTimelineSvg, runHistoryHtml } from './charts';
 import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
 import { dormantText, relicWorks } from './mortal';
-import { breakQiTip, etaText } from './preview';
+import { breakQiTip } from './preview';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
@@ -403,9 +403,9 @@ const TEMPLATE = `
           <div class="row-title" data-id="realm-goal"></div>
           <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
         </div>
-        <div class="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-qi-box"><span data-id="break-qi"></span><em class="realm-eta" data-id="break-qi-eta" hidden></em></span></div>
-          <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span data-id="break-fame"></span></div>
+        <div class="realm-meters" data-id="realm-meters">
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-qi"></span></div>
+          <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
         <button class="primary" data-id="break"><span data-id="break-label">돌파</span><kbd class="keycap" aria-hidden="true">B</kbd></button>
@@ -759,7 +759,12 @@ const TEMPLATE = `
           <ol class="annals-list" data-id="annals-list"></ol>
         </div>
         <div class="annals-pane" data-annals-pane="stats" hidden>
-          <div class="stats-summary" data-id="stats-summary"></div>
+          <div class="stats-summary" data-id="stats-summary">
+            <div class="stats-kpi"><span></span><b></b></div>
+            <div class="stats-kpi"><span></span><b></b></div>
+            <div class="stats-kpi"><span></span><b></b></div>
+            <div class="stats-kpi"><span></span><b></b></div>
+          </div>
           <div class="annals-stats" data-id="annals-stats"></div>
           <div class="annals-tally" data-id="annals-tally" hidden></div>
         </div>
@@ -1267,9 +1272,11 @@ export function createUi(
   let annalsList = '';
   let annalsTally = '';
   let annalsStats = '';
-  let annalsSummary = '';
   let annalsCodex = '';
   let annalsAch = '';
+  const statsKpis = [...$('stats-summary').querySelectorAll<HTMLElement>('.stats-kpi')].map(
+    (card) => [card.children[0] as HTMLElement, card.children[1] as HTMLElement] as const,
+  );
   let activeTab: TabId = 'duel';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
@@ -3469,17 +3476,15 @@ export function createUi(
       }
     } else if (annalsTab === 'stats') {
       const energy = qiName(s);
-      const summary = [
+      const summary: [string, string][] = [
         ['총 수련 시간', formatDuration(s.time)],
         ['이번 생 경과', formatDuration(s.lifeTime)],
         [`초당 ${energy}`, formatNumber(G.qiRate(s))],
         ['잡은 기연', `${formatNumber(s.fortunesTaken)}회`],
-      ]
-        .map(([k, v]) => `<div class="stats-kpi"><span>${k}</span><b>${v}</b></div>`)
-        .join('');
-      if (annalsSummary !== summary) {
-        annalsSummary = summary;
-        $('stats-summary').innerHTML = summary;
+      ];
+      for (let i = 0; i < summary.length; i++) {
+        setText(statsKpis[i][0], summary[i][0]);
+        setText(statsKpis[i][1], summary[i][1]);
       }
       const chart = realmTimelineSvg(s.annals) || '<div class="annals-empty">이류에 오르면 경지 도달 흐름이 그려진다</div>';
       const runs = runHistoryHtml(s.runs) || '<div class="annals-empty">환골탈태나 천겁을 넘기면 회차별 속도 비교가 쌓인다</div>';
@@ -3934,12 +3939,12 @@ export function createUi(
     setText($('realm-sub'), subName);
     const req = G.breakRequirement(s.stage);
     const button = $<HTMLButtonElement>('break');
+    const meters = $('realm-meters');
     if (!req) {
+      meters.classList.add('maxed');
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
-      setHidden($('break-qi-eta'), true);
       setTip($('break-qi-bar'), '');
-      setTip($('break-qi-box'), '');
       setText($('break-fame'), '');
       setStroke($('break-qi-bar'), 1);
       setStroke($('break-fame-bar'), 1);
@@ -3948,15 +3953,10 @@ export function createUi(
       button.classList.remove('ready');
       return;
     }
+    meters.classList.remove('maxed');
     setText($('realm-goal'), `다음 경지: ${G.stageName(s.stage + 1)}`);
     setText($('break-qi'), `${formatNumber(Math.min(s.qi, req.qi))} / ${formatNumber(req.qi)}`);
-    const qiEta = etaText(s.qi, req.qi, G.qiRate(s));
-    const etaNode = $('break-qi-eta');
-    setHidden(etaNode, !qiEta);
-    if (qiEta) setText(etaNode, qiEta);
-    const qiTip = breakQiTip(s, req.qi);
-    setTip($('break-qi-bar'), qiTip);
-    setTip($('break-qi-box'), qiTip);
+    setTip($('break-qi-bar'), breakQiTip(s, req.qi));
     setText($('break-fame'), `${formatNumber(Math.min(s.fame, req.fame))} / ${formatNumber(req.fame)}`);
     setStroke($('break-qi-bar'), s.qi / req.qi);
     setStroke($('break-fame-bar'), s.fame / req.fame);

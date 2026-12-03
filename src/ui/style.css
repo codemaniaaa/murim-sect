@@ -1978,6 +1978,14 @@ button.info[aria-expanded='true'] {
   gap: 0.4375rem 0.5rem;
 }
 
+.realm-meters.maxed {
+  grid-template-columns: 2.125rem minmax(2.5rem, 1fr);
+}
+
+.realm-meters.maxed .realm-val {
+  display: none;
+}
+
 /*
  * 두 줄이 한 격자의 칸을 나눠 쓴다. 줄마다 따로 격자를 짜면 값의 글자 수에 따라 두 막대의 길이가 달랐다
  * ('5,640 / 21.0만'과 '756 / 2,548'일 때 2048×983 창에서 내공의 막대가 17픽셀 짧았다). 값은 오른쪽 끝에 맞춘다
@@ -6792,27 +6800,8 @@ button.act.charged.ink-pop::after {
 /* ---------------------------------------------------------------- 4단계 편의성(ETA, 키캡, 통계 차트) */
 
 .realm-val {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 0.375rem;
+  text-align: right;
   white-space: nowrap;
-}
-
-.realm-eta {
-  font-style: normal;
-  font-size: 0.8125rem;
-  color: var(--accent);
-}
-
-.realm-eta[hidden] {
-  display: none;
-}
-
-@container column (max-width: 36rem) {
-  .realm-eta {
-    display: none;
-  }
 }
 
 /* 단축키 키캡. 설정에서 '보인다'를 켰을 때만 조용히 드러난다 */
@@ -7345,6 +7334,7 @@ button.act.charged.ink-pop::after {
 .annals-body {
   max-height: min(72vh, 41rem);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding-right: 0.125rem;
 }
 
