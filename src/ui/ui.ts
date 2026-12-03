@@ -3770,13 +3770,13 @@ export function createUi(
       button.setAttribute('aria-disabled', String(sealed));
       button.tabIndex = sealed ? -1 : 0;
       setTip(button, '');
-      // 알 수 없는 책갈피는 자물쇠 그림 하나로 덮는다. 다음 목표는 그림 없이 진행 막대만 단다
+      // 봉인된 책갈피는 가운데 큰 자물쇠, 바로 다음 목표는 글자 옆 작은 자물쇠와 진행 막대를 단다
       const lock = button.querySelector<HTMLImageElement>('.tab-lock')!;
-      if (sealed && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
+      if ((sealed || state === 'next') && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
       if (state === 'next') (button.querySelector<HTMLElement>('.tab-progress i')!).style.width = `${(tabUnlock(id, s).progress * 100).toFixed(1)}%`;
-      // 자물쇠가 풀려 다음 목표가 되는 순간 자물쇠가 떨어진다
+      // 잠금이 풀려 열리는 순간 자물쇠가 떨어진다
       const before = shownStates.get(id);
-      if (before === 'sealed' && state === 'next' && !prefersCalm()) {
+      if ((before === 'next' || before === 'sealed') && state === 'open' && !prefersCalm()) {
         button.classList.remove('unsealing');
         void button.offsetWidth;
         button.classList.add('unsealing');

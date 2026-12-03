@@ -3533,7 +3533,7 @@ button.info[aria-expanded='true'] {
   border-right: 0;
 }
 
-.tabs button:hover:not(:disabled):not(.locked-next):not(.locked-sealed) {
+.tabs button:hover:not(:disabled):not(.locked-sealed) {
   background: var(--paper);
   color: var(--ink);
   box-shadow: inset 0 0.125rem 0 rgba(var(--ink-rgb), 0.12);
@@ -3555,20 +3555,37 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 잠긴 책갈피. 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 열린 책갈피와 구분한다.
- * 바로 다음에 열릴 하나(.locked-next)는 눌러 해금 조건을 볼 수 있고,
- * 그 뒤의 봉인된 칸(.locked-sealed)은 같은 잠김 톤에 또렷한 자물쇠만 두고 클릭을 막는다.
+ * 잠긴 책갈피.
+ * 바로 다음에 열릴 하나(.locked-next)는 열린 책갈피와 같은 밝은 톤을 유지하면서 글자 옆 작은 자물쇠와 진행 막대로 미해금임을 알리고 눌러 조건을 볼 수 있게 한다.
+ * 그 뒤의 봉인된 칸(.locked-sealed)만 어두운 한지·먹빛 음영과 가운데 큰 자물쇠로 닫아 클릭을 막는다.
  */
+.tabs button.locked-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.tabs button.locked-next .tab-name {
+  opacity: 0.62;
+}
+
+.tabs button.locked-next.on .tab-name {
+  opacity: 0.9;
+}
+
+.tabs button.locked-next .tab-lock {
+  display: inline-block;
+  position: static;
+  transform: translateY(-0.0625rem);
+  height: 0.9375rem;
+  width: auto;
+  opacity: 0.78;
+  filter: brightness(0.68) saturate(1.25) contrast(1.2);
+}
+
 .tabs button.locked-sealed {
   cursor: default;
-}
-
-.tabs button.locked-sealed:active {
-  transform: none;
-}
-
-.tabs button.locked-next,
-.tabs button.locked-sealed {
   background-color: color-mix(in srgb, var(--paper-deep) 84%, var(--ink) 16%);
   background-image: var(--grain);
   background-size: var(--grain-size);
@@ -3577,26 +3594,8 @@ button.info[aria-expanded='true'] {
     inset 0 -1px 0 rgba(var(--ink-rgb), 0.08);
 }
 
-.tabs button.locked-next:not(.on):hover {
-  background-color: color-mix(in srgb, var(--paper-deep) 88%, var(--ink) 12%);
-}
-
-.tabs button.locked-next.on {
-  background-color: color-mix(in srgb, var(--paper-deep) 89%, var(--ink) 11%);
-  background-image: var(--grain);
-  background-size: var(--grain-size);
-  color: var(--ink-soft);
-  box-shadow:
-    inset 0 0.125rem 0 rgba(var(--ink-rgb), 0.22),
-    inset 0 -0.1875rem 0 var(--ink-soft);
-}
-
-.tabs button.locked-next .tab-name {
-  opacity: 0.52;
-}
-
-.tabs button.locked-next.on .tab-name {
-  opacity: 0.78;
+.tabs button.locked-sealed:active {
+  transform: none;
 }
 
 .tabs button.locked-sealed .tab-name {
