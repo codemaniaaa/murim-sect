@@ -3474,7 +3474,7 @@ button.info[aria-expanded='true'] {
   border-right: 0;
 }
 
-.tabs button:hover:not(:disabled) {
+.tabs button:hover:not(:disabled):not(.locked-next):not(.locked-sealed) {
   background: var(--paper);
   color: var(--ink);
   box-shadow: inset 0 0.125rem 0 rgba(var(--ink-rgb), 0.12);
@@ -3495,23 +3495,39 @@ button.info[aria-expanded='true'] {
     inset 0 -0.1875rem 0 var(--accent);
 }
 
-/* 봉인된 책갈피에는 옅은 빗살을 깔아 열린 책갈피와 첫눈에 갈리게 한다 */
-.tabs button.locked-sealed:not(.on) {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(var(--ink-rgb), 0.035) 0 0.25rem,
-    transparent 0.25rem 0.5rem
-  );
+/*
+ * 잠긴 책갈피. 빗살 무늬 대신 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 비활성 상태를 한눈에 드러낸다.
+ * 바로 다음에 열릴 하나(.locked-next)는 옅은 이름과 진행 막대를 두고,
+ * 그 뒤의 봉인된 칸(.locked-sealed)은 한 단 더 깊게 눌러 자물쇠만 은은히 남긴다.
+ */
+.tabs button.locked-next:not(.on) {
+  background-color: color-mix(in srgb, var(--paper-deep) 84%, var(--ink) 16%);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  box-shadow:
+    inset 0 0.125rem 0.375rem rgba(var(--ink-rgb), 0.15),
+    inset 0 -1px 0 rgba(var(--ink-rgb), 0.08);
 }
 
-/*
- * 잠긴 책갈피. 책갈피는 처음부터 모두 보인다.
- * 바로 다음에 열릴 하나는 그림 없이 이름을 옅게 두고 아래에 진행 막대를 단다.
- * 그 뒤의 알 수 없는 것은 이름을 감추고 작고 옅은 놋쇠 자물쇠 하나를 얹는다. 처음 시작하면 다섯이 자물쇠라 눈에 덜 띄게 옅게 둔다.
- * 누르면 여는 조건을 펼친다
- */
+.tabs button.locked-next:not(.on):hover {
+  background-color: color-mix(in srgb, var(--paper-deep) 88%, var(--ink) 12%);
+}
+
+.tabs button.locked-sealed:not(.on) {
+  background-color: color-mix(in srgb, var(--paper-deep) 74%, var(--ink) 26%);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  box-shadow:
+    inset 0 0.1875rem 0.5rem rgba(var(--ink-rgb), 0.22),
+    inset 0 -1px 0 rgba(var(--ink-rgb), 0.1);
+}
+
+.tabs button.locked-sealed:not(.on):hover {
+  background-color: color-mix(in srgb, var(--paper-deep) 79%, var(--ink) 21%);
+}
+
 .tabs button.locked-next .tab-name {
-  opacity: 0.6;
+  opacity: 0.52;
 }
 
 .tabs button.locked-sealed .tab-name {
@@ -3520,8 +3536,16 @@ button.info[aria-expanded='true'] {
 
 .tabs button.locked-next.on,
 .tabs button.locked-sealed.on {
-  background: var(--paper);
+  background-color: color-mix(in srgb, var(--paper) 82%, var(--paper-deep) 18%);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+  color: var(--ink-soft);
   box-shadow: inset 0 -0.1875rem 0 var(--ink-soft);
+}
+
+.tabs button.locked-sealed:not(.on) .tab-lock {
+  opacity: 0.62;
+  filter: var(--lock-filter) saturate(0.75);
 }
 
 .tab-lock {

@@ -1275,6 +1275,19 @@ export function createUi(
   let pickedTab: TabId | null = null;
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
   let booted = false;
+  /** 처음 한 번이라도 화면에 그린 책갈피. 새로고침 뒤 각 책갈피를 처음 열 때 이미 해금된 요소가 번져 나오지 않게 막는다 */
+  const bootedTabs = new Set<TabId>();
+  let shownPanel: TabId | 'locked' = 'train';
+  function resetBoot(): void {
+    booted = false;
+    bootedTabs.clear();
+    veinsShown = -1;
+  }
+  function panelBooted(node: HTMLElement): boolean {
+    if (!booted) return false;
+    const panel = node.closest<HTMLElement>('[data-panel]')?.dataset.panel as TabId | 'locked' | undefined;
+    return !panel || (panel !== 'locked' && bootedTabs.has(panel));
+  }
   /** 다음 상대와 지금 겨루면 어떻게 되는가. 책갈피의 표시에도 쓴다 */
   let nextOutcome: G.DuelOutcome | null = null;
   let forecastKey = '';
@@ -1304,7 +1317,7 @@ export function createUi(
   function reveal(node: HTMLElement, hidden: boolean): void {
     if (node.hidden === hidden) return;
     node.hidden = hidden;
-    if (hidden || !booted) return;
+    if (hidden || !panelBooted(node)) return;
     playOnce(node, 'appear', 1000);
   }
 
@@ -2027,6 +2040,7 @@ export function createUi(
       return;
     }
     closeConfirm();
+    resetBoot();
     clearLog();
     toaster.clear();
     $('return').hidden = true;
@@ -2089,6 +2103,7 @@ export function createUi(
         setText($('save-hint'), '진행을 보관할 수 없어 처음부터 시작하지 못했다. 저장 공간을 확인한다');
         return;
       }
+      resetBoot();
       clearLog();
       toaster.clear();
       activeTab = 'train';
@@ -3045,7 +3060,7 @@ export function createUi(
       // 등선하면 유물의 효과 글이 바뀐다. 칸의 모습이 같아도 글이 달라졌으면 다시 적는다
       if (cell.dataset.state === state && cell.dataset.effect === effect) continue;
       // 방금 손에 넣은 칸은 빛이 번지며 드러난다. 처음 그릴 때는 그대로 놓는다
-      if (booted && cell.dataset.state && cell.dataset.state !== state && state === 'open') playOnce(cell, 'appear', 1000);
+      if (panelBooted(cell) && cell.dataset.state && cell.dataset.state !== state && state === 'open') playOnce(cell, 'appear', 1000);
       cell.dataset.state = state;
       cell.dataset.effect = effect;
       setText(cell.querySelector<HTMLElement>('.relic-name')!, state === 'shut' ? '？？？' : name);
@@ -3768,7 +3783,7 @@ export function createUi(
       const dot = button.querySelector<HTMLElement>('.dot');
       if (dot) setHidden(dot, state !== 'open' || !buyable[id] || id === activeTab);
     }
-    const shownPanel = open[activeTab] ? activeTab : 'locked';
+    shownPanel = open[activeTab] ? activeTab : 'locked';
     for (const panel of root.querySelectorAll<HTMLElement>('[data-panel]')) {
       setHidden(panel, panel.dataset.panel !== shownPanel);
     }
@@ -4012,6 +4027,7 @@ export function createUi(
       bannerUntil = 0;
     }
     booted = true;
+    if (shownPanel !== 'locked') bootedTabs.add(shownPanel);
   }
 
   return {
