@@ -24,11 +24,15 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
 
-import { readAmount, type BuyAmount } from './amount';
+import { readAmount, readSkillAmount, skillBuyLimit, type BuyAmount, type SkillBuyAmount } from './amount';
+import { realmTimelineSvg, runHistoryHtml } from './charts';
+import { attachHoldRepeat } from './hold';
 import { dormantText, relicWorks } from './mortal';
+import { breakQiTip, etaText } from './preview';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
+import { resolveShortcut, SHORTCUT_LIST, stepTab } from './shortcuts';
 import { createToaster } from './toast';
 import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
@@ -120,7 +124,7 @@ function skillCard(id: SkillId): string {
           </button>
           <span data-id="ms-${id}"></span>
         </div>
-        <button class="buy" data-id="buy-${id}"><span class="buy-label" data-id="buy-label-${id}">강화</span><span class="buy-cost"><i class="buy-glyph" data-id="buy-glyph-${id}" aria-hidden="true">氣</i><span data-id="buy-cost-${id}"></span></span></button>
+        <button class="buy" data-id="buy-${id}"><span class="buy-label" data-id="buy-label-${id}">강화</span><kbd class="keycap" aria-hidden="true">${B.SKILL_ORDER.indexOf(id) + 1}</kbd><span class="buy-cost"><i class="buy-glyph" data-id="buy-glyph-${id}" aria-hidden="true">氣</i><span data-id="buy-cost-${id}"></span></span></button>
       </div>
     </div>
     <div class="book locked-book" data-id="slot-${id}" hidden>
@@ -352,7 +356,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" data-tip="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" data-tip="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록"><span class="glyph" aria-hidden="true">錄</span><span class="menu-label">강호 기록</span><kbd class="keycap" aria-hidden="true">R</kbd></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span><span class="menu-label">소리</span></button><button class="menu-btn" data-id="settings-open" aria-label="설정"><span class="glyph" aria-hidden="true">設</span><span class="menu-label">설정</span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -397,17 +401,17 @@ const TEMPLATE = `
           <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
         </div>
         <div class="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span data-id="break-qi"></span></div>
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-qi-box"><span data-id="break-qi"></span><em class="realm-eta" data-id="break-qi-eta" hidden></em></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
-        <button class="primary" data-id="break"></button>
+        <button class="primary" data-id="break"><span data-id="break-label">돌파</span><kbd class="keycap" aria-hidden="true">B</kbd></button>
       </div>
       <div class="row actions">
-        <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속</b><small data-id="breath-sub"></small></span></button>
-        <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true">戰</i><span class="act-text"><b data-id="challenge-label">도전</b><small data-id="challenge-sub"></small></span></button>
+        <button class="act" data-id="breath"><i class="act-emb" data-id="breath-emb" aria-hidden="true">氣</i><span class="act-text"><b>호흡 가속<kbd class="keycap" aria-hidden="true">Space</kbd></b><small data-id="breath-sub"></small></span></button>
+        <button class="act" data-id="challenge" hidden><i class="act-emb" aria-hidden="true">戰</i><span class="act-text"><b><span data-id="challenge-label">도전</span><kbd class="keycap" aria-hidden="true">D</kbd></b><small data-id="challenge-sub"></small></span></button>
         <label class="toggle" data-id="auto-box" hidden><input type="checkbox" data-id="auto" /> 비무 자동 진행</label>
-        <button class="act" data-id="ult" hidden><i class="act-emb" data-id="ult-emb" aria-hidden="true">絶</i><span class="act-text"><b>절초</b><small data-id="ult-sub"></small></span></button>
+        <button class="act" data-id="ult" hidden><i class="act-emb" data-id="ult-emb" aria-hidden="true">絶</i><span class="act-text"><b>절초<kbd class="keycap" aria-hidden="true">F</kbd></b><small data-id="ult-sub"></small></span></button>
         <label class="toggle" data-id="auto-ult-box" hidden><input type="checkbox" data-id="auto-ult" /> 절초 자동 발동</label>
         <span class="hint" data-id="duel-hint"></span>
       </div>
@@ -417,6 +421,7 @@ const TEMPLATE = `
         <div class="segmented" data-id="amount">
           <button data-amount="1">1레벨씩</button>
           <button data-amount="10">10레벨씩</button>
+          <button data-amount="next">다음 초식</button>
           <button data-amount="max">최대</button>
         </div>
       </div>
@@ -735,6 +740,7 @@ const TEMPLATE = `
       </div>
       <div class="annals-strip" data-id="annals-strip"></div>
       <ol class="annals-list" data-id="annals-list"></ol>
+      <div class="annals-stats" data-id="annals-stats" hidden></div>
       <div class="annals-tally" data-id="annals-tally"></div>
     </div>
   </div>`;
@@ -804,7 +810,7 @@ const HELP_LOOP: [string, string][] = [
 const HELP_CARDS: [string, string][] = [
   ['화면 읽기', '왼쪽은 주인공의 몸(무대, 돌파, 무공), 오른쪽은 몸 밖의 일이다. 붉은 점<span class="help-dot" aria-hidden="true"></span>은 할 일이나 새 기록이 있다는 뜻이다.'],
   ['다음 해금', '무대 아래 돌파 줄의 다음 경지 밑에 다음에 열릴 것이 늘 적혀 있다. 마우스를 올리면 풀이가 보인다. 다음에 열릴 책갈피를 누르면 그 조건도 보인다.'],
-  ['누르는 것', `강화는 1레벨, 10레벨, 최대에서 고른다. 호흡 가속을 누르면 ${B.BREATH_DURATION}초간 생산이 ${B.BREATH_MULT}배가 된다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.`],
+  ['누르는 것', `강화는 1레벨·10레벨·다음 초식·최대에서 고르고, 단추를 꾹 누르면 연속 강화된다. 호흡 가속을 누르면 ${B.BREATH_DURATION}초간 생산이 ${B.BREATH_MULT}배가 된다. 금빛 도장<span class="help-seal" aria-hidden="true">緣</span>은 기연이다. 사라지기 전에 누른다.`],
   ['비무에서 지면', '먼저 쓰러지면 체력을, 시간이 모자라면 공격이나 속도를 높인다. 진 까닭은 기록 책갈피에서 본다.'],
   ['두 번 누르기', '환골탈태·등선·천겁·금제·처음부터는 ‘확인’을 한 번 더 눌러야 한다.'],
   ['자리를 비우면', '다른 탭을 봐도 수련은 이어진다. 마지막 저장 후 1분 이상 지나 돌아오면 그동안의 수련을 정산한다. 10분을 넘기면 결과를 보여 준다. 진행은 10초마다 저장한다.'],
@@ -857,6 +863,11 @@ const SETTINGS_TEMPLATE = `
           <span class="set-name">숫자 표기</span>
           ${segments('notation', NOTATIONS.map((n) => [n.id, n.short, n.label]))}
           <span class="set-hint" data-id="notation-hint"></span>
+        </div>
+        <div class="set-row" role="group" aria-label="단축키 표시">
+          <span class="set-name">단축키 표시</span>
+          ${segments('key-hints', [['0', '숨긴다'], ['1', '보인다']])}
+          <span class="set-hint">단추에 키보드 단축키(1~4, Space, D, F, B, R)를 작게 적는다. 꺼도 단축키는 동작한다</span>
         </div>
         <div class="set-row" data-id="fullscreen-row" hidden>
           <span class="set-name">전체 화면</span>
@@ -939,6 +950,8 @@ const SETTINGS_TEMPLATE = `
         <div class="help-cards">
           ${HELP_CARDS.map(([title, body]) => `<div class="help-card"><b>${title}</b><p>${body}</p></div>`).join('')}
         </div>
+        <h3 class="help-head">단축키</h3>
+        <dl class="help-keys">${SHORTCUT_LIST.map(([k, desc]) => `<div><dt><kbd>${k}</kbd></dt><dd>${desc}</dd></div>`).join('')}</dl>
         <h3 class="help-head">큰 수의 단위</h3>
         <div class="help-units">${[...UNITS]
           .reverse()
@@ -1093,6 +1106,7 @@ const NOTATION_KEY = 'murim-sect-notation';
 /** 무공을 몇 레벨씩 올리는지와 제자를 몇 명씩 들이는지. 따로 고르고 따로 기억한다 */
 const SKILL_AMOUNT_KEY = 'murim-sect-amount';
 const RECRUIT_AMOUNT_KEY = 'murim-sect-recruit-amount';
+const KEY_HINTS_KEY = 'murim-sect-keys';
 
 function loadAmount(key: string): BuyAmount {
   try {
@@ -1102,9 +1116,33 @@ function loadAmount(key: string): BuyAmount {
   }
 }
 
-function saveAmount(key: string, value: BuyAmount): void {
+function loadSkillAmount(key: string): SkillBuyAmount {
+  try {
+    return readSkillAmount(window.localStorage.getItem(key));
+  } catch {
+    return 1;
+  }
+}
+
+function saveAmount(key: string, value: SkillBuyAmount): void {
   try {
     window.localStorage.setItem(key, String(value));
+  } catch {
+    // 남기지 못하면 이 창에서만 쓴다
+  }
+}
+
+function loadKeyHints(): boolean {
+  try {
+    return window.localStorage.getItem(KEY_HINTS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveKeyHints(on: boolean): void {
+  try {
+    window.localStorage.setItem(KEY_HINTS_KEY, on ? '1' : '0');
   } catch {
     // 남기지 못하면 이 창에서만 쓴다
   }
@@ -1184,7 +1222,7 @@ export function createUi(
 
   // 무공의 단위와 제자의 단위는 따로다. 전에는 무공 제목 옆의 단위가 제자 영입에도 걸려서, 무공을 1레벨씩으로 바꾸면
   // 문파의 영입도 말없이 한 명씩이 되었고, 새로 열면 늘 1로 돌아갔다(사용자가 짚었다)
-  let amount: BuyAmount = loadAmount(SKILL_AMOUNT_KEY);
+  let amount: SkillBuyAmount = loadSkillAmount(SKILL_AMOUNT_KEY);
   let recruitAmount: BuyAmount = loadAmount(RECRUIT_AMOUNT_KEY);
   let bannerUntil = 0;
   let resetArmedUntil = 0;
@@ -1197,6 +1235,7 @@ export function createUi(
   /** 강호 기록에 마지막으로 그린 내용. 달라졌을 때만 다시 그린다 */
   let annalsList = '';
   let annalsTally = '';
+  let annalsStats = '';
   let activeTab: TabId = 'duel';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
@@ -1302,27 +1341,36 @@ export function createUi(
   });
   $('tour-enter').addEventListener('click', () => act(G.enterTour(getState())));
   for (const id of B.SKILL_ORDER) {
-    $(`buy-${id}`).addEventListener('click', () => {
+    const buy = () => {
       const s = getState();
       const before = s.skills[id];
-      act(G.buySkill(s, id, amount === 'max' ? Infinity : amount));
+      act(G.buySkill(s, id, skillBuyLimit(amount, before)));
       if (s.skills[id] > before) onUpgrade();
-    });
+    };
+    const btn = $<HTMLButtonElement>(`buy-${id}`);
+    btn.addEventListener('click', buy);
+    attachHoldRepeat(btn, buy);
   }
   $('fortune').addEventListener('click', () => act(G.takeFortune(getState())));
   $<HTMLInputElement>('auto-upgrade').addEventListener('change', (e) => {
     G.setAutoUpgrade(getState(), (e.target as HTMLInputElement).checked);
   });
   B.DISCIPLE_TIERS.forEach((_, tier) => {
-    $(`recruit-${tier}`).addEventListener('click', () => {
+    const hire = () => {
       act(G.recruit(getState(), tier, recruitAmount === 'max' ? Infinity : recruitAmount));
-    });
+    };
+    const btn = $<HTMLButtonElement>(`recruit-${tier}`);
+    btn.addEventListener('click', hire);
+    attachHoldRepeat(btn, hire);
   });
   $('forge').addEventListener('click', () => act(G.forgeWeapon(getState())));
   $('elixir').addEventListener('click', () => act(G.takeElixir(getState())));
   $('meridian-open').addEventListener('click', () => act(G.openMeridian(getState())));
   for (const id of B.HALL_ORDER) {
-    $(`hall-buy-${id}`).addEventListener('click', () => act(G.upgradeHall(getState(), id)));
+    const build = () => act(G.upgradeHall(getState(), id));
+    const btn = $<HTMLButtonElement>(`hall-buy-${id}`);
+    btn.addEventListener('click', build);
+    attachHoldRepeat(btn, build);
   }
   $('study').addEventListener('click', () => act(G.startStudy(getState())));
   $('explore').addEventListener('click', () => act(G.startExplore(getState())));
@@ -1383,7 +1431,10 @@ export function createUi(
       ascendArmedUntil = now + 4000;
     }
   });
-  $('root-grow').addEventListener('click', () => act(G.growRoot(getState())));
+  const growRootBtn = $<HTMLButtonElement>('root-grow');
+  const growRoot = () => act(G.growRoot(getState()));
+  growRootBtn.addEventListener('click', growRoot);
+  attachHoldRepeat(growRootBtn, growRoot);
   // 줄의 설명은 접어 두고 i를 누르면 펼친다. 늘 읽을 글이 아니라서다
   for (const button of document.querySelectorAll<HTMLButtonElement>('button.info')) {
     button.addEventListener('click', () => {
@@ -1455,12 +1506,15 @@ export function createUi(
   });
   $('branch-build').addEventListener('click', () => act(G.startBranch(getState())));
   $('guard-forge').addEventListener('click', () => act(G.forgeGuard(getState())));
-  $('beast-buy').addEventListener('click', () => {
+  const beastBuyBtn = $<HTMLButtonElement>('beast-buy');
+  const buyBeast = () => {
     const s = getState();
     const before = s.beast;
-    act(G.buyBeast(s, amount === 'max' ? Infinity : amount));
+    act(G.buyBeast(s, skillBuyLimit(amount, before)));
     if (s.beast > before) onUpgrade();
-  });
+  };
+  beastBuyBtn.addEventListener('click', buyBeast);
+  attachHoldRepeat(beastBuyBtn, buyBeast);
   // 분신을 끄고 켜는 칸은 선부와 문파 책갈피 두 곳에 있다. 같은 것이다
   for (const id of ['auto-sect', 'auto-sect-near']) {
     $<HTMLInputElement>(id).addEventListener('change', (e) => {
@@ -1527,7 +1581,6 @@ export function createUi(
     const quick = $('mute-quick');
     $('mute-quick-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     const muteLabel = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
-    setTip(quick, muteLabel);
     quick.setAttribute('aria-label', muteLabel);
     quick.classList.toggle('off', muted);
   };
@@ -1711,13 +1764,54 @@ export function createUi(
         (e.shiftKey ? controls.at(-1) : controls[0])?.focus();
       }
     }
-    if (e.key !== 'Escape') return;
-    // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다. 펼친 초식 목록은 그 둘이 닫힌 뒤에 접는다
-    if (!$('settings').hidden) closeSettings();
-    else if (!$('annals-panel').hidden) $('annals-panel').hidden = true;
-    else if (formsOpen !== null) {
-      formsOpen = null;
-      update();
+    if (e.key === 'Escape') {
+      // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다. 펼친 초식 목록은 그 둘이 닫힌 뒤에 접는다
+      if (!$('settings').hidden) closeSettings();
+      else if (!$('annals-panel').hidden) $('annals-panel').hidden = true;
+      else if (formsOpen !== null) {
+        formsOpen = null;
+        update();
+      }
+      return;
+    }
+
+    const activeEl = document.activeElement;
+    const tag = activeEl?.tagName ?? '';
+    const inputFocused = tag === 'INPUT' && (activeEl as HTMLInputElement).type !== 'checkbox' || tag === 'TEXTAREA' || tag === 'SELECT' || (activeEl as HTMLElement | null)?.isContentEditable === true;
+    const controlFocused = tag === 'BUTTON' || tag === 'INPUT' || tag === 'A';
+    const titleOpen = Boolean(document.querySelector('.title'));
+    const blocked = !$('settings').hidden || !$('return').hidden || titleOpen || Boolean(document.querySelector('.moment, .ending'));
+    const action = resolveShortcut(
+      { code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat },
+      { blocked, annalsOpen: !$('annals-panel').hidden, inputFocused, controlFocused },
+    );
+    if (!action) return;
+    e.preventDefault();
+    if (action.type === 'skill') {
+      const btn = $<HTMLButtonElement>(`buy-${action.id}`);
+      if (!btn.disabled && !$(`card-${action.id}`).hidden) btn.click();
+    } else if (action.type === 'breath') {
+      $('breath').click();
+    } else if (action.type === 'challenge') {
+      const btn = $<HTMLButtonElement>('challenge');
+      if (!btn.hidden && !btn.disabled) btn.click();
+    } else if (action.type === 'ult') {
+      const btn = $<HTMLButtonElement>('ult');
+      if (!btn.hidden && !btn.disabled) btn.click();
+    } else if (action.type === 'break') {
+      const btn = $<HTMLButtonElement>('break');
+      if (!btn.disabled) btn.click();
+    } else if (action.type === 'annals') {
+      $('annals-open').click();
+    } else if (action.type === 'tab') {
+      const openTabs = TAB_ORDER.filter((tab) => !$(`tabs`).querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.classList.contains('locked'));
+      const nextTab = stepTab(openTabs, activeTab, action.dir);
+      if (nextTab !== activeTab) {
+        sound.turnPage();
+        activeTab = nextTab;
+        pickedTab = nextTab;
+        update();
+      }
     }
   });
   // 길잡이. 갓 시작한 진행에서만 저절로 뜬다. 도움말에서 다시 볼 수 있다
@@ -1756,6 +1850,18 @@ export function createUi(
     setText($('notation-hint'), `큰 수를 이렇게 적는다: ${formatNumber(sample)} · ${formatNumber(3.42e12)}`);
   };
   showNotation();
+  // 단축키 힌트 표시. 기본은 숨김이고 켜면 단추에 작은 키캡이 붙는다
+  let keyHints = loadKeyHints();
+  const markKeyHints = bindSegments($('key-hints'), (value) => {
+    keyHints = value === '1';
+    saveKeyHints(keyHints);
+    showKeyHints();
+  });
+  const showKeyHints = () => {
+    markKeyHints(keyHints ? '1' : '0');
+    document.documentElement.classList.toggle('show-keys', keyHints);
+  };
+  showKeyHints();
   // 전체 화면. 브라우저가 들어주지 않는 기기(아이폰의 사파리 같은)에서는 줄을 감춘다
   const fullscreenButton = $<HTMLButtonElement>('fullscreen');
   // 소리 책갈피의 '모든 소리'처럼 지금의 상태를 적고, 켜져 있으면 먹으로 채운다
@@ -1878,7 +1984,7 @@ export function createUi(
   $('amount').addEventListener('click', (e) => {
     const value = (e.target as HTMLElement).closest<HTMLElement>('[data-amount]')?.dataset.amount;
     if (!value) return;
-    amount = readAmount(value);
+    amount = readSkillAmount(value);
     saveAmount(SKILL_AMOUNT_KEY, amount);
     update();
   });
@@ -2417,7 +2523,7 @@ export function createUi(
       setMeter($(`msbar-${id}`), (level - prev) / (next - prev));
     }
 
-    const limit = amount === 'max' ? Infinity : amount;
+    const limit = skillBuyLimit(amount, level);
     const { count, cost } = G.affordableLevels(s, id, limit);
     const button = $<HTMLButtonElement>(`buy-${id}`);
     // 단추는 이름과 값으로 나뉜다. 살 수 없으면 값이 붉어진다
@@ -2615,7 +2721,6 @@ export function createUi(
     button.classList.toggle('waiting', !ready);
     button.style.setProperty('--left', (ready ? 0 : s.ultCooldown / B.ULT_COOLDOWN).toFixed(3));
     button.disabled = !ready || !s.duel;
-    setTip(button, `지금의 공격으로 ${B.ULT_SECONDS}초 동안 때린 만큼을 한 번에 준다. 다시 쓰기까지 ${B.ULT_COOLDOWN}초`);
     button.classList.toggle('charged', ready);
     $<HTMLInputElement>('auto-ult').checked = s.autoUlt;
   }
@@ -3205,6 +3310,13 @@ export function createUi(
       $('annals-list').innerHTML = list;
       $('annals-list').classList.toggle('few', done.length < 8);
     }
+    const stats = `${realmTimelineSvg(s.annals)}${runHistoryHtml(s.runs)}`;
+    if (annalsStats !== stats) {
+      annalsStats = stats;
+      const box = $('annals-stats');
+      box.innerHTML = stats;
+      box.hidden = !stats;
+    }
     if (annalsTally !== chips) {
       annalsTally = chips;
       $('annals-tally').innerHTML = chips;
@@ -3232,7 +3344,7 @@ export function createUi(
         setText($('beast-note'), `${next}레벨에 공격 ×${B.MILESTONE_MULT}`);
         setMeter($('beast-bar'), (s.beast - prev) / (next - prev));
       }
-      const { count, cost } = G.affordableBeast(s, amount === 'max' ? Infinity : amount);
+      const { count, cost } = G.affordableBeast(s, skillBuyLimit(amount, s.beast));
       const button = $<HTMLButtonElement>('beast-buy');
       if (count > 0) {
         setText(button, count > 1 ? `${formatNumber(count)}레벨 기르기 · 영력 ${formatNumber(cost)}` : `기르기 · 영력 ${formatNumber(cost)}`);
@@ -3610,7 +3722,6 @@ export function createUi(
     node.classList.toggle('fading', s.fortuneTimer <= 5);
     setText($('fortune-time'), String(Math.ceil(s.fortuneTimer)));
     const label = `기연 보상 · ${qiName(s)} ${formatNumber(G.fortuneReward(s))}. 누르면 얻는다. ${Math.ceil(s.fortuneTimer)}초 뒤에 사라진다`;
-    setTip(node, label);
     if (node.getAttribute('aria-label') !== label) node.setAttribute('aria-label', label);
   }
 
@@ -3629,20 +3740,30 @@ export function createUi(
     if (!req) {
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
+      setHidden($('break-qi-eta'), true);
+      setTip($('break-qi-bar'), '');
+      setTip($('break-qi-box'), '');
       setText($('break-fame'), '');
       setStroke($('break-qi-bar'), 1);
       setStroke($('break-fame-bar'), 1);
-      setText(button, '돌파');
+      setText($('break-label'), '돌파');
       button.disabled = true;
       button.classList.remove('ready');
       return;
     }
     setText($('realm-goal'), `다음 경지: ${G.stageName(s.stage + 1)}`);
     setText($('break-qi'), `${formatNumber(Math.min(s.qi, req.qi))} / ${formatNumber(req.qi)}`);
+    const qiEta = etaText(s.qi, req.qi, G.qiRate(s));
+    const etaNode = $('break-qi-eta');
+    setHidden(etaNode, !qiEta);
+    if (qiEta) setText(etaNode, qiEta);
+    const qiTip = breakQiTip(s, req.qi);
+    setTip($('break-qi-bar'), qiTip);
+    setTip($('break-qi-box'), qiTip);
     setText($('break-fame'), `${formatNumber(Math.min(s.fame, req.fame))} / ${formatNumber(req.fame)}`);
     setStroke($('break-qi-bar'), s.qi / req.qi);
     setStroke($('break-fame-bar'), s.fame / req.fame);
-    setText(button, '돌파');
+    setText($('break-label'), '돌파');
     const ready = G.canBreakthrough(s);
     button.disabled = !ready;
     button.classList.toggle('ready', ready);

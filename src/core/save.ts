@@ -119,6 +119,21 @@ export function deserialize(text: string | null): GameState | null {
     state.annals = {};
     for (const [key, at] of Object.entries(saved.annals ?? {})) if (finite(at)) state.annals[key] = at;
     fillAnnals(state);
+    // 환골탈태·천겁 회차 기록이 없는 이전 저장은 빈 배열로 시작하고, 깨진 항목은 거른다
+    state.runs = Array.isArray(saved.runs)
+      ? saved.runs
+          .filter(
+            (r): r is GameState['runs'][number] =>
+              Boolean(r) &&
+              typeof r === 'object' &&
+              (r.kind === 'rebirth' || r.kind === 'kalpa') &&
+              finite(r.num) &&
+              finite(r.seconds) &&
+              finite(r.gained) &&
+              finite(r.stage),
+          )
+          .slice(-30)
+      : [];
     return state;
   } catch {
     return null;

@@ -164,8 +164,23 @@ export interface GameState {
    * 기록이 생기기 전에 이룬 일은 때를 몰라서 -1로 적는다
    */
   annals: Record<string, number>;
+  /** 최근 환골탈태·천겁 회차 기록. 강호 기록의 회차 비교표에 쓴다(최대 30건) */
+  runs: RunRecord[];
   /** 난수의 씨앗. 기연의 간격을 정하는 데만 쓴다. 상태 안에 있어서 같은 입력이면 같은 결과가 나온다 */
   seed: number;
+}
+
+/** 환골탈태·천겁 한 회차의 요약 기록 */
+export interface RunRecord {
+  kind: 'rebirth' | 'kalpa';
+  /** 몇 번째 회차인가 */
+  num: number;
+  /** 이번 생에 걸린 시간(초) */
+  seconds: number;
+  /** 그 회차에서 얻은 근골 또는 선골 */
+  gained: number;
+  /** 넘길 때 도달한 경지 단계 */
+  stage: number;
 }
 
 export type GameEvent =
@@ -321,6 +336,7 @@ export function createState(): GameState {
     seals: 0,
     sealing: false,
     annals: { 'realm-0': 0 },
+    runs: [],
     seed: 0x9e3779b9,
   };
 }
@@ -1419,6 +1435,7 @@ export function rebirth(s: GameState): GameEvent[] {
   const gained = rebirthGain(s);
   s.bone += gained;
   s.rebirths++;
+  pushRun(s, { kind: 'rebirth', num: s.rebirths, seconds: s.lifeTime, gained, stage: s.stage });
   note(s, 'rebirth');
   s.pastQi += s.lifeQi;
   s.lifeQi = 0;
@@ -1904,11 +1921,20 @@ export function tribulate(s: GameState): GameEvent[] {
   return [kalpaReset(s)];
 }
 
+const RUN_HISTORY_MAX = 30;
+
+/** 최근 환골탈태·천겁 회차 기록을 남긴다. 저장이 커지지 않게 최근 30건만 유지한다 */
+function pushRun(s: GameState, record: RunRecord): void {
+  s.runs.push(record);
+  if (s.runs.length > RUN_HISTORY_MAX) s.runs.splice(0, s.runs.length - RUN_HISTORY_MAX);
+}
+
 /** 천겁을 넘겨 선계의 몸을 처음으로 돌린다. 얻을 선골이 없어도 돌린다 */
 function kalpaReset(s: GameState): GameEvent {
   const gained = tribulationGain(s);
   s.sbone += gained;
   s.kalpas++;
+  pushRun(s, { kind: 'kalpa', num: s.kalpas, seconds: s.lifeTime, gained, stage: s.stage });
   note(s, 'kalpa');
   s.pastQi += s.lifeQi;
   s.lifeQi = 0;
