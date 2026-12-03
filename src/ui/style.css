@@ -3496,19 +3496,20 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 잠긴 책갈피. 누를 수 없는 비활성 상태로 두고, 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 구분한다.
- * 바로 다음에 열릴 하나(.locked-next)는 옅은 이름과 진행 막대를 두고 마우스를 올리면 해금 조건 툴팁을 띄운다.
- * 그 뒤의 봉인된 칸(.locked-sealed)은 한 단 더 깊게 눌러 자물쇠만 은은히 남긴다.
+ * 잠긴 책갈피. 서책 뒤로 가라앉은 어두운 한지·먹빛 음영으로 열린 책갈피와 구분한다.
+ * 바로 다음에 열릴 하나(.locked-next)는 눌러 해금 조건을 볼 수 있고,
+ * 그 뒤의 봉인된 칸(.locked-sealed)은 같은 잠김 톤에 또렷한 자물쇠만 두고 클릭을 막는다.
  */
-.tabs button.locked {
+.tabs button.locked-sealed {
   cursor: default;
 }
 
-.tabs button.locked:active {
+.tabs button.locked-sealed:active {
   transform: none;
 }
 
-.tabs button.locked-next {
+.tabs button.locked-next,
+.tabs button.locked-sealed {
   background-color: color-mix(in srgb, var(--paper-deep) 84%, var(--ink) 16%);
   background-image: var(--grain);
   background-size: var(--grain-size);
@@ -3517,17 +3518,26 @@ button.info[aria-expanded='true'] {
     inset 0 -1px 0 rgba(var(--ink-rgb), 0.08);
 }
 
-.tabs button.locked-sealed {
-  background-color: color-mix(in srgb, var(--paper-deep) 74%, var(--ink) 26%);
+.tabs button.locked-next:not(.on):hover {
+  background-color: color-mix(in srgb, var(--paper-deep) 88%, var(--ink) 12%);
+}
+
+.tabs button.locked-next.on {
+  background-color: color-mix(in srgb, var(--paper-deep) 89%, var(--ink) 11%);
   background-image: var(--grain);
   background-size: var(--grain-size);
+  color: var(--ink-soft);
   box-shadow:
-    inset 0 0.1875rem 0.5rem rgba(var(--ink-rgb), 0.22),
-    inset 0 -1px 0 rgba(var(--ink-rgb), 0.1);
+    inset 0 0.125rem 0 rgba(var(--ink-rgb), 0.22),
+    inset 0 -0.1875rem 0 var(--ink-soft);
 }
 
 .tabs button.locked-next .tab-name {
   opacity: 0.52;
+}
+
+.tabs button.locked-next.on .tab-name {
+  opacity: 0.78;
 }
 
 .tabs button.locked-sealed .tab-name {
@@ -3535,17 +3545,17 @@ button.info[aria-expanded='true'] {
 }
 
 .tabs button.locked-sealed .tab-lock {
-  opacity: 0.62;
-  filter: var(--lock-filter) saturate(0.75);
+  opacity: 0.96;
+  filter: brightness(0.64) saturate(1.35) contrast(1.25) drop-shadow(0 1px 1.5px rgba(var(--ink-rgb), 0.32));
 }
 
 .tab-lock {
   display: none;
   position: absolute;
-  top: 0.75rem;
-  bottom: 0.75rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
   left: 50%;
-  height: calc(100% - 1.5rem);
+  height: calc(100% - 1rem);
   width: auto;
   transform: translateX(-50%);
   opacity: var(--lock-opacity);

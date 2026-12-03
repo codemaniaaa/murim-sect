@@ -727,6 +727,13 @@ const TEMPLATE = `
           <ul class="log" data-id="log"></ul>
           <div class="hint log-empty" data-id="log-empty">아직 적힌 일이 없다</div>
         </div>
+        <div class="tab-panel locked-panel" data-panel="locked" hidden>
+          <img class="locked-art" data-id="locked-art" alt="" aria-hidden="true" />
+          <div class="locked-name" data-id="locked-name"></div>
+          <div class="locked-cond" data-id="locked-cond"></div>
+          <div class="locked-now" data-id="locked-now"></div>
+          <div class="locked-bar" data-id="locked-bar" hidden><i></i></div>
+        </div>
       </div>
     </aside>
   </main>
@@ -1001,6 +1008,29 @@ const TAB_NAMES: Record<TabId, string> = { train: '주인공', duel: '비무', s
 /** 알 수 없는 책갈피의 자물쇠. 주소는 요소에 바로 적는다(빌드한 판에서 CSS의 상대 주소가 어긋난다) */
 const SEAL_LOCK_URL = `${import.meta.env.BASE_URL}assets/${sprites.seal['seal-lock'].file}`;
 
+/**
+ * 다음 목표 책갈피를 펼쳤을 때 흐리게 미리 보이는 그림. 열리면 그 책갈피에서 처음 만나는 것이다.
+ * 이미 있는 그림을 쓴다. 비무의 상대는 무대에서처럼 왼쪽을 보게 뒤집는다
+ */
+function previewArt(id: TabId): { url: string; flip: boolean } | null {
+  const asset = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`;
+  switch (id) {
+    case 'duel':
+      return { url: asset(foeLook(0).info.file), flip: true };
+    case 'sect':
+      return { url: asset(sprites.tiers[0].file), flip: false };
+    case 'halls':
+      return { url: asset(sprites.hall['hall-forge'].file), flip: false };
+    case 'cave':
+      return { url: asset(sprites.item['item-relic-0'].file), flip: false };
+    case 'war':
+      return { url: asset(sprites.item['item-drum'].file), flip: false };
+    case 'immortal':
+      return { url: asset(sprites.item['item-artifact-0'].file), flip: false };
+    default:
+      return null;
+  }
+}
 /** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
 const SEALED_NAME = '？？？';
 
@@ -1241,6 +1271,8 @@ export function createUi(
   let activeTab: TabId = 'duel';
   /** 책갈피마다 지난번에 그린 상태. 자물쇠가 풀리는 순간을 알아챈다. 처음 그릴 때는 비어 있어서 풀리는 장면이 없다 */
   const shownStates = new Map<TabId, TabState>();
+  /** 손으로 고른 책갈피. 바로 다음 해금될 책갈피는 눌렀을 때 해금 조건을 펼친다 */
+  let pickedTab: TabId | null = null;
   /** 처음 화면을 그린 뒤인가. 그 뒤에 나타나는 것만 '새로 열린 것'으로 연출한다 */
   let booted = false;
   /** 처음 한 번이라도 화면에 그린 책갈피. 새로고침 뒤 각 책갈피를 처음 열 때 이미 해금된 요소가 번져 나오지 않게 막는다 */
@@ -1871,11 +1903,15 @@ export function createUi(
     } else if (action.type === 'annals') {
       $('annals-open').click();
     } else if (action.type === 'tab') {
-      const openTabs = TAB_ORDER.filter((tab) => !$(`tabs`).querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.classList.contains('locked'));
+      const openTabs = TAB_ORDER.filter((tab) => {
+        const btn = $(`tabs`).querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+        return btn && !btn.classList.contains('locked-next') && !btn.classList.contains('locked-sealed');
+      });
       const nextTab = stepTab(openTabs, activeTab, action.dir);
       if (nextTab !== activeTab) {
         sound.turnPage();
         activeTab = nextTab;
+        pickedTab = nextTab;
         update();
       }
     }
@@ -2027,10 +2063,12 @@ export function createUi(
   $('tabs').addEventListener('click', (e) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
     const tab = button?.dataset.tab as TabId | undefined;
-    if (!button || !tab || button.classList.contains('locked')) return;
+    // 자물쇠로 봉인된 책갈피는 누를 수 없다. 바로 다음 해금될 책갈피는 눌러 해금 조건을 본다
+    if (!button || !tab || button.classList.contains('locked-sealed')) return;
     // 펼친 책갈피를 다시 누르면 넘기는 것이 아니라서 소리를 내지 않는다
     if (tab !== activeTab) sound.turnPage();
     activeTab = tab;
+    pickedTab = tab;
     update();
   });
   // 무공서를 누르면 그 무공의 초식 목록을 편다. 다시 누르거나 다른 곳을 누르면 접는다. 강화 단추는 제 일만 한다
@@ -2073,6 +2111,7 @@ export function createUi(
       clearLog();
       toaster.clear();
       activeTab = 'train';
+      pickedTab = null;
       closeSettings();
       // 처음부터 시작했으니 길잡이도 처음부터 본다
       guide.start(false);
@@ -3684,8 +3723,10 @@ export function createUi(
     };
     // 선부는 이름만으로 선계가 있다는 것이 드러나서, 등선의 문이 열리기 전까지는 다음 차례여도 가린다
     const states = tabStates(TAB_ORDER, (id) => open[id], (id) => id !== 'immortal' || G.summitReached(s) || s.ascended);
-    // 잠긴 책갈피는 열 수 없다. 현재 책갈피가 잠겨 있으면 열린 첫 책갈피로 맞춘다
-    if (!open[activeTab]) activeTab = TAB_ORDER.find((id) => open[id]) ?? 'train';
+    // 바로 다음 해금될 책갈피만 손으로 골랐을 때 펼친다. 봉인된 책갈피는 열 수 없다
+    if (!open[activeTab] && !(activeTab === pickedTab && states.get(activeTab) === 'next')) {
+      activeTab = TAB_ORDER.find((id) => open[id]) ?? 'train';
+    }
     const buyable: Record<TabId, boolean> = {
       // 줄들이 책갈피 안에 숨었으므로 손이 가야 할 때를 점으로 알린다.
       // 환골탈태와 천겁은 배수가 두 배 넘게 오를 때만 알린다. 그보다 이르면 하나 마나 해서 점이 늘 켜져 있게 된다
@@ -3720,32 +3761,24 @@ export function createUi(
     const columns = tabColumns(TAB_ORDER.length);
     $('tabs').style.setProperty('--tab-cols', String(columns));
     $('tabs').classList.toggle('two-rows', TAB_ORDER.length > columns);
-    const nextLockedTab = TAB_ORDER.find((tab) => states.get(tab) === 'next');
     for (const button of $('tabs').querySelectorAll<HTMLButtonElement>('[data-tab]')) {
       const id = button.dataset.tab as TabId;
       const index = TAB_ORDER.indexOf(id);
       const state = states.get(id) ?? 'open';
-      const locked = state !== 'open';
+      const sealed = state === 'sealed';
       button.classList.toggle('on', id === activeTab);
       button.classList.toggle('upper', TAB_ORDER.length > columns && index < columns);
       button.classList.toggle('row-end', (index + 1) % columns === 0 || index === TAB_ORDER.length - 1);
-      button.classList.toggle('locked', locked);
+      button.classList.toggle('locked', sealed);
       button.classList.toggle('locked-next', state === 'next');
-      button.classList.toggle('locked-sealed', state === 'sealed');
-      button.setAttribute('aria-disabled', String(locked));
-      button.tabIndex = locked ? -1 : 0;
+      button.classList.toggle('locked-sealed', sealed);
+      button.setAttribute('aria-disabled', String(sealed));
+      button.tabIndex = sealed ? -1 : 0;
+      setTip(button, '');
       // 알 수 없는 책갈피는 자물쇠 그림 하나로 덮는다. 다음 목표는 그림 없이 진행 막대만 단다
       const lock = button.querySelector<HTMLImageElement>('.tab-lock')!;
-      if (state === 'sealed' && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
-      if (state === 'next') {
-        const unlock = tabUnlock(id, s);
-        (button.querySelector<HTMLElement>('.tab-progress i')!).style.width = `${(unlock.progress * 100).toFixed(1)}%`;
-        setTip(button, `${TAB_NAMES[id]} · ${unlock.cond}\n${unlock.now}`);
-      } else if (state === 'sealed') {
-        setTip(button, nextLockedTab ? `${TAB_NAMES[nextLockedTab]}부터 열린다` : '더 높이 올라야 드러난다');
-      } else {
-        setTip(button, '');
-      }
+      if (sealed && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
+      if (state === 'next') (button.querySelector<HTMLElement>('.tab-progress i')!).style.width = `${(tabUnlock(id, s).progress * 100).toFixed(1)}%`;
       // 자물쇠가 풀려 다음 목표가 되는 순간 자물쇠가 떨어진다
       const before = shownStates.get(id);
       if (before === 'sealed' && state === 'next' && !prefersCalm()) {
@@ -3755,16 +3788,37 @@ export function createUi(
         window.setTimeout(() => button.classList.remove('unsealing'), 900);
       }
       shownStates.set(id, state);
-      const name = state === 'sealed' ? SEALED_NAME : (button.dataset.name ?? '');
+      const name = sealed ? SEALED_NAME : (button.dataset.name ?? '');
       setText(button.querySelector<HTMLElement>('.tab-name')!, name);
       button.setAttribute('aria-label', state === 'open' ? name : state === 'next' ? `${name}, 잠김` : '아직 알 수 없는 책갈피');
       const dot = button.querySelector<HTMLElement>('.dot');
       if (dot) setHidden(dot, state !== 'open' || !buyable[id] || id === activeTab);
     }
-    shownPanel = activeTab;
+    shownPanel = open[activeTab] ? activeTab : 'locked';
     for (const panel of root.querySelectorAll<HTMLElement>('[data-panel]')) {
       setHidden(panel, panel.dataset.panel !== shownPanel);
     }
+    if (shownPanel === 'locked') updateLocked(s, activeTab);
+  }
+
+  /**
+   * 바로 다음 해금될 책갈피를 펼쳤을 때. 열리면 만날 그림을 흐리게 미리 보이고, 이름과 여는 조건, 지금 어디쯤인지, 진행 막대를 적는다
+   */
+  function updateLocked(s: G.GameState, id: TabId): void {
+    const art = $<HTMLImageElement>('locked-art');
+    const preview = previewArt(id);
+    const want = preview?.url ?? SEAL_LOCK_URL;
+    if (art.getAttribute('src') !== want) art.src = want;
+    art.classList.toggle('preview', !!preview);
+    art.classList.toggle('flip', !!preview?.flip);
+    art.classList.toggle('sealed', !preview);
+    const bar = $('locked-bar');
+    setHidden(bar, false);
+    const unlock = tabUnlock(id, s);
+    setText($('locked-name'), TAB_NAMES[id]);
+    setText($('locked-cond'), unlock.cond);
+    setText($('locked-now'), unlock.now);
+    (bar.firstElementChild as HTMLElement).style.width = `${(unlock.progress * 100).toFixed(1)}%`;
   }
 
   /** 경락도에서 지금 빛나는 맥의 수. 늘어나는 순간을 알아 그 맥이 단전에서 번져 나가게 한다 */
