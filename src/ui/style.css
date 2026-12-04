@@ -75,6 +75,11 @@
   --grain-size: 18rem;
   /* 붓으로 그은 줄. 먹의 짙기만 담긴 그림이라 마스크로 써서 색은 쓰는 자리에서 입힌다 */
   --brush-line: url('./textures/stroke-line.webp');
+  /* 머리 줄 메뉴의 물건 그림. 기록(책과 붓), 소리(징), 설정(청동 톱니)이고 소리를 끈 징에는 울림 줄이 없다 */
+  --menu-annals: url('./textures/menu-annals.webp');
+  --menu-sound: url('./textures/menu-sound.webp');
+  --menu-sound-off: url('./textures/menu-sound-off.webp');
+  --menu-settings: url('./textures/menu-settings.webp');
   /* 굵은 붓 자국. 돌파처럼 가끔 누르는 큰 단추의 몸이다 */
   --brush-bar: url('./textures/stroke-bar.webp');
   /* 막대에 쓰는 긴 획과 그 붓끝. 굵은 붓 자국의 몸통을 이어 붙여 길게 엮은 것이다(tools/art/textures.ts) */
@@ -379,19 +384,35 @@ button.active:hover {
   align-self: center;
 }
 
-/* 메뉴의 도장 칸. 받은 먹 도장(선계는 청옥패) 바탕에 한자를 얹는다 */
+/*
+ * 메뉴의 물건 그림. 도장 틀 없이 받은 그림을 그대로 놓는다(tools/art/textures.ts의 menuIcons).
+ * 전에는 먹 도장 바탕에 한자(錄, 設)와 스피커를 얹었는데 한자만 보고는 무엇인지 알 수 없었다(사용자가 짚었다).
+ * 재화는 색 도장에 한자, 메뉴는 물건 그림이라 보는 것과 누르는 것이 모양으로 갈린다. 무협과 선계가 같은 그림을 쓴다
+ */
 .top .menu-btn .glyph {
-  width: 1.625rem;
-  height: 1.625rem;
+  width: 2.125rem;
+  height: 2.125rem;
   border: 0;
   border-radius: 0;
-  background: var(--seal-ink) center / 100% 100% no-repeat;
-  color: var(--ink);
-  transition: transform 140ms ease, filter 140ms ease;
+  background: center / contain no-repeat;
+  transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
 }
 
-:root[data-world='immortal'] .top .menu-btn .glyph {
-  background-image: var(--seal-jade);
+.top .menu-btn .glyph.menu-annals {
+  background-image: var(--menu-annals);
+}
+
+.top .menu-btn .glyph.menu-settings {
+  background-image: var(--menu-settings);
+}
+
+/* 울림 줄이 없는 징을 밑에 미리 깔아 둔다. 소리를 처음 끌 때 그림을 받느라 칸이 잠깐 비지 않는다 */
+.top .menu-btn .glyph.menu-sound {
+  background-image: var(--menu-sound), var(--menu-sound-off);
+}
+
+.top .menu-btn.off .glyph.menu-sound {
+  background-image: var(--menu-sound-off);
 }
 
 /*
@@ -4628,8 +4649,8 @@ button.info[aria-expanded='true'] {
 /*
  * 머리 줄의 끝에 놓는 메뉴. 강호 기록과 설정을 열고 소리를 껐다 켠다. 전에는 화면 맨 아래에 따로 한 줄을 두었는데,
  * 플레이 시간과 저장한 때까지 늘어서 거슬리고 무대의 키를 먹었다. 플레이 시간은 주인공 책갈피에, 저장한 때는 설정창에 있다.
- * 한자 도장 칸(錄, 스피커, 設)만 놓고 이름은 마우스를 올리면 보인다(F안). 재화의 색 도장과 달리 먹 도장이라 누르는 것으로 갈린다.
- * 전에는 도장 칸 옆에 이름을 적었고, 좁아서 메뉴가 다음 줄로 밀릴 때만 이름을 숨겼다
+ * 물건 그림(책과 붓, 징, 청동 톱니)만 놓고 이름은 마우스를 올리면 보인다. 재화의 색 도장과 달리 그림이라 누르는 것으로 갈린다.
+ * 전에는 도장 칸 옆에 이름을 적었고, 그다음에는 먹 도장에 한자만 얹었다(F안)
  */
 .top-menu {
   display: flex;
@@ -4643,17 +4664,12 @@ button.info[aria-expanded='true'] {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.125rem 0.125rem;
+  padding: 0;
   font-size: 0.875rem;
   white-space: nowrap;
   color: var(--ink);
   background: transparent;
   border: 0;
-}
-
-.menu-btn .glyph svg {
-  width: 0.9375rem;
-  height: 0.9375rem;
 }
 
 .menu-btn:hover:not(:disabled) {
@@ -4662,22 +4678,33 @@ button.info[aria-expanded='true'] {
 }
 
 .menu-btn:hover:not(:disabled) .glyph {
-  color: var(--seal);
-  transform: scale(1.06);
-  filter: drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.25));
+  transform: scale(1.08);
+  filter: drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.3));
 }
 
-/* 소리를 끄면 도장 칸의 스피커에 ×가 붙고 칸이 바랜다 */
+/* 소리를 끄면 징이 바래고 인주색 붓 획이 비껴 그어진다. 획은 단추에 얹어서 바랜 징과 함께 흐려지지 않는다 */
 .menu-btn.off .glyph {
-  color: var(--ink-soft);
-  opacity: 0.58;
-  filter: grayscale(0.8);
+  opacity: 0.5;
+  filter: grayscale(0.85);
 }
 
-/* 꺼진 스피커는 마우스를 올려도 살짝만 또렷해진다 */
+.menu-btn.off::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.5rem;
+  height: 0.4375rem;
+  background: var(--seal);
+  -webkit-mask: var(--brush-line) center / 100% 100% no-repeat;
+  mask: var(--brush-line) center / 100% 100% no-repeat;
+  transform: translate(-50%, -50%) rotate(-38deg);
+  pointer-events: none;
+}
+
+/* 꺼진 징은 마우스를 올려도 살짝만 또렷해진다 */
 .menu-btn.off:hover:not(:disabled) .glyph {
-  color: var(--ink);
-  opacity: 0.85;
+  opacity: 0.8;
   filter: grayscale(0.4);
   transform: scale(1.04);
 }
@@ -6047,7 +6074,7 @@ button.info[aria-expanded='true'] {
   padding-top: 0.75rem;
 }
 
-/* 머리 줄의 스피커. 설정창을 열지 않고 모든 소리를 껐다 켠다 */
+/* 머리 줄의 징. 설정창을 열지 않고 모든 소리를 껐다 켠다 */
 .set-range {
   display: flex;
   align-items: center;

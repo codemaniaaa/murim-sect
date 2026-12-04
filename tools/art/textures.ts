@@ -6,6 +6,7 @@
  *   굵은 획(stroke-bar)으로는 돌파 줄의 막대에 쓰는 긴 획(stroke-gauge)도 엮는다
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * - brand-logo.webp: 붓으로 쓴 제목 '무림 문파'. 글씨만 잘라 먹의 짙기를 투명도로 바꾼다
+ * - menu-icons-sheet.webp: 머리 줄 메뉴의 물건 그림 셋. 덩어리별로 잘라 줄이고, 징에서 소리 호선을 지운 그림도 낸다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -1036,6 +1037,97 @@ async function stageParticles(): Promise<void> {
   }
 }
 
+/** 메뉴 아이콘 한 장의 한 변(픽셀). 화면에서는 2.125rem(가장 큰 화면에서 50픽셀쯤)으로 놓는다 */
+const MENU_ICON_SIZE = 128;
+
+/**
+ * 머리 줄 메뉴의 물건 그림(menu-icons-sheet.webp). 투명 배경에 왼쪽부터 펼친 책과 붓(강호 기록), 징(소리), 청동 톱니바퀴(설정)다.
+ * 가로 세 덩어리를 잘라 정사각형(128×128)으로 낸다.
+ * 소리를 끈 그림(menu-sound-off)은 따로 받지 않고 같은 징에서 소리 호선만 지워 만든다. 호선은 징에 닿지 않는 덩어리라
+ * 가장 큰 덩어리(징과 틀)만 남기면 된다. 켠 그림과 같은 자리로 잘라서, 껐다 켤 때 징이 움직이지 않는다
+ */
+async function menuIcons(): Promise<void> {
+  const file = `${RAW}/menu-icons-sheet.webp`;
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const solid = (x: number, y: number) => data[(y * width + x) * 4 + 3] > 24;
+  const spans: [number, number][] = [];
+  let start = -1;
+  for (let x = 0; x <= width; x++) {
+    let has = false;
+    if (x < width) {
+      for (let y = 0; y < height && !has; y++) has = solid(x, y);
+    }
+    if (has && start < 0) start = x;
+    else if (!has && start >= 0) {
+      if (x - start > 60) spans.push([start, x - 1]);
+      start = -1;
+    }
+  }
+  const names = ['menu-annals', 'menu-sound', 'menu-settings'];
+  if (spans.length !== names.length) throw new Error(`menu-icons-sheet: 덩어리가 ${spans.length}개다`);
+  const save = async (name: string, pixels: Buffer, sx: number, ex: number) => {
+    let y0 = height;
+    let y1 = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = sx; x <= ex; x++) {
+        if (solid(x, y)) {
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+          break;
+        }
+      }
+    }
+    const w = ex - sx + 1;
+    const h = y1 - y0 + 1;
+    const out = await sharp(pixels, { raw: { width, height, channels: 4 } })
+      .extract({ left: sx, top: y0, width: w, height: h })
+      .resize(MENU_ICON_SIZE, MENU_ICON_SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+      .webp({ quality: 90, alphaQuality: 95, effort: 6 })
+      .toFile(`${CSS_OUT}/${name}.webp`);
+    console.log(`${name}.webp ${MENU_ICON_SIZE}×${MENU_ICON_SIZE} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+  };
+  for (let i = 0; i < names.length; i++) await save(names[i], data, spans[i][0], spans[i][1]);
+
+  // 징의 칸에서 이어진 덩어리를 센다. 가장 큰 것이 징과 틀이고 나머지가 소리 호선이다
+  const [sx, ex] = spans[1];
+  const label = new Int32Array(width * height);
+  const sizes: number[] = [0];
+  const stack: number[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = sx; x <= ex; x++) {
+      if (!solid(x, y) || label[y * width + x]) continue;
+      const id = sizes.length;
+      sizes.push(0);
+      label[y * width + x] = id;
+      stack.push(y * width + x);
+      while (stack.length) {
+        const at = stack.pop()!;
+        sizes[id]++;
+        const ax = at % width;
+        const ay = (at - ax) / width;
+        for (const [nx, ny] of [[ax - 1, ay], [ax + 1, ay], [ax, ay - 1], [ax, ay + 1]]) {
+          if (nx < sx || nx > ex || ny < 0 || ny >= height) continue;
+          if (!solid(nx, ny) || label[ny * width + nx]) continue;
+          label[ny * width + nx] = id;
+          stack.push(ny * width + nx);
+        }
+      }
+    }
+  }
+  const main = sizes.indexOf(Math.max(...sizes));
+  // 호선은 셋이다. 수가 다르면 그림이 달라진 것이니 눈으로 다시 본다
+  const arcs = sizes.filter((size, id) => id > 0 && id !== main && size > 200).length;
+  if (arcs !== 3) throw new Error(`menu-icons-sheet: 소리 호선이 ${arcs}개다`);
+  const quiet = Buffer.from(data);
+  for (let y = 0; y < height; y++) {
+    for (let x = sx; x <= ex; x++) {
+      if (label[y * width + x] !== main) quiet[(y * width + x) * 4 + 3] = 0;
+    }
+  }
+  await save('menu-sound-off', quiet, sx, ex);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -1046,6 +1138,7 @@ async function main(): Promise<void> {
   await frameCorners();
   await scrollRod();
   await currencySeals();
+  await menuIcons();
   await btnPlaques();
   await slotFrames();
   await strokes();
