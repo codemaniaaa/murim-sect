@@ -5,6 +5,16 @@
 import * as B from '../core/balance';
 import { formatMultiplier } from '../core/format';
 import * as G from '../core/game';
+import { thumbOf } from './thumbs';
+
+/**
+ * 화첩에 지금 보이는 그림의 파일 이름. 수집한 것만이다. 화면이 이것을 미리 받아 두어서 화첩을 처음 열 때 그림이 뒤늦게 뜨지 않는다.
+ * 같은 그림을 두 칸에 쓰는 것(호신 법보)은 한 번만 넣는다
+ */
+export function codexArt(s: G.GameState): string[] {
+  const files = G.CODEX_ENTRIES.filter((entry) => (!entry.immortal || s.ascended) && entry.unlocked(s)).map((entry) => thumbOf(entry.file));
+  return [...new Set(files)];
+}
 
 /** 강호 화첩(도감) 탭 본문 */
 export function codexViewHtml(s: G.GameState, assetUrl: (file: string) => string): string {
@@ -45,9 +55,10 @@ export function codexViewHtml(s: G.GameState, assetUrl: (file: string) => string
       .map((entry) => {
         const open = entry.unlocked(s);
         if (open) {
+          // 칸에는 줄인 그림을 놓는다. 화면이 미리 받아 두므로 보일 때 받게 미루지 않는다(미루면 굴릴 때마다 한 박자 늦게 떴다)
           const scene = entry.category === 'scene' ? ' scene' : '';
           return `<figure class="codex-card">
-            <div class="codex-thumb${scene}"><img src="${assetUrl(entry.file)}" alt="${entry.name}" loading="lazy" /></div>
+            <div class="codex-thumb${scene}"><img src="${assetUrl(thumbOf(entry.file))}" alt="${entry.name}" decoding="async" /></div>
             <figcaption class="codex-name">${entry.name}</figcaption>
           </figure>`;
         }

@@ -20,12 +20,18 @@ import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from '.
 import { climbProgress, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
 import { tabStates, unlockProgress, type TabState } from './tabs';
 import sprites from '../stage/sprites.json';
+import achSealInk from './textures/seal-ink.webp';
+import achTitleCrimson from './textures/title-crimson.webp';
+import achTitleImperial from './textures/title-imperial.webp';
+import achTitleJade from './textures/title-jade.webp';
+import achTitleSilver from './textures/title-silver.webp';
+import achTitleWood from './textures/title-wood.webp';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
 
 import { readAmount, readSkillAmount, skillBuyLimit, type BuyAmount, type SkillBuyAmount } from './amount';
-import { achievementsViewHtml, codexViewHtml } from './annals-views';
+import { achievementsViewHtml, codexArt, codexViewHtml } from './annals-views';
 import { realmTimelineSvg, runHistoryHtml } from './charts';
 import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
@@ -36,6 +42,7 @@ import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
 import { resolveShortcut, SHORTCUT_LIST, stepTab } from './shortcuts';
 import { strokeFill } from './stroke';
+import { thumbOf } from './thumbs';
 import { createToaster } from './toast';
 import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
@@ -193,6 +200,13 @@ const HALL_SPRITE: Record<B.HallId, keyof typeof sprites.hall> = {
 function hallImage(id: B.HallId): string {
   return `<img class="item" src="${import.meta.env.BASE_URL}assets/${sprites.hall[HALL_SPRITE[id]].file}" alt="" />`;
 }
+
+/**
+ * 업적 갈래에서만 쓰는 인장과 품계 명패의 그림. 스타일시트가 쓰는 것과 같은 파일이라 여기서 받아 두면 그 갈래를 처음 열 때 다시 받지 않는다.
+ * 뒤의 둘은 선계의 품계라 등선한 뒤에만 보인다
+ */
+const ACH_ART_MORTAL = [achSealInk, achTitleWood, achTitleSilver, achTitleCrimson];
+const ACH_ART_IMMORTAL = [achTitleJade, achTitleImperial];
 
 function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
@@ -1545,8 +1559,35 @@ export function createUi(
     if (document.activeElement === document.body || document.activeElement !== annalsReturn) $('annals-open').focus();
     annalsReturn = null;
   };
+  /**
+   * 강호 기록의 그림을 미리 받아 둔다. 연대기의 그림 띠, 화첩에 수집한 그림, 업적의 인장과 명패다.
+   * 전에는 갈래를 처음 열 때에야 받아서 그림이 한참 뒤에 떴다(사용자가 짚었다). 줄인 그림이라 모두 받아도 수백 KB다.
+   * 받은 것을 쥐고 있어야 브라우저가 풀어 둔 그림을 버리지 않는다. 새로 수집한 것만 더 받는다
+   */
+  const warmedArt = new Map<string, HTMLImageElement>();
+  const warmAnnals = () => {
+    const s = getState();
+    const urls = [
+      ...MOMENTS.map((moment) => assetUrl(thumbOf(moment.file))),
+      ...codexArt(s).map(assetUrl),
+      ...ACH_ART_MORTAL,
+      ...(s.ascended ? ACH_ART_IMMORTAL : []),
+    ];
+    for (const url of urls) {
+      if (warmedArt.has(url)) continue;
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = url;
+      warmedArt.set(url, image);
+    }
+  };
+  // 시작한 뒤 한가할 때 받는다. 무대의 그림과 다투지 않는다. 한가한 때를 알려 주지 않는 브라우저(사파리)에서는 조금 기다렸다 받는다
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmAnnals, { timeout: 5000 });
+  else window.setTimeout(warmAnnals, 2500);
   const openAnnals = (opener: HTMLElement) => {
     annalsReturn = opener;
+    // 시작한 뒤에 수집한 그림을 마저 받는다
+    warmAnnals();
     annalsPanel.hidden = false;
     unlockAnnals = lockSiblings(annalsPanel);
     updateAnnals(getState());
@@ -3426,7 +3467,7 @@ export function createUi(
       for (const [index, moment] of MOMENTS.entries()) {
         const at = s.annals[moment.id];
         const card = momentCards[index];
-        if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(moment.file)}')`;
+        if (!card.style.backgroundImage) card.style.backgroundImage = `url('${assetUrl(thumbOf(moment.file))}')`;
         card.disabled = at === undefined;
         card.classList.toggle('unknown', card.disabled);
         setTip(card, card.disabled ? '' : `${moment.title}의 그림을 다시 본다`);
