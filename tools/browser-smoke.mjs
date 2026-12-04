@@ -179,10 +179,12 @@ try {
   await evaluate('murim.state.qi = 100');
   for (let level = 2; level <= 3; level++) {
     await until(() => evaluate("!byId('buy-mentalArt').disabled"), '심법 강화 준비');
+    await evaluate('document.fonts.ready.then(() => true)');
+    await until(guideVisible, `심법 ${level}레벨 강화 직전 길잡이와 단추가 화면 안에 보임`);
     const point = await evaluate("(() => { const r = byId('buy-mentalArt').getBoundingClientRect(); return { x: r.x + r.width/2, y: r.y + r.height/2 }; })()");
     await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await until(() => evaluate('murim.state.skills.mentalArt === ' + level), '터치로 심법 강화');
+    await until(() => evaluate('murim.state.skills.mentalArt === ' + level), `터치로 심법 ${level}레벨 강화`);
   }
   await until(() => evaluate("byId('breath').classList.contains('guide-target')"), '호흡 길잡이로 전환');
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });

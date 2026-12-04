@@ -6364,10 +6364,6 @@ button.info[aria-expanded='true'] {
   width: 100%;
 }
 
-.guide.inline + .skills .guide-target {
-  scroll-margin-bottom: 0.75rem;
-}
-
 .guide-funds {
   margin: 0 0 0.375rem;
   color: var(--accent);
