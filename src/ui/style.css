@@ -80,8 +80,6 @@
   --menu-sound: url('./textures/menu-sound.webp');
   --menu-sound-waves: url('./textures/menu-sound-waves.webp');
   --menu-settings: url('./textures/menu-settings.webp');
-  /* 주인공 카드에 매다는 능력치 패. 하계는 나무 패, 선계는 백옥 패다 */
-  --stat-tag: url('./textures/tag-mortal.webp');
   /* 굵은 붓 자국. 돌파처럼 가끔 누르는 큰 단추의 몸이다 */
   --brush-bar: url('./textures/stroke-bar.webp');
   /* 막대에 쓰는 긴 획과 그 붓끝. 굵은 붓 자국의 몸통을 이어 붙여 길게 엮은 것이다(tools/art/textures.ts) */
@@ -147,7 +145,6 @@
   --corner-bl: url('./textures/corner-immortal-bl.webp');
   --corner-br: url('./textures/corner-immortal-br.webp');
   --plaque: url('./textures/plaque-immortal.webp');
-  --stat-tag: url('./textures/tag-immortal.webp');
   --slot-frame: url('./textures/slot-immortal.webp');
 }
 
@@ -694,27 +691,17 @@ button.active:hover {
 }
 
 /*
- * 주인공 책갈피 맨 위의 초상 족자. 위는 그림의 띠, 그 아래에 족자의 봉을 걸고 능력치를 끈으로 매단 패로 건다(사용자가 시안에서 골랐다).
- * 전에는 띠의 아래에 종이를 깔고 능력치를 세 칸으로 놓았는데 가는 줄로 나눈 칸이 표처럼 보였다(사용자가 짚었다).
- * 띠는 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽에 얹는다. 초상은 띠보다 커서 가슴 아래가 잘린다.
- * 오른쪽은 종이 빛으로 덮고 경지, 칭호, 겨루는 자리를 오른쪽 끝에 맞춰 적는다
+ * 주인공 책갈피 맨 위의 초상 띠. 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽에 얹는다. 초상은 띠보다 커서 가슴 아래가 잘린다.
+ * 오른쪽은 종이 빛으로 덮고 경지, 칭호, 겨루는 자리, 능력치를 한 단으로 쌓아 모두 오른쪽 끝에 맞춘다(사용자가 시안에서 골랐다).
+ * 능력치를 띠 아래의 칸이나 봉에 매단 패로 빼 보았는데, 한 단에 쌓고 맞춤만 하나로 모은 쪽이 낫다고 사용자가 정했다
  */
-.hero-card {
-  /* 띠의 키. 바꾸면 src/ui/ui.ts의 PORTRAIT_BAND도 바꾼다 */
-  --hero-band: 7.125rem;
-  /* 패의 키. 끈 구멍의 자리는 이 키에 견준 값이다(tools/art/textures.ts의 statTags가 잰다) */
-  --hero-tag: 2.625rem;
-  /* 봉의 한가운데에서 패의 윗변까지 */
-  --hero-drop: 0.875rem;
-  position: relative;
-  margin-bottom: 0.3125rem;
-}
-
 .hero-band {
   position: relative;
   /* 띠 안의 겹(글 2, 흐림 1)을 띠 안에 가둔다. 안 가두면 굴렸을 때 글이 위에 붙은 책갈피 줄을 덮는다 */
   isolation: isolate;
-  height: var(--hero-band);
+  /* 키를 바꾸면 src/ui/ui.ts의 PORTRAIT_BAND도 바꾼다 */
+  height: 10rem;
+  margin-bottom: 0.125rem;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--ink) 48%, var(--line-deep));
   border-radius: 0.25rem;
@@ -744,146 +731,69 @@ button.active:hover {
   filter: drop-shadow(0 0.25rem 0.5rem rgba(0, 0, 0, 0.18));
 }
 
-/* 경지, 칭호, 겨루는 자리. 세로 한가운데에 놓고 모두 오른쪽 끝에 맞춘다. 아래는 봉이 덮는 만큼 띄운다 */
+/* 경지, 칭호, 겨루는 자리, 능력치. 세로 한가운데에 놓고 모두 오른쪽 끝에 맞춘다 */
 .hero-band-text {
   position: absolute;
   z-index: 2;
   top: 0;
-  bottom: 0.25rem;
+  bottom: 0;
   right: 0.875rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  width: 56%;
+  width: 54%;
   text-align: right;
 }
 
 .hero-band-name {
   font-family: var(--font-display);
-  font-size: 1.625rem;
-  line-height: 1.15;
+  font-size: 1.5rem;
+  line-height: 1.1;
 }
 
 .hero-band-sub {
-  margin-top: 0.3125rem;
+  margin-top: 0.1875rem;
   font-size: 0.8125rem;
   color: var(--ink-soft);
   line-height: 1.4;
+  /* 두 줄로 꺾이면 능력치가 띠 밖으로 밀린다. 가장 긴 글('선방 1위. 더 꺾을 상대가 없다')이 360 창에서 꺾였다 */
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 글의 단을 넓혀 가장 긴 겨루는 자리의 글이 한 줄에 든다 */
+@container app (max-width: 38rem) {
+  .hero-band-text {
+    width: 58%;
+  }
 }
 
 /*
- * 족자의 아랫봉. 복귀 족자와 무대 알림 족자에 쓰는 것과 같은 봉이라 초상의 띠가 같은 족자로 읽힌다.
- * 띠의 아랫변에 걸치고 양 끝의 축두가 띠 밖으로 조금 나온다
+ * 능력치. 가는 줄 하나로 위의 이름 묶음과 가르고, 이름과 숫자를 두 단으로 오른쪽 끝에 붙인다.
+ * 숫자의 단에 너비를 주어서 숫자가 바뀌어도 이름의 단이 흔들리지 않는다
  */
-.hero-rod {
-  position: absolute;
-  z-index: 3;
-  left: -0.1875rem;
-  right: -0.1875rem;
-  top: calc(var(--hero-band) - 0.375rem);
-  height: 0.75rem;
-  background: var(--scroll-rod) center / 100% 100% no-repeat;
-  filter: drop-shadow(0 0.125rem 0.1875rem rgba(0, 0, 0, 0.32));
-  pointer-events: none;
-}
-
-/* 봉에 매단 능력치의 패. 비무가 열리기 전에는 초당 생산 하나만 가운데에 걸린다 */
 .hero-band-stats {
-  position: relative;
-  z-index: 2;
+  align-self: stretch;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  margin: var(--hero-drop) 0 0;
-  padding: 0 0.875rem;
-}
-
-/*
- * 패 한 장. 받은 그림을 양 끝(구멍이 있는 조각)은 그대로 두고 가운데만 가로로 늘인다. 조각의 너비는 키의 0.625배다(144픽셀 가운데 90).
- * 행동 단추의 목패와 달리 테가 가늘고 모서리가 둥글어서 누르는 것과 보는 것이 모양으로 갈린다. 선계에서는 백옥 패다
- */
-.hero-stat {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  /* 글이 양 끝 조각 사이보다 넓으면 양쪽으로 고르게 넘친다. 이것이 없으면 좁은 패에서 글이 오른쪽으로 쏠린다 */
-  justify-content: center;
-  align-content: center;
-  min-width: 0;
-  height: var(--hero-tag);
-  /* 구멍이 위쪽에 있어서 글을 조금 내린다 */
-  padding-top: 0.1875rem;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 0 calc(var(--hero-tag) * 0.625);
-  border-image-source: var(--stat-tag);
-  border-image-slice: 0 90 fill;
-  border-image-repeat: stretch;
-  filter: drop-shadow(0 0.1875rem 0.25rem rgba(0, 0, 0, 0.26));
-}
-
-.hero-stat:only-child {
-  justify-self: center;
-  width: 42%;
-}
-
-/*
- * 패를 매단 끈 두 가닥과 매듭. 봉의 한가운데에서 내려와 패의 구멍에서 매듭으로 끝난다.
- * 구멍은 양 끝에서 키의 0.342배 안쪽, 윗변에서 0.2배 아래에 있다. 끈과 매듭을 그림으로 받지 않은 것은 패의 수와 창의 너비에 따라 자리가 달라져서다.
- * 자리는 테두리 상자의 안쪽(양 끝 조각을 뺀 곳)에서 재므로 조각의 너비(0.625배)를 뺀다
- */
-.hero-stat::before,
-.hero-stat::after {
-  --knot: 0.21875rem;
-  content: '';
-  position: absolute;
-  top: calc(var(--hero-drop) * -1);
-  width: calc(var(--knot) * 2);
-  height: calc(var(--hero-drop) + var(--hero-tag) * 0.2 + var(--knot));
-  background:
-    radial-gradient(circle at 40% calc(100% - var(--knot) - 0.03125rem), #d65c50 0, #8a241b calc(var(--knot) - 0.0625rem), rgba(60, 12, 8, 0.55) calc(var(--knot) - 0.03125rem), transparent var(--knot)),
-    linear-gradient(to right, #7c2018, #b8392d 55%, #7c2018) center top / 0.125rem calc(100% - var(--knot)) no-repeat;
-  pointer-events: none;
-}
-
-.hero-stat::before {
-  left: calc(var(--hero-tag) * (0.342 - 0.625) - var(--knot));
-}
-
-.hero-stat::after {
-  right: calc(var(--hero-tag) * (0.342 - 0.625) - var(--knot));
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: 0.0625rem 0.75rem;
+  margin: 0.3125rem 0 0;
+  padding-top: 0.3125rem;
+  border-top: 1px solid rgba(var(--ink-rgb), 0.2);
+  font-size: 0.8125rem;
 }
 
 .hero-band-stats dt {
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  line-height: 1.15;
-  color: color-mix(in srgb, var(--ink) 72%, transparent);
-  white-space: nowrap;
+  color: var(--ink-soft);
 }
 
 .hero-band-stats dd {
+  min-width: 4.25rem;
   margin: 0;
-  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.05;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* 좁은 화면에서는 패 사이와 양옆을 좁혀 패를 넓히고 이름을 조금 줄인다. 그대로 두면 360 창에서 '초당 내공'의 끝 글자가 오른쪽 매듭에 닿는다 */
-@container app (max-width: 38rem) {
-  .hero-band-stats {
-    gap: 0.3125rem;
-    padding: 0 0.5rem;
-  }
-
-  .hero-band-stats dt {
-    font-size: 0.625rem;
-    letter-spacing: 0;
-  }
 }
 
 /*
@@ -7341,7 +7251,7 @@ button.act.charged.ink-pop::after {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.3125rem;
+  gap: 0.1875rem;
 }
 
 /*

@@ -6,4 +6,6 @@ ChatGPT로 만든 그림의 원본을 받은 그대로 이 폴더에 올린다. 
 
 가공한 결과는 `public/assets/`에 들어간다. 이 폴더의 파일은 고치지 않는다.
 
-이 가운데 `title.png`, `ending.png`, `scene-*.png`(큰 순간의 그림 네 장), `paper.png`, `strokes-sheet.png`, `book-spine.webp`, `brand-logo.webp`, `menu-icons-sheet.webp`, `stat-tags-sheet.webp`는 `tools/art/textures.ts`가 가공한다. 한지의 결과 제목 밑의 붓 자국, 굵은 붓 자국으로 엮은 막대의 긴 획은 `src/ui/textures/`에도 들어가고, 무공서의 책등과 제목의 손글씨, 머리 줄 메뉴의 물건 그림, 주인공 카드에 매다는 능력치 패는 거기에만 들어간다.
+이 가운데 `title.png`, `ending.png`, `scene-*.png`(큰 순간의 그림 네 장), `paper.png`, `strokes-sheet.png`, `book-spine.webp`, `brand-logo.webp`, `menu-icons-sheet.webp`는 `tools/art/textures.ts`가 가공한다. 한지의 결과 제목 밑의 붓 자국, 굵은 붓 자국으로 엮은 막대의 긴 획은 `src/ui/textures/`에도 들어가고, 무공서의 책등과 제목의 손글씨, 머리 줄 메뉴의 물건 그림은 거기에만 들어간다.
+
+`stat-tags-sheet.webp`(주인공 카드에 매다는 능력치 패)는 1.51.0에 썼다가 1.51.1에서 내렸다. 지금은 가공하지 않고 원본만 둔다.
