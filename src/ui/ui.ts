@@ -3790,7 +3790,7 @@ export function createUi(
       button.setAttribute('aria-disabled', String(sealed));
       button.tabIndex = sealed ? -1 : 0;
       setTip(button, '');
-      // 봉인된 책갈피는 가운데 큰 자물쇠, 바로 다음 목표는 글자 옆 작은 자물쇠와 진행 막대를 단다
+      // 봉인된 책갈피는 가운데 옅은 자물쇠, 바로 다음 목표는 글자 옆 작은 자물쇠와 진행 막대를 단다
       const lock = button.querySelector<HTMLImageElement>('.tab-lock')!;
       if ((sealed || state === 'next') && !lock.getAttribute('src')) lock.src = SEAL_LOCK_URL;
       if (state === 'next') (button.querySelector<HTMLElement>('.tab-progress i')!).style.width = `${(tabUnlock(id, s).progress * 100).toFixed(1)}%`;
