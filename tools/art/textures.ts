@@ -7,6 +7,7 @@
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * - brand-logo.webp: 붓으로 쓴 제목 '무림 문파'. 글씨만 잘라 먹의 짙기를 투명도로 바꾼다
  * - menu-icons-sheet.webp: 머리 줄 메뉴의 물건 그림 셋. 몸을 한가운데에 두고 잘라 줄이고, 징 옆의 울림 줄은 따로 낸다
+ * - stat-tags-sheet.webp: 주인공 카드에 매다는 능력치 패 둘(하계 나무 패, 선계 백옥 패). 위아래 두 덩어리를 잘라 줄이고 끈 구멍의 자리를 잰다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -1161,6 +1162,108 @@ async function menuIcons(): Promise<void> {
   }
 }
 
+/** 매다는 패 한 장의 키(픽셀). 화면에서는 2.625rem(가장 큰 화면에서 67픽셀쯤)으로 놓는다 */
+const STAT_TAG_HEIGHT = 144;
+
+/**
+ * 주인공 카드에 매다는 능력치 패(stat-tags-sheet.webp). 투명 배경에 위가 하계 나무 패, 아래가 선계 백옥 패다.
+ * 패마다 위쪽 양 끝에 끈을 꿰는 구멍이 하나씩 뚫려 있다. 화면은 양 끝(구멍이 있는 조각)을 그대로 두고 가운데만 가로로 늘여 쓰고,
+ * 코드가 구멍의 자리에 끈과 매듭을 긋는다. 그래서 구멍의 자리를 재서 적어 둔다. 구멍이 둘이 아니거나 두 패의 자리가 다르면
+ * 그림이 달라진 것이니 멈추고 src/ui/style.css의 .hero-stat을 다시 맞춘다
+ */
+async function statTags(): Promise<void> {
+  const file = `${RAW}/stat-tags-sheet.webp`;
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const solid = (x: number, y: number) => data[(y * width + x) * 4 + 3] > 24;
+  const spans: [number, number][] = [];
+  let start = -1;
+  for (let y = 0; y <= height; y++) {
+    let has = false;
+    if (y < height) {
+      for (let x = 0; x < width && !has; x++) has = solid(x, y);
+    }
+    if (has && start < 0) start = y;
+    else if (!has && start >= 0) {
+      if (y - start > 60) spans.push([start, y - 1]);
+      start = -1;
+    }
+  }
+  const names = ['tag-mortal', 'tag-immortal'];
+  if (spans.length !== names.length) throw new Error(`stat-tags-sheet: 패가 ${spans.length}개다`);
+  const measured: string[] = [];
+  for (let i = 0; i < names.length; i++) {
+    const [sy, ey] = spans[i];
+    let x0 = width;
+    let x1 = -1;
+    for (let y = sy; y <= ey; y++) {
+      for (let x = 0; x < width; x++) {
+        if (solid(x, y)) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+        }
+      }
+    }
+    const w = x1 - x0 + 1;
+    const h = ey - sy + 1;
+    // 구멍은 패 안에 갇힌 투명한 덩어리다. 가장자리에 닿는 투명한 곳(둥근 모서리의 바깥)은 구멍이 아니다
+    const seen = new Uint8Array(w * h);
+    const holes: { cx: number; cy: number; d: number }[] = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (seen[y * w + x] || solid(x0 + x, sy + y)) continue;
+        const stack = [y * w + x];
+        seen[y * w + x] = 1;
+        let count = 0;
+        let hx0 = x;
+        let hx1 = x;
+        let hy0 = y;
+        let hy1 = y;
+        let open = false;
+        while (stack.length) {
+          const at = stack.pop()!;
+          const ax = at % w;
+          const ay = (at - ax) / w;
+          count++;
+          hx0 = Math.min(hx0, ax);
+          hx1 = Math.max(hx1, ax);
+          hy0 = Math.min(hy0, ay);
+          hy1 = Math.max(hy1, ay);
+          for (const [nx, ny] of [[ax - 1, ay], [ax + 1, ay], [ax, ay - 1], [ax, ay + 1]]) {
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) {
+              open = true;
+              continue;
+            }
+            if (seen[ny * w + nx] || solid(x0 + nx, sy + ny)) continue;
+            seen[ny * w + nx] = 1;
+            stack.push(ny * w + nx);
+          }
+        }
+        if (!open && count > 30) holes.push({ cx: (hx0 + hx1 + 1) / 2, cy: (hy0 + hy1 + 1) / 2, d: hx1 - hx0 + 1 });
+      }
+    }
+    if (holes.length !== 2) throw new Error(`stat-tags-sheet: ${names[i]}의 구멍이 ${holes.length}개다`);
+    holes.sort((p, q) => p.cx - q.cx);
+    // 키에 견준 구멍의 자리. 왼쪽 구멍은 왼쪽 끝에서, 오른쪽 구멍은 오른쪽 끝에서 잰다
+    const left = holes[0].cx / h;
+    const right = (w - holes[1].cx) / h;
+    const down = (holes[0].cy + holes[1].cy) / 2 / h;
+    measured.push(`${left.toFixed(3)}/${right.toFixed(3)}/${down.toFixed(3)}`);
+    const outW = Math.round((STAT_TAG_HEIGHT * w) / h);
+    const out = await sharp(file)
+      .extract({ left: x0, top: sy, width: w, height: h })
+      .resize(outW, STAT_TAG_HEIGHT, { fit: 'fill', kernel: 'lanczos3' })
+      .webp({ quality: 90, alphaQuality: 95, effort: 6 })
+      .toFile(`${CSS_OUT}/${names[i]}.webp`);
+    console.log(
+      `${names[i]}.webp ${outW}×${STAT_TAG_HEIGHT} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB · 구멍 왼쪽 ${left.toFixed(3)} 오른쪽 ${right.toFixed(3)} 아래로 ${down.toFixed(3)} 지름 ${(holes[0].d / h).toFixed(3)} (키에 견준 값)`,
+    );
+  }
+  // 두 패의 구멍이 같은 자리여야 끈을 한 가지 값으로 긋는다(키의 100분의 2 안)
+  const [a, b] = measured.map((line) => line.split('/').map(Number));
+  if (a.some((value, k) => Math.abs(value - b[k]) > 0.02)) throw new Error(`stat-tags-sheet: 두 패의 구멍 자리가 다르다 (${measured.join(' · ')})`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -1172,6 +1275,7 @@ async function main(): Promise<void> {
   await scrollRod();
   await currencySeals();
   await menuIcons();
+  await statTags();
   await btnPlaques();
   await slotFrames();
   await strokes();

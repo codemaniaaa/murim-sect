@@ -153,8 +153,8 @@ function qiName(s: G.GameState): string {
  */
 const PORTRAIT_REM_PER_PX = 0.0168;
 
-/** 초상 띠의 키(rem). style.css의 .hero-band와 같다 */
-const PORTRAIT_BAND = 9.5;
+/** 초상 띠의 키(rem). style.css의 .hero-card에 적은 --hero-band와 같다 */
+const PORTRAIT_BAND = 7.125;
 /** 초상의 머리끝과 띠 윗변 사이(rem). 선계의 관과 강호의 상투가 잘리지 않게 한다 */
 const PORTRAIT_HEADROOM = 0.375;
 
@@ -447,15 +447,18 @@ const TEMPLATE = `
           <button data-tab="log" data-name="기록"><img class="tab-lock" alt="" aria-hidden="true" /><span class="tab-progress" aria-hidden="true"><i></i></span><span class="tab-name">기록</span><i class="dot" hidden></i></button>
         </div>
         <div class="tab-panel train-panel" data-panel="train" hidden>
-          <div class="hero-band" data-id="hero-band">
-            <img class="hero-band-portrait" data-id="hero-portrait" alt="" />
-            <div class="hero-band-text">
-              <div class="hero-band-head">
-                <div class="hero-band-name" data-id="hero-band-name"></div>
-                <span class="hero-title-badge" data-id="hero-title" hidden></span>
+          <div class="hero-card">
+            <div class="hero-band" data-id="hero-band">
+              <img class="hero-band-portrait" data-id="hero-portrait" alt="" />
+              <div class="hero-band-text">
+                <div class="hero-band-head">
+                  <div class="hero-band-name" data-id="hero-band-name"></div>
+                  <span class="hero-title-badge" data-id="hero-title" hidden></span>
+                </div>
+                <div class="hero-band-sub" data-id="hero-band-sub"></div>
               </div>
-              <div class="hero-band-sub" data-id="hero-band-sub"></div>
             </div>
+            <i class="hero-rod" aria-hidden="true"></i>
             <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
           </div>
           <div class="row sheet card meridian" data-id="meridian-row" hidden>
@@ -3662,11 +3665,11 @@ export function createUi(
     ];
     const head = `${G.stageName(s.stage)}|${qi}`;
     const hero = G.heroStats(s);
-    // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리를 옆에, 셈의 끝줄을 아래에 적는다
+    // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리를 옆에, 셈의 끝줄을 아래의 패에 적는다
     const portrait = portraitOf(s.stage);
     const backdrop = backdropUrl(s) ?? '';
     const sub = standingLine(s);
-    // 능력치는 띠의 아래에 칸으로 나란히 놓는다. 이름과 숫자를 한 칸에 묶어야 어느 숫자가 무엇인지 따라가지 않아도 된다
+    // 능력치는 띠 아래의 봉에 매단 패에 하나씩 적는다. 이름과 숫자를 한 패에 묶어야 어느 숫자가 무엇인지 따라가지 않아도 된다
     const stat = (name: string, value: number) => `<div class="hero-stat"><dt>${name}</dt><dd>${formatNumber(value)}</dd></div>`;
     const stats = [stat(`초당 ${qi}`, G.qiRate(s)), ...(G.duelUnlocked(s) ? [stat('공격', hero.atk), stat('체력', hero.hp)] : [])].join('');
     const band = `${portrait.url}|${backdrop}|${sub}|${stats}`;
