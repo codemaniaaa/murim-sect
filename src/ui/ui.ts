@@ -9,6 +9,7 @@ import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCa
 import type { Backdrop } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
+import { cycleTab, lockSiblings } from './modal-focus';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
@@ -739,7 +740,7 @@ const TEMPLATE = `
       </div>
     </aside>
   </main>
-  <div class="annals-modal" data-id="annals-panel" role="dialog" aria-label="강호 기록" hidden>
+  <div class="annals-modal" data-id="annals-panel" role="dialog" aria-modal="true" aria-label="강호 기록" hidden>
     <div class="sheet annals-panel">
       <div class="annals-head">
         <h2 class="annals-title">강호 기록</h2>
@@ -1533,14 +1534,25 @@ export function createUi(
       liftArmedUntil = now + 4000;
     }
   });
-  $('annals-open').addEventListener('click', () => {
-    const panel = $('annals-panel');
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) {
-      updateAnnals(getState());
-      $('annals-close').focus();
-    }
-  });
+  const annalsPanel = $('annals-panel');
+  let unlockAnnals: (() => void) | undefined;
+  let annalsReturn: HTMLElement | null = null;
+  const closeAnnals = () => {
+    annalsPanel.hidden = true;
+    unlockAnnals?.();
+    unlockAnnals = undefined;
+    annalsReturn?.focus({ preventScroll: true });
+    if (document.activeElement === document.body || document.activeElement !== annalsReturn) $('annals-open').focus();
+    annalsReturn = null;
+  };
+  const openAnnals = (opener: HTMLElement) => {
+    annalsReturn = opener;
+    annalsPanel.hidden = false;
+    unlockAnnals = lockSiblings(annalsPanel);
+    updateAnnals(getState());
+    $('annals-close').focus();
+  };
+  $('annals-open').addEventListener('click', () => openAnnals($('annals-open')));
   // 큰 순간의 그림 띠를 누르면 그 그림을 다시 본다
   $('annals-strip').addEventListener('click', (e) => {
     const id = momentOf((e.target as HTMLElement).closest<HTMLElement>('[data-moment]')?.dataset.moment ?? '')?.id;
@@ -1600,12 +1612,10 @@ export function createUi(
       }
     }
   });
-  $('annals-close').addEventListener('click', () => {
-    $('annals-panel').hidden = true;
-  });
+  $('annals-close').addEventListener('click', closeAnnals);
   // 강호 기록은 화면을 덮는 판이다. 종이 밖의 어두운 자리를 누르거나 Esc를 누르면 닫는다
   $('annals-panel').addEventListener('pointerdown', (e) => {
-    if (e.target === e.currentTarget) $('annals-panel').hidden = true;
+    if (e.target === e.currentTarget) closeAnnals();
   });
   $('artifact-forge').addEventListener('click', () => act(G.forgeArtifact(getState())));
   $('bake').addEventListener('click', () => act(G.startBake(getState())));
@@ -1829,14 +1839,11 @@ export function createUi(
     $('set-body').scrollTop = 0;
     setScroll.refresh(true);
   };
-  let settingsBackground: HTMLElement[] = [];
+  let unlockSettings: (() => void) | undefined;
   const openSettings = (tab: SettingsTab = settingsTab) => {
     if (!$('settings').hidden) return;
-    settingsBackground = Array.from(document.body.children).filter(
-      (node): node is HTMLElement => node instanceof HTMLElement && node !== modalHost && !node.inert,
-    );
     settingsReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    for (const node of settingsBackground) node.inert = true;
+    unlockSettings = lockSiblings(modalHost);
     $('settings').hidden = false;
     showSettingsTab(tab);
     $('settings-sheet').focus();
@@ -1845,8 +1852,8 @@ export function createUi(
     if ($('settings').hidden) return;
     $('settings').hidden = true;
     closeConfirm();
-    for (const node of settingsBackground) node.inert = false;
-    settingsBackground = [];
+    unlockSettings?.();
+    unlockSettings = undefined;
     settingsReturn?.focus();
     settingsReturn = null;
   };
@@ -1862,20 +1869,13 @@ export function createUi(
   });
   document.addEventListener('keydown', (e) => {
     if (modalHost.inert) return;
-    if (e.key === 'Tab' && !$('settings').hidden) {
-      const sheet = $('settings-sheet');
-      const controls = Array.from(sheet.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]'))
-        .filter((node) => node.tabIndex >= 0 && node.getClientRects().length > 0);
-      const edge = e.shiftKey ? controls[0] : controls.at(-1);
-      if (document.activeElement === edge || document.activeElement === sheet || !sheet.contains(document.activeElement)) {
-        e.preventDefault();
-        (e.shiftKey ? controls.at(-1) : controls[0])?.focus();
-      }
-    }
+    if (document.querySelector('.moment, .ending')) return;
+    if (!$('settings').hidden) cycleTab(e, $('settings-sheet'));
+    else if (!annalsPanel.hidden) cycleTab(e, annalsPanel);
     if (e.key === 'Escape') {
       // 설정창이 강호 기록보다 위에 뜨므로 설정창부터 닫는다. 펼친 초식 목록은 그 둘이 닫힌 뒤에 접는다
       if (!$('settings').hidden) closeSettings();
-      else if (!$('annals-panel').hidden) $('annals-panel').hidden = true;
+      else if (!annalsPanel.hidden) closeAnnals();
       else if (formsOpen !== null) {
         formsOpen = null;
         update();
@@ -1888,7 +1888,7 @@ export function createUi(
     const inputFocused = tag === 'INPUT' && (activeEl as HTMLInputElement).type !== 'checkbox' || tag === 'TEXTAREA' || tag === 'SELECT' || (activeEl as HTMLElement | null)?.isContentEditable === true;
     const controlFocused = tag === 'BUTTON' || tag === 'INPUT' || tag === 'A';
     const titleOpen = Boolean(document.querySelector('.title'));
-    const blocked = !$('settings').hidden || !$('return').hidden || titleOpen || Boolean(document.querySelector('.moment, .ending'));
+    const blocked = !$('settings').hidden || (!$('return').hidden && Boolean(annalsPanel.hidden)) || titleOpen;
     const action = resolveShortcut(
       { code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat },
       { blocked, annalsOpen: !$('annals-panel').hidden, inputFocused, controlFocused },
@@ -1910,7 +1910,8 @@ export function createUi(
       const btn = $<HTMLButtonElement>('break');
       if (!btn.disabled) btn.click();
     } else if (action.type === 'annals') {
-      $('annals-open').click();
+      if (annalsPanel.hidden) openAnnals(activeEl instanceof HTMLElement ? activeEl : $('annals-open'));
+      else closeAnnals();
     } else if (action.type === 'tab') {
       const openTabs = TAB_ORDER.filter((tab) => {
         const btn = $(`tabs`).querySelector<HTMLElement>(`[data-tab="${tab}"]`);
@@ -2680,6 +2681,7 @@ export function createUi(
   }
 
   function updateDuel(s: G.GameState): void {
+    $('stage-wrap').classList.toggle('dueling', s.duel !== null);
     const unlocked = G.duelUnlocked(s);
     // 명성과 경지 줄은 처음부터 둔다. 비무가 열리는 순간에 줄이 생기면 무대가 53픽셀 줄며 화면이 출렁였다.
     // 명성은 비무로 쌓이므로 그전에는 0이고 돌파 단추도 누를 수 없다(사용자가 골랐다)

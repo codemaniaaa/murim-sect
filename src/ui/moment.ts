@@ -1,4 +1,5 @@
 import './moment.css';
+import { cycleTab, lockSiblings } from './modal-focus';
 
 /**
  * 큰 순간. 게임을 나누는 고비 넷에 그림 한 장을 화면 가득 띄운다.
@@ -81,6 +82,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
   screen.className = 'moment';
   screen.dataset.moment = info.def.id;
   screen.setAttribute('role', 'dialog');
+  screen.setAttribute('aria-modal', 'true');
   screen.setAttribute('aria-label', info.def.title);
   screen.innerHTML = `
     <div class="moment-art" aria-hidden="true"></div>
@@ -100,7 +102,9 @@ export function showMoment(info: MomentInfo): MomentHandle {
   const when = find('.moment-when');
   when.textContent = info.when;
   when.hidden = info.when === '';
+  const opener = document.activeElement;
   document.body.appendChild(screen);
+  const unlock = lockSiblings(screen);
 
   // 붓글씨의 글꼴이 준비되면 제목을 긋는다
   const ready = () => screen.classList.add('ready');
@@ -113,11 +117,20 @@ export function showMoment(info: MomentInfo): MomentHandle {
     const leave = () => {
       if (performance.now() - born < GUARD_MS || screen.classList.contains('closing')) return;
       screen.classList.add('closing');
-      document.removeEventListener('keydown', onKey, true);
-      window.setTimeout(() => screen.remove(), CLOSE_MS);
-      resolve();
+      window.setTimeout(() => {
+        document.removeEventListener('keydown', onKey, true);
+        screen.remove();
+        // 다른 창이 진행을 맡은 동안에는 그 알림이 포커스를 계속 갖는다.
+        if (!screen.inert) {
+          unlock();
+          if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+        }
+        resolve();
+      }, CLOSE_MS);
     };
     const onKey = (e: KeyboardEvent) => {
+      if (screen.inert) return;
+      cycleTab(e, screen);
       if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return;
       // 밑에 깔린 화면의 단추가 함께 눌리지 않게 여기서 받는다
       e.preventDefault();

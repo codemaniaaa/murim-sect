@@ -17,8 +17,11 @@ const EDGE = 8;
 const BAND_MAX = 560;
 /** 막대가 이보다 짧아지면 체력의 차이가 읽히지 않는다. 양 끝의 구름무늬가 40쯤을 먹는다 */
 const BAR_MIN = 96;
+const BAND_MIN = 2 * (RING_D + BAR_MIN + DIAL_GAP) + DIAL_D;
 
 export interface BandLayout {
+  /** 이 배율로 캔버스를 줄인 뒤 아래 좌표에 띠를 그린다 */
+  scale: number;
   /** 원판의 가운데 */
   cx: number;
   /** 막대 하나의 길이 */
@@ -34,19 +37,22 @@ export interface BandLayout {
 
 /**
  * 띠의 자리. 두 사람의 가운데에 원판을 두되, 무대 왼쪽 위의 경지 낙관(left까지)과 겹치지 않게 오른쪽으로 민다.
- * 자리가 모자라면 막대를 줄이고, 그래도 모자라면 남은 자리의 가운데에 둔다
+ * 막대와 초상이 다 들어가지 않으면 띠 전체를 남은 너비에 맞춘다.
  */
 export function bandLayout(width: number, heroX: number, foeX: number, left: number): BandLayout {
   const from = Math.max(left, EDGE);
   const to = width - EDGE;
-  const room = Math.min(to - from, BAND_MAX);
+  const available = Math.max(1, to - from);
+  const scale = Math.min(1, available / BAND_MIN);
+  const room = Math.min(available / scale, BAND_MAX);
   const bar = Math.max(BAR_MIN, (room - 2 * RING_D - DIAL_D - 2 * DIAL_GAP) / 2);
   const span = 2 * RING_D + DIAL_D + 2 * DIAL_GAP + 2 * bar;
   const half = span / 2;
-  const mid = (heroX + foeX) / 2;
-  const cx = span > to - from ? (from + to) / 2 : Math.min(to - half, Math.max(from + half, mid));
+  const mid = (heroX + foeX) / (2 * scale);
+  const cx = Math.min(to / scale - half, Math.max(from / scale + half, mid));
   const inner = DIAL_D / 2 + DIAL_GAP;
   return {
+    scale,
     cx,
     bar,
     heroBar: [cx - inner - bar, cx - inner],

@@ -186,6 +186,11 @@ body {
   container: app / inline-size;
 }
 
+/* 입문 직후에는 화면 틀이 다음 Tab의 출발점이다. 테는 실제 조작에 표시한다. */
+#app:focus {
+  outline: none;
+}
+
 /*
  * 화면 바깥 전용 배경. 하계(수묵 산수 벼랑)와 선계(청록·남빛 운해) 전용 그림을 깔아
  * 넓은 창(QHD 등) 좌우 여백과 카드 사이 틈에서도 격 있는 여백을 유지한다
@@ -1421,6 +1426,12 @@ button.info[aria-expanded='true'] {
 .stage-wrap canvas {
   display: block;
   width: 100%;
+}
+
+@container column (max-width: 31rem) {
+  .stage-wrap.dueling .stage-seal {
+    top: calc(4.875rem * var(--stage-zoom, 1));
+  }
 }
 
 /* 그림 귀퉁이에 찍는 낙관. 지금의 경지다 */
@@ -6344,6 +6355,21 @@ button.info[aria-expanded='true'] {
 /* 띠로 붙었을 때. 화면을 따라 움직이므로 미끄러지는 움직임을 뺀다 */
 .guide[data-side='none'] {
   transition: none;
+}
+
+.guide.inline {
+  position: static;
+  width: 100%;
+}
+
+.guide.inline + .skills .guide-target {
+  scroll-margin-bottom: 0.75rem;
+}
+
+.guide-funds {
+  margin: 0 0 0.375rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
 .guide-head {

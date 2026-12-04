@@ -26,6 +26,15 @@ describe('비무 대결 띠의 자리', () => {
     const at = bandLayout(760, 304, 547, 436);
     expect(at.bar).toBeGreaterThanOrEqual(96);
   });
+
+  it.each([[290, 0], [330, 0], [360, 0], [480, 96], [839, 332]])(
+    '무대 너비 %i에서 낙관 끝 %i와 오른쪽 변 사이에 두 초상이 모두 들어간다',
+    (width, left) => {
+      const at = bandLayout(width, width * 0.34, width * 0.76, left);
+      expect((at.heroRing - RING_D / 2) * at.scale).toBeGreaterThanOrEqual(Math.max(8, left) - 0.001);
+      expect((at.foeRing + RING_D / 2) * at.scale).toBeLessThanOrEqual(width - 8 + 0.001);
+    },
+  );
 });
 
 describe('상대의 얼굴', () => {

@@ -94,12 +94,12 @@ try {
   }, 'Chrome 시험 탭 대기');
   connection = await connect(tab.webSocketDebuggerUrl);
   const { call, evaluate } = connection;
-  const viewport = (width, height, deviceScaleFactor) =>
-    call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile: false });
+  const viewport = (width, height, deviceScaleFactor, mobile = false) =>
+    call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor, mobile });
   await viewport(2048, 983, 1.25);
-  const key = async (name, code, modifiers = 0) => {
+  const key = async (name, code, modifiers = 0, physical = name) => {
     for (const type of ['rawKeyDown', 'keyUp'])
-      await call('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, modifiers });
+      await call('Input.dispatchKeyEvent', { type, key: name, code: physical, windowsVirtualKeyCode: code, modifiers });
   };
 
   // 새 문서에서만 조작한다. 닫히는 쪽의 pagehide 저장 뒤에 손상·읽기 실패를 재현한다.
@@ -144,6 +144,11 @@ try {
   const address = server.httpServer.address();
   await call('Page.navigate', { url: 'http://127.0.0.1:' + address.port + '/' });
   await until(() => evaluate('!!document.querySelector(".title-enter")'), '타이틀');
+  await evaluate('document.querySelector("[data-act=credits]").focus()');
+  await key('Tab', 9);
+  assert.equal(await evaluate('document.activeElement.dataset.act'), 'settings');
+  await key('Tab', 9, 8);
+  assert.equal(await evaluate('document.activeElement.dataset.act'), 'credits');
   await evaluate(`const opener = document.querySelector('[data-act=settings]'); opener.focus(); opener.click()`);
   await key('Tab', 9, 8);
   assert.equal(await evaluate("byId('settings-sheet').contains(document.activeElement)"), true);
@@ -151,8 +156,36 @@ try {
   assert.equal(await evaluate("byId('settings-sheet').contains(document.activeElement)"), true);
   await key('Escape', 27);
   assert.equal(await evaluate('document.activeElement === opener'), true);
+  assert.equal(await evaluate('document.querySelector("#app").inert'), true);
+  await viewport(360, 640, 1, true);
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true });
   await evaluate('document.querySelector(".title-enter").click()');
   await until(() => evaluate('!!window.murim && !document.querySelector(".title-enter")'), '게임 시작');
+
+  const guideVisible = () => evaluate(`(() => {
+    const note = document.querySelector('.guide.inline:not([hidden])')?.getBoundingClientRect();
+    const buy = byId('buy-mentalArt').getBoundingClientRect();
+    return note && note.top >= 0 && note.bottom <= buy.top && buy.bottom <= innerHeight + 1 &&
+      document.elementFromPoint(buy.x + buy.width / 2, buy.y + buy.height / 2)?.closest('button') === byId('buy-mentalArt');
+  })()`);
+  await until(guideVisible, '360 화면의 길잡이와 첫 강화');
+  await evaluate('window.scrollTo(0, 0)');
+  await delay(300);
+  assert.equal(await evaluate('window.scrollY'), 0);
+  await viewport(1300, 930, 1);
+  await until(() => evaluate('!document.querySelector(".guide.inline")'), '넓은 화면의 길잡이');
+  await viewport(390, 844, 1, true);
+  await until(guideVisible, '390 화면의 길잡이와 첫 강화');
+  await evaluate('murim.state.qi = 100');
+  for (let level = 2; level <= 3; level++) {
+    await until(() => evaluate("!byId('buy-mentalArt').disabled"), '심법 강화 준비');
+    const point = await evaluate("(() => { const r = byId('buy-mentalArt').getBoundingClientRect(); return { x: r.x + r.width/2, y: r.y + r.height/2 }; })()");
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until(() => evaluate('murim.state.skills.mentalArt === ' + level), '터치로 심법 강화');
+  }
+  await until(() => evaluate("byId('breath').classList.contains('guide-target')"), '호흡 길잡이로 전환');
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
 
   for (const [width, height] of [[2560, 1440], [1300, 930], [1920, 969], [500, 800]]) {
     await viewport(width, height, 1);
@@ -163,12 +196,33 @@ try {
   }
   await viewport(2048, 983, 1.25);
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(r => r.name.endsWith('/hero-7-hit.webp'))"), false);
-  await evaluate("murim.state.annals.rebirth = 1; byId('annals-open').click(); window.card = document.querySelector('[data-moment=rebirth]'); card.focus()");
+  await evaluate("murim.state.annals.rebirth = 1; byId('breath').focus()");
+  await key('r', 82, 0, 'KeyR');
+  await key('Tab', 9, 8);
+  assert.equal(await evaluate("byId('annals-panel').contains(document.activeElement)"), true);
+  await key('Tab', 9);
+  assert.equal(await evaluate("document.activeElement === byId('annals-close')"), true);
+  await key('r', 82, 0, 'KeyR');
+  assert.equal(await evaluate("document.activeElement === byId('breath')"), true);
+  await evaluate("byId('annals-open').click()");
+  await key('Escape', 27);
+  assert.equal(await evaluate("document.activeElement === byId('annals-open')"), true);
+  await evaluate("byId('annals-open').click(); window.card = document.querySelector('[data-moment=rebirth]'); card.focus()");
   const count = await evaluate("byId('annals-count').textContent");
   await evaluate('murim.state.time += 7');
   await until(() => evaluate(`byId('annals-count').textContent !== ${JSON.stringify(count)}`), '기록의 플레이 시간 갱신');
   assert.equal(await evaluate('document.activeElement === card && card.isConnected'), true);
+  await evaluate('card.click()');
+  await until(() => evaluate('!!document.querySelector(".moment")'), '기록에서 큰 순간 다시 보기');
+  await key('Tab', 9, 8);
+  assert.equal(await evaluate('document.activeElement.matches(".moment-go")'), true);
+  await until(async () => {
+    await key('Escape', 27);
+    return evaluate('!!document.querySelector(".moment.closing")');
+  }, '큰 순간 닫기');
+  await until(() => evaluate('!document.querySelector(".moment") && document.activeElement === card'), '기록의 그림으로 복귀');
   await evaluate("byId('annals-close').click(); murim.state.time = 2300");
+  assert.equal(await evaluate("document.activeElement === byId('annals-open')"), true);
   // 10초 주기 자동 저장이 실제로 두 곳에 도달할 때까지 기다린다.
   await until(() => evaluate("JSON.parse(localStorage.getItem('murim-sect-save'))?.state.time >= 2300"), '자동 저장');
   await until(() => evaluate("readDb('main').then(row => row?.state.time >= 2300)"), 'IndexedDB 주 저장');
@@ -199,7 +253,7 @@ try {
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('murim-sect-save')).version"), 4);
   assert.deepEqual(connection.pageErrors, []);
-  console.log('타이틀과 키보드, 기록 포커스, 자동 저장, 초기화와 되돌리기, 예비본 보존, 손상·읽기 실패·미지원 판 복구 검사 통과');
+  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
 } finally {
   if (connection) {
     await connection.call('Browser.close').catch(() => {});
