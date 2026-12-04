@@ -2301,11 +2301,11 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 다음 무공은 한지 표지에 이름과 해금 조건을 적는다. 그 뒤의 자리에는 작은 자물쇠만 둔다.
+ * 다음 무공은 같은 실 제본에 옅은 책등을 쓰고, 그 뒤의 자리는 바랜 한지 위에 자물쇠만 둔다.
  */
 .book.locked-book {
-  background: rgba(221, 213, 192, 0.04);
-  border: 1px dashed rgba(222, 212, 188, 0.28);
+  background: var(--worn) var(--grain) 0 0 / var(--grain-size);
+  border: 1px dashed var(--line-deep);
   box-shadow: none;
 }
 
@@ -2318,20 +2318,12 @@ button.info[aria-expanded='true'] {
 }
 
 .book.locked-book.next {
-  background: var(--grain) 0 0 / var(--grain-size), var(--paper-deep);
-  border-color: var(--line-deep);
+  background-color: color-mix(in srgb, var(--paper) 55%, var(--paper-deep));
 }
 
-.locked-book.next .book-spine {
-  background: #ded7c8;
-  color: #514839;
-  text-shadow: none;
-}
-
-/* 아직 없는 책이라 표지를 물 빠진 빛으로 옅게만 비춘다 */
+/* 열린 권과 같은 책등 그림에서 천의 빛만 조금 바랜다. 글자와 제본 실은 그대로 읽힌다. */
 .locked-book.next .book-spine::before {
-  opacity: 0.12;
-  filter: saturate(0.4);
+  filter: saturate(0.75) brightness(1.3);
 }
 
 .locked-book-body {
@@ -2346,8 +2338,8 @@ button.info[aria-expanded='true'] {
 .locked-book-lock {
   height: 1.125rem;
   width: auto;
-  opacity: 0.58;
-  filter: grayscale(1) brightness(1.5);
+  opacity: 0.84;
+  filter: grayscale(1) brightness(0.4);
 }
 
 .locked-book-cond {
