@@ -78,7 +78,7 @@ const profile = await mkdtemp(join(tmpdir(), 'murim-browser-'));
 const server = await preview({ logLevel: 'error', preview: { host: '127.0.0.1', port: 4173, open: false } });
 const chrome = process.env.CHROME_BIN ?? (process.platform === 'win32'
   ? join(process.env.ProgramFiles, 'Google/Chrome/Application/chrome.exe') : 'google-chrome');
-const browser = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-background-networking',
+const browser = spawn(chrome, ['--headless=new', '--mute-audio', '--disable-extensions', '--disable-background-networking',
   '--remote-debugging-port=' + port, '--user-data-dir=' + profile, blank], { stdio: 'ignore', windowsHide: true });
 let failure;
 browser.on('error', (error) => { failure = error; });
