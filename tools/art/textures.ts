@@ -6,7 +6,7 @@
  *   굵은 획(stroke-bar)으로는 돌파 줄의 막대에 쓰는 긴 획(stroke-gauge)도 엮는다
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * - brand-logo.webp: 붓으로 쓴 제목 '무림 문파'. 글씨만 잘라 먹의 짙기를 투명도로 바꾼다
- * - menu-icons-sheet.webp: 머리 줄 메뉴의 물건 그림 셋. 덩어리별로 잘라 줄이고, 징에서 소리 호선을 지운 그림도 낸다
+ * - menu-icons-sheet.webp: 머리 줄 메뉴의 물건 그림 셋. 몸을 한가운데에 두고 잘라 줄이고, 징 옆의 울림 줄은 따로 낸다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -1039,12 +1039,15 @@ async function stageParticles(): Promise<void> {
 
 /** 메뉴 아이콘 한 장의 한 변(픽셀). 화면에서는 2.125rem(가장 큰 화면에서 50픽셀쯤)으로 놓는다 */
 const MENU_ICON_SIZE = 128;
+/** 울림 줄 그림의 너비. 징의 칸보다 오른쪽으로 이만큼 넓다. CSS의 .menu-sound::after와 같은 값이다 */
+const MENU_WAVES_SPAN = 1.25;
 
 /**
  * 머리 줄 메뉴의 물건 그림(menu-icons-sheet.webp). 투명 배경에 왼쪽부터 펼친 책과 붓(강호 기록), 징(소리), 청동 톱니바퀴(설정)다.
- * 가로 세 덩어리를 잘라 정사각형(128×128)으로 낸다.
- * 소리를 끈 그림(menu-sound-off)은 따로 받지 않고 같은 징에서 소리 호선만 지워 만든다. 호선은 징에 닿지 않는 덩어리라
- * 가장 큰 덩어리(징과 틀)만 남기면 된다. 켠 그림과 같은 자리로 잘라서, 껐다 켤 때 징이 움직이지 않는다
+ * 물건마다 몸(가장 큰 덩어리)을 한가운데에 둔 정사각형(128×128)으로 낸다.
+ * 징 옆의 울림 줄 세 가닥은 징에 닿지 않는 덩어리라 따로 떼어 낸다(menu-sound-waves). 처음에는 울림 줄까지 한 칸에 넣었는데,
+ * 징의 몸만 다른 둘보다 작아지고 왼쪽으로 쏠려서 세 그림의 사이가 달라 보였다(사용자가 짚었다).
+ * 울림 줄은 징과 같은 배율로, 징의 칸에서 오른쪽으로만 넓힌 칸에 그려서 화면이 징 위에 그대로 포갠다. 소리를 끄면 울림 줄만 숨긴다
  */
 async function menuIcons(): Promise<void> {
   const file = `${RAW}/menu-icons-sheet.webp`;
@@ -1066,48 +1069,31 @@ async function menuIcons(): Promise<void> {
   }
   const names = ['menu-annals', 'menu-sound', 'menu-settings'];
   if (spans.length !== names.length) throw new Error(`menu-icons-sheet: 덩어리가 ${spans.length}개다`);
-  const save = async (name: string, pixels: Buffer, sx: number, ex: number) => {
-    let y0 = height;
-    let y1 = -1;
-    for (let y = 0; y < height; y++) {
-      for (let x = sx; x <= ex; x++) {
-        if (solid(x, y)) {
-          y0 = Math.min(y0, y);
-          y1 = Math.max(y1, y);
-          break;
-        }
-      }
-    }
-    const w = ex - sx + 1;
-    const h = y1 - y0 + 1;
-    const out = await sharp(pixels, { raw: { width, height, channels: 4 } })
-      .extract({ left: sx, top: y0, width: w, height: h })
-      .resize(MENU_ICON_SIZE, MENU_ICON_SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
-      .webp({ quality: 90, alphaQuality: 95, effort: 6 })
-      .toFile(`${CSS_OUT}/${name}.webp`);
-    console.log(`${name}.webp ${MENU_ICON_SIZE}×${MENU_ICON_SIZE} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
-  };
-  for (let i = 0; i < names.length; i++) await save(names[i], data, spans[i][0], spans[i][1]);
 
-  // 징의 칸에서 이어진 덩어리를 센다. 가장 큰 것이 징과 틀이고 나머지가 소리 호선이다
-  const [sx, ex] = spans[1];
+  // 이어진 덩어리마다 번호를 매기고 크기와 테두리를 잰다. 가장 큰 것이 물건의 몸이다
+  type Blob = { size: number; x0: number; x1: number; y0: number; y1: number };
   const label = new Int32Array(width * height);
-  const sizes: number[] = [0];
+  const blobs: Blob[] = [{ size: 0, x0: 0, x1: 0, y0: 0, y1: 0 }];
   const stack: number[] = [];
   for (let y = 0; y < height; y++) {
-    for (let x = sx; x <= ex; x++) {
+    for (let x = 0; x < width; x++) {
       if (!solid(x, y) || label[y * width + x]) continue;
-      const id = sizes.length;
-      sizes.push(0);
+      const id = blobs.length;
+      const blob: Blob = { size: 0, x0: x, x1: x, y0: y, y1: y };
+      blobs.push(blob);
       label[y * width + x] = id;
       stack.push(y * width + x);
       while (stack.length) {
         const at = stack.pop()!;
-        sizes[id]++;
         const ax = at % width;
         const ay = (at - ax) / width;
+        blob.size++;
+        blob.x0 = Math.min(blob.x0, ax);
+        blob.x1 = Math.max(blob.x1, ax);
+        blob.y0 = Math.min(blob.y0, ay);
+        blob.y1 = Math.max(blob.y1, ay);
         for (const [nx, ny] of [[ax - 1, ay], [ax + 1, ay], [ax, ay - 1], [ax, ay + 1]]) {
-          if (nx < sx || nx > ex || ny < 0 || ny >= height) continue;
+          if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
           if (!solid(nx, ny) || label[ny * width + nx]) continue;
           label[ny * width + nx] = id;
           stack.push(ny * width + nx);
@@ -1115,17 +1101,64 @@ async function menuIcons(): Promise<void> {
       }
     }
   }
-  const main = sizes.indexOf(Math.max(...sizes));
-  // 호선은 셋이다. 수가 다르면 그림이 달라진 것이니 눈으로 다시 본다
-  const arcs = sizes.filter((size, id) => id > 0 && id !== main && size > 200).length;
-  if (arcs !== 3) throw new Error(`menu-icons-sheet: 소리 호선이 ${arcs}개다`);
-  const quiet = Buffer.from(data);
-  for (let y = 0; y < height; y++) {
-    for (let x = sx; x <= ex; x++) {
-      if (label[y * width + x] !== main) quiet[(y * width + x) * 4 + 3] = 0;
+
+  /** 원본의 (left, top)에서 w×h만큼을 keep이 고른 덩어리만 남겨 잘라 낸다. 원본 밖은 투명하다 */
+  const cut = async (name: string, left: number, top: number, w: number, h: number, keep: (id: number) => boolean, outW: number) => {
+    const canvas = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = left + x;
+        const sy = top + y;
+        if (sx < 0 || sx >= width || sy < 0 || sy >= height) continue;
+        const from = (sy * width + sx) * 4;
+        // 덩어리에 들지 못한 옅은 가장자리(번호 0)는 가장 가까운 덩어리를 따르지 않고, 고른 덩어리 곁의 것만 남긴다
+        const id = label[sy * width + sx];
+        if (id ? !keep(id) : !nearKept(sx, sy, keep)) continue;
+        data.copy(canvas, (y * w + x) * 4, from, from + 4);
+      }
     }
+    const out = await sharp(canvas, { raw: { width: w, height: h, channels: 4 } })
+      .resize(outW, MENU_ICON_SIZE, { fit: 'fill', kernel: 'lanczos3' })
+      .webp({ quality: 90, alphaQuality: 95, effort: 6 })
+      .toFile(`${CSS_OUT}/${name}.webp`);
+    console.log(`${name}.webp ${outW}×${MENU_ICON_SIZE} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+  };
+  /** 옅은 가장자리 점의 둘레(3픽셀)에 고른 덩어리가 있는가 */
+  const nearKept = (x: number, y: number, keep: (id: number) => boolean): boolean => {
+    if (data[(y * width + x) * 4 + 3] === 0) return false;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+        const id = label[ny * width + nx];
+        if (id && keep(id)) return true;
+      }
+    }
+    return false;
+  };
+
+  for (let i = 0; i < names.length; i++) {
+    const [sx, ex] = spans[i];
+    const inside = blobs.map((blob, id) => ({ blob, id })).filter(({ blob, id }) => id > 0 && blob.x0 >= sx && blob.x1 <= ex);
+    const body = inside.reduce((a, b) => (b.blob.size > a.blob.size ? b : a));
+    const { x0, x1, y0, y1 } = body.blob;
+    // 몸의 테두리를 한가운데에 둔 정사각형
+    const side = Math.max(x1 - x0 + 1, y1 - y0 + 1);
+    const left = Math.round((x0 + x1 + 1) / 2 - side / 2);
+    const top = Math.round((y0 + y1 + 1) / 2 - side / 2);
+    await cut(names[i], left, top, side, side, (id) => id === body.id, MENU_ICON_SIZE);
+    if (names[i] !== 'menu-sound') continue;
+
+    // 울림 줄은 셋이다. 수가 다르거나 넓힌 칸을 벗어나면 그림이 달라진 것이니 눈으로 다시 본다
+    const waves = inside.filter(({ blob, id }) => id !== body.id && blob.size > 200);
+    if (waves.length !== 3) throw new Error(`menu-icons-sheet: 울림 줄이 ${waves.length}개다`);
+    const wide = Math.round(side * MENU_WAVES_SPAN);
+    const reach = Math.max(...waves.map(({ blob }) => blob.x1));
+    if (reach >= left + wide) throw new Error('menu-icons-sheet: 울림 줄이 넓힌 칸을 벗어난다');
+    const ids = new Set(waves.map(({ id }) => id));
+    await cut('menu-sound-waves', left, top, wide, side, (id) => ids.has(id), Math.round(MENU_ICON_SIZE * MENU_WAVES_SPAN));
   }
-  await save('menu-sound-off', quiet, sx, ex);
 }
 
 async function main(): Promise<void> {

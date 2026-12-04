@@ -75,10 +75,10 @@
   --grain-size: 18rem;
   /* 붓으로 그은 줄. 먹의 짙기만 담긴 그림이라 마스크로 써서 색은 쓰는 자리에서 입힌다 */
   --brush-line: url('./textures/stroke-line.webp');
-  /* 머리 줄 메뉴의 물건 그림. 기록(책과 붓), 소리(징), 설정(청동 톱니)이고 소리를 끈 징에는 울림 줄이 없다 */
+  /* 머리 줄 메뉴의 물건 그림. 기록(책과 붓), 소리(징), 설정(청동 톱니)이고 징 옆의 울림 줄은 따로 얹는다 */
   --menu-annals: url('./textures/menu-annals.webp');
   --menu-sound: url('./textures/menu-sound.webp');
-  --menu-sound-off: url('./textures/menu-sound-off.webp');
+  --menu-sound-waves: url('./textures/menu-sound-waves.webp');
   --menu-settings: url('./textures/menu-settings.webp');
   /* 굵은 붓 자국. 돌파처럼 가끔 누르는 큰 단추의 몸이다 */
   --brush-bar: url('./textures/stroke-bar.webp');
@@ -390,6 +390,7 @@ button.active:hover {
  * 재화는 색 도장에 한자, 메뉴는 물건 그림이라 보는 것과 누르는 것이 모양으로 갈린다. 무협과 선계가 같은 그림을 쓴다
  */
 .top .menu-btn .glyph {
+  position: relative;
   width: 2.125rem;
   height: 2.125rem;
   border: 0;
@@ -406,13 +407,29 @@ button.active:hover {
   background-image: var(--menu-settings);
 }
 
-/* 울림 줄이 없는 징을 밑에 미리 깔아 둔다. 소리를 처음 끌 때 그림을 받느라 칸이 잠깐 비지 않는다 */
 .top .menu-btn .glyph.menu-sound {
-  background-image: var(--menu-sound), var(--menu-sound-off);
+  background-image: var(--menu-sound);
 }
 
-.top .menu-btn.off .glyph.menu-sound {
-  background-image: var(--menu-sound-off);
+/*
+ * 징 옆의 울림 줄. 세 그림의 몸이 같은 크기로 같은 사이를 두고 놓이도록, 울림 줄은 징의 칸에 넣지 않고 오른쪽으로 삐져나오게 얹는다.
+ * 처음에는 울림 줄까지 한 칸에 넣어서 징의 몸만 작고 왼쪽으로 쏠렸고, 징과 톱니바퀴의 사이가 책과 징의 사이보다 넓어 보였다(사용자가 짚었다).
+ * 너비 125%는 tools/art/textures.ts의 MENU_WAVES_SPAN과 같다. 소리를 끄면 울림 줄만 사라진다
+ */
+.top .menu-btn .glyph.menu-sound::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 125%;
+  height: 100%;
+  background: var(--menu-sound-waves) left center / 100% 100% no-repeat;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+
+.top .menu-btn.off .glyph.menu-sound::after {
+  opacity: 0;
 }
 
 /*
@@ -4655,7 +4672,7 @@ button.info[aria-expanded='true'] {
 .top-menu {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   margin-left: auto;
   align-self: center;
 }
@@ -4682,10 +4699,13 @@ button.info[aria-expanded='true'] {
   filter: drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.3));
 }
 
-/* 소리를 끄면 징이 바래고 인주색 붓 획이 비껴 그어진다. 획은 단추에 얹어서 바랜 징과 함께 흐려지지 않는다 */
+/*
+ * 소리를 끄면 울림 줄이 사라지고 징이 조금 바래며 가는 인주색 붓 획이 비껴 그어진다. 획은 단추에 얹어서 징과 함께 흐려지지 않는다.
+ * 처음에는 징을 반쯤 지우고 굵은 획을 그었는데, 무슨 그림인지 알아보기 힘들었다(사용자가 짚었다). 끈 것은 획과 울림 줄이 알리고 징은 징으로 남긴다
+ */
 .menu-btn.off .glyph {
-  opacity: 0.5;
-  filter: grayscale(0.85);
+  opacity: 0.82;
+  filter: grayscale(0.45);
 }
 
 .menu-btn.off::after {
@@ -4693,19 +4713,19 @@ button.info[aria-expanded='true'] {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 2.5rem;
-  height: 0.4375rem;
+  width: 2.375rem;
+  height: 0.21875rem;
   background: var(--seal);
   -webkit-mask: var(--brush-line) center / 100% 100% no-repeat;
   mask: var(--brush-line) center / 100% 100% no-repeat;
-  transform: translate(-50%, -50%) rotate(-38deg);
+  transform: translate(-50%, -50%) rotate(-40deg);
   pointer-events: none;
 }
 
-/* 꺼진 징은 마우스를 올려도 살짝만 또렷해진다 */
+/* 꺼진 징은 마우스를 올리면 제 빛에 가까워진다 */
 .menu-btn.off:hover:not(:disabled) .glyph {
-  opacity: 0.8;
-  filter: grayscale(0.4);
+  opacity: 0.95;
+  filter: grayscale(0.2) drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.3));
   transform: scale(1.04);
 }
 
