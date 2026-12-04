@@ -2047,6 +2047,11 @@ button.info[aria-expanded='true'] {
   /* 붓끝의 너비. 긴 획의 16분의 1이다(tools/art/textures.ts의 GAUGE_TAIL) */
   --tail-ratio: 0.0625;
   --tail: calc(var(--tail-ratio) * 100%);
+  /*
+   * 붓을 막 댄 자국의 너비. 조금이라도 찼으면 붓끝이 이보다 좁아지지 않는다.
+   * 찬 만큼만 줄이면 '170조 / 13.5경'(0.1%)에서 붓끝이 1픽셀 세로줄로 눌려 화면이 깨진 것처럼 보였다(사용자가 짚었다)
+   */
+  --dab: 1.125rem;
   --stroke: var(--accent);
   position: relative;
   height: 0.75rem;
@@ -2060,7 +2065,6 @@ button.info[aria-expanded='true'] {
 }
 
 .meter.stroke::before,
-.meter.stroke::after,
 .meter.stroke .meter-fill {
   content: '';
   position: absolute;
@@ -2078,24 +2082,40 @@ button.info[aria-expanded='true'] {
   background: rgba(30, 28, 25, 0.13);
 }
 
-/* 짙은 획. 붓끝이 놓일 자리 앞까지만 드러낸다. 한 픽셀을 겹쳐야 붓끝과의 사이에 실금이 보이지 않는다 */
+/*
+ * 짙은 먹이 놓이는 틀. 긴 획의 모양으로 한 번 더 오려서, 짙은 획과 붓끝이 어디에 있든 옅은 획의 밖으로 나가지 않는다.
+ * 전에는 붓끝을 막대에 바로 얹어서, 덜 찼을 때 네모난 왼쪽 끝이 옅은 획의 둥근 머리 밖으로 삐져나왔다
+ */
 .meter.stroke .meter-fill {
+  background: none;
+}
+
+.meter.stroke .meter-fill::before,
+.meter.stroke .meter-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 100%;
   background: var(--stroke);
+}
+
+/* 짙은 획. 붓끝이 놓일 자리 앞까지만 드러낸다. 한 픽셀을 겹쳐야 붓끝과의 사이에 실금이 보이지 않는다 */
+.meter.stroke .meter-fill::before {
+  left: 0;
+  width: 100%;
   clip-path: inset(0 calc(100% - var(--fill) * 100% + var(--tail) - 1px) 0 0);
 }
 
 /*
  * 붓끝. 드러난 자리의 끝에 맞춰 따라간다.
- * 붓끝의 길이보다 덜 찼을 때는 왼쪽 끝에 붙여 두고 찬 만큼만 가로로 줄인다. 밖에서 밀려 들어오게 두면 갈라진 끝 한 가닥만 먼저 보였다
+ * 붓끝의 길이보다 덜 찼을 때는 왼쪽 끝에 붙여 두고 찬 만큼만 가로로 줄인다. 밖에서 밀려 들어오게 두면 갈라진 끝 한 가닥만 먼저 보였다.
+ * 줄이는 데는 바닥(--dab)이 있다. 마지막 항은 하나도 차지 않았을 때만 0이 되어 자국을 지운다(--fill의 가장 작은 값이 0.001이다)
  */
-.meter.stroke::after {
+.meter.stroke .meter-fill::after {
   left: max(0%, var(--fill) * 100% - var(--tail));
-  width: min(var(--tail), var(--fill) * 100%);
-  /* 왼쪽 끝에 붙어 있는 동안은 획의 머리처럼 왼쪽을 둥글린다. 붓끝의 길이만큼 차면 모가 다시 서서 짙은 획과 이어진다 */
-  border-radius: clamp(0px, calc((var(--tail-ratio) - var(--fill)) * 1000px), 0.375rem) 0 0 clamp(0px, calc((var(--tail-ratio) - var(--fill)) * 1000px), 0.375rem);
-  background: var(--stroke);
-  -webkit-mask-image: var(--brush-gauge-tip);
-  mask-image: var(--brush-gauge-tip);
+  width: min(var(--tail), max(var(--dab), var(--fill) * 100%), var(--fill) * 100000%);
+  -webkit-mask: var(--brush-gauge-tip) left top / 100% 100% no-repeat;
+  mask: var(--brush-gauge-tip) left top / 100% 100% no-repeat;
 }
 
 .sheet .primary {
