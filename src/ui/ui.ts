@@ -359,7 +359,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" data-tip="강호 기록"><span class="glyph" aria-hidden="true">錄</span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph" aria-hidden="true" data-id="mute-quick-icon"></span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" data-tip="설정"><span class="glyph" aria-hidden="true">設</span></button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" data-tip="강호 기록"><span class="glyph menu-annals" aria-hidden="true"></span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph menu-sound" aria-hidden="true"></span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" data-tip="설정"><span class="glyph menu-settings" aria-hidden="true"></span></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -1695,9 +1695,8 @@ export function createUi(
     $('mute-all').setAttribute('aria-pressed', String(!muted));
     $('mute-all-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     setText($('mute-all-text'), muted ? '꺼짐' : '켜짐');
-    setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '화면 위쪽의 스피커 단추로도 껐다 켠다');
+    setText($('mute-hint'), muted ? '꺼 두었다. 아래에서 고른 것은 그대로 남는다' : '화면 위쪽의 징 단추로도 껐다 켠다');
     const quick = $('mute-quick');
-    $('mute-quick-icon').innerHTML = muted ? SPEAKER_OFF : SPEAKER_ON;
     const muteLabel = muted ? '모든 소리를 켠다' : '모든 소리를 끈다';
     quick.setAttribute('aria-label', muteLabel);
     // 머리 줄의 메뉴에는 이름을 적지 않는다. 무엇을 하는 단추인지는 마우스를 올리면 보인다
