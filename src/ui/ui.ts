@@ -36,6 +36,7 @@ import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
 import { resolveShortcut, SHORTCUT_LIST, stepTab } from './shortcuts';
+import { strokeFill } from './stroke';
 import { createToaster } from './toast';
 import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
@@ -94,7 +95,7 @@ function setMeter(node: HTMLElement, ratio: number): void {
  * 획은 늘 막대의 길이대로 놓여 있고, 스타일이 그만큼만 드러내고 그 끝에 붓끝을 얹는다. 너비를 줄이면 획이 함께 눌린다
  */
 function setStroke(node: HTMLElement, ratio: number): void {
-  const fill = String(Math.round(Math.max(0, Math.min(1, ratio)) * 1000) / 1000);
+  const fill = String(strokeFill(ratio));
   if (node.style.getPropertyValue('--fill') !== fill) node.style.setProperty('--fill', fill);
 }
 
