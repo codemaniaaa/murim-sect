@@ -304,10 +304,15 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
         const amount = `보유 ${find('qi-label')!.textContent} ${find('qi')!.textContent}`;
         if (funds.textContent !== amount) funds.textContent = amount;
         funds.hidden = false;
-        // 입문하거나 좁은 배치로 바뀐 순간에만 맞춘다. 읽는 도중의 스크롤은 건드리지 않는다.
+        // 좁은 배치에 들어올 때 쪽지와 강화 단추를 한 묶음으로 가운데에 둔다.
+        // 글꼴이 뒤늦게 바뀌어 줄이 늘어도 누를 자리가 화면 끝으로 밀리지 않게 한다.
         if (entering) {
-          if (shown.getBoundingClientRect().bottom > window.innerHeight - 8) shown.scrollIntoView({ block: 'end' });
-          if (note.getBoundingClientRect().top < 0) note.scrollIntoView({ block: 'start' });
+          const top = note.getBoundingClientRect().top;
+          const bottom = shown.getBoundingClientRect().bottom;
+          if (bottom > window.innerHeight - 8 || top < 8) {
+            const margin = Math.max(8, (window.innerHeight - (bottom - top)) / 2);
+            window.scrollBy({ top: bottom + margin - window.innerHeight, behavior: 'instant' });
+          }
         }
       } else {
         if (note.parentElement !== host) {

@@ -59,7 +59,7 @@
   --title-jade: url('./textures/title-jade.webp');
   --title-imperial: url('./textures/title-imperial.webp');
   /*
-   * 잠김을 뜻하는 놋쇠 자물쇠(책갈피, 무공서, 잠긴 책갈피를 펼친 칸). 받은 그림은 밝은 크림빛이라 한지에 묻혀서,
+   * 잠긴 책갈피를 펼치거나 봉인이 풀릴 때 보이는 놋쇠 자물쇠. 받은 그림은 밝은 크림빛이라 한지에 묻혀서,
    * 밝기를 내리고 빛깔을 조금 살려 짙은 놋쇠로 둔다(사용자가 골랐다). 투명도만 올리면 여전히 바탕과 같은 색이었다
    */
   --lock-opacity: 0.85;
@@ -2301,29 +2301,36 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 아직 열리지 않은 무공서의 자리. 옅은 종이에 점선 테를 두르고 책등을 흐리게 둔다.
- * 바로 다음 한 권(next)은 쪽빛 점선에 조건과 막대를, 그 뒤의 것은 자물쇠만 놓는다. 이름은 책등에 있다
+ * 다음 무공은 한지 표지에 이름과 해금 조건을 적는다. 그 뒤의 자리에는 작은 자물쇠만 둔다.
  */
 .book.locked-book {
-  background: rgba(var(--paper-rgb), 0.55);
-  border: 1px dashed var(--line-deep);
+  background: rgba(221, 213, 192, 0.04);
+  border: 1px dashed rgba(222, 212, 188, 0.28);
   box-shadow: none;
 }
 
-.book.locked-book.next {
-  background: rgba(var(--paper-rgb), 0.8);
-  border-color: var(--accent);
+.book.locked-book:not(.next) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.locked-book .book-spine {
-  background: rgba(30, 28, 25, 0.06);
-  color: var(--ink-soft);
+.locked-book:not(.next) .book-spine {
+  display: none;
+}
+
+.book.locked-book.next {
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper-deep);
+  border-color: var(--line-deep);
+}
+
+.locked-book.next .book-spine {
+  background: #ded7c8;
+  color: #514839;
   text-shadow: none;
 }
 
 /* 아직 없는 책이라 표지를 물 빠진 빛으로 옅게만 비춘다 */
-.locked-book .book-spine::before {
-  opacity: 0.3;
+.locked-book.next .book-spine::before {
+  opacity: 0.12;
   filter: saturate(0.4);
 }
 
@@ -2337,10 +2344,10 @@ button.info[aria-expanded='true'] {
 }
 
 .locked-book-lock {
-  height: 2rem;
+  height: 1.125rem;
   width: auto;
-  opacity: var(--lock-opacity);
-  filter: var(--lock-filter);
+  opacity: 0.58;
+  filter: grayscale(1) brightness(1.5);
 }
 
 .locked-book-cond {
@@ -2370,7 +2377,7 @@ button.info[aria-expanded='true'] {
   display: block;
   width: 0;
   height: 100%;
-  background: var(--ink-soft);
+  background: var(--accent);
 }
 
 /*
@@ -3581,21 +3588,13 @@ button.info[aria-expanded='true'] {
 /*
  * 잠긴 책갈피.
  * 바로 다음에 열릴 하나(.locked-next)는 열린 책갈피와 같은 밝은 톤을 유지하면서 글자 옆 작은 자물쇠와 진행 막대로 미해금임을 알리고 눌러 조건을 볼 수 있게 한다.
- * 그 뒤의 봉인된 칸(.locked-sealed)만 어두운 한지·먹빛 음영과 가운데 큰 자물쇠로 닫아 클릭을 막는다.
+ * 그 뒤의 봉인된 칸(.locked-sealed)은 한지에 작고 옅은 자물쇠만 찍는다.
  */
 .tabs button.locked-next {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-}
-
-.tabs button.locked-next .tab-name {
-  opacity: 0.62;
-}
-
-.tabs button.locked-next.on .tab-name {
-  opacity: 0.9;
 }
 
 .tabs button.locked-next .tab-lock {
@@ -3610,12 +3609,11 @@ button.info[aria-expanded='true'] {
 
 .tabs button.locked-sealed {
   cursor: default;
-  background-color: color-mix(in srgb, var(--paper-deep) 84%, var(--ink) 16%);
+  border-color: color-mix(in srgb, var(--paper-deep) 75%, var(--line));
+  background-color: var(--paper-deep);
   background-image: var(--grain);
   background-size: var(--grain-size);
-  box-shadow:
-    inset 0 0.125rem 0.375rem rgba(var(--ink-rgb), 0.15),
-    inset 0 -1px 0 rgba(var(--ink-rgb), 0.08);
+  box-shadow: none;
 }
 
 .tabs button.locked-sealed:active {
@@ -3627,8 +3625,12 @@ button.info[aria-expanded='true'] {
 }
 
 .tabs button.locked-sealed .tab-lock {
-  opacity: 0.96;
-  filter: brightness(0.64) saturate(1.35) contrast(1.25) drop-shadow(0 1px 1.5px rgba(var(--ink-rgb), 0.32));
+  top: 50%;
+  bottom: auto;
+  height: 0.85rem;
+  transform: translate(-50%, -50%);
+  opacity: 0.42;
+  filter: grayscale(1);
 }
 
 .tab-lock {
@@ -3691,7 +3693,7 @@ button.info[aria-expanded='true'] {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--ink-soft);
+  background: var(--accent);
 }
 
 /* 잠긴 책갈피를 펼친 칸. 가운데에 자물쇠를 크게 두고, 이름과 여는 조건을 적는다 */
@@ -6360,10 +6362,6 @@ button.info[aria-expanded='true'] {
 .guide.inline {
   position: static;
   width: 100%;
-}
-
-.guide.inline + .skills .guide-target {
-  scroll-margin-bottom: 0.75rem;
 }
 
 .guide-funds {
