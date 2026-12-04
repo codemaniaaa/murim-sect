@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
-import { achievementsViewHtml, codexViewHtml } from './annals-views';
+import { existsSync } from 'node:fs';
+import { achievementsViewHtml, codexArt, codexViewHtml } from './annals-views';
+import { MOMENTS } from './moment';
+import { thumbOf } from './thumbs';
 
 describe('강호 화첩과 업적·칭호 화면 마크업', () => {
   it('화첩 탭은 수집 수·보상 단추·카드를 그리고 등선 전에는 선계 기보를 가린다', () => {
@@ -31,5 +34,36 @@ describe('강호 화첩과 업적·칭호 화면 마크업', () => {
     const equipped = achievementsViewHtml(s);
     expect(equipped).toContain('장착 중');
     expect(equipped).toContain('초출강호');
+  });
+
+  it('화첩의 칸에는 줄인 그림을 놓고 병기처럼 원본이 작은 것은 원본을 놓는다', () => {
+    const html = codexViewHtml(G.createState(), (f) => `/assets/${f}`);
+    expect(html).toContain('/assets/thumb-portrait-1.webp');
+    expect(html).toContain('/assets/thumb-bg-1.webp');
+    expect(html).toContain('/assets/item-weapon-0.webp');
+    expect(html).not.toContain('/assets/bg-1.jpg');
+  });
+
+  it('미리 받을 그림은 수집한 것만이고 등선 전에는 선계의 것을 넣지 않는다', () => {
+    const s = G.createState();
+    expect(codexArt(s)).toEqual(['thumb-portrait-1.webp', 'thumb-bg-1.webp', 'item-weapon-0.webp']);
+    s.ascended = true;
+    s.peak = B.IMMORTAL_STAGE;
+    expect(codexArt(s)).toContain('thumb-bg-5.webp');
+    expect(codexArt(s)).not.toContain('thumb-bg-9.webp');
+  });
+
+  it('같은 그림을 두 칸에 쓰면 한 번만 받는다', () => {
+    const s = G.createState();
+    s.ascended = true;
+    s.artifacts = B.ARTIFACTS.length;
+    s.guard = true;
+    const art = codexArt(s);
+    expect(new Set(art).size).toBe(art.length);
+  });
+
+  it('화첩과 연대기의 띠에 쓰는 그림이 모두 있다(줄인 것은 npm run art가 만든다)', () => {
+    const files = [...G.CODEX_ENTRIES.map((entry) => entry.file), ...MOMENTS.map((moment) => moment.file)];
+    for (const file of files) expect(existsSync(`public/assets/${thumbOf(file)}`), thumbOf(file)).toBe(true);
   });
 });
