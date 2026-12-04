@@ -455,8 +455,8 @@ const TEMPLATE = `
                 <span class="hero-title-badge" data-id="hero-title" hidden></span>
               </div>
               <div class="hero-band-sub" data-id="hero-band-sub"></div>
-              <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
             </div>
+            <dl class="hero-band-stats" data-id="hero-band-stats"></dl>
           </div>
           <div class="row sheet card meridian" data-id="meridian-row" hidden>
             <div class="meridian-frame" aria-hidden="true">
@@ -3662,14 +3662,13 @@ export function createUi(
     ];
     const head = `${G.stageName(s.stage)}|${qi}`;
     const hero = G.heroStats(s);
-    // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리, 셈의 끝줄을 옆에 적는다
+    // 초상 띠. 무대의 배경을 깔고 지금 복장의 초상을 얹는다. 경지와 겨루는 자리를 옆에, 셈의 끝줄을 아래에 적는다
     const portrait = portraitOf(s.stage);
     const backdrop = backdropUrl(s) ?? '';
     const sub = standingLine(s);
-    const stats = [
-      `<dt>초당 ${qi}</dt><dd>${formatNumber(G.qiRate(s))}</dd>`,
-      ...(G.duelUnlocked(s) ? [`<dt>공격</dt><dd>${formatNumber(hero.atk)}</dd>`, `<dt>체력</dt><dd>${formatNumber(hero.hp)}</dd>`] : []),
-    ].join('');
+    // 능력치는 띠의 아래에 칸으로 나란히 놓는다. 이름과 숫자를 한 칸에 묶어야 어느 숫자가 무엇인지 따라가지 않아도 된다
+    const stat = (name: string, value: number) => `<div class="hero-stat"><dt>${name}</dt><dd>${formatNumber(value)}</dd></div>`;
+    const stats = [stat(`초당 ${qi}`, G.qiRate(s)), ...(G.duelUnlocked(s) ? [stat('공격', hero.atk), stat('체력', hero.hp)] : [])].join('');
     const band = `${portrait.url}|${backdrop}|${sub}|${stats}`;
     const eq = G.equippedTitle(s);
     const drawn = head + rows.join('') + band + (eq ? eq.id : '');

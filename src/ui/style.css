@@ -691,10 +691,14 @@ button.active:hover {
 }
 
 /*
- * 주인공 책갈피 맨 위의 초상 띠. 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽 아래에 얹는다.
- * 초상은 띠보다 커서 허리 아래가 띠 밖으로 잘린다. 오른쪽은 종이 빛으로 덮어 글이 그림 위에서도 읽힌다
+ * 주인공 책갈피 맨 위의 초상 띠. 무대의 배경 그림을 깔고 지금 복장의 상반신 초상을 왼쪽에 얹는다.
+ * 초상은 띠보다 커서 가슴 아래가 잘린다. 오른쪽은 종이 빛으로 덮어 글이 그림 위에서도 읽힌다.
+ * 세 구역이다. 왼쪽에 그림, 오른쪽에 경지·칭호·겨루는 자리, 아래에 능력치의 띠다(사용자가 시안에서 골랐다).
+ * 전에는 오른쪽에 여섯 줄을 쌓았는데 이름과 칭호는 왼쪽, 서열은 오른쪽, 능력치는 양 끝에 맞아 어수선했다
  */
 .hero-band {
+  /* 아래에 까는 능력치 띠의 키 */
+  --hero-foot: 2.875rem;
   position: relative;
   /* 띠 안의 겹(글 2, 흐림 1)을 띠 안에 가둔다. 안 가두면 굴렸을 때 글이 위에 붙은 책갈피 줄을 덮는다 */
   isolation: isolate;
@@ -716,7 +720,7 @@ button.active:hover {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(to right, rgba(var(--paper-rgb), 0) 30%, rgba(var(--paper-rgb), 0.94) 58%);
+  background: linear-gradient(to right, rgba(var(--paper-rgb), 0) 34%, rgba(var(--paper-rgb), 0.92) 62%);
   pointer-events: none;
 }
 
@@ -730,46 +734,79 @@ button.active:hover {
   filter: drop-shadow(0 0.25rem 0.5rem rgba(0, 0, 0, 0.18));
 }
 
+/* 경지, 칭호, 겨루는 자리. 능력치 띠 위의 자리에서 세로 한가운데에 놓고 모두 오른쪽 끝에 맞춘다 */
 .hero-band-text {
   position: absolute;
   z-index: 2;
-  top: 50%;
+  top: 0;
+  bottom: var(--hero-foot);
   right: 0.875rem;
-  transform: translateY(-50%);
-  width: 52%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  width: 56%;
   text-align: right;
 }
 
 .hero-band-name {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.2;
+  font-size: 1.625rem;
+  line-height: 1.15;
 }
 
 .hero-band-sub {
-  margin-top: 0.125rem;
+  margin-top: 0.3125rem;
   font-size: 0.8125rem;
   color: var(--ink-soft);
   line-height: 1.4;
 }
 
+/*
+ * 능력치의 띠. 띠의 아래를 가로질러 종이를 깔고 능력치를 칸으로 나란히 놓는다. 작은 이름 아래에 큰 숫자다.
+ * 비무가 열리기 전에는 초당 생산 한 칸뿐이라 그 칸이 띠를 다 차지한다
+ */
 .hero-band-stats {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.0625rem 0.75rem;
-  margin: 0.375rem 0 0;
-  font-size: 0.8125rem;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: center;
+  height: var(--hero-foot);
+  margin: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 34%, var(--line-deep));
+  background-color: var(--paper);
+  background-image: var(--grain);
+  background-size: var(--grain-size);
+}
+
+.hero-stat {
+  min-width: 0;
+  padding: 0 0.375rem;
+  text-align: center;
+}
+
+.hero-stat + .hero-stat {
+  border-left: 1px solid rgba(var(--ink-rgb), 0.32);
 }
 
 .hero-band-stats dt {
+  font-size: 0.75rem;
+  line-height: 1.2;
   color: var(--ink-soft);
-  text-align: left;
 }
 
 .hero-band-stats dd {
-  margin: 0;
+  margin: 0.0625rem 0 0;
+  font-size: 1.25rem;
   font-weight: 700;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /*
@@ -7207,9 +7244,9 @@ button.act.charged.ink-pop::after {
 /* 주인공 초상 띠 & 강호 기록 머리의 장착 칭호 배지 */
 .hero-band-head {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3125rem;
 }
 
 /*
