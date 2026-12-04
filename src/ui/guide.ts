@@ -192,12 +192,14 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
   const note = document.createElement('div');
   note.className = 'guide';
   note.hidden = true;
-  note.setAttribute('role', 'status');
   note.innerHTML = `
     <i class="guide-arrow" aria-hidden="true"></i>
-    <div class="guide-head"><span class="guide-tag">길잡이</span><span class="guide-count"></span></div>
-    <b class="guide-title"></b>
-    <p class="guide-text"></p>
+    <div role="status">
+      <div class="guide-head"><span class="guide-tag">길잡이</span><span class="guide-count"></span></div>
+      <b class="guide-title"></b>
+      <p class="guide-text"></p>
+    </div>
+    <p class="guide-funds" hidden></p>
     <div class="guide-foot">
       <button class="ghost" data-guide="off">길잡이 끄기</button>
       <button data-guide="next"></button>
@@ -209,6 +211,8 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
   host.appendChild(origin);
   host.appendChild(note);
   const part = <T extends HTMLElement>(selector: string) => note.querySelector<T>(selector)!;
+  const funds = part('.guide-funds');
+  const skills = find('skills')!;
 
   const unmark = () => {
     marked?.classList.remove('guide-target');
@@ -216,6 +220,9 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
   };
   const hide = () => {
     note.hidden = true;
+    if (note.parentElement !== host) host.appendChild(note);
+    note.classList.remove('inline');
+    funds.hidden = true;
     placed = '';
     unmark();
   };
@@ -258,7 +265,7 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
 
   return {
     update(s) {
-      if (step < 0) return;
+      if (step < 0 || host.inert || find('annals-panel')?.hidden === false || find('return')?.hidden === false || document.querySelector('.title, .moment, .ending')) return;
       // 짚은 일을 이미 했으면 쪽지를 띄우지 않고 넘긴다. 한 번에 한 칸만 넘겨서 쪽지가 겹쳐 지나가지 않게 한다
       if (!replay && GUIDE_STEPS[step].done(s)) {
         goto(step + 1);
@@ -285,7 +292,31 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
         marked = shown;
         marked?.classList.add('guide-target');
       }
-      place(shown, now.side);
+      if (step === 0 && shown && host.clientWidth < NARROW_PX) {
+        const entering = note.parentElement === host;
+        if (entering) {
+          skills.before(note);
+          note.classList.add('inline');
+          note.style.removeProperty('transform');
+          note.dataset.side = 'none';
+          placed = '';
+        }
+        const amount = `보유 ${find('qi-label')!.textContent} ${find('qi')!.textContent}`;
+        if (funds.textContent !== amount) funds.textContent = amount;
+        funds.hidden = false;
+        // 입문하거나 좁은 배치로 바뀐 순간에만 맞춘다. 읽는 도중의 스크롤은 건드리지 않는다.
+        if (entering) {
+          if (shown.getBoundingClientRect().bottom > window.innerHeight - 8) shown.scrollIntoView({ block: 'end' });
+          if (note.getBoundingClientRect().top < 0) note.scrollIntoView({ block: 'start' });
+        }
+      } else {
+        if (note.parentElement !== host) {
+          host.appendChild(note);
+          note.classList.remove('inline');
+          funds.hidden = true;
+        }
+        place(shown, now.side);
+      }
     },
     start(again) {
       replay = again;

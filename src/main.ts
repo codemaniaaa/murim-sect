@@ -340,10 +340,12 @@ async function boot(): Promise<void> {
   }
 
   // 타이틀 화면. 누르기 전에는 게임을 돌리지도 저장하지도 않는다. 거기에 머문 시간은 자리를 비운 시간에 든다
+  if (!skipTitle) {
+    title = showTitle(root, titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
+  }
   ui.update();
   stage.draw(state, performance.now());
-  if (!skipTitle) {
-    title = showTitle(titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
+  if (title) {
     // 타이틀 화면에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
     let idleDraw = -Infinity;
     const idle = (now: number) => {

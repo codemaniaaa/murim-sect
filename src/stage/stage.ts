@@ -842,6 +842,7 @@ export class Stage {
     const ratio = window.devicePixelRatio || 1;
     this.scale = drawScale();
     this.clientWidth = this.canvas.clientWidth || 600;
+    this.reserved.at = -Infinity;
     this.width = Math.max(320, this.clientWidth / this.scale);
     this.canvas.width = Math.round(this.clientWidth * ratio);
     this.canvas.height = Math.round(HEIGHT * this.scale * ratio);
@@ -2679,7 +2680,10 @@ export class Stage {
       this.reserved.at = -Infinity;
     }
     const step = Math.min(0.25, Math.max(0, (now - this.trail.at) / 1000));
-    const at = bandLayout(w, heroX, foeX, this.reservedLeft(now));
+    // 인물의 장면은 최소 너비가 있지만, 대결 띠에는 실제로 보이는 너비만 쓴다.
+    const at = bandLayout(Math.min(w, this.clientWidth / this.scale), heroX, foeX, this.reservedLeft(now));
+    this.ctx.save();
+    this.ctx.scale(at.scale, at.scale);
     const y = 32;
     this.trail.hero = trailAfter(this.trail.hero, heroRatio, step);
     this.trail.foe = trailAfter(this.trail.foe, foeRatio, step);
@@ -2709,6 +2713,7 @@ export class Stage {
       this.drawPlate(foeName, foeWidth, at.foeBar[1], y + 21, 1, 'right');
     }
     this.drawDial(at.cx, y, left, now);
+    this.ctx.restore();
   }
 
   /** 대결 띠의 막대. 청동 구름 틀 안을 수묵 붓결·칠기 음영·기운 광택으로 채운다 */

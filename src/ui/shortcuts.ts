@@ -55,8 +55,8 @@ export const SHORTCUT_LIST: readonly [string, string][] = [
 /** 눌린 키가 실행할 단축키 행동으로 이어지면 돌려주고, 아니면 null */
 export function resolveShortcut(key: ShortcutKey, ctx: ShortcutContext): ShortcutAction | null {
   if (key.ctrlKey || key.metaKey || key.altKey || ctx.inputFocused) return null;
-  if (ctx.annalsOpen) return key.code === 'KeyR' && !key.repeat ? { type: 'annals' } : null;
   if (ctx.blocked) return null;
+  if (ctx.annalsOpen) return key.code === 'KeyR' && !key.repeat ? { type: 'annals' } : null;
 
   const skill = SKILL_KEYS[key.code];
   if (skill) return { type: 'skill', id: skill };

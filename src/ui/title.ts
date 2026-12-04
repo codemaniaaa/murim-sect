@@ -1,4 +1,5 @@
 import './title.css';
+import { cycleTab } from './modal-focus';
 
 /** 타이틀 화면에 적을 것. 지금의 진행에서 뽑아 넘겨받는다 */
 export interface TitleInfo {
@@ -47,10 +48,11 @@ function titleMotesHtml(): string {
 /**
  * 타이틀 화면을 보인다. 누르는 순간에 게임이 돌기 시작해야 해서 걷히는 것을 기다리지 않는다.
  */
-export function showTitle(info: TitleInfo, on: { settings(): void; credits(): void }): TitleHandle {
+export function showTitle(game: HTMLElement, info: TitleInfo, on: { settings(): void; credits(): void }): TitleHandle {
   const screen = document.createElement('div');
   screen.className = 'title';
   screen.setAttribute('role', 'dialog');
+  screen.setAttribute('aria-modal', 'true');
   screen.setAttribute('aria-label', '무림 문파');
   screen.innerHTML = `
     <div class="title-art" aria-hidden="true"></div>
@@ -79,6 +81,8 @@ export function showTitle(info: TitleInfo, on: { settings(): void; credits(): vo
   };
   write(info);
   document.body.appendChild(screen);
+  game.inert = true;
+  screen.addEventListener('keydown', (event) => cycleTab(event, screen));
 
   // 붓글씨의 글꼴이 준비되면 내용을 띄운다. 오래 걸리면 기다리지 않는다
   const ready = () => screen.classList.add('ready');
@@ -96,6 +100,10 @@ export function showTitle(info: TitleInfo, on: { settings(): void; credits(): vo
       else if (act === 'credits') on.credits();
       else if (act === 'enter' && !screen.classList.contains('opening')) {
         screen.classList.add('opening');
+        screen.inert = true;
+        game.inert = false;
+        game.tabIndex = -1;
+        game.focus({ preventScroll: true });
         window.setTimeout(() => screen.remove(), OPEN_MS);
         resolve();
       }
