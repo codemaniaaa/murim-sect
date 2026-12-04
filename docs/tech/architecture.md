@@ -75,7 +75,7 @@ src/
     nextgoal.ts 다음 해금과 돌파 줄의 한 줄(다음 경지 밑에 적는 것)
     forms.ts   깨친 초식의 점과 이름, 초식 목록의 줄
     savecard.ts 저장 책갈피의 진행 요약과 마지막 저장의 글
-    topmenu.ts 머리 줄 메뉴를 접을지(좁은 창에서 이름을 숨긴다)
+    stroke.ts  돌파 줄 붓 획 막대의 채움값
     amount.ts  강화와 영입의 단위(1, 10, 최대)
     sectcalc.ts 문파의 셈
     escape.ts  innerHTML에 넣을 글 거르기(기록의 파일 이름 같은 바깥의 글)

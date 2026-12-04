@@ -379,7 +379,7 @@ button.active:hover {
   align-self: center;
 }
 
-.top .res .glyph,
+/* 메뉴의 도장 칸. 받은 먹 도장(선계는 청옥패) 바탕에 한자를 얹는다 */
 .top .menu-btn .glyph {
   width: 1.625rem;
   height: 1.625rem;
@@ -390,20 +390,63 @@ button.active:hover {
   transition: transform 140ms ease, filter 140ms ease;
 }
 
-.top [data-id='silver-box'] .glyph {
-  background-image: var(--seal-silver);
-}
-
-:root[data-world='immortal'] .top [data-id='qi-glyph'],
-:root[data-world='immortal'] .top [data-id='root-box'] .glyph,
-:root[data-world='immortal'] .top [data-id='fame-box'] .glyph,
 :root[data-world='immortal'] .top .menu-btn .glyph {
   background-image: var(--seal-jade);
 }
 
-:root[data-world='immortal'] .top [data-id='sbone-box'] .glyph,
-:root[data-world='immortal'] .top [data-id='incense-box'] .glyph {
-  background-image: var(--seal-gold);
+/*
+ * 재화의 도장 칸. 재화마다 색이 다른 인장을 찍고 한자를 흰 글씨로 얹는다(F안).
+ * 전에는 재화도 메뉴도 같은 먹 도장이라 보는 것과 누르는 것이 갈리지 않았고, 띠 전체가 먹빛 한 가지라 재화를 찾으려면 글을 읽어야 했다(사용자가 짚었다).
+ * 내공은 아래 돌파 줄의 막대와 같은 쪽빛(선계는 보랏빛), 명성은 먹빛이다
+ */
+.top .res .glyph {
+  position: relative;
+  isolation: isolate;
+  width: 2.125rem;
+  height: 2.125rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff6ea;
+  font-weight: 900;
+  font-size: 1.1875rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+}
+
+.top .res .glyph::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--res-ink, var(--ink));
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
+  transition: background-color 480ms ease;
+}
+
+.top .res-qi {
+  --res-ink: var(--accent);
+}
+
+.top [data-id='silver-box'] {
+  --res-ink: #707a85;
+}
+
+.top [data-id='bone-box'] {
+  --res-ink: #84532a;
+}
+
+.top [data-id='root-box'] {
+  --res-ink: #2f7a62;
+}
+
+.top [data-id='sbone-box'] {
+  --res-ink: #a9861f;
+}
+
+.top [data-id='incense-box'] {
+  --res-ink: #8c3b5e;
 }
 
 /* ---------------------------------------------------------------- 상단 줄 */
@@ -411,9 +454,9 @@ button.active:hover {
 .top {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1.625rem;
-  padding: 0.625rem 1rem;
+  align-items: center;
+  gap: 0.5rem 2.25rem;
+  padding: 0.4375rem 1rem;
   background-color: var(--paper);
   border: 2px solid var(--ink);
   box-shadow:
@@ -426,11 +469,7 @@ button.active:hover {
 
 /* 선골이 생기면 재화가 여섯 칸이다. 사이를 좁혀 한 줄에 놓는다 */
 .top.crowded {
-  column-gap: 0.875rem;
-}
-
-.top.crowded .res {
-  gap: 0.3125rem;
+  column-gap: 1.25rem;
 }
 
 .top.crowded .brand {
@@ -489,28 +528,50 @@ button.active:hover {
   mask: var(--brand-logo) center / 100% 100% no-repeat;
 }
 
+/*
+ * 재화 한 칸. 왼쪽에 색 도장, 오른쪽 윗줄에 큰 숫자, 아랫줄에 이름과 보조 글(초당, 배수)을 작게 적는다(F안).
+ * 전에는 도장, 이름, 숫자, 보조 글이 한 줄에 같은 간격으로 늘어서서 어디까지가 한 재화인지 갈리지 않았다(사용자가 짚었다).
+ * 두 줄의 키(1.375rem + 0.8125rem)가 도장의 키와 비슷해서 띠는 높아지지 않는다(2048×983에서 62.7 → 60.1픽셀)
+ */
 .res {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-rows: auto auto;
   align-items: baseline;
-  gap: 0.4375rem;
+  gap: 0.125rem 0.4375rem;
   white-space: nowrap;
 }
 
+.res .glyph {
+  grid-row: 1 / 3;
+  grid-column: 1;
+  margin-right: 0.1875rem;
+}
+
 .res b {
+  grid-row: 1;
+  grid-column: 2 / 4;
   font-family: var(--font-print);
   font-weight: 700;
-  font-size: 1.4375rem;
+  font-size: 1.375rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 
 .res-label {
+  grid-row: 2;
+  grid-column: 2;
   font-size: 0.8125rem;
-  color: var(--ink-soft);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .res-sub {
+  grid-row: 2;
+  grid-column: 3;
   font-size: 0.8125rem;
+  line-height: 1;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -4567,12 +4628,13 @@ button.info[aria-expanded='true'] {
 /*
  * 머리 줄의 끝에 놓는 메뉴. 강호 기록과 설정을 열고 소리를 껐다 켠다. 전에는 화면 맨 아래에 따로 한 줄을 두었는데,
  * 플레이 시간과 저장한 때까지 늘어서 거슬리고 무대의 키를 먹었다. 플레이 시간은 주인공 책갈피에, 저장한 때는 설정창에 있다.
- * 재화처럼 한자 도장 칸(錄, 스피커, 設)에 이름을 단다. 전에는 밑줄 친 글자라 웹 문서의 링크처럼 보였다(사용자가 고친 A안)
+ * 한자 도장 칸(錄, 스피커, 設)만 놓고 이름은 마우스를 올리면 보인다(F안). 재화의 색 도장과 달리 먹 도장이라 누르는 것으로 갈린다.
+ * 전에는 도장 칸 옆에 이름을 적었고, 좁아서 메뉴가 다음 줄로 밀릴 때만 이름을 숨겼다
  */
 .top-menu {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   margin-left: auto;
   align-self: center;
 }
@@ -4618,20 +4680,6 @@ button.info[aria-expanded='true'] {
   opacity: 0.85;
   filter: grayscale(0.4);
   transform: scale(1.04);
-}
-
-/* 좁아서 메뉴가 다음 줄로 밀리면 이름을 숨기고 도장 칸만 남긴다(src/ui/topmenu.ts) */
-.top-menu.folded {
-  gap: 0.375rem;
-}
-
-.top-menu.folded .menu-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- 기연 */
@@ -4902,6 +4950,14 @@ button.info[aria-expanded='true'] {
 
   .res b {
     font-size: 1.1875rem;
+  }
+
+  /* 좁은 화면에서는 재화가 두세 줄로 접힌다. 도장을 줄여 한 줄의 키를 글 두 줄의 키에 맞춘다 */
+  .top .res .glyph {
+    width: 1.875rem;
+    height: 1.875rem;
+    font-size: 1.0625rem;
+    margin-right: 0.0625rem;
   }
 
   /*
