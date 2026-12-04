@@ -26,6 +26,8 @@ import achTitleImperial from './textures/title-imperial.webp';
 import achTitleJade from './textures/title-jade.webp';
 import achTitleSilver from './textures/title-silver.webp';
 import achTitleWood from './textures/title-wood.webp';
+import slotImmortal from './textures/slot-immortal.webp';
+import slotMortal from './textures/slot-mortal.webp';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_SECONDS = 2.6;
@@ -43,6 +45,7 @@ import { formLadder, type FormLadder } from './forms';
 import { resolveShortcut, SHORTCUT_LIST, stepTab } from './shortcuts';
 import { strokeFill } from './stroke';
 import { thumbOf } from './thumbs';
+import { drawerArt, drawerMasks, groupFontText, keepFontText, readFontText, RESET_ART } from './warm';
 import { createToaster } from './toast';
 import { attachInkTooltip, setTip } from './tooltip';
 import { dots, tidy } from './wrap';
@@ -276,8 +279,6 @@ const TALLY_ICON: Record<string, string> = {
 };
 
 /** 처음으로 돌아가는 줄의 머리 그림. 그 일을 처음 했을 때 보이는 큰 순간의 그림을 띠로 잘라 쓴다 */
-const RESET_ART = { rebirth: 'scene-rebirth.jpg', summit: 'scene-ascend.jpg', kalpa: 'scene-tribulation.jpg' } as const;
-
 /**
  * 처음으로 돌아가는 줄(환골탈태, 등선의 문, 천겁). 머리 그림 띠, 지금과 넘긴 뒤의 배수, 다시 올라야 하는 길,
  * 돌아가는 것과 남는 것의 딱지, 단추가 차례로 놓인다. 설명 글을 읽지 않아도 무엇을 잃고 얻는지 보이게 한다
@@ -1155,6 +1156,8 @@ const NOTATION_KEY = 'murim-sect-notation';
 const SKILL_AMOUNT_KEY = 'murim-sect-amount';
 const RECRUIT_AMOUNT_KEY = 'murim-sect-recruit-amount';
 const KEY_HINTS_KEY = 'murim-sect-keys';
+/** 책갈피에서 본 글자를 글꼴별로 적어 둔다. 다음에 시작할 때 그 글꼴 조각을 미리 받는다 */
+const GLYPHS_KEY = 'murim-sect-glyphs';
 
 function loadAmount(key: string): BuyAmount {
   try {
@@ -1560,34 +1563,88 @@ export function createUi(
     annalsReturn = null;
   };
   /**
-   * 강호 기록의 그림을 미리 받아 둔다. 연대기의 그림 띠, 화첩에 수집한 그림, 업적의 인장과 명패다.
-   * 전에는 갈래를 처음 열 때에야 받아서 그림이 한참 뒤에 떴다(사용자가 짚었다). 줄인 그림이라 모두 받아도 수백 KB다.
-   * 받은 것을 쥐고 있어야 브라우저가 풀어 둔 그림을 버리지 않는다. 새로 수집한 것만 더 받는다
+   * 뒤에 펼칠 것의 그림을 미리 받아 둔다. 강호 기록(연대기의 그림 띠, 화첩에 수집한 그림, 업적의 인장과 명패)과
+   * 책갈피(경맥의 맥, 머리 그림, 영근, 칸의 틀)다. 전에는 처음 펼칠 때에야 받아서 그림과 틀이 비어 있다가 떴다(사용자가 짚었다).
+   * 지금 진행에서 보일 것만 받는다. 받은 것을 쥐고 있어야 브라우저가 풀어 둔 그림을 버리지 않는다. 새로 생긴 것만 더 받는다
    */
   const warmedArt = new Map<string, HTMLImageElement>();
-  const warmAnnals = () => {
+  const warmArt = () => {
     const s = getState();
     const urls = [
       ...MOMENTS.map((moment) => assetUrl(thumbOf(moment.file))),
       ...codexArt(s).map(assetUrl),
       ...ACH_ART_MORTAL,
       ...(s.ascended ? ACH_ART_IMMORTAL : []),
+      ...drawerArt(s).map(assetUrl),
+      // 제자, 유물, 법보 칸의 틀. 스타일시트가 쓰는 것과 같은 파일이다
+      s.ascended ? slotImmortal : slotMortal,
     ];
-    for (const url of urls) {
-      if (warmedArt.has(url)) continue;
+    const warm = (url: string, mask: boolean) => {
+      if (warmedArt.has(url)) return;
       const image = new Image();
       image.decoding = 'async';
+      // 가림판은 브라우저가 받는 방식에 맞춰 받는다. 맞추지 않으면 받아 둔 것을 쓰지 못하고 펼칠 때 다시 받는다
+      if (mask) image.crossOrigin = 'anonymous';
       image.src = url;
       warmedArt.set(url, image);
+    };
+    for (const url of urls) warm(url, false);
+    for (const file of drawerMasks(s)) warm(assetUrl(file), true);
+  };
+  /**
+   * 책갈피에 적힌 글의 글꼴 조각을 미리 받는다. 글꼴이 글자 묶음으로 나뉘어 있어서, 그 책갈피에만 나오는 드문 글자는
+   * 처음 펼칠 때에야 조각을 받았고 그동안 다른 글꼴로 보였다. 접힌 채로 적혀 있는 글은 훑어서 알고,
+   * 펼쳐야 적히는 글은 한 번 펼쳐 본 것을 적어 두었다가 다음에 시작할 때 받는다
+   */
+  const warmedFonts = new Set<string>();
+  const warmFonts = () => {
+    const entries: { font: string; text: string }[] = [];
+    for (const panel of root.querySelectorAll<HTMLElement>('.tab-panel')) {
+      const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.nodeValue ?? '';
+        if (text.trim() === '' || !node.parentElement) continue;
+        const style = getComputedStyle(node.parentElement);
+        entries.push({ font: `${style.fontStyle} ${style.fontWeight} 16px ${style.fontFamily}`, text });
+      }
+    }
+    const seenNow = groupFontText(entries);
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(GLYPHS_KEY);
+    } catch {
+      // 저장소를 못 쓰면 지금 화면의 것만 받는다
+    }
+    const all = keepFontText(groupFontText([...readFontText(saved), ...seenNow]), seenNow);
+    for (const { font, text } of all) {
+      const fresh = [...text].filter((ch) => !warmedFonts.has(`${font}|${ch}`));
+      if (fresh.length === 0) continue;
+      for (const ch of fresh) warmedFonts.add(`${font}|${ch}`);
+      // 받지 못해도 화면은 전처럼 펼칠 때 받는다
+      void document.fonts.load(font, fresh.join('')).catch(() => undefined);
+    }
+    const next = JSON.stringify(all);
+    if (next === saved) return;
+    try {
+      window.localStorage.setItem(GLYPHS_KEY, next);
+    } catch {
+      // 적어 두지 못하면 다음에 다시 훑는다
     }
   };
-  // 시작한 뒤 한가할 때 받는다. 무대의 그림과 다투지 않는다. 한가한 때를 알려 주지 않는 브라우저(사파리)에서는 조금 기다렸다 받는다
-  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(warmAnnals, { timeout: 5000 });
-  else window.setTimeout(warmAnnals, 2500);
+  const warmAll = () => {
+    warmArt();
+    warmFonts();
+  };
+  /** 한가할 때 한다. 무대의 그림과 다투지 않는다. 한가한 때를 알려 주지 않는 브라우저(사파리)에서는 조금 기다렸다 한다 */
+  const whenIdle = (work: () => void) => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(work, { timeout: 5000 });
+    else window.setTimeout(work, 2500);
+  };
+  whenIdle(warmAll);
   const openAnnals = (opener: HTMLElement) => {
     annalsReturn = opener;
     // 시작한 뒤에 수집한 그림을 마저 받는다
-    warmAnnals();
+    warmArt();
     annalsPanel.hidden = false;
     unlockAnnals = lockSiblings(annalsPanel);
     updateAnnals(getState());
@@ -2091,6 +2148,8 @@ export function createUi(
     activeTab = tab;
     pickedTab = tab;
     update();
+    // 시작한 뒤에 새로 열린 것(경맥, 영근의 다음 그림 같은)과 방금 적힌 글의 글꼴을 다른 책갈피 몫까지 마저 받는다
+    whenIdle(warmAll);
   });
   // 무공서를 누르면 그 무공의 초식 목록을 편다. 다시 누르거나 다른 곳을 누르면 접는다. 강화 단추는 제 일만 한다
   $('skills').addEventListener('click', (e) => {
@@ -3247,7 +3306,7 @@ export function createUi(
 
   /**
    * 처음으로 돌아가는 줄 하나를 채운다. 얻을 것이 없으면 넘긴 뒤의 배수를 감추고, 아직 넘길 수 없으면 흐리게 둔다.
-   * 다시 올라야 하는 길이 남았으면 막대로 보인다. 머리 그림은 줄이 보일 때 처음 받는다
+   * 다시 올라야 하는 길이 남았으면 막대로 보인다. 머리 그림의 주소는 줄이 보일 때 넣는다(그림은 미리 받아 둔다, warm.ts)
    */
   function fillReset(
     id: keyof typeof RESET_ART,
