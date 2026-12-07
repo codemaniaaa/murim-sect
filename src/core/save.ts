@@ -42,8 +42,47 @@ const MIGRATIONS: Record<number, (state: RawState) => RawState> = {
  * seq는 사본의 순서다. 어느 사본이 나중인지는 이것으로 가린다. 시각으로 가리면 기기의 시계를 되돌렸을 때
  * 앞서 적은 사본이 나중 것으로 보인다. 순서를 적기 전의 저장과 내보낸 글자에는 없다(0으로 본다)
  */
-export function serialize(s: GameState, savedAt = 0, seq = 0): string {
-  return JSON.stringify({ app: SAVE_APP, version: SAVE_VERSION, savedAt, ...(seq > 0 ? { seq } : {}), state: s });
+export function serialize(s: GameState, savedAt = 0, seq = 0, unseen: Unseen = {}): string {
+  return JSON.stringify({
+    app: SAVE_APP,
+    version: SAVE_VERSION,
+    savedAt,
+    ...(seq > 0 ? { seq } : {}),
+    ...(Object.keys(unseen).length > 0 ? { unseen } : {}),
+    state: s,
+  });
+}
+
+/** 사본의 자리. 순서를 먼저 보고, 순서를 적기 전의 사본끼리는 저장한 때로 가린다 */
+export interface CopyOrder {
+  seq: number;
+  savedAt: number;
+}
+
+/**
+ * 이 사본을 적을 때 읽어 보지 못한 저장소와, 그 저장소에 대해 알던 마지막 사본의 자리. 저장소의 이름이 열쇠다.
+ * 한 저장소를 읽지 못한 채 다른 저장소에 이어 적으면 그 사본에 새 순서가 붙는다. 창을 닫았다 열면
+ * 읽지 못했던 쪽에 남아 있던 진행이 순서에서 밀려 덮였다. 무엇을 보지 못하고 적었는지를 사본에 적어 두어
+ * 다시 열었을 때에도 그 저장소를 덮기 전에 들여다보게 한다. 읽어 본 뒤의 사본에는 적지 않는다
+ */
+export type Unseen = Record<string, CopyOrder>;
+
+/** 사본에 적힌 '읽어 보지 못한 저장소'. 없거나 읽을 수 없으면 빈 것이다 */
+export function unseenOf(text: string | null): Unseen {
+  const out: Unseen = {};
+  if (!text) return out;
+  try {
+    const data = (JSON.parse(text) as { unseen?: unknown }).unseen;
+    if (typeof data !== 'object' || data === null) return out;
+    for (const [store, value] of Object.entries(data as Record<string, { seq?: unknown; savedAt?: unknown } | null>)) {
+      if (!value || !finite(value.seq) || !finite(value.savedAt)) continue;
+      if (!Number.isSafeInteger(value.seq) || value.seq < 0 || value.savedAt < 0) continue;
+      out[store] = { seq: value.seq, savedAt: value.savedAt };
+    }
+  } catch {
+    // 읽을 수 없는 글자에는 적힌 것이 없다
+  }
+  return out;
 }
 
 /** 저장한 때의 시각. 적혀 있지 않으면 null */

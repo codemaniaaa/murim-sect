@@ -4,9 +4,10 @@
  * IndexedDB는 브라우저가 쉽게 지우지 않고 예비본을 둘 자리가 넉넉하다.
  * 읽을 때는 둘 가운데 더 나중에 적은 것을 고르고, 둘 다 읽을 수 없으면 예비본을 쓴다.
  * 한 곳을 읽지 못해도 다른 곳의 멀쩡한 사본으로 들어간다. 읽지 못한 곳은 다시 읽어 본 뒤에만 적는다.
+ * 저장소가 없는 것(지원하지 않는 브라우저)과 읽지 못한 것(접근 거부, 오류)은 다르다. 없는 곳은 비어 있다고 보고, 읽지 못한 곳은 진행이 있을 수 있다고 본다.
  */
 import type { GameState } from './core/game';
-import { deserialize, newerSave, savedAtOf, seqOf, serialize } from './core/save';
+import { deserialize, newerSave, savedAtOf, seqOf, serialize, unseenOf, type CopyOrder, type Unseen } from './core/save';
 
 const LOCAL_KEY = 'murim-sect-save';
 const DB_NAME = 'murim-sect';
@@ -35,18 +36,22 @@ export type LoadProblem = { problem: 'read' | 'version' | 'invalid' };
  */
 export type SaveResult = 'saved' | 'failed' | 'yielded' | 'held';
 
-/** 사본의 자리. 순서를 먼저 보고, 순서를 적기 전의 사본끼리는 저장한 때로 가린다 */
-type Order = { seq: number; savedAt: number };
+type Order = CopyOrder;
+type StoreName = 'local' | 'db';
 type Read = { ok: true; text: string | null } | { ok: false };
 type Candidate = { text: string | null; from: Loaded['from'] };
+/** 읽지 못했던 저장소를 다시 읽어 본 결과. clear면 적어도 된다 */
+type Verified = 'clear' | 'failed' | 'held' | 'yielded';
 
 let dbPromise: Promise<IDBDatabase | null> | undefined;
 /** 이 창이 마지막으로 쓴 사본의 순서. 읽어 들인 사본들보다 뒤에서 이어 센다 */
 let seq = 0;
-/** 이번에 읽어 들인 사본의 자리. 읽지 못했던 저장소에 이보다 나중의 사본이 있으면 이 창이 본 적 없는 진행이다 */
-let base: Order = { seq: 0, savedAt: 0 };
-/** 읽다가 실패한 저장소. 무엇이 들어 있는지 모르는 채로 덮지 않는다 */
-const unread = { local: false, db: false };
+/**
+ * 읽어 보지 못한 저장소와, 그 저장소에 대해 알던 마지막 사본의 자리. 읽어 본 저장소는 null이다.
+ * 무엇이 들어 있는지 모르는 채로 덮지 않는다. 다시 읽었을 때 이 자리보다 나중의 사본이 있으면 본 적 없는 진행이다.
+ * 읽지 못한 채 적은 사본에는 이것을 함께 적는다(Unseen). 창을 닫았다 열어도 이어서 기억하려는 것이다
+ */
+const unseen: Record<StoreName, Order | null> = { local: null, db: null };
 /** 적기를 멈춘 까닭. 읽지 못한 진행이나 더 높은 판의 진행을 첫 게임이 덮지 않게 한다 */
 let held: LoadProblem['problem'] | null = null;
 /** 본 적 없는 진행을 직전 진행의 자리에 떠 두었고, 아직 화면에 알리지 않았다 */
@@ -54,7 +59,9 @@ let aside = false;
 
 function db(): Promise<IDBDatabase | null> {
   dbPromise ??= new Promise<IDBDatabase | null>((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') return resolve(null);
+    // 없는 것만 없다고 본다. 접근이 막힌 것(SecurityError)은 읽지 못한 것이다. 전에는 막힌 저장소도 빈 저장소로 보아서,
+    // 두 곳이 모두 막혔을 때 다시 읽으라는 화면을 건너뛰고 첫 게임을 시작했다
+    if (typeof indexedDB === 'undefined' || indexedDB === null) return resolve(null);
     let blocked = false;
     try {
       const request = indexedDB.open(DB_NAME, 1);
@@ -69,11 +76,10 @@ function db(): Promise<IDBDatabase | null> {
         handle.onclose = () => { dbPromise = undefined; };
         resolve(handle);
       };
-      request.onerror = () => request.error?.name === 'SecurityError' ? resolve(null) : reject(request.error);
+      request.onerror = () => reject(request.error);
       request.onblocked = () => { blocked = true; reject(new Error('저장소가 다른 창에서 열려 있다')); };
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'SecurityError') resolve(null);
-      else reject(error);
+      reject(error);
     }
   }).catch((error: unknown) => { dbPromise = undefined; throw error; });
   return dbPromise;
@@ -106,26 +112,28 @@ function dbGet(key: string): Promise<string | null> {
   }));
 }
 
-async function dbPut(key: string, text: string): Promise<boolean> {
+/**
+ * 한 칸을 적는다. 연결을 기다리는 사이에 다른 창이 진행을 맡았으면 적지 않는다.
+ * 전에는 맡았는지를 보지 않아서, 물러난 창이 뒤늦게 떠 두는 진행이 맡은 창의 직전 진행을 덮었다
+ */
+async function dbPut(key: string, text: string, owns: () => boolean): Promise<'saved' | 'failed' | 'yielded'> {
   try {
-    return await withDb(false, (handle) => new Promise<boolean>((resolve) => {
+    return await withDb<'saved' | 'failed' | 'yielded'>('failed', (handle) => new Promise((resolve) => {
+      if (!owns()) return resolve('yielded');
       const tx = handle.transaction(DB_STORE, 'readwrite');
       tx.objectStore(DB_STORE).put(text, key);
-      tx.oncomplete = () => resolve(true);
-      tx.onabort = () => resolve(false);
+      tx.oncomplete = () => resolve('saved');
+      tx.onabort = () => resolve('failed');
     }));
   } catch {
-    return false;
+    return 'failed';
   }
 }
 
+/** localStorage가 없는 환경에서는 비어 있다고 본다. 접근이 막혀서 던지는 오류는 그대로 올린다. 읽지 못한 것이다 */
 function localGet(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'SecurityError') return null;
-    throw error;
-  }
+  const store = window.localStorage as Storage | undefined | null;
+  return store ? store.getItem(key) : null;
 }
 
 function localPut(key: string, text: string): boolean {
@@ -167,15 +175,23 @@ function after(a: Order, b: Order): boolean {
   return a.seq !== b.seq ? a.seq > b.seq : a.savedAt > b.savedAt;
 }
 
-function latest(candidates: Candidate[]): (Loaded & { order: Order }) | null {
+function latest(candidates: Candidate[]): (Loaded & { order: Order; text: string | null }) | null {
   const sorted = candidates
     .map((candidate) => ({ ...candidate, order: orderOf(candidate.text) }))
     .sort((a, b) => (after(a.order, b.order) ? -1 : after(b.order, a.order) ? 1 : 0));
   for (const { text, from, order } of sorted) {
     const state = deserialize(text);
-    if (state) return { state, savedAt: savedAtOf(text), from, order };
+    if (state) return { state, savedAt: savedAtOf(text), from, order, text };
   }
   return null;
+}
+
+/** 지금 읽어 보지 못한 저장소들. 사본에 함께 적는다 */
+function blind(): Unseen {
+  const out: Unseen = {};
+  if (unseen.local) out.local = unseen.local;
+  if (unseen.db) out.db = unseen.db;
+  return out;
 }
 
 /**
@@ -186,15 +202,15 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   held = null;
   aside = false;
   seq = 0;
-  base = { seq: 0, savedAt: 0 };
+  unseen.local = null;
+  unseen.db = null;
   const stop = (problem: LoadProblem['problem']): LoadProblem => {
     held = problem;
     return { problem };
   };
   const local = readLocal(LOCAL_KEY);
   const main = await readDb(MAIN);
-  unread.local = !local.ok;
-  unread.db = !main.ok;
+  let dbRead = main.ok;
   const primary: Candidate[] = [];
   if (local.ok) primary.push({ text: local.text, from: 'local' });
   if (main.ok) primary.push({ text: main.text, from: 'db' });
@@ -203,7 +219,7 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   let spare: string | null = null;
   if (!found) {
     const backup = await readDb(BACKUP);
-    if (!backup.ok) unread.db = true;
+    if (!backup.ok) dbRead = false;
     else {
       spare = backup.text;
       if (newerSave(spare)) return stop('version');
@@ -212,58 +228,88 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   }
   if (!found) {
     // 읽지 못한 저장소에 진행이 있을 수 있다. 빈 저장소로 보고 첫 게임을 시작하면 10초 뒤에 그 진행을 덮는다
-    if (unread.local || unread.db) return stop('read');
+    if (!local.ok || !dbRead) return stop('read');
     return primary.some(({ text }) => text !== null) || spare !== null ? stop('invalid') : null;
   }
   seq = Math.max(...primary.map(({ text }) => seqOf(text)), seqOf(spare));
-  base = found.order;
-  return { state: found.state, savedAt: found.savedAt, from: found.from };
+  const chosen = found;
+  const own: StoreName = chosen.from === 'local' ? 'local' : 'db';
+  const carried = unseenOf(chosen.text);
+  /**
+   * 그 저장소를 읽어 본 것으로 쳐도 되는가. 아니면 그 저장소에 대해 알던 마지막 사본의 자리를 돌려준다.
+   * 고른 사본이 그 저장소를 보지 못한 채 적은 것이면, 지금 읽혔더라도 들어 있는 것은 본 적 없는 진행일 수 있다.
+   * 고른 사본과 같은 사본이 들어 있으면 그사이에 읽어 보고 적은 것이다
+   */
+  const known = (store: StoreName, ok: boolean, text: string | null): Order | null => {
+    const before = store === own ? undefined : carried[store];
+    if (!ok) return before ?? chosen.order;
+    if (!before) return null;
+    const there = orderOf(text);
+    return there.seq === chosen.order.seq && there.savedAt === chosen.order.savedAt ? null : before;
+  };
+  unseen.local = known('local', local.ok, local.ok ? local.text : null);
+  unseen.db = known('db', dbRead, main.ok ? main.text : null);
+  return { state: chosen.state, savedAt: chosen.savedAt, from: chosen.from };
 }
 
 /**
- * 읽지 못했던 저장소를 다시 읽은 것을 가린다.
- * 더 높은 판의 진행이면 적기를 멈춘다. 이번에 읽어 들인 것보다 나중의 진행이면 떠 둘 글자를 돌려준다.
+ * 읽지 못했던 저장소를 다시 읽은 것을 가린다. base는 그 저장소에 대해 알던 마지막 사본의 자리다.
+ * 더 높은 판의 진행이면 적기를 멈춘다(held). 비었거나 읽을 수 없는 글자면 지킬 것이 없다(empty).
+ * 알던 것보다 나중의 진행이면 떠 둘 글자를 돌려주고, 아니면 이미 본 것이다(seen).
  * 떠 두는 글자에는 새 순서를 붙인다. 직전 진행을 읽을 때 다른 저장소에 남은 옛것보다 앞서게 하려는 것이다
  */
-function judge(text: string | null): 'clear' | 'held' | { keep: string } {
+function judge(text: string | null, base: Order): 'held' | 'empty' | 'seen' | { keep: string } {
   if (newerSave(text)) {
     held = 'version';
     return 'held';
   }
-  if (text === null || !after(orderOf(text), base)) return 'clear';
   const state = deserialize(text);
-  return state ? { keep: serialize(state, savedAtOf(text) ?? 0, ++seq) } : 'clear';
+  if (!state) return 'empty';
+  if (!after(orderOf(text), base)) return 'seen';
+  return { keep: serialize(state, savedAtOf(text) ?? 0, ++seq) };
 }
 
 /** 읽지 못했던 localStorage를 다시 읽어 본다. 적어도 되면 true. 본 적 없는 진행은 직전 진행의 자리에 떠 둔다 */
 function verifyLocal(): boolean {
-  if (!unread.local) return true;
+  const base = unseen.local;
+  if (!base) return true;
   const again = readLocal(LOCAL_KEY);
   if (!again.ok) return false;
-  const verdict = judge(again.text);
+  const verdict = judge(again.text, base);
   if (verdict === 'held') return false;
-  if (verdict !== 'clear') {
+  if (typeof verdict === 'object') {
     // 떠 두지 못했으면 덮지 않는다
     if (!localPut(LOCAL_BEFORE, verdict.keep)) return false;
     aside = true;
   }
-  unread.local = false;
+  unseen.local = null;
   return true;
 }
 
-/** 읽지 못했던 IndexedDB를 다시 읽어 본다. 연결이 돌아온 뒤의 첫 쓰기 앞에서 부른다 */
-async function verifyDb(): Promise<boolean> {
-  if (!unread.db) return true;
-  const again = await readDb(MAIN);
-  if (!again.ok) return false;
-  const verdict = judge(again.text);
-  if (verdict === 'held') return false;
-  if (verdict !== 'clear') {
-    if (!(await dbPut(BEFORE, verdict.keep))) return false;
+/**
+ * 읽지 못했던 IndexedDB를 다시 읽어 본다. 연결이 돌아온 뒤의 첫 쓰기 앞에서 부른다.
+ * 주 사본이 비었거나 깨졌으면 예비본까지 본다. 그 저장소에 남은 하나뿐인 진행일 수 있다.
+ * 전에는 주 사본만 보아서, 예비본에만 남아 있던 더 나중의 진행이 예비본을 새로 뜰 때 덮였다
+ */
+async function verifyDb(owns: () => boolean): Promise<Verified> {
+  const base = unseen.db;
+  if (!base) return 'clear';
+  const main = await readDb(MAIN);
+  if (!main.ok) return 'failed';
+  let verdict = judge(main.text, base);
+  if (verdict === 'empty') {
+    const backup = await readDb(BACKUP);
+    if (!backup.ok) return 'failed';
+    verdict = judge(backup.text, base);
+  }
+  if (verdict === 'held') return 'held';
+  if (typeof verdict === 'object') {
+    const put = await dbPut(BEFORE, verdict.keep, owns);
+    if (put !== 'saved') return put;
     aside = true;
   }
-  unread.db = false;
-  return true;
+  unseen.db = null;
+  return 'clear';
 }
 
 /**
@@ -279,7 +325,8 @@ export function tookAside(): boolean {
 /** 예비본의 시각을 읽고 같은 트랜잭션에서 쓴다. 실패하면 앞서 저장한 묶음이 그대로 남는다. */
 async function writeDb(text: string, now: number, owns: () => boolean, before?: string): Promise<SaveResult> {
   try {
-    if (!(await verifyDb())) return held ? 'held' : 'failed';
+    const verified = await verifyDb(owns);
+    if (verified !== 'clear') return verified;
     return await withDb<SaveResult>('failed', (handle) => new Promise<SaveResult>((resolve) => {
       if (!owns()) return resolve('yielded');
       const tx = handle.transaction(DB_STORE, 'readwrite');
@@ -311,9 +358,11 @@ async function writeDb(text: string, now: number, owns: () => boolean, before?: 
 export function save(state: GameState, now = Date.now(), owns = () => true): Promise<SaveResult> {
   if (held) return Promise.resolve('held');
   if (!owns()) return Promise.resolve('yielded');
-  const text = serialize(state, now, ++seq);
-  const local = verifyLocal() && localPut(LOCAL_KEY, text);
+  const localReady = verifyLocal();
   if (held) return Promise.resolve('held');
+  // 아직 읽어 보지 못한 저장소가 있으면 그것을 사본에 적어 둔다. 다시 열었을 때 그 저장소를 덮기 전에 들여다본다
+  const text = serialize(state, now, ++seq, blind());
+  const local = localReady && localPut(LOCAL_KEY, text);
   const stored = writeDb(text, now, owns);
   return local ? Promise.resolve('saved') : stored;
 }
@@ -322,11 +371,11 @@ export function save(state: GameState, now = Date.now(), owns = () => true): Pro
 export async function replace(previous: GameState, next: GameState, now: number, owns: () => boolean): Promise<boolean> {
   if (held || !owns()) return false;
   const localReady = verifyLocal();
-  const dbReady = await verifyDb();
+  const dbReady = (await verifyDb(owns)) === 'clear';
   // 방금 떠 둔 진행이 직전 진행의 자리에 있다. 알리기도 전에 그 자리를 덮지 않는다
   if (held || aside || !owns()) return false;
-  const before = serialize(previous, now, ++seq);
-  const text = serialize(next, now, ++seq);
+  const before = serialize(previous, now, ++seq, blind());
+  const text = serialize(next, now, ++seq, blind());
   const written = dbReady && (await writeDb(text, now, owns, before)) === 'saved';
   if (!owns()) return false;
   if (written) {

@@ -81,7 +81,8 @@ async function boot(): Promise<void> {
   const loaded = await Store.load();
   if (loaded && 'problem' in loaded) {
     const messages = {
-      read: '저장소를 읽을 수 없다. 잠시 뒤 ‘다시 읽기’를 누른다.',
+      // 접근이 막힌 저장소도 여기로 온다. 빈 저장소로 보고 첫 게임을 시작하면 막힌 것이 풀렸을 때 그 진행을 덮는다
+      read: '저장소를 읽을 수 없다. 잠시 뒤 ‘다시 읽기’를 누른다. 브라우저가 이 사이트의 저장(쿠키와 사이트 데이터)을 막고 있으면 풀고 다시 연다.',
       version: '더 새로운 판에서 저장한 진행이다. 최신 판으로 다시 연다.',
       invalid: '저장과 예비본을 읽을 수 없다. 기존 진행을 보존하고 자동 저장은 멈췄다.',
     };

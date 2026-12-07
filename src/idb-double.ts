@@ -33,6 +33,7 @@ class FakeTransaction {
       get: (key) =>
         this.request(() => {
           if (this.owner.failGet) throw new DOMException('시험 읽기 실패', this.owner.failGet);
+          if (this.owner.failGetKey === key) throw new DOMException('시험 읽기 실패', 'UnknownError');
           return this.staged.get(key) ?? this.owner.rows.get(key);
         }),
       put: (value, key) =>
@@ -118,6 +119,8 @@ export class FakeIdb {
   failOpen: string | null = null;
   /** 이 이름의 오류로 읽기가 실패한다 */
   failGet: string | null = null;
+  /** 이 열쇠의 읽기만 실패한다 */
+  failGetKey: string | null = null;
   /** 쓰기 트랜잭션이 끝맺지 못하고 버려진다 */
   failWrite = false;
   private handles: FakeHandle[] = [];

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createState, type GameState } from './core/game';
-import { savedAtOf, seqOf, serialize } from './core/save';
+import { savedAtOf, seqOf, serialize, unseenOf } from './core/save';
 import { FakeIdb } from './idb-double';
 
 const key = 'murim-sect-save';
@@ -414,5 +414,351 @@ describe('예비본의 간격', () => {
     await Store.save(at(3), real + 5 * MINUTE);
     await settle();
     expect(backupAt()).toBe(real);
+  });
+});
+
+describe('읽지 못한 채 적은 사본을 다시 열었을 때', () => {
+  beforeEach(withIdb);
+
+  /** 순서를 적기 전(3판)의 사본. 저장한 때로만 앞뒤를 가린다 */
+  const legacy = (time: number) => serialize(at(time), time * 1_000);
+
+  /** IndexedDB를 읽지 못하는 동안 localStorage에만 한 번 이어 적고 창을 닫는다 */
+  async function playBlindToDb(): Promise<void> {
+    idb.failGet = 'UnknownError';
+    expect(await Store.load()).toMatchObject({ state: { time: 100 }, from: 'local' });
+    expect(await Store.save(at(110), 110_000)).toBe('saved');
+    await settle();
+  }
+
+  it('보지 못한 저장소와 그때 알던 사본의 자리를 사본에 적는다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('main', legacy(900));
+    await playBlindToDb();
+    expect(seqOf(rows.get(key)!)).toBe(1);
+    expect(unseenOf(rows.get(key)!)).toEqual({ db: { seq: 0, savedAt: 100_000 } });
+    // 읽지 못하는 동안에는 IndexedDB를 덮지 않는다
+    expect(timeOf(idb.rows.get('main'))).toBe(900);
+  });
+
+  it('IndexedDB가 돌아온 뒤에 다시 열면, 그쪽에 남아 있던 더 나중의 3판 사본을 덮지 않고 떠 둔다', async () => {
+    // 전에는 새 순서가 붙은 localStorage의 사본이 순서 없는 IndexedDB의 사본을 이겨서, 900초의 진행이 덮이고 직전 진행도 비었다
+    rows.set(key, legacy(100));
+    idb.rows.set('main', legacy(900));
+    await playBlindToDb();
+
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 }, from: 'local' });
+    // 다시 연 것만으로는 아무것도 적지 않는다
+    expect(timeOf(idb.rows.get('main'))).toBe(900);
+    expect(idb.rows.has('before')).toBe(false);
+
+    expect(await Store.save(at(120), 120_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(Store.tookAside()).toBe(true);
+    expect(await Store.loadBefore()).toMatchObject({ state: { time: 900 } });
+
+    // 읽어 본 뒤의 사본에는 더 적지 않는다. 다시 열어도 또 떠 두지 않는다
+    expect(await Store.save(at(130), 130_000)).toBe('saved');
+    await settle();
+    expect(unseenOf(rows.get(key)!)).toEqual({});
+    expect(unseenOf(idb.rows.get('main')!)).toEqual({});
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 130 } });
+    expect(await Store.save(at(140), 140_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('여러 번 여닫는 동안 계속 읽지 못했어도 처음 알던 자리를 이어서 기억한다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('main', legacy(900));
+    await playBlindToDb();
+
+    // 두 번째로 열었을 때에도 IndexedDB를 읽지 못한다
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 }, from: 'local' });
+    expect(await Store.save(at(115), 115_000)).toBe('saved');
+    await settle();
+    expect(unseenOf(rows.get(key)!)).toEqual({ db: { seq: 0, savedAt: 100_000 } });
+
+    // 같은 창에서 돌아와도, 세 번째로 열어서 돌아와도 900초의 진행을 떠 둔다
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 115 } });
+    expect(await Store.save(at(120), 120_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+  });
+
+  it('localStorage를 읽지 못한 채 IndexedDB에만 적었을 때에도 같다', async () => {
+    rows.set(key, legacy(900));
+    idb.rows.set('main', legacy(100));
+    const reading = vi.spyOn(local, 'getItem').mockImplementation(() => { throw Error('읽기 실패'); });
+    expect(await Store.load()).toMatchObject({ state: { time: 100 }, from: 'db' });
+    expect(await Store.save(at(110), 110_000)).toBe('saved');
+    await settle();
+    expect(timeOf(rows.get(key))).toBe(900);
+    expect(unseenOf(idb.rows.get('main')!)).toEqual({ local: { seq: 0, savedAt: 100_000 } });
+
+    reading.mockRestore();
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 }, from: 'db' });
+    expect(await Store.save(at(120), 120_000)).toBe('saved');
+    expect(timeOf(rows.get(before))).toBe(900);
+    expect(timeOf(rows.get(key))).toBe(120);
+    expect(Store.tookAside()).toBe(true);
+  });
+
+  it('보지 못한 저장소에 알던 것보다 나중의 사본이 없으면 떠 두지 않고 이어서 적는다', async () => {
+    // 두 곳에 같은 3판 사본이 있었다. 보지 못한 쪽에 본 적 없는 진행은 없다
+    rows.set(key, legacy(100));
+    idb.rows.set('main', legacy(100));
+    await playBlindToDb();
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 } });
+    expect(await Store.save(at(120), 120_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(idb.rows.has('before')).toBe(false);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('같은 창에서 읽어 보고 두 곳에 적은 사본은 다시 열어도 직전 진행을 건드리지 않는다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('main', legacy(100));
+    idb.rows.set('before', legacy(50));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    idb.failGet = null;
+    // localStorage에 먼저 적히는 글자에는 아직 보지 못했다고 적혀 있다. 곧바로 읽어 보고 같은 글자를 IndexedDB에도 적는다
+    expect(await Store.save(at(110), 110_000)).toBe('saved');
+    await settle();
+    expect(idb.rows.get('main')).toBe(rows.get(key));
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 } });
+    expect(await Store.save(at(120), 120_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(50);
+    expect(Store.tookAside()).toBe(false);
+  });
+});
+
+describe('돌아온 IndexedDB에 예비본만 남아 있을 때', () => {
+  beforeEach(withIdb);
+
+  const legacy = (time: number) => serialize(at(time), time * 1_000);
+
+  it.each([
+    ['비어 있고', undefined],
+    ['깨져 있고', '{깨진 글자'],
+    ['범위가 어긋나 읽을 수 없고', JSON.stringify({ app: 'murim-sect', version: 3, savedAt: 950_000, state: { ...createState(), stage: 30, peak: 30 } })],
+  ])('주 사본이 %s 예비본에 더 나중의 진행이 있으면 떠 둔 뒤에 적는다', async (_label, broken) => {
+    // 전에는 주 사본만 보아서, 예비본을 새로 뜰 때 하나뿐인 900초의 진행이 덮이고 직전 진행도 비었다
+    rows.set(key, legacy(100));
+    if (broken !== undefined) idb.rows.set('main', broken);
+    idb.rows.set('backup', legacy(900));
+    idb.failGet = 'UnknownError';
+    expect(await Store.load()).toMatchObject({ state: { time: 100 }, from: 'local' });
+    idb.failGet = null;
+    expect(await Store.save(at(110), 1_000_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(Store.tookAside()).toBe(true);
+
+    // 예비본을 새로 뜰 때가 지나 주 사본과 예비본이 모두 바뀌어도 그 진행은 남아 있다
+    expect(await Store.save(at(120), 1_000_000 + 11 * MINUTE)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(timeOf(idb.rows.get('backup'))).toBe(120);
+    expect(await Store.loadBefore()).toMatchObject({ state: { time: 900 } });
+  });
+
+  it('예비본이 더 높은 판이면 덮지 않고 그 뒤의 저장을 멈춘다', async () => {
+    const newer = JSON.stringify({ app: 'murim-sect', version: 4, savedAt: 900_000, state: {} });
+    rows.set(key, legacy(100));
+    idb.rows.set('backup', newer);
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    idb.failGet = null;
+    expect(await Store.save(at(110), 1_000_000)).toBe('saved');
+    await settle();
+    expect(idb.rows.has('main')).toBe(false);
+    expect(await Store.save(at(120), 1_000_000 + 11 * MINUTE)).toBe('held');
+    await settle();
+    expect(idb.rows.get('backup')).toBe(newer);
+    expect(idb.rows.has('main')).toBe(false);
+  });
+
+  it('예비본이 알던 것보다 나중이 아니면 떠 두지 않는다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('backup', legacy(60));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    idb.failGet = null;
+    expect(await Store.save(at(110), 1_000_000)).toBe('saved');
+    await settle();
+    expect(idb.rows.has('before')).toBe(false);
+    expect(timeOf(idb.rows.get('main'))).toBe(110);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('예비본을 읽지 못하면 아직 적지 않는다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('backup', legacy(900));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    // 주 사본은 읽히고(비어 있다) 예비본을 읽을 때만 실패한다
+    idb.failGet = null;
+    idb.failGetKey = 'backup';
+    expect(await Store.save(at(110), 1_000_000)).toBe('saved');
+    await settle();
+    expect(idb.rows.has('main')).toBe(false);
+    expect(timeOf(idb.rows.get('backup'))).toBe(900);
+  });
+
+  it('읽지 못한 채 적고 창을 닫았다 열어도 예비본에만 남은 진행을 떠 둔다', async () => {
+    rows.set(key, legacy(100));
+    idb.rows.set('backup', legacy(900));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    expect(await Store.save(at(110), 110_000)).toBe('saved');
+    await settle();
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 110 }, from: 'local' });
+    expect(await Store.save(at(120), 1_000_000 + 11 * MINUTE)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('backup'))).toBe(120);
+    expect(await Store.loadBefore()).toMatchObject({ state: { time: 900 } });
+  });
+});
+
+describe('접근이 막힌 저장소', () => {
+  /** 저장소에 손대는 순간 브라우저가 막는다(쿠키 차단, 막힌 iframe) */
+  const denied = () => new DOMException('접근이 막혔다', 'SecurityError');
+  function denyLocal(): void {
+    vi.stubGlobal('window', { get localStorage(): Storage { throw denied(); } });
+  }
+
+  it('두 곳이 모두 막혔으면 빈 저장소가 아니라 읽지 못한 것이다. 첫 게임을 시작하지 않는다', async () => {
+    // 전에는 막힌 저장소를 빈 저장소로 보아서 다시 읽으라는 화면을 건너뛰고 새 게임을 시작했다
+    denyLocal();
+    withIdb();
+    idb.failOpen = 'SecurityError';
+    expect(await Store.load()).toEqual({ problem: 'read' });
+    expect(await Store.save(createState(), 10)).toBe('held');
+    expect(await Store.replace(createState(), createState(), 20, () => true)).toBe(false);
+    await settle();
+    expect(idb.rows.size).toBe(0);
+  });
+
+  it('읽는 순간에 막혀도, 여는 순간에 던져도 읽지 못한 것이다', async () => {
+    vi.spyOn(local, 'getItem').mockImplementation(() => { throw denied(); });
+    vi.stubGlobal('indexedDB', { open: () => { throw denied(); } });
+    expect(await Store.load()).toEqual({ problem: 'read' });
+    expect(await Store.save(createState(), 10)).toBe('held');
+  });
+
+  it('막힌 것이 풀리면 다시 읽어서 진행을 찾는다', async () => {
+    rows.set(key, serialize(at(300), 5_000, 7));
+    withIdb();
+    idb.failOpen = 'SecurityError';
+    const reading = vi.spyOn(local, 'getItem').mockImplementation(() => { throw denied(); });
+    expect(await Store.load()).toEqual({ problem: 'read' });
+    reading.mockRestore();
+    idb.failOpen = null;
+    expect(await Store.load()).toMatchObject({ state: { time: 300 }, from: 'local' });
+    // 그사이에 덮인 것이 없다
+    expect(seqOf(rows.get(key)!)).toBe(7);
+  });
+
+  it('한 곳만 막혔고 다른 곳이 비어 있어도 첫 게임을 시작하지 않는다', async () => {
+    withIdb();
+    idb.failOpen = 'SecurityError';
+    expect(await Store.load()).toEqual({ problem: 'read' });
+    await reopen();
+    idb.failOpen = null;
+    denyLocal();
+    expect(await Store.load()).toEqual({ problem: 'read' });
+  });
+
+  it('한 곳이 막혀도 다른 곳의 멀쩡한 사본으로 들어가고, 막힌 곳은 덮지 않는다', async () => {
+    rows.set(key, serialize(at(300), 5_000, 7));
+    withIdb();
+    idb.failOpen = 'SecurityError';
+    expect(await Store.load()).toMatchObject({ state: { time: 300 }, from: 'local' });
+    expect(await Store.save(at(310), 6_000)).toBe('saved');
+    await settle();
+    expect(idb.rows.size).toBe(0);
+  });
+
+  it('저장소가 아예 없는 브라우저는 비어 있다고 보고 첫 게임을 시작한다', async () => {
+    // 지원하지 않는 것은 막힌 것과 다르다. 읽지 못한 진행이 있을 수 없다
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('indexedDB', undefined);
+    expect(await Store.load()).toBeNull();
+    // 적을 곳이 없으니 저장은 실패로 알린다. 멈춘 것(held)이 아니다
+    expect(await Store.save(createState(), 10)).toBe('failed');
+  });
+});
+
+describe('떠 두는 진행과 창의 소유권', () => {
+  beforeEach(withIdb);
+
+  it('저장을 시작한 뒤 다른 창이 진행을 맡으면, 떠 두려던 진행으로 그 창의 직전 진행을 덮지 않는다', async () => {
+    // 전에는 떠 두는 쓰기가 소유권을 보지 않아서, 물러난 창이 맡은 창의 직전 진행을 덮었다
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(900), 8_000, 30));
+    idb.failGet = 'UnknownError';
+    expect(await Store.load()).toMatchObject({ state: { time: 100 }, from: 'local' });
+    idb.failGet = null;
+    // 맡은 창이 이미 제 직전 진행을 적어 두었다
+    const theirs = serialize(at(555), 7_000, 29);
+    idb.rows.set('before', theirs);
+    const main = idb.rows.get('main');
+
+    let owner = true;
+    const saving = Store.save(at(110), 9_000, () => owner);
+    owner = false;
+    await saving;
+    await settle();
+    expect(idb.rows.get('before')).toBe(theirs);
+    expect(idb.rows.get('main')).toBe(main);
+    expect(Store.tookAside()).toBe(false);
+
+    // 진행을 통째로 바꾸려던 창이 물러났을 때에도 같다
+    owner = true;
+    const replacing = Store.replace(at(110), createState(), 9_500, () => owner);
+    owner = false;
+    expect(await replacing).toBe(false);
+    await settle();
+    expect(idb.rows.get('before')).toBe(theirs);
+    expect(idb.rows.get('main')).toBe(main);
+  });
+
+  it('다시 맡으면 그때 떠 두고 적는다', async () => {
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(900), 8_000, 30));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    idb.failGet = null;
+    let owner = true;
+    const saving = Store.save(at(110), 9_000, () => owner);
+    owner = false;
+    await saving;
+    await settle();
+    owner = true;
+    expect(await Store.save(at(120), 9_500, () => owner)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(Store.tookAside()).toBe(true);
   });
 });
