@@ -351,13 +351,16 @@ describe('되풀이 비무', () => {
 
 describe('자동 출전은 하던 비무를 기다린다', () => {
   /** 검신(강호 서열 1위)과 겨루는 중이고, 자동 출전이 나설 조건은 다 갖췄다. 몇 틱 뒤에 이긴다 */
-  function fightingSwordGod(): G.GameState {
+  function fightingSwordGod(ticks = 4.5): G.GameState {
     const s = trained(B.STAGE_LAST);
+    // 그사이에 몸이 달라지지 않게 한다. 비무가 정한 때에 끝난다
+    s.autoBreak = false;
+    s.autoMeridian = false;
     s.rank = B.FOE_COUNT - 1;
     s.autoUlt = false;
     expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: B.FOE_COUNT - 1, repeat: false }]);
     const hero = G.heroStats(s);
-    s.duel!.foeHp = hero.atk * hero.spd * B.TICK * 4.5;
+    s.duel!.foeHp = hero.atk * hero.spd * B.TICK * ticks;
     s.duel!.heroHp = 1e200;
     s.autoTour = true;
     s.tourCooldown = 0;
@@ -401,6 +404,53 @@ describe('자동 출전은 하던 비무를 기다린다', () => {
     // 멈춘 비무는 승패가 없다
     expect(s.rank).toBe(B.FOE_COUNT - 1);
     expect(G.summitReached(s)).toBe(false);
+  });
+
+  it('깊은 폐관에서도 검신과의 승패가 나기 전에는 대회를 셈하지 않는다', () => {
+    // 구간 하나는 10초다. 14초 걸리는 검신전은 첫 구간이 끝날 때 아직 남아 있다.
+    // 전에는 구간 전체를 대회의 시간으로 보아서 승패가 나기도 전에 기록과 상금이 붙었다
+    const s = fightingSwordGod(139.5);
+    const idle = structuredClone(s);
+    idle.autoTour = false;
+    const seen: G.GameEvent[] = [];
+    const report = G.seclude(s, 10, (e) => seen.push(e), 0);
+    G.seclude(idle, 10, undefined, 0);
+    expect(seen.some((e) => e.type === 'tourEnd' || e.type === 'tourStart')).toBe(false);
+    expect([report.tourBefore, report.tourAfter, s.tourBest, s.tourWins]).toEqual([0, 0, 0, 0]);
+    // 상금이 없다. 은자는 자동 출전을 끈 것과 같이 수입만큼만 늘었다
+    expect(s.silver).toBe(idle.silver);
+    expect(s.tourCooldown).toBe(0);
+    // 검신전은 그대로 이어진다
+    expect(s.duel).toMatchObject({ foe: B.FOE_COUNT - 1, repeat: false });
+    expect(s.rank).toBe(B.FOE_COUNT - 1);
+  });
+
+  it('깊은 폐관에서 승패가 난 뒤에 남은 시간만 대회로 셈한다', () => {
+    const s = fightingSwordGod(139.5);
+    const seen: G.GameEvent[] = [];
+    G.seclude(s, 60, (e) => seen.push(e), 0);
+    const won = seen.findIndex((e) => e.type === 'duelEnd' && e.foe === B.FOE_COUNT - 1 && e.won);
+    const summit = seen.findIndex((e) => e.type === 'summit');
+    const tour = seen.findIndex((e) => e.type === 'tourEnd');
+    expect(won).toBeGreaterThanOrEqual(0);
+    expect(summit).toBeGreaterThan(won);
+    // 대회는 검신을 꺾은 뒤에야 셈한다. 60초 안에는 한 번뿐이다
+    expect(tour).toBeGreaterThan(summit);
+    expect(seen.filter((e) => e.type === 'tourEnd')).toHaveLength(1);
+    expect(seen.filter((e) => e.type === 'summit')).toHaveLength(1);
+    expect(s.rank).toBe(B.FOE_COUNT);
+    expect(s.tourBest).toBeGreaterThan(0);
+    // 다음 대회까지의 시간은 비무가 끝난 때(14초)부터 센다. 폐관을 시작한 때부터 세지 않는다
+    expect(s.tourCooldown).toBeCloseTo(B.TOUR_COOLDOWN - (60 - 14), 6);
+  });
+
+  it('깊은 폐관에 들 때 겨루고 있지 않으면 전처럼 바로 대회를 셈한다', () => {
+    const s = fightingSwordGod();
+    s.duel = null;
+    const seen: G.GameEvent[] = [];
+    G.seclude(s, 10, (e) => seen.push(e), 0);
+    expect(seen.filter((e) => e.type === 'tourEnd')).toHaveLength(1);
+    expect(s.tourCooldown).toBeCloseTo(B.TOUR_COOLDOWN - 10, 6);
   });
 
   it('겨루고 있지 않으면 조건이 맞는 틱에 바로 나선다', () => {

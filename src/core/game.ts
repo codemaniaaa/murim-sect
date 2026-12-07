@@ -2653,9 +2653,14 @@ function fightStep(s: GameState, dt: number, events: GameEvent[]): void {
   else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
 }
 
-function idleDuels(s: GameState, seconds: number): GameEvent[] {
+/**
+ * 구간 하나 동안의 비무를 셈한다. waited는 앞 구간에서 넘어온 비무가 이 구간에서 차지한 시간이다.
+ * 그 비무의 승패가 나기 전에는 자동 출전이 나서지 않는다(idleTours)
+ */
+function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; waited: number } {
   const events: GameEvent[] = [];
   let left = seconds;
+  let waited = 0;
   const spend = (duration: number) => {
     left -= duration;
     s.ultCooldown = Math.max(0, s.ultCooldown - duration);
@@ -2667,6 +2672,7 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
       const dt = Math.min(B.TICK, left);
       spend(dt);
       fightStep(s, dt, events);
+      if (carried) waited = seconds - left;
       if (!s.duel) {
         events.push(...autoAdvance(s));
         // 기다리던 천겁은 승패가 난 바로 뒤에 넘긴다. 구간마다 새 비무가 걸려 있어 끝내 넘기지 못하는 일이 없게 한다
@@ -2708,20 +2714,28 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
       events.push(...startDuel(s, again, true));
     }
   }
-  return events;
+  // 넘어온 비무가 구간이 끝나도록 승패가 나지 않았다. 틱을 더한 값의 끝자리 오차로 구간 끝에 대회가 끼어들지 않게 한다
+  if (carried) waited = seconds;
+  return { events, waited };
 }
 
-/** 구간 하나 동안 열린 무림대회를 셈한다. 자동 출전이 켜져 있어야 한다 */
-function idleTours(s: GameState, seconds: number): GameEvent[] {
+/**
+ * 구간 하나 동안 열린 무림대회를 셈한다. 자동 출전이 켜져 있어야 한다.
+ * wait는 앞 구간에서 넘어온 비무가 이 구간에서 차지한 시간이다. 그 승패가 나기 전에는 나서지 않는다.
+ * 실시간의 자동 출전이 하던 비무를 기다리는 것과 같다(automationStep). 전에는 구간 전체를 대회의 시간으로 보아서,
+ * 검신과 겨루는 중에 폐관하면 승패가 나기도 전에 대회의 기록과 상금이 먼저 붙었다
+ */
+function idleTours(s: GameState, seconds: number, wait = 0): GameEvent[] {
   if (!(s.autoTour && autoTourUnlocked(s) && tourUnlocked(s) && duelUnlocked(s))) {
     s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
     return [];
   }
-  if (s.tourCooldown >= seconds) {
-    s.tourCooldown -= seconds;
+  const first = Math.max(s.tourCooldown, wait);
+  if (first >= seconds) {
+    s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
     return [];
   }
-  const after = seconds - s.tourCooldown;
+  const after = seconds - first;
   const count = 1 + Math.floor(after / B.TOUR_COOLDOWN);
   s.tourCooldown = B.TOUR_COOLDOWN - (after % B.TOUR_COOLDOWN);
   const wins = tourForecast(s);
@@ -2754,8 +2768,9 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   events.push(...idleBaking(s, seconds));
   events.push(...idleBranches(s, seconds));
   events.push(...idleGrowth(s, seconds));
-  events.push(...idleDuels(s, seconds));
-  events.push(...idleTours(s, seconds));
+  const duels = idleDuels(s, seconds);
+  events.push(...duels.events);
+  events.push(...idleTours(s, seconds, duels.waited));
   events.push(...autoKalpaStep(s));
   for (const id of syncAchievements(s)) events.push({ type: 'achievement', id });
   return events;
