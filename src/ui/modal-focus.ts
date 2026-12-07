@@ -217,3 +217,21 @@ export function replaceWithFocus(container: HTMLElement, html: string, fallback?
   container.innerHTML = html;
   return restoreCollectionFocus(container, snapshot, fallback);
 }
+
+/**
+ * 펼친 칸의 제목을 짚고, 그 칸을 품은 틀을 보이는 데까지 굴린다.
+ * 칸을 편 단추에 포커스를 남겨 두면, Tab을 한 번 누를 때 브라우저가 그 단추 다음의 조작을 보이려고 화면을 되돌린다.
+ * 좁은 화면(360×640의 200%)에서 '다음 해금'을 Enter로 눌러 편 사다리가 그렇게 화면 밖으로 밀려났다.
+ * 짚을 때는 브라우저가 제목을 한가운데로 끌어오지 않게 하고, 굴리는 것은 틀을 기준으로 한다.
+ * 틀에는 위에 붙어 따라다니는 줄(책갈피)까지 품은 것을 넘긴다. 칸만 창 위에 맞추면 제목이 그 줄 밑에 가린다.
+ * 틀이 보이는 자리보다 길면 제목이 있는 위쪽을 맞춘다. 가까운 쪽에 맞추면 틀이 창에 걸쳐 있을 때 제목이 창 위에 남는다
+ */
+export function focusOpened(title: HTMLElement, frame: HTMLElement, smooth = false): void {
+  title.focus({ preventScroll: true });
+  // 틀이 제 안에서 굴러 있으면 처음으로 돌린다. 제목은 틀의 맨 위쪽에 있다
+  if (frame.scrollTop > 0) frame.scrollTop = 0;
+  const rect = frame.getBoundingClientRect();
+  const view = shownBox(frame);
+  const tall = rect.bottom - rect.top > view.bottom - view.top;
+  frame.scrollIntoView({ block: tall ? 'start' : 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+}

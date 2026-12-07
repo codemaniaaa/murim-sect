@@ -59,6 +59,25 @@ const CLOSE_MS = 600;
 /** 그림을 기다리는 가장 긴 시간(밀리초). 이 안에 받지 못하면 띄우지 않는다 */
 const LOAD_LIMIT_MS = 8000;
 
+/** 화살표 글쇠 한 번과 쪽 글쇠 한 번에 굴리는 몫. 글이 보이는 높이에 견준 값이라 배율을 올려도 같은 만큼 넘어간다 */
+const SCROLL_LINE = 1 / 6;
+const SCROLL_PAGE = 0.85;
+
+/**
+ * 글쇠 하나가 글을 얼마나 굴리는가(픽셀, 아래쪽이 양수). 굴리는 글쇠가 아니면 null.
+ * 한 쪽(PageDown)은 보이는 높이보다 조금 덜 굴려서 읽던 줄이 화면에 남게 한다.
+ * 스페이스는 여기에 없다. 이 화면에서는 걷는 글쇠다
+ */
+export function scrollStepOf(key: string, viewHeight: number): number | null {
+  if (key === 'ArrowDown') return viewHeight * SCROLL_LINE;
+  if (key === 'ArrowUp') return -viewHeight * SCROLL_LINE;
+  if (key === 'PageDown') return viewHeight * SCROLL_PAGE;
+  if (key === 'PageUp') return -viewHeight * SCROLL_PAGE;
+  if (key === 'End') return Infinity;
+  if (key === 'Home') return -Infinity;
+  return null;
+}
+
 /** 그림을 미리 받아 둔다. 받으면 true, 받지 못하면 false */
 export function loadMomentArt(url: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -97,9 +116,10 @@ export function showMoment(info: MomentInfo): MomentHandle {
       </div>
       <p class="moment-line"></p>
       <p class="moment-when"></p>
-    </div>
-    <button class="moment-go">이어 간다</button>`;
+      <button class="moment-go">이어 간다</button>
+    </div>`;
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
+  const caption = find('.moment-caption');
   const art = find('.moment-art');
   art.style.backgroundImage = `url("${info.art}")`;
   art.style.setProperty('--focus', `${info.def.focus}%`);
@@ -138,6 +158,15 @@ export function showMoment(info: MomentInfo): MomentHandle {
     const onKey = (e: KeyboardEvent) => {
       if (screen.inert) return;
       cycleTab(e, screen);
+      // 글이 자리보다 길어 굴려야 할 때(세로 화면에서 배율을 크게 올렸을 때) 글쇠로도 끝까지 읽을 수 있게 한다.
+      // 포커스는 화면 자체에 있어서 브라우저는 이 글이 아니라 밑에 깔린 화면을 굴린다
+      const step = scrollStepOf(e.key, caption.clientHeight);
+      if (step !== null && caption.scrollHeight > caption.clientHeight + 1) {
+        e.preventDefault();
+        e.stopPropagation();
+        caption.scrollTop = Math.max(0, Math.min(caption.scrollHeight, caption.scrollTop + step));
+        return;
+      }
       if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return;
       // 밑에 깔린 화면의 단추가 함께 눌리지 않게 여기서 받는다
       e.preventDefault();

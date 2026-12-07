@@ -42,7 +42,7 @@ import {
   zoomPunchAt,
   type HitWeight,
 } from './juice';
-import { KALPA_BOLT_MS, kalpaBoltAt, momentFrame, momentKindOf, rebirthWashBars, type MomentFrame } from './moments';
+import { burstRingDelays, KALPA_BOLT_MS, kalpaBoltAt, momentFrame, momentKindOf, rebirthWashBars, type MomentFrame } from './moments';
 import { AURA, auraOf, IMMORTAL_PALETTE, MORTAL_PALETTE, stagePalette, type StagePalette } from './palette';
 import sprites from './sprites.json';
 
@@ -943,8 +943,8 @@ export class Stage {
           this.bolts.length = 0;
           this.flecks = [];
         }
+        // 연출을 줄였을 때는 그어진 획이 나타나는 것으로 이 순간을 알린다. 퍼지는 고리는 더하지 않는다
         this.scene = { born: now, kind: moment, burst: false, stamped: false, angle: Math.random() * Math.PI * 2 };
-        if (this.calm) this.rings.push({ born: now });
         // 천하제일은 가로 한 획이 마르면서 문이 드러나고, 선계의 문은 세로 빛 틈과 함께 드러난다
         if (moment === 'summit') this.gateBorn = this.calm ? -Infinity : now + MOMENT_TIMING.summit.stampAt;
         if (moment === 'gate') this.gateBorn = this.calm ? -Infinity : now;
@@ -1314,8 +1314,8 @@ export class Stage {
     }
     if (scene && mf && mf.phase !== 'gather' && !scene.burst) {
       scene.burst = true;
+      for (const delay of burstRingDelays(this.calm)) this.rings.push({ born: now + delay });
       if (!this.calm) {
-        for (let i = 0; i < 3; i++) this.rings.push({ born: now + i * 140 });
         this.burst(heroX, auraY, 34, now);
         this.triggerShake(now, 320, 4.5);
       }
@@ -2116,7 +2116,8 @@ export class Stage {
       const ring = this.ink('stroke-ring', `rgb(${auraOf(realm)})`);
       if (ring && mf.stroke > 0 && mf.strokeAlpha > 0.005) {
         const baseSize = (mf.kind === 'major' ? 260 : 250) * fit;
-        const width = baseSize * (1 + 0.14 * mf.dry);
+        // 마르면서 조금 번진다. 연출을 줄였을 때는 spread가 0이라 그어진 크기 그대로다
+        const width = baseSize * (1 + 0.14 * mf.spread);
         const height = (width * ring.height) / ring.width;
         ctx.save();
         ctx.translate(heroX, auraY);

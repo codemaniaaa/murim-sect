@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
 import { achievementsViewHtml, codexViewHtml } from './annals-views';
-import { type Box, cycleTab, fitsInside, focusInView, lockSiblings, replaceWithFocus } from './modal-focus';
+import { type Box, cycleTab, fitsInside, focusInView, focusOpened, lockSiblings, replaceWithFocus } from './modal-focus';
 
 /** 시험하는 창. 결함이 난 좁은 화면이다 */
 const VIEW = { width: 360, height: 640 };
@@ -662,5 +662,95 @@ describe('옮겨 간 포커스가 보이는가', () => {
     expect(fitsInside({ top: 520, left: 10, right: 100, bottom: 550 }, view)).toBe(false);
     expect(fitsInside({ top: 200, left: -4, right: 100, bottom: 230 }, view)).toBe(false);
     expect(fitsInside({ top: 200, left: 300, right: 372, bottom: 230 }, view)).toBe(false);
+  });
+});
+
+describe('펼친 칸의 제목으로 옮기는 포커스(focusOpened)', () => {
+  /** 책갈피 줄과 잠긴 책갈피의 칸을 품은 서랍, 그 칸의 제목. 칸을 편 '다음 해금' 단추는 서랍 위쪽에 있다 */
+  function lockedBook(doc: FakeDocument, bookRect: Box) {
+    const opener = doc.createElement('button');
+    opener.rect = { top: 40, left: 20, right: 340, bottom: 100 };
+    const book = doc.createElement('div');
+    book.rect = bookRect;
+    book.scrollTop = 0;
+    const title = doc.createElement('div');
+    title.tabIndex = -1;
+    title.rect = { top: bookRect.top + 140, left: 60, right: 300, bottom: bookRect.top + 176 };
+    doc.body.appendChild(opener);
+    doc.body.appendChild(book);
+    book.appendChild(title);
+    opener.focus();
+    return { opener, book, title };
+  }
+
+  it("'다음 해금'으로 사다리를 펴면 포커스가 편 단추에 남지 않고 칸의 제목으로 간다", () => {
+    const doc = installDom();
+    // 360×640의 200%: 서랍은 창 아래에서 시작하고 창(640)보다 길다
+    const { opener, book, title } = lockedBook(doc, { top: 700, left: 0, right: 360, bottom: 1900 });
+
+    focusOpened(title as unknown as HTMLElement, book as unknown as HTMLElement);
+
+    expect(doc.activeElement).toBe(title);
+    expect(doc.activeElement).not.toBe(opener);
+    // 짚을 때는 브라우저가 굴리지 않게 하고, 굴리는 것은 서랍에 맡긴다. 제목만 창 위에 맞추면 붙어 있는 책갈피 줄에 가린다
+    expect(title.focusCalls).toEqual([{ preventScroll: true }]);
+    expect(title.scrollCalls).toEqual([]);
+    expect(book.scrollCalls).toHaveLength(1);
+  });
+
+  it('서랍이 보이는 자리보다 길면 제목이 있는 위쪽을 맞춘다. 창에 걸쳐 있어도 제목이 창 위에 남지 않는다', () => {
+    const doc = installDom();
+    const below = lockedBook(doc, { top: 700, left: 0, right: 360, bottom: 1900 });
+    focusOpened(below.title as unknown as HTMLElement, below.book as unknown as HTMLElement);
+    expect(below.book.scrollCalls).toEqual([{ block: 'start', behavior: 'auto' }]);
+
+    // 위아래가 모두 창 밖에 있으면 가까운 쪽에 맞춰서는 굴러가지 않는다
+    const across = lockedBook(doc, { top: -200, left: 0, right: 360, bottom: 900 });
+    focusOpened(across.title as unknown as HTMLElement, across.book as unknown as HTMLElement);
+    expect(across.book.scrollCalls).toEqual([{ block: 'start', behavior: 'auto' }]);
+  });
+
+  it('서랍이 보이는 자리에 다 들어가는 길이면 가까운 쪽까지만 굴린다. 보던 자리가 크게 튀지 않는다', () => {
+    const doc = installDom();
+    const { book, title } = lockedBook(doc, { top: 500, left: 0, right: 360, bottom: 900 });
+    focusOpened(title as unknown as HTMLElement, book as unknown as HTMLElement);
+    expect(book.scrollCalls).toEqual([{ block: 'nearest', behavior: 'auto' }]);
+  });
+
+  it('넓은 화면의 서랍은 제 안에서 굴린다. 굴러 있었으면 제목이 있는 처음으로 돌린다', () => {
+    const doc = installDom();
+    // 서랍이 화면의 키를 채우고 그 안을 굴린다. 앞에 보던 책갈피를 내려 보던 자리가 남아 있다
+    const { book, title } = lockedBook(doc, { top: 110, left: 20, right: 340, bottom: 620 });
+    book.style.overflowY = 'auto';
+    book.scrollTop = 380;
+    focusOpened(title as unknown as HTMLElement, book as unknown as HTMLElement);
+    expect(book.scrollTop).toBe(0);
+    expect(book.scrollCalls).toEqual([{ block: 'nearest', behavior: 'auto' }]);
+  });
+
+  it('굴리는 칸 안에 놓였으면 창이 아니라 그 칸의 보이는 높이로 길이를 견준다', () => {
+    const doc = installDom();
+    const scroller = doc.createElement('div');
+    scroller.style.overflowY = 'auto';
+    scroller.rect = { top: 100, left: 0, right: 360, bottom: 400 };
+    scroller.clientHeight = 300;
+    const book = doc.createElement('div');
+    // 창(640)에는 들어가지만 굴리는 칸(300)보다는 길다
+    book.rect = { top: 150, left: 0, right: 360, bottom: 650 };
+    book.scrollTop = 0;
+    const title = doc.createElement('div');
+    title.tabIndex = -1;
+    doc.body.appendChild(scroller);
+    scroller.appendChild(book);
+    book.appendChild(title);
+    focusOpened(title as unknown as HTMLElement, book as unknown as HTMLElement);
+    expect(book.scrollCalls).toEqual([{ block: 'start', behavior: 'auto' }]);
+  });
+
+  it('연출을 줄이지 않았으면 부드럽게 굴린다', () => {
+    const doc = installDom();
+    const { book, title } = lockedBook(doc, { top: 700, left: 0, right: 360, bottom: 1900 });
+    focusOpened(title as unknown as HTMLElement, book as unknown as HTMLElement, true);
+    expect(book.scrollCalls).toEqual([{ block: 'start', behavior: 'smooth' }]);
   });
 });

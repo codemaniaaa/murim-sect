@@ -7,11 +7,12 @@ import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { NOTATIONS, UNITS, formatDuration, formatMultiplier, formatNumber, formatRate, formatSpeed, getNotation, setNotation, type Notation } from '../core/format';
-import { CALM_REVEAL_MS, MOMENT_KINDS, MOMENT_OF_EVENT, MOMENT_TIMING, STAMP_BLEED_MS, STAMP_MS, STAMP_PRESS_MS, STAMP_SETTLE_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice, type MomentKind } from '../timing';
+import { CALM_REVEAL_MS, MOMENT_KINDS, MOMENT_OF_EVENT, STAMP_BLEED_MS, STAMP_MS, STAMP_PRESS_MS, STAMP_SETTLE_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice, untilStamp, type MomentKind } from '../timing';
 import type { Backdrop } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
+import { createFlash } from './flash';
 import { createGuide } from './guide';
-import { cycleTab, lockSiblings, replaceWithFocus } from './modal-focus';
+import { cycleTab, focusOpened, lockSiblings, replaceWithFocus } from './modal-focus';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
@@ -21,7 +22,7 @@ import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
 import { ladderProgress, tabStates, unlockProgress, type TabState } from './tabs';
-import { ladderSteps } from './ladder';
+import { ladderLive, ladderShape, ladderSteps } from './ladder';
 import { splitNumberUnit } from './number';
 import { pulseOf } from './pulse';
 import sprites from '../stage/sprites.json';
@@ -37,6 +38,12 @@ import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
 const BANNER_MS = 2600;
 const BANNER_MINOR_MS = 1600;
+
+/**
+ * 등선한 뒤 화면 틀의 색을 붙들어 두는 시간의 여유(밀리초).
+ * 색은 낙관을 찍는 타이머가 푼다. 그 타이머가 다른 순간에 밀려 지워졌을 때만 이 여유가 지난 뒤의 갱신이 푼다
+ */
+const WORLD_HOLD_SLACK_MS = 250;
 
 type BannerMoment = MomentKind | 'item' | 'tour';
 
@@ -822,7 +829,7 @@ const TEMPLATE = `
         </div>
         <div class="tab-panel locked-panel" data-panel="locked" data-id="locked-panel" hidden>
           <img class="locked-art" data-id="locked-art" alt="" aria-hidden="true" />
-          <div class="locked-name" data-id="locked-name"></div>
+          <div class="locked-name" data-id="locked-name" tabindex="-1"></div>
           <div class="locked-cond" data-id="locked-cond"></div>
           <div class="locked-now" data-id="locked-now"></div>
           <div class="locked-bar" data-id="locked-bar" hidden><i></i></div>
@@ -1208,7 +1215,11 @@ function relicEffect(relic: B.RelicDef, ascended = false): string {
 export interface UiHandle {
   canvas: HTMLCanvasElement;
   update(): void;
-  onEvents(events: G.GameEvent[]): void;
+  /**
+   * 진행에서 난 사건을 받는다. 다음 갱신에서 푼다.
+   * at은 사건이 난 때(performance.now()와 같은 시계)다. 무대에 넘기는 값과 같은 것을 넘겨야 낙관이 획의 끝에 찍힌다
+   */
+  onEvents(events: G.GameEvent[], at?: number): void;
   /**
    * 폐관 수련에서 돌아왔을 때 무엇이 쌓였는지 보여 준다.
    * 깊은 폐관이었으면 복귀 화면을 펼치고 true를 돌려준다. 짧았으면 한 줄로 알린다.
@@ -1376,7 +1387,6 @@ export function createUi(
   // 문파의 영입도 말없이 한 명씩이 되었고, 새로 열면 늘 1로 돌아갔다(사용자가 짚었다)
   let amount: SkillBuyAmount = loadSkillAmount(SKILL_AMOUNT_KEY);
   let recruitAmount: BuyAmount = loadAmount(RECRUIT_AMOUNT_KEY);
-  let bannerUntil = 0;
   let resetArmedUntil = 0;
   let rebirthArmedUntil = 0;
   let ascendArmedUntil = 0;
@@ -1406,10 +1416,19 @@ export function createUi(
   let shownPanel: TabId | 'locked' = 'train';
   /** 경지가 바뀌는 순간의 알림·낙관 대기 타이머 */
   let momentTimer = 0;
-  /** 등선 시 화면 틀의 색(data-world)을 낙관이 찍히는 때(1,070ms)에 맞춰 바꾸기 위한 시각(3-4) */
-  let worldSwitchAt = 0;
-  /** 잠긴 패널의 사다리에 마지막으로 그린 내용. 바뀔 때만 다시 그린다 */
+  /**
+   * 등선한 뒤 낙관이 찍힐 때까지 화면 틀의 색(data-world)을 하계로 붙들고 있는가(3-4).
+   * 낙관을 찍는 타이머가 같은 자리에서 푼다. 푸는 때를 시각으로 적어 다음 갱신에 맡겼더니 색이 낙관보다 한 박자 늦었다
+   */
+  let worldHeld = false;
+  /** 붙든 색을 늦어도 풀어야 하는 때. 낙관의 타이머가 지워졌을 때를 위한 것이다 */
+  let worldHeldUntil = 0;
+  /** 사건마다 받은 때. 화면은 사건을 다음 갱신에서야 풀기 때문에, 낙관을 찍을 때를 사건이 난 때부터 세려면 적어 둬야 한다 */
+  const receivedAt = new WeakMap<G.GameEvent, number>();
+  /** 잠긴 패널의 사다리에 마지막으로 그린 짜임. 짜임이 같으면 틀을 다시 만들지 않고 수치만 고친다 */
   let lockedDrawn = '';
+  /** 사다리의 틀에서 수치를 갈아 적는 자리. 틀을 지을 때 한 번 찾아 둔다 */
+  let ladderLiveNodes: { fills: HTMLElement[]; qi: HTMLElement | null; fame: HTMLElement | null; eta: HTMLElement | null } | null = null;
   /** 위쪽 띠 재화의 직전 값(4-3 변화 피드백) */
   type ResKey = 'qi' | 'fame' | 'silver' | 'bone' | 'root' | 'sbone' | 'incense';
   const prevRes = new Map<ResKey, number>();
@@ -1419,12 +1438,21 @@ export function createUi(
     booted = false;
     bootedTabs.clear();
     veinsShown = -1;
-    window.clearTimeout(momentTimer);
-    momentTimer = 0;
-    worldSwitchAt = 0;
+    cancelMoment();
     lockedDrawn = '';
     prevRes.clear();
     pulseSuppressed = true;
+  }
+  /** 기다리던 낙관과 알림을 거둔다. 붙들고 있던 화면 틀의 색도 풀어, 다음 갱신이 지금의 세계에 맞춘다 */
+  function cancelMoment(): void {
+    window.clearTimeout(momentTimer);
+    momentTimer = 0;
+    worldHeld = false;
+  }
+  /** 화면 틀의 색을 세계에 맞춘다. 등선한 직후 붙들고 있는 동안에는 하계의 색으로 둔다 */
+  function applyWorld(s: G.GameState): void {
+    const world = s.ascended && !worldHeld ? 'immortal' : 'mortal';
+    if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
   }
   function panelBooted(node: HTMLElement): boolean {
     if (!booted) return false;
@@ -1481,6 +1509,9 @@ export function createUi(
     timers.set(name, window.setTimeout(() => node.classList.remove(name), ms));
   }
 
+  /** 무대 가운데의 알림. 걷힐 때 연출의 이름을 떼는 것과 숨기는 것을 한자리에서 한다(src/ui/flash.ts) */
+  const bannerFlash = createFlash($('banner'), 'show');
+
   // 낙관의 바탕은 받은 빈 인장 그림을 가림판으로 써서 인주색으로 칠한다. 그림을 읽은 뒤에만 바꾼다.
   // 읽기 전이나 읽지 못하면 가림판이 낙관을 통째로 지우므로, 그동안은 코드로 그린 바탕(번짐 필터를 건 단색)을 둔다
   {
@@ -1526,9 +1557,16 @@ export function createUi(
     }
   }
 
+  /** 사건을 받아 다음 갱신까지 쌓아 둔다. 받은 때를 사건마다 적는다 */
+  function receive(events: G.GameEvent[], at: number): void {
+    for (const e of events) receivedAt.set(e, at);
+    pending.push(...events);
+  }
+
   const act = (events: G.GameEvent[]) => {
     if (events.length === 0) return;
-    pending.push(...events);
+    // 무대도 이 자리에서 사건을 받아 획을 긋기 시작한다(main.ts). 같은 때를 적어 둔다
+    receive(events, performance.now());
     onActionEvents(events);
   };
 
@@ -1558,9 +1596,9 @@ export function createUi(
     activeTab = tab;
     pickedTab = tab;
     update();
-    if (shownPanel === 'locked') {
-      $('locked-panel').scrollIntoView?.({ block: 'nearest', behavior: prefersCalm() ? 'auto' : 'smooth' });
-    }
+    // 포커스를 편 칸의 이름으로 옮긴다. 이 단추에 남겨 두면 Tab 한 번에 화면이 되돌아가 사다리가 화면 밖으로 밀려난다.
+    // 굴리는 것은 책갈피 줄까지 품은 서랍을 기준으로 한다. 칸만 창 위에 맞추면 이름이 위에 붙은 책갈피 줄 밑에 가린다
+    if (shownPanel === 'locked') focusOpened($('locked-name'), $('ledger'), !prefersCalm());
   });
   const beckonGoalTab = () => {
     const tab = $('realm-next').dataset.target;
@@ -2419,11 +2457,8 @@ export function createUi(
       sealNode.classList.remove('stamped');
     }
     const durationMs = kind === 'minor' ? BANNER_MINOR_MS : BANNER_MS;
-    const node = $('banner');
-    node.dataset.moment = kind;
-    node.hidden = false;
-    playOnce(node, 'show', durationMs);
-    bannerUntil = performance.now() + durationMs;
+    $('banner').dataset.moment = kind;
+    bannerFlash.show(durationMs);
   }
 
   function foeLabel(foe: number): string {
@@ -2434,14 +2469,19 @@ export function createUi(
     let title = '';
     // 경지가 바뀌는 순간의 갈래(src/timing.ts의 MOMENT_TIMING으로 무대와 때를 맞춘다)
     let momentKind: MomentKind | null = null;
+    // 그 순간의 사건이 난 때. 무대가 획을 긋기 시작한 때와 같다
+    const handledAt = performance.now();
+    let momentAt = handledAt;
     let bannerKind: BannerMoment = 'item';
     // 알림의 제목이 물건의 이름일 때 함께 보일 그림. 제목이 다른 것으로 바뀌면 쓰지 않는다
     let picture: { title: string; item: ItemKey } | null = null;
     const subs: string[] = [];
     for (const e of events) {
+      const at = receivedAt.get(e) ?? handledAt;
       if (e.type === 'breakthrough') {
         const kind: MomentKind = e.stage % B.SUBSTAGE_NAMES.length === 0 ? 'major' : 'minor';
         momentKind = kind;
+        momentAt = at;
         bannerKind = kind;
         title = G.stageName(e.stage);
         log(`${G.stageName(e.stage)}에 올랐다. ${qiName(getState())} 생산과 공격·체력이 ${B.STAGE_MULT}배가 됐다`);
@@ -2559,6 +2599,7 @@ export function createUi(
         }
       } else if (e.type === 'rebirth') {
         momentKind = MOMENT_OF_EVENT.rebirth;
+        momentAt = at;
         bannerKind = momentKind;
         pulseSuppressed = true;
         title = '환골탈태';
@@ -2566,17 +2607,15 @@ export function createUi(
         log(`환골탈태했다. 근골 +${formatNumber(e.gained)}. 몸을 새로 지어 삼류 초입부터 다시 오른다`);
       } else if (e.type === 'ascend') {
         momentKind = MOMENT_OF_EVENT.ascend;
+        momentAt = at;
         bannerKind = momentKind;
         pulseSuppressed = true;
-        // 3-4: 화면 틀의 색(data-world)이 바뀌는 때를 낙관이 찍히는 때(1,070ms)에 맞춘다
-        if (!returning && !prefersCalm()) {
-          worldSwitchAt = performance.now() + MOMENT_TIMING.ascend.stampAt;
-        }
         title = '등선';
         subs.push(`영근 ${e.root} · 영력 생산 ${formatMultiplier(1 + B.ROOT_MULT_PER * e.root)}`);
         log(`문을 넘어 선계에 올랐다. 근골이 굳어 영근이 됐다. 영근 +${formatNumber(e.root)}. 문파는 하계에 남아 향화를 올려 보낸다`);
       } else if (e.type === 'tribulation') {
         momentKind = MOMENT_OF_EVENT.tribulation;
+        momentAt = at;
         bannerKind = momentKind;
         pulseSuppressed = true;
         title = '천겁';
@@ -2601,6 +2640,7 @@ export function createUi(
         log(`${B.SEALS[e.index].name} 금제를 풀었다. 넘긴 것으로 치지 않는다`);
       } else if (e.type === 'trueSummit') {
         momentKind = MOMENT_OF_EVENT.trueSummit;
+        momentAt = at;
         bannerKind = momentKind;
         title = '선계의 문';
         subs.length = 0;
@@ -2716,6 +2756,7 @@ export function createUi(
         // 등선의 문은 주인공 책갈피에 있다
         activeTab = 'train';
         momentKind = MOMENT_OF_EVENT.summit;
+        momentAt = at;
         bannerKind = momentKind;
         title = '천하제일';
         subs.length = 0;
@@ -2771,15 +2812,27 @@ export function createUi(
     if (!title || returning) return;
     const sub = subs.join(' · ');
     const shown = picture && picture.title === title ? picture.item : null;
-    const delay = momentKind ? MOMENT_TIMING[momentKind].stampAt : 0;
-    if (momentKind && delay > 0 && !prefersCalm()) {
+    // 무대는 사건이 난 때부터 획을 긋는다. 화면은 이 갱신에서야 사건을 풀었으므로, 그사이에 흐른 만큼을 빼고 기다린다.
+    // 연출을 줄였으면 획이 그어진 채로 나타나므로 낙관도 기다리지 않는다
+    const wait = momentKind && !prefersCalm() ? untilStamp(momentKind, momentAt, handledAt) : 0;
+    if (momentKind && wait > 0) {
       window.clearTimeout(momentTimer);
       const kind = bannerKind;
+      // 3-4: 등선에서는 화면 틀의 색도 낙관이 찍히는 때에 바뀐다. 그때까지 하계의 색으로 붙든다
+      if (momentKind === 'ascend') {
+        worldHeld = true;
+        worldHeldUntil = handledAt + wait + WORLD_HOLD_SLACK_MS;
+      }
       momentTimer = window.setTimeout(() => {
         momentTimer = 0;
+        // 색을 푸는 것과 낙관을 찍는 것을 한자리에서 한다. 색을 다음 갱신에 맡기면 낙관보다 한 박자 늦게 바뀐다
+        if (worldHeld) {
+          worldHeld = false;
+          applyWorld(getState());
+        }
         stamp();
         banner(title, sub, kind, shown);
-      }, delay);
+      }, wait);
     } else {
       if (momentKind) stamp();
       banner(title, sub, bannerKind, shown);
@@ -4120,52 +4173,48 @@ export function createUi(
     setHidden(ladderNode, false);
 
     const view = ladderSteps(s, spec.start, spec.target);
-    const energy = spec.immortal ? '영력' : '내공';
-    const cur = view.current;
-    const key = [
-      id,
-      view.startLabel,
-      view.skipped,
-      ...view.steps.map((st) => `${st.to}:${st.state}:${st.progress.toFixed(3)}:${formatNumber(st.reqQi)}`),
-      cur ? `${cur.from}:${formatNumber(Math.min(cur.qi, cur.reqQi))}/${formatNumber(cur.reqQi)}:${formatNumber(Math.min(cur.fame, cur.reqFame))}/${formatNumber(cur.reqFame)}:${cur.eta ?? ''}` : 'none',
-    ].join('|');
-    if (key === lockedDrawn) return;
-    lockedDrawn = key;
-
-    const stepsHtml = view.steps
-      .map((st) => {
-        const sub = st.state === 'done' ? '돌파' : st.state === 'current' ? '진행 중' : `${energy} ${formatNumber(st.reqQi)}`;
-        return `<li class="ladder-step" data-state="${st.state}">
-          <span class="ladder-rail" aria-hidden="true"><span class="ladder-line"><i style="--step-fill:${st.progress.toFixed(3)}"></i></span><span class="ladder-node"></span></span>
+    // 짜임이 달라졌을 때만 틀을 다시 짓는다. 쌓이는 수치와 막대, 남은 시간은 그 밑에서 제자리에 고쳐 적는다.
+    // 수치까지 넣은 열쇠로 견줬더니 영력이 한 번 오를 때마다 틀이 통째로 갈렸다
+    const shape = ladderShape(id, view);
+    if (shape !== lockedDrawn) {
+      lockedDrawn = shape;
+      const energy = spec.immortal ? '영력' : '내공';
+      const cur = view.current;
+      const stepsHtml = view.steps
+        .map((st) => {
+          const sub = st.state === 'done' ? '돌파' : st.state === 'current' ? '진행 중' : `${energy} ${formatNumber(st.reqQi)}`;
+          return `<li class="ladder-step" data-state="${st.state}">
+          <span class="ladder-rail" aria-hidden="true"><span class="ladder-line"><i></i></span><span class="ladder-node"></span></span>
           <span class="ladder-label">${escapeHtml(st.label)}</span>
           <span class="ladder-req">${escapeHtml(sub)}</span>
         </li>`;
-      })
-      .join('');
+        })
+        .join('');
 
-    const detailHtml = cur
-      ? `<div class="ladder-detail">
+      // 수치와 남은 시간의 자리는 비워 둔다. 남은 시간은 있을 때도 없을 때도 있어서 자리를 늘 두고 숨긴다
+      const detailHtml = cur
+        ? `<div class="ladder-detail">
           <div class="ladder-detail-head">
             <span>${escapeHtml(cur.fromLabel)} → ${escapeHtml(cur.toLabel)}</span>
-            ${cur.eta ? `<span class="ladder-detail-eta">${escapeHtml(cur.eta)}</span>` : ''}
+            <span class="ladder-detail-eta" data-live="eta" hidden></span>
           </div>
           <div class="ladder-detail-row">
             <span>${energy}</span>
-            <b>${escapeHtml(formatNumber(Math.min(cur.qi, cur.reqQi)))} / ${escapeHtml(formatNumber(cur.reqQi))}</b>
+            <b data-live="qi"></b>
           </div>
           ${
             cur.reqFame > 0
               ? `<div class="ladder-detail-row">
                   <span>명성</span>
-                  <b>${escapeHtml(formatNumber(Math.min(cur.fame, cur.reqFame)))} / ${escapeHtml(formatNumber(cur.reqFame))}</b>
+                  <b data-live="fame"></b>
                 </div>`
               : ''
           }
         </div>`
-      : '';
+        : '';
 
-    const goalArtUrl = preview?.url ?? SEAL_LOCK_URL;
-    const goalHtml = `<div class="ladder-goal">
+      const goalArtUrl = preview?.url ?? SEAL_LOCK_URL;
+      const goalHtml = `<div class="ladder-goal">
       <img src="${goalArtUrl}" class="${preview?.flip ? 'flip' : ''}" alt="" aria-hidden="true" />
       <div class="ladder-goal-text">
         <span class="ladder-goal-title">${escapeHtml(G.stageName(spec.target))} · ${escapeHtml(spec.goal)}</span>
@@ -4173,13 +4222,33 @@ export function createUi(
       </div>
     </div>`;
 
-    ladderNode.innerHTML = `<div class="ladder-head">
+      ladderNode.innerHTML = `<div class="ladder-head">
         <span class="ladder-start">${escapeHtml(view.startLabel)}</span>
         ${view.skipped > 0 ? `<span class="ladder-skip">앞 ${view.skipped}단계 생략</span>` : `<span>${view.steps.length}마디</span>`}
       </div>
       <ol class="ladder-steps" style="--steps:${view.steps.length}">${stepsHtml}</ol>
       ${detailHtml}
       ${goalHtml}`;
+      ladderLiveNodes = {
+        fills: [...ladderNode.querySelectorAll<HTMLElement>('.ladder-line i')],
+        qi: ladderNode.querySelector<HTMLElement>('[data-live="qi"]'),
+        fame: ladderNode.querySelector<HTMLElement>('[data-live="fame"]'),
+        eta: ladderNode.querySelector<HTMLElement>('[data-live="eta"]'),
+      };
+    }
+
+    const live = ladderLive(view);
+    const nodes = ladderLiveNodes;
+    if (!nodes) return;
+    nodes.fills.forEach((fill, i) => {
+      if (fill.style.getPropertyValue('--step-fill') !== live.fills[i]) fill.style.setProperty('--step-fill', live.fills[i]);
+    });
+    if (nodes.qi) setText(nodes.qi, live.qi);
+    if (nodes.fame) setText(nodes.fame, live.fame);
+    if (nodes.eta) {
+      setText(nodes.eta, live.eta);
+      setHidden(nodes.eta, live.eta === '');
+    }
   }
 
   /** 경락도에서 지금 빛나는 맥의 수. 늘어나는 순간을 알아 그 맥이 단전에서 번져 나가게 한다 */
@@ -4323,10 +4392,10 @@ export function createUi(
     if (pending.length > 0) handle(pending.splice(0));
     const s = getState();
     const now = performance.now();
-    // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다. 등선 직후에는 낙관이 찍히는 때(1,070ms)에 바뀐다(3-4)
-    const wantWorld = s.ascended ? 'immortal' : 'mortal';
-    const world = wantWorld === 'immortal' && now < worldSwitchAt ? 'mortal' : wantWorld;
-    if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
+    // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다. 등선 직후에는 낙관이 찍히는 때(1,070ms)에 바뀐다(3-4).
+    // 그때는 낙관의 타이머가 색을 푼다. 여기서는 그 타이머가 지워져 풀리지 않은 것만 거둔다
+    if (worldHeld && now >= worldHeldUntil) worldHeld = false;
+    applyWorld(s);
 
     updateRes('qi', null, s.qi, G.qiRate(s));
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);
@@ -4396,10 +4465,6 @@ export function createUi(
       else setText($('save-state'), ago ? `✓ 이 브라우저에 저장됨 · ${ago}\n10초마다 저절로 저장한다` : '10초마다 저절로 저장한다');
       showSummary('save', getState());
     }
-    if (bannerUntil > 0 && now > bannerUntil) {
-      $('banner').hidden = true;
-      bannerUntil = 0;
-    }
     booted = true;
     pulseSuppressed = false;
     if (shownPanel !== 'locked') bootedTabs.add(shownPanel);
@@ -4408,8 +4473,8 @@ export function createUi(
   return {
     canvas: $<HTMLCanvasElement>('stage'),
     update,
-    onEvents(events) {
-      if (events.length > 0) pending.push(...events);
+    onEvents(events, at = performance.now()) {
+      if (events.length > 0) receive(events, at);
     },
     openSettings,
     busy: () => !$('settings').hidden || !$('annals-panel').hidden || !$('return').hidden,
@@ -4455,9 +4520,8 @@ export function createUi(
       void node.offsetWidth;
       node.classList.add('show');
       $('seclusion').hidden = true;
-      $('banner').hidden = true;
-      window.clearTimeout(momentTimer);
-      momentTimer = 0;
+      bannerFlash.hide();
+      cancelMoment();
       toaster.clear();
       returning = true;
       pulseSuppressed = true;

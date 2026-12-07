@@ -14,6 +14,8 @@
   animation: moment-in 900ms ease both;
   /* 작은 글에 쓰는 금빛. 끝맺음 장면의 것과 같다 */
   --gold: #ecd9a0;
+  /* 글과 걷는 단추의 배치를 이 화면의 너비(rem)로 가른다. 배율을 올리면 같은 창도 rem으로는 좁아진다 */
+  container: moment / inline-size;
 }
 
 @keyframes moment-in {
@@ -65,6 +67,10 @@
   justify-items: center;
   padding: 0 1.5rem max(3vh, 1.125rem);
   text-align: center;
+  /* 글이 자리보다 길어 이 칸 안에서 굴릴 때(아래의 좁은 화면들) 쓰인다. 먹빛 자리에 흰 막대가 서지 않게 가늘고 옅게 둔다 */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 237, 224, 0.4) transparent;
 }
 
 .moment-head {
@@ -231,7 +237,10 @@
   }
 }
 
-/* 걷는 단추. 화면의 어디를 눌러도 걷히므로 구석에 글로만 둔다. 글 밑에 쌓으면 제목이 인물의 발을 가린다 */
+/*
+ * 걷는 단추. 화면의 어디를 눌러도 걷히므로 구석에 글로만 둔다. 글 밑에 쌓으면 제목이 인물의 발을 가린다.
+ * 글과 같은 칸(.moment-caption) 안에 있다. 그 칸이 화면의 아래 끝에 좌우로 꽉 차 있어서 자리는 화면의 구석과 같다
+ */
 .moment-go {
   position: absolute;
   right: max(2vw, 1rem);
@@ -278,11 +287,41 @@
     background: linear-gradient(180deg, rgba(20, 23, 28, 0) 0, rgba(20, 23, 28, 0) 38vh, rgba(20, 23, 28, 0.85) 54vh, #14171c 60vh, #14171c 100%);
   }
 
-  /* 그림 밑의 먹빛 자리 한가운데에 글을 둔다. 걷는 단추는 그 밑 가운데로 온다 */
+  /*
+   * 그림 밑의 먹빛 자리에 글과 걷는 단추를 한 줄기로 쌓는다. 자리가 남으면 글이 그 한가운데에, 단추가 맨 아래에 온다.
+   * 단추를 아래에 따로 띄워 두었더니 배율을 200%로 올렸을 때 글의 마지막 줄이 단추와 겹치고(500×800),
+   * 그 줄이 창 아래로 잘려 닿을 수 없었다(360×640). 자리가 모자라면 위에서부터 쌓고 이 칸 안에서 굴린다
+   */
   .moment-caption {
     top: 60vh;
-    align-content: center;
-    padding-bottom: 4.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: max(4vh, 1.5rem);
+    overflow-y: auto;
+  }
+
+  /*
+   * 남는 자리를 글의 위와, 글과 단추의 사이에 고르게 나눈다.
+   * align-content: center로 가운데에 두면 넘쳤을 때 위로 넘친 제목에 굴려서 닿을 수 없다.
+   * 이 둘은 줄어들지 않고 0까지만 작아지므로, 모자랄 때는 글이 맨 위에서 시작한다
+   */
+  .moment-caption::before,
+  .moment-caption::after {
+    content: '';
+    flex: 1 0 0;
+  }
+
+  /* 글과 단추 사이. 자리가 모자라도 이만큼은 띈다 */
+  .moment-caption::after {
+    order: 1;
+    flex-basis: 0.875rem;
+  }
+
+  .moment-head,
+  .moment-line,
+  .moment-when {
+    flex: none;
   }
 
   .moment-head {
@@ -295,13 +334,33 @@
   }
 
   .moment-go {
-    right: 50%;
-    bottom: max(4vh, 1.5rem);
-    translate: 50% 0;
+    position: static;
+    order: 2;
+    flex: none;
   }
 
   .moment-line {
     font-size: 1rem;
+  }
+}
+
+/*
+ * 가로로 긴 화면인데 글의 너비(34rem)와 그 곁의 단추 자리를 함께 둘 수 없는 창. 배율을 200%로 올리면 1300×930도 여기에 든다.
+ * 구석의 단추가 글의 마지막 줄 위에 얹혔다(200%의 1300×930, 900×700, 800×600에서 잰 것).
+ * 단추를 글 밑으로 내려 한 줄기로 쌓고, 글이 화면의 키를 넘으면 이 칸 안에서 굴린다.
+ * 49rem은 가운데의 글 34rem과 양옆에 단추의 너비와 여백(7.5rem쯤)을 둔 너비다. 이보다 넓으면 겹칠 수 없어서 구석에 둔다
+ */
+@media (min-aspect-ratio: 4/5) {
+  @container moment (max-width: 49rem) {
+    .moment-caption {
+      max-height: 100%;
+      overflow-y: auto;
+    }
+
+    .moment-go {
+      position: static;
+      margin-top: 0.5rem;
+    }
   }
 }
 

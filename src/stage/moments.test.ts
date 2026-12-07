@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import { CALM_REVEAL_MS, KALPA_MS, MOMENT_KINDS, MOMENT_TIMING } from '../timing';
 import {
+  BURST_RING_COUNT,
+  BURST_RING_GAP_MS,
+  burstRingDelays,
   KALPA_BOLT_MS,
   kalpaBoltAt,
   kalpaLitCount,
@@ -110,5 +113,36 @@ describe('결정적 순간의 갈래와 시간표 (3-0 ~ 3-6)', () => {
       if (kind === 'kalpa') expect(peak.kalpaLit).toBe(B.KALPA_BOLTS);
       expect(momentFrame(kind, momentDuration(kind, true), true)).toBeNull();
     }
+  });
+
+  it('연출 줄이기에서는 마르는 동안에도 획이 커지지 않는다. 일원상이 250에서 285로 자랐었다', () => {
+    for (const kind of MOMENT_KINDS) {
+      const total = momentDuration(kind, true);
+      // 나타나는 동안과 마르는 동안을 고루 짚는다. 마르는 몫(dry)은 오르지만 번지는 몫(spread)은 0에 머문다
+      for (let i = 0; i < 20; i++) {
+        const frame = momentFrame(kind, (total * i) / 20, true)!;
+        expect(frame.spread).toBe(0);
+      }
+      const late = momentFrame(kind, total - 1, true)!;
+      expect(late.dry).toBeGreaterThan(0.9);
+      expect(late.spread).toBe(0);
+    }
+  });
+
+  it('연출을 줄이지 않았으면 획이 마르는 만큼 번진다', () => {
+    for (const kind of MOMENT_KINDS) {
+      const t = MOMENT_TIMING[kind];
+      expect(momentFrame(kind, t.gatherMs * 0.5, false)!.spread).toBe(0);
+      expect(momentFrame(kind, t.stampAt, false)!.spread).toBe(0);
+      const late = momentFrame(kind, t.stampAt + 500, false)!;
+      expect(late.spread).toBeGreaterThan(0);
+      expect(late.spread).toBe(late.dry);
+    }
+  });
+
+  it('기운이 터질 때의 고리는 셋이 140ms 틈으로 퍼지고, 연출 줄이기에서는 하나도 없다', () => {
+    expect(burstRingDelays(false)).toEqual([0, BURST_RING_GAP_MS, BURST_RING_GAP_MS * 2]);
+    expect(burstRingDelays(false)).toHaveLength(BURST_RING_COUNT);
+    expect(burstRingDelays(true)).toEqual([]);
   });
 });

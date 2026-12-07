@@ -243,6 +243,86 @@ try {
   // 뒤의 검사는 연대기 책갈피에서 시작한다
   await evaluate("document.querySelector('[data-annals-tab=chronicle]').click(); byId('annals-close').click()");
 
+  // 여기부터 둘은 배율을 200%로 올린 좁은 창에서 본다
+  const setScale = (value) => evaluate(`byId('settings-open').click(); document.querySelector('[data-set=view]').click(); byId('ui-scale').querySelector('[data-value="${value}"]').click(); byId('settings-close').click()`);
+  // 부드럽게 굴러가는 것이 멎을 때까지 기다린다
+  const settle = async () => {
+    let last = await evaluate('Math.round(scrollY)');
+    for (let i = 0; i < 40; i++) {
+      await delay(150);
+      const now = await evaluate('Math.round(scrollY)');
+      if (now === last) return;
+      last = now;
+    }
+    throw new Error('화면이 굴러가는 것이 멎지 않음');
+  };
+  // 갓 시작한 진행이라 길잡이의 쪽지가 떠 있다. 200%의 좁은 창에서는 쪽지가 편 칸을 덮으므로 끄고 본다. 뒤의 검사는 길잡이를 보지 않는다
+  await evaluate("document.querySelector('[data-guide=off]').click()");
+  await until(() => evaluate("document.querySelector('.guide').hidden"), '길잡이 끄기');
+  await viewport(360, 640, 1);
+  await setScale(2);
+
+  // '다음 해금'을 Enter로 눌러 잠긴 책갈피를 펴면 포커스가 편 칸의 이름으로 간다. 단추에 남으면 Tab 한 번에 화면이 되돌아갔다.
+  // 그 이름은 위에 붙어 따라다니는 책갈피 줄에 가리지 않아야 한다
+  await until(() => evaluate("!!byId('realm-next').dataset.target"), "'다음 해금'이 가리키는 책갈피");
+  await evaluate("byId('realm-next').scrollIntoView({ block: 'center' }); byId('realm-next').focus()");
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await until(() => evaluate("!byId('locked-panel').hidden && document.activeElement === byId('locked-name')"), "'다음 해금'으로 편 칸의 이름에 포커스");
+  const lockedNameSeen = () => evaluate(`(() => {
+    const el = byId('locked-name');
+    const r = el.getBoundingClientRect();
+    return r.top >= -1 && r.bottom <= innerHeight + 1 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })()`);
+  // 화면이 부드럽게 굴러 내려온다(0.7초쯤). 이름이 보일 때까지 기다리고, 다 멎은 뒤에도 보이는지 본다
+  await until(lockedNameSeen, "360×640의 200%: '다음 해금'으로 편 칸의 이름이 가려지거나 화면 밖에 있음");
+  await settle();
+  assert.equal(await lockedNameSeen(), true, "360×640의 200%: 화면이 멎자 편 칸의 이름이 가려지거나 화면 밖으로 나감");
+  // 거꾸로 한 칸 가면 위에 붙은 책갈피 줄의 단추다. 화면이 되돌아가지 않고 편 칸이 그대로 보인다
+  await key('Tab', 9, 8);
+  assert.equal(await evaluate('!!document.activeElement.dataset.tab'), true, "편 칸의 이름에서 Shift+Tab을 누르면 책갈피로 가야 함");
+  await settle();
+  assert.equal(await lockedNameSeen(), true, '360×640의 200%: 책갈피로 옮겨 가자 편 칸이 화면 밖으로 밀림');
+  await evaluate("document.querySelector('[data-tab=train]').click()");
+
+  // 큰 순간의 글과 '이어 간다'는 한 줄기로 쌓인다. 200%에서 마지막 줄이 단추와 겹치거나(500×800, 1300×930) 창 아래로 잘렸다(360×640).
+  // 글이 자리보다 길면 그 안에서 굴려, 처음(제목)과 끝(단추)에 모두 닿는다
+  await evaluate("byId('annals-open').click(); document.querySelector('[data-annals-tab=chronicle]').click()");
+  for (const [width, height] of [[360, 640], [500, 800], [1300, 930]]) {
+    const where = `${width}×${height}의 200%`;
+    await viewport(width, height, 1);
+    await evaluate("document.querySelector('[data-moment=rebirth]').click()");
+    await until(() => evaluate('!!document.querySelector(".moment.ready")'), where + ': 큰 순간');
+    // 글이 떠오르는 동안에는 자리가 조금씩 움직인다. 자리를 잡을 때까지 기다린다
+    await until(async () => {
+      await key('End', 35);
+      return evaluate(`(() => {
+        const q = (s) => document.querySelector('.moment ' + s);
+        const last = [q('.moment-line'), q('.moment-when')].filter((el) => !el.hidden).at(-1).getBoundingClientRect();
+        const go = q('.moment-go').getBoundingClientRect();
+        return last.bottom <= go.top + 0.5 && go.top >= 0 && go.bottom <= innerHeight + 0.5 &&
+          q('.moment-go').contains(document.elementFromPoint(go.x + go.width / 2, go.y + go.height / 2));
+      })()`);
+    }, where + ": 큰 순간의 글이 '이어 간다'와 겹치거나, 단추에 굴려서 닿지 못함");
+    await until(async () => {
+      await key('Home', 36);
+      return evaluate(`(() => {
+        const cap = document.querySelector('.moment-caption');
+        const name = document.querySelector('.moment-name').getBoundingClientRect();
+        return cap.scrollTop === 0 && name.top >= Math.max(0, cap.getBoundingClientRect().top) - 0.5;
+      })()`);
+    }, where + ': 큰 순간의 제목에 굴려서 닿지 못함');
+    await until(async () => {
+      await key('Escape', 27);
+      return evaluate('!!document.querySelector(".moment.closing")');
+    }, where + ': 큰 순간 닫기');
+    await until(() => evaluate('!document.querySelector(".moment")'), where + ': 큰 순간이 걷힘');
+  }
+  await evaluate("byId('annals-close').click()");
+  await viewport(360, 640, 1);
+  await setScale(0);
+  assert.equal(await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)'), 16);
+
   // 휴대 기기(360×640)에서 200%를 골라 둔 채 다시 들어온다. 뒤쪽 본문이 창보다 넓어도 타이틀은 보이는 창 안에 놓이고,
   // 세 단추를 손가락으로 눌러 쓸 수 있어야 한다. 휴대 기기 흉내를 켜야 넓은 문서를 따라 배치 뷰포트가 늘어나는 것이 재현된다
   await viewport(360, 640, 1, true);
@@ -282,6 +362,60 @@ try {
 
   await viewport(2048, 983, 1.25);
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(r => r.name.endsWith('/hero-7-hit.webp'))"), false);
+
+  // 넓은 화면에서 작은 돌파의 제목은 3.5rem이다. 뒤에 놓인 공통 규칙(6rem)에 덮였었다
+  assert.deepEqual(await evaluate(`(() => {
+    const banner = byId('banner');
+    const kept = banner.dataset.moment;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const size = (kind) => { banner.dataset.moment = kind; return Math.round(parseFloat(getComputedStyle(byId('banner-title')).fontSize) / rem * 100) / 100; };
+    const sizes = [size('minor'), size('major')];
+    banner.dataset.moment = kept;
+    return sizes;
+  })()`), [3.5, 6], '넓은 화면의 작은 돌파 제목 크기');
+
+  // 알림이 걷힐 때 연출의 이름만 떨어진 채 숨지 않은 모습이 한 프레임이라도 그려지면 번쩍인다
+  await evaluate(`(() => {
+    window.seen = { bare: 0, shown: 0, done: false };
+    const node = byId('banner');
+    const watch = () => {
+      if (!node.hidden) {
+        seen.shown++;
+        if (!node.classList.contains('show')) seen.bare++;
+      }
+      if (!seen.done) requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    const s = murim.state;
+    const req = murim.G.breakRequirement(s.stage);
+    s.qi = req.qi * 2;
+    s.fame = req.fame * 2;
+  })()`);
+  await until(() => evaluate("!byId('break').disabled"), '돌파 준비');
+  await evaluate("byId('break').click()");
+  await until(() => evaluate("!byId('banner').hidden"), '돌파 알림');
+  await until(() => evaluate("byId('banner').hidden"), '돌파 알림이 걷힘');
+  await delay(200);
+  assert.deepEqual(await evaluate('seen.done = true, [seen.bare, seen.shown > 0]'), [0, true], '걷힌 돌파 알림이 다시 번쩍임');
+
+  // 사다리를 펼쳐 둔 채 내공만 오르면 틀은 그대로 두고 수치만 고쳐 적는다. 오를 때마다 틀을 통째로 다시 지었었다
+  await evaluate('murim.state.skills.swordArt = Math.max(1, murim.state.skills.swordArt)');
+  await until(() => evaluate("document.querySelector('[data-tab=sect]').classList.contains('locked-next')"), '문파가 다음 해금');
+  await evaluate("document.querySelector('[data-tab=sect]').click()");
+  await until(() => evaluate("!byId('locked-ladder').hidden && !!document.querySelector('.ladder-step') && !!document.querySelector('[data-live=qi]')?.textContent"), '문파의 사다리');
+  await evaluate(`(() => {
+    window.rung = document.querySelector('.ladder-step');
+    window.rebuilt = 0;
+    new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) rebuilt++; })
+      .observe(byId('locked-ladder'), { childList: true, subtree: true });
+  })()`);
+  for (const share of [0.2, 0.4, 0.6]) {
+    const before = await evaluate("document.querySelector('[data-live=qi]').textContent");
+    await evaluate(`murim.state.qi = murim.G.breakRequirement(murim.state.stage).qi * ${share}`);
+    await until(() => evaluate(`document.querySelector('[data-live=qi]').textContent !== ${JSON.stringify(before)}`), '사다리의 내공 수치 갱신');
+  }
+  assert.deepEqual(await evaluate("[rung.isConnected && rung === document.querySelector('.ladder-step'), rebuilt]"), [true, 0], '내공만 올랐는데 사다리의 틀을 다시 지음');
+  await evaluate("document.querySelector('[data-tab=train]').click()");
   await evaluate("murim.state.annals.rebirth = 1; byId('breath').focus()");
   await key('r', 82, 0, 'KeyR');
   await key('Tab', 9, 8);
@@ -339,7 +473,7 @@ try {
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('murim-sect-save')).version"), 4);
   assert.deepEqual(connection.pageErrors, []);
-  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 200%로 다시 들어온 휴대 기기의 타이틀, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
+  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 200%의 다음 해금 포커스와 큰 순간의 글·단추, 200%로 다시 들어온 휴대 기기의 타이틀, 작은 돌파 제목·알림 걷힘·사다리 틀 재사용, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
 } finally {
   if (connection) {
     await connection.call('Browser.close').catch(() => {});

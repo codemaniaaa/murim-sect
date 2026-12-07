@@ -401,7 +401,8 @@ async function boot(): Promise<void> {
     advance();
     const events = fresh.splice(0);
 
-    ui.onEvents(events);
+    // 화면과 무대에 같은 때를 넘긴다. 무대는 이때부터 획을 긋고 화면은 이때부터 세어 낙관을 찍는다
+    ui.onEvents(events, now);
     stage?.onEvents(events, now);
     sound.onEvents(events, state);
     noteMoments(events);

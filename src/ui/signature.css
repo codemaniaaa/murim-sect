@@ -119,14 +119,6 @@
   animation: sig-banner var(--sig-banner-minor-ms) ease-out forwards;
 }
 
-.banner[data-moment='minor'] .banner-title {
-  font-size: 3.5rem;
-}
-
-.banner[data-moment='minor'] .banner-sub {
-  font-size: 0.875rem;
-}
-
 /* 물건을 얻었을 때 이름 위에 놓는 그림 */
 .banner[data-moment] .banner-item {
   width: 4.25rem;
@@ -162,6 +154,19 @@
   font-size: 1rem;
   color: var(--ink-soft);
   max-width: 30rem;
+}
+
+/*
+ * 작은 돌파의 글씨. 위의 두 규칙과 무게(특이도)가 같아서 반드시 그 뒤에 둔다.
+ * 앞에 두었더니 넓은 화면에서 3.5rem이 6rem에 덮여 큰 돌파와 같은 크기로 찍혔다.
+ * 좁은 무대의 규칙(아래 @container)도 같은 까닭으로 공통 규칙 뒤에 작은 돌파를 적는다
+ */
+.banner[data-moment='minor'] .banner-title {
+  font-size: 3.5rem;
+}
+
+.banner[data-moment='minor'] .banner-sub {
+  font-size: 0.875rem;
 }
 
 /* 큰 순간의 낙관(換, 頂, 仙, 劫, 門) */

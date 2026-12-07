@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as G from '../core/game';
 import { MOMENT_KINDS, MOMENT_TIMING } from '../timing';
-import { MOMENTS, momentOf } from './moment';
+import { MOMENTS, momentOf, scrollStepOf } from './moment';
 
 describe('큰 순간', () => {
   it('넷이고 이야기의 차례로 놓인다', () => {
@@ -32,5 +32,24 @@ describe('큰 순간', () => {
       expect(MOMENT_KINDS).toContain(m.id);
       expect(m.after).toBe(MOMENT_TIMING[m.id].pictureAt);
     }
+  });
+});
+
+describe('큰 순간의 글을 글쇠로 굴리기(scrollStepOf)', () => {
+  it('화살표는 조금, 쪽 글쇠는 보이는 높이보다 조금 덜 굴린다. 읽던 줄이 화면에 남는다', () => {
+    expect(scrollStepOf('ArrowDown', 300)).toBeCloseTo(50, 5);
+    expect(scrollStepOf('ArrowUp', 300)).toBeCloseTo(-50, 5);
+    expect(scrollStepOf('PageDown', 300)).toBeCloseTo(255, 5);
+    expect(scrollStepOf('PageUp', 300)).toBeCloseTo(-255, 5);
+    expect(scrollStepOf('PageDown', 300)!).toBeLessThan(300);
+  });
+
+  it('Home과 End는 처음과 끝으로 간다. 걷는 단추까지 한 번에 닿는다', () => {
+    expect(scrollStepOf('End', 300)).toBe(Infinity);
+    expect(scrollStepOf('Home', 300)).toBe(-Infinity);
+  });
+
+  it('걷는 글쇠(Enter, 스페이스, Esc)와 Tab은 굴리는 글쇠가 아니다', () => {
+    for (const key of ['Enter', ' ', 'Escape', 'Tab', 'a']) expect(scrollStepOf(key, 300)).toBeNull();
   });
 });

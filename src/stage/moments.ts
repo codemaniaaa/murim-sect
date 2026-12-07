@@ -49,8 +49,26 @@ export interface MomentFrame {
   readonly cover: number;
   /** 마르는 구간의 진행도(0~1) */
   readonly dry: number;
+  /**
+   * 마르면서 획이 번져 커지는 몫(0~1). 획의 크기에는 dry가 아니라 이 값을 곱한다.
+   * 커지는 것은 움직임이라 calm에서는 늘 0이다. dry를 곱하면 calm에서도 일원상이 250에서 285로 자랐다
+   */
+  readonly spread: number;
   /** 천겁: 지금까지 떨어져 금니로 바뀐 점의 수(0~9) */
   readonly kalpaLit: number;
+}
+
+/** 기운이 터질 때 퍼져 나가는 고리의 수와 사이의 틈(밀리초) */
+export const BURST_RING_COUNT = 3;
+export const BURST_RING_GAP_MS = 140;
+
+/**
+ * 기운이 터지는 때부터 고리마다 퍼지기 시작하는 때(밀리초).
+ * 퍼지는 고리는 움직임이라 calm에서는 하나도 없다. 그때는 그어진 획이 그 자리를 채운다
+ */
+export function burstRingDelays(calm: boolean): number[] {
+  if (calm) return [];
+  return Array.from({ length: BURST_RING_COUNT }, (_, i) => i * BURST_RING_GAP_MS);
 }
 
 /** 사건에서 순간의 갈래를 찾는다. 경지가 바뀌는 사건이 아니면 null */
@@ -139,6 +157,7 @@ export function momentFrame(kind: MomentKind, elapsedMs: number, calm = false): 
       strokeAlpha: fade,
       cover: hasCover ? fade * 0.68 : 0,
       dry,
+      spread: 0,
       kalpaLit: kind === 'kalpa' ? B.KALPA_BOLTS : 0,
     };
   }
@@ -161,6 +180,7 @@ export function momentFrame(kind: MomentKind, elapsedMs: number, calm = false): 
       strokeAlpha: 0,
       cover: 0,
       dry: 0,
+      spread: 0,
       kalpaLit: kind === 'kalpa' ? kalpaLitCount(elapsedMs) : 0,
     };
   }
@@ -184,6 +204,7 @@ export function momentFrame(kind: MomentKind, elapsedMs: number, calm = false): 
       strokeAlpha: 1,
       cover,
       dry: 0,
+      spread: 0,
       kalpaLit: 0,
     };
   }
@@ -202,6 +223,7 @@ export function momentFrame(kind: MomentKind, elapsedMs: number, calm = false): 
     strokeAlpha: 1 - dry * dry,
     cover,
     dry,
+    spread: dry,
     kalpaLit: kind === 'kalpa' ? B.KALPA_BOLTS : 0,
   };
 }

@@ -76,6 +76,17 @@ export const MOMENT_TIMING: Readonly<Record<MomentKind, MomentTiming>> = {
   gate: momentTiming(BREAK_GATHER_MS, 800, 3200),
 };
 
+/**
+ * 낙관을 찍을 때까지 남은 시간(밀리초). 사건이 난 때(startedAt)부터 센다. 이미 지났으면 0이다.
+ * 무대는 사건을 받은 그 자리에서 획을 긋기 시작하지만 화면은 사건을 다음 갱신에서야 푼다.
+ * 그때부터 stampAt을 새로 세면 그사이에 흐른 만큼 낙관이 획의 끝보다 늦는다(손으로 등선했을 때 100ms쯤 늦었다)
+ */
+export function untilStamp(kind: MomentKind, startedAt: number, now: number): number {
+  // 받은 때가 지금보다 뒤로 적혀 있으면 흐른 시간이 없는 것으로 본다. 그대로 빼면 stampAt보다 오래 기다린다
+  const passed = Math.max(0, now - startedAt);
+  return Math.max(0, MOMENT_TIMING[kind].stampAt - passed);
+}
+
 // ---------------------------------------------------------------- 낙관을 찍는 동작
 
 /** 낙관이 종이에 내려앉는 시간(밀리초). 크게 떠 있다가 눌려 조금 작아진다 */

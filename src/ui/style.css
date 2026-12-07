@@ -3978,6 +3978,12 @@ button.info[aria-expanded='true'] {
   font-size: 1.125rem;
 }
 
+/* '다음 해금'을 글쇠로 눌러 펴면 포커스가 이 이름으로 온다. 어디에 와 있는지 단추와 같은 테로 보인다 */
+.locked-name:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.25rem;
+}
+
 .locked-cond {
   max-width: 22rem;
   font-size: 0.875rem;

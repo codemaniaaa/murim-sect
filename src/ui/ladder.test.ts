@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
-import { LADDER_MAX, ladderSteps } from './ladder';
+import { getNotation, setNotation } from '../core/format';
+import { LADDER_MAX, ladderLive, ladderShape, ladderSteps } from './ladder';
 
 function immortalState(stage: number): G.GameState {
   const s = G.createState();
@@ -69,5 +70,81 @@ describe('경지 해금 사다리(ladderSteps)', () => {
     expect(view.steps).toHaveLength(3);
     expect(view.steps.every((step) => step.state === 'upcoming')).toBe(true);
     expect(view.current).toBeNull();
+  });
+});
+
+describe('사다리의 짜임과 갈아 적는 값(ladderShape, ladderLive)', () => {
+  const view = (s: G.GameState) => ladderSteps(s, B.IMMORTAL_STAGE, B.STAGE_ARTIFACT);
+
+  it('영력만 쌓이면 짜임은 그대로다. 틀을 다시 짓지 않고 수치만 고쳐 적는다', () => {
+    const s = immortalState(B.IMMORTAL_STAGE);
+    const req = G.breakRequirement(B.IMMORTAL_STAGE)!;
+    const shapes = new Set<string>();
+    const fills = new Set<string>();
+    const amounts = new Set<string>();
+    // 사다리를 펼쳐 둔 3초 동안 화면은 서른 번쯤 갱신된다. 그때마다 틀이 통째로 갈렸었다
+    for (let i = 0; i < 30; i++) {
+      s.qi = req.qi * (0.2 + i * 0.02);
+      s.fame = req.fame * (0.2 + i * 0.02);
+      const v = view(s);
+      shapes.add(ladderShape('immortal', v));
+      const live = ladderLive(v);
+      fills.add(live.fills[0]);
+      amounts.add(live.qi);
+    }
+    expect(shapes.size).toBe(1);
+    // 바뀌는 것은 갈아 적는 값에만 담긴다
+    expect(fills.size).toBe(30);
+    expect(amounts.size).toBeGreaterThan(1);
+  });
+
+  it('돌파해서 지금 마디가 넘어가면 짜임이 달라진다', () => {
+    const before = ladderShape('immortal', view(immortalState(B.IMMORTAL_STAGE)));
+    const after = ladderShape('immortal', view(immortalState(B.IMMORTAL_STAGE + 1)));
+    expect(after).not.toBe(before);
+  });
+
+  it('다른 책갈피의 사다리는 마디가 같아 보여도 짜임이 다르다. 끝에 놓는 그림과 이름이 다르다', () => {
+    const v = view(immortalState(B.IMMORTAL_STAGE));
+    expect(ladderShape('immortal', v)).not.toBe(ladderShape('cave', v));
+  });
+
+  it('숫자 표기를 바꾸면 틀에 적힌 드는 양이 달라지므로 짜임도 달라진다', () => {
+    const v = view(immortalState(B.IMMORTAL_STAGE));
+    const kept = getNotation();
+    try {
+      setNotation('units');
+      const units = ladderShape('immortal', v);
+      setNotation('exp');
+      expect(ladderShape('immortal', v)).not.toBe(units);
+    } finally {
+      setNotation(kept);
+    }
+  });
+
+  it('갈아 적는 값은 마디마다의 막대와 지금 마디의 쌓인 양, 남은 시간이다', () => {
+    const s = immortalState(B.IMMORTAL_STAGE);
+    const req = G.breakRequirement(B.IMMORTAL_STAGE)!;
+    s.qi = req.qi * 0.5;
+    s.fame = req.fame * 3;
+    const v = view(s);
+    const live = ladderLive(v);
+    expect(live.fills).toHaveLength(v.steps.length);
+    expect(live.fills[0]).toBe(v.steps[0].progress.toFixed(3));
+    expect(live.fills.slice(1)).toEqual(['0.000', '0.000']);
+    // 쌓인 양은 드는 양을 넘겨 적지 않는다
+    const [have, need] = live.fame.split(' / ');
+    expect(have).toBe(need);
+    expect(live.qi.split(' / ')).toHaveLength(2);
+    expect(live.eta).toBe(v.current!.eta ?? '');
+  });
+
+  it('지금 마디가 없으면(등선 전의 선부) 갈아 적을 수치가 비어 있다', () => {
+    const s = G.createState();
+    s.stage = B.STAGE_LAST;
+    s.peak = B.STAGE_LAST;
+    const v = view(s);
+    expect(ladderLive(v)).toEqual({ fills: ['0.000', '0.000', '0.000'], qi: '', fame: '', eta: '' });
+    expect(ladderShape('immortal', v)).toContain('none');
   });
 });
