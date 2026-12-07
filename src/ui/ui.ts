@@ -374,7 +374,7 @@ const TEMPLATE = `
     <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
     <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
     <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
-    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" data-tip="강호 기록"><span class="glyph menu-annals" aria-hidden="true"></span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph menu-sound" aria-hidden="true"></span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" data-tip="설정"><span class="glyph menu-settings" aria-hidden="true"></span></button></nav>
+    <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" data-tip="강호 기록"><span class="glyph menu-annals" aria-hidden="true"></span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph menu-sound" aria-hidden="true"></span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" data-tip="설정"><span class="glyph menu-settings" aria-hidden="true"></span><i class="menu-dot" data-id="save-dot" hidden aria-hidden="true"></i></button></nav>
   </header>
   <main class="layout">
     <section class="left">
@@ -409,6 +409,7 @@ const TEMPLATE = `
         <div class="stage-notice" data-id="seclusion" role="status" hidden>
           <div class="notice-head">
             <div class="notice-title" data-id="seclusion-title"></div>
+            <button class="notice-act" data-id="seclusion-act" hidden>저장 열기</button>
             <button data-id="seclusion-close">확인</button>
           </div>
           <div class="notice-text" data-id="seclusion-text"></div>
@@ -1122,6 +1123,11 @@ export interface UiHandle {
   onSeclusion(report: G.SeclusionReport): boolean;
   /** 무대 아래에 한 줄로 알린다 */
   notify(text: string): void;
+  /**
+   * 저장소 두 곳에 모두 적지 못하기 시작했거나(true), 다시 적히기 시작했다(false).
+   * 실패하는 동안에는 설정 단추에 점이 붙고 저장 책갈피에 그렇게 적힌다. 다시 적히면 거둔다
+   */
+  saveTrouble(failing: boolean): void;
   /** 설정창을 연다. 책갈피를 정하지 않으면 마지막에 보던 것이 열린다 */
   openSettings(tab?: SettingsTab): void;
   /** 설정창이나 강호 기록처럼 화면을 덮는 것이 열려 있는가. 그동안에는 끝맺음 장면을 띄우지 않는다 */
@@ -1476,6 +1482,13 @@ export function createUi(
   }
   $('seclusion-close').addEventListener('click', () => {
     $('seclusion').hidden = true;
+  });
+  /** 저장소에 적지 못하고 있는가. 저장 책갈피의 글과 설정 단추의 점이 따라간다 */
+  let saveFailing = false;
+  // 저장 실패 알림에서 곧바로 저장 책갈피를 연다. 저장소가 막혀도 파일로 받는 것은 된다
+  $('seclusion-act').addEventListener('click', () => {
+    $('seclusion').hidden = true;
+    openSettings('save');
   });
   $('return-close').addEventListener('click', () => {
     $('return').hidden = true;
@@ -4099,7 +4112,9 @@ export function createUi(
     const saved = saves.savedAt();
     if (!$('settings').hidden && settingsTab === 'save') {
       const ago = savedAgo(saved, Date.now());
-      setText($('save-state'), ago ? `✓ 이 브라우저에 저장됨 · ${ago}\n10초마다 저절로 저장한다` : '10초마다 저절로 저장한다');
+      $('save-state').classList.toggle('failing', saveFailing);
+      if (saveFailing) setText($('save-state'), `이 브라우저에 저장하지 못하고 있다${ago ? ` · 마지막 저장 ${ago}` : ''}\n‘파일로 받기’로 진행을 간직한다`);
+      else setText($('save-state'), ago ? `✓ 이 브라우저에 저장됨 · ${ago}\n10초마다 저절로 저장한다` : '10초마다 저절로 저장한다');
       showSummary('save', getState());
     }
     if (bannerUntil > 0 && now > bannerUntil) {
@@ -4121,8 +4136,26 @@ export function createUi(
     notify(text) {
       setText($('seclusion-title'), '알림');
       setText($('seclusion-text'), text);
+      $('seclusion-act').hidden = true;
       showNotice();
       log(text);
+    },
+    saveTrouble(failing) {
+      saveFailing = failing;
+      setHidden($('save-dot'), !failing);
+      $('settings-open').setAttribute('aria-label', failing ? '설정 · 저장하지 못하고 있다' : '설정');
+      if (failing) {
+        setText($('seclusion-title'), '저장 실패');
+        setText($('seclusion-text'), '저장소 두 곳에 모두 적지 못했다. 이대로 창을 닫으면 마지막으로 저장한 뒤의 수련을 잃는다. ‘저장 열기’에서 파일로 받아 간직한다');
+        $('seclusion-act').hidden = false;
+        showNotice();
+        log('저장소에 진행을 적지 못했다');
+        return;
+      }
+      // 떠 있는 것이 저장 실패 알림일 때만 거둔다. 그사이에 뜬 다른 알림은 그대로 둔다
+      if (!$('seclusion-act').hidden) $('seclusion').hidden = true;
+      $('seclusion-act').hidden = true;
+      log('다시 저장되고 있다');
     },
     onSeclusion(report) {
       // 10분이 안 되게 끊겼던 것은 알리지 않는다. 틱으로 똑같이 돌려서 켜 둔 것과 결과가 같다.

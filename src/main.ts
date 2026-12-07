@@ -14,7 +14,7 @@ import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
 import { keptAway } from './kept';
-import { SaveKeeper } from './keeper';
+import { SaveKeeper, type SaveNotice } from './keeper';
 import { awaySeconds as awayFrom } from './pace';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
@@ -237,11 +237,17 @@ async function boot(): Promise<void> {
 
   // 저장한 때는 실제로 적힌 뒤에만 옮긴다. 저장에는 지어낸 시각이 아니라 그때의 벽시계를 적는다
   const keeper = new SaveKeeper(Store.save, () => Date.now(), loaded?.savedAt ?? 0);
-  /** 저장이 멈췄다고 알렸는가. 한 번만 알린다 */
-  let heldTold = false;
   /** 읽지 못했던 저장소가 돌아와서 그 안의 진행을 떠 두었으면 알린다 */
   function tellAside(): void {
     if (Store.tookAside()) ui.notify('읽지 못했던 저장소에서 더 나중의 진행을 찾아 떠 두었다. 설정의 저장에서 ‘직전 진행으로 되돌리기’로 되찾는다');
+  }
+  /** 저장의 결과를 화면에 알린다. 실패는 시작될 때 한 번 알리고, 다시 적히면 표시를 거둔다 */
+  function tell(notice: SaveNotice | null): void {
+    if (notice === 'failing') ui.saveTrouble(true);
+    else if (notice === 'restored') ui.saveTrouble(false);
+    // 읽지 못했던 저장소가 돌아왔는데 더 높은 판의 진행이 들어 있었다. 덮지 않고 멈춘다
+    else if (notice === 'held') ui.notify('더 새로운 판에서 저장한 진행을 찾아서 저장을 멈췄다. 최신 판으로 다시 연다');
+    tellAside();
   }
 
   function saveState(): void {
@@ -251,14 +257,7 @@ async function boot(): Promise<void> {
       yieldToOther();
       return;
     }
-    void keeper.save(state, isOwner).then((result) => {
-      // 읽지 못했던 저장소가 돌아왔는데 더 높은 판의 진행이 들어 있었다. 덮지 않고 멈춘다
-      if (result === 'held' && !heldTold) {
-        heldTold = true;
-        ui.notify('더 새로운 판에서 저장한 진행을 찾아서 저장을 멈췄다. 최신 판으로 다시 연다');
-      }
-      tellAside();
-    });
+    void keeper.save(state, isOwner).then(tell);
   }
 
   /** 진행을 통째로 바꾼다. 처음부터 시작하거나 저장을 가져올 때다. 바꾸기 직전의 진행은 따로 떠 둔다 */
@@ -270,11 +269,13 @@ async function boot(): Promise<void> {
       const now = Date.now();
       const ok = await Store.replace(state, next, now, isOwner);
       if (!isOwner()) { yieldToOther(); return false; }
-      // 직전 진행의 자리에 방금 떠 둔 진행이 있으면 교체가 멈춘다. 까닭을 알린다
-      tellAside();
-      if (!ok) return false;
+      if (!ok) {
+        // 직전 진행의 자리에 방금 떠 둔 진행이 있으면 교체가 멈춘다. 까닭을 알린다
+        tellAside();
+        return false;
+      }
       state = next;
-      keeper.replaced(now);
+      tell(keeper.replaced(now));
       last = Date.now();
       carry = 0;
       awaySince = 0;

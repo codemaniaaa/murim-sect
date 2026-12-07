@@ -60,7 +60,7 @@ describe('저장하는 때', () => {
     const first = await reopen();
     expect(awaySeconds(first.savedAt, clock)).toBe(0);
     // 한 번 저장한다. 전에는 앞선 저장보다 늦은 시각을 지어 적어서 미래의 시각이 그대로 남았다
-    expect(await first.keeper.save(first.state, own)).toBe('saved');
+    expect(await first.keeper.save(first.state, own)).toBeNull();
     await settle();
     expect(first.keeper.savedAt).toBe(real);
     expect(savedAtOf(rows.get(key)!)).toBe(real);
@@ -106,8 +106,138 @@ describe('저장하는 때', () => {
 
   it('진행을 통째로 바꿔 적은 것도 저장한 때에 든다', () => {
     const keeper = new SaveKeeper(async () => 'saved', () => clock, 500);
-    keeper.replaced(clock);
+    expect(keeper.replaced(clock)).toBeNull();
     expect(keeper.savedAt).toBe(clock);
+  });
+});
+
+describe('저장 실패 알림', () => {
+  /** localStorage에 적지 못하게 한다. 돌려준 것을 부르면 다시 적힌다 */
+  const breakLocal = () => vi.spyOn(local, 'setItem').mockImplementation(() => { throw Error('용량 부족'); });
+
+  it('두 곳 모두 적지 못하면 한 번만 알리고, 한 곳에라도 다시 적히면 표시를 거둔다', async () => {
+    const start = clock;
+    await Store.load();
+    const keeper = new SaveKeeper(Store.save, () => clock);
+    expect(await keeper.save(at(1), own)).toBeNull();
+    await settle();
+    expect(keeper.savedAt).toBe(start);
+
+    // 두 저장소가 모두 막혔다
+    breakLocal();
+    idb.failWrite = true;
+    clock = start + 10_000;
+    expect(await keeper.save(at(2), own)).toBe('failing');
+    expect(keeper.failing).toBe(true);
+    // 마지막으로 적힌 때는 그대로다. 화면의 '마지막 저장 몇 초 전'이 여기서 나온다
+    expect(keeper.savedAt).toBe(start);
+
+    // 10초 뒤에 다시 해도 실패한다. 같은 말을 되풀이하지 않는다
+    clock = start + 20_000;
+    expect(await keeper.save(at(3), own)).toBeNull();
+    expect(keeper.failing).toBe(true);
+    expect(keeper.savedAt).toBe(start);
+    expect(JSON.parse(rows.get(key)!).state.time).toBe(1);
+    expect(JSON.parse(idb.rows.get('main')!).state.time).toBe(1);
+
+    // IndexedDB만 돌아왔다. 한 곳에 적혔으니 표시를 거둔다
+    idb.failWrite = false;
+    clock = start + 30_000;
+    expect(await keeper.save(at(4), own)).toBe('restored');
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(start + 30_000);
+    expect(JSON.parse(idb.rows.get('main')!).state.time).toBe(4);
+
+    // 그 뒤로는 조용하다. 다시 막히면 새로 한 번 알린다
+    clock = start + 40_000;
+    expect(await keeper.save(at(5), own)).toBeNull();
+    idb.failWrite = true;
+    clock = start + 50_000;
+    expect(await keeper.save(at(6), own)).toBe('failing');
+    expect(keeper.savedAt).toBe(start + 40_000);
+  });
+
+  it('localStorage에만 적혀도 저장된 것이다. 알리지 않는다', async () => {
+    await Store.load();
+    idb.failWrite = true;
+    const keeper = new SaveKeeper(Store.save, () => clock);
+    expect(await keeper.save(at(7), own)).toBeNull();
+    await settle();
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(clock);
+    expect(JSON.parse(rows.get(key)!).state.time).toBe(7);
+    expect(idb.rows.has('main')).toBe(false);
+  });
+
+  it('IndexedDB에만 적혀도 저장된 것이다. 알리지 않는다', async () => {
+    await Store.load();
+    breakLocal();
+    const keeper = new SaveKeeper(Store.save, () => clock);
+    expect(await keeper.save(at(8), own)).toBeNull();
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(clock);
+    expect(rows.has(key)).toBe(false);
+    expect(JSON.parse(idb.rows.get('main')!).state.time).toBe(8);
+  });
+
+  it('다른 창에 진행을 넘겨서 적지 않은 것은 실패가 아니다', async () => {
+    await Store.load();
+    const keeper = new SaveKeeper(Store.save, () => clock, 500);
+    expect(await keeper.save(at(9), () => false)).toBeNull();
+    await settle();
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(500);
+    expect(rows.size).toBe(0);
+    expect(idb.rows.size).toBe(0);
+  });
+
+  it('IndexedDB에 적는 사이에 다른 창이 맡아도 실패라고 알리지 않는다', async () => {
+    await Store.load();
+    breakLocal();
+    let owner = true;
+    const keeper = new SaveKeeper(Store.save, () => clock, 500);
+    const saving = keeper.save(at(10), () => owner);
+    owner = false;
+    expect(await saving).toBeNull();
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(500);
+    expect(idb.rows.has('main')).toBe(false);
+  });
+
+  it('실패하던 중에 다른 창이 맡으면 그대로 조용히 물러난다', async () => {
+    let result: SaveResult = 'failed';
+    const keeper = new SaveKeeper(async () => result, () => clock);
+    expect(await keeper.save(at(1), own)).toBe('failing');
+    result = 'yielded';
+    expect(await keeper.save(at(2), own)).toBeNull();
+    expect(keeper.failing).toBe(true);
+  });
+
+  it('진행을 통째로 바꿔 적는 데 성공하면 실패 표시를 거둔다', async () => {
+    const keeper = new SaveKeeper(async () => 'failed', () => clock);
+    expect(await keeper.save(at(1), own)).toBe('failing');
+    expect(keeper.replaced(clock + 1)).toBe('restored');
+    expect(keeper.failing).toBe(false);
+  });
+
+  it('늦게 풀린 앞의 실패가 그 뒤의 성공을 뒤집지 않는다', async () => {
+    const pending: ((result: SaveResult) => void)[] = [];
+    const keeper = new SaveKeeper(() => new Promise<SaveResult>((resolve) => pending.push(resolve)), () => clock);
+    const early = keeper.save(at(1), own);
+    const late = keeper.save(at(2), own);
+    pending[1]('saved');
+    expect(await late).toBeNull();
+    pending[0]('failed');
+    expect(await early).toBeNull();
+    expect(keeper.failing).toBe(false);
+  });
+
+  it('덮으면 안 되는 사본 때문에 멈춘 것은 한 번만 알린다', async () => {
+    const keeper = new SaveKeeper(async () => 'held', () => clock, 500);
+    expect(await keeper.save(at(1), own)).toBe('held');
+    expect(await keeper.save(at(2), own)).toBeNull();
+    expect(keeper.failing).toBe(false);
+    expect(keeper.savedAt).toBe(500);
   });
 });
 

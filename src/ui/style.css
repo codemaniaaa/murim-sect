@@ -3458,6 +3458,11 @@ button.info[aria-expanded='true'] {
   font-size: 0.75rem;
 }
 
+/* 저장 실패 알림에만 붙는 단추. 확인 단추 곁으로 밀어 둔다 */
+.notice-head .notice-act {
+  margin-left: auto;
+}
+
 /*
  * 무대 왼쪽 아래의 미니 두루마리 알림(횡권).
  * 초식 각성·제자 해금·경맥 타통·업적·희귀 기연 같은 중간 이정표를 가로로 긴 두루마리로 잠깐 펼쳤다 말아 넣는다.
@@ -5522,6 +5527,11 @@ button.info[aria-expanded='true'] {
   color: var(--ink-soft);
   text-align: right;
   white-space: pre-line;
+}
+
+/* 저장소에 적지 못하고 있을 때 */
+.save-auto.failing {
+  color: var(--warn);
 }
 
 /* 간직하기와 불러오기. 넓으면 두 칸으로 나란히, 좁으면 위아래로 쌓는다 */
