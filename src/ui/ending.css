@@ -144,6 +144,8 @@
 
 .ending-roll {
   display: grid;
+  /* 칸을 창의 너비에 묶는다. 저절로 잡히는 칸은 가장 긴 줄만큼 넓어져서 배율을 높인 좁은 창에서 글의 오른쪽이 잘렸다 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.75rem;
   max-width: 30rem;
   padding: 1.5rem 0.25rem 0 0;
@@ -271,6 +273,31 @@
 
 .ending-small {
   margin: 0.75rem 0 0;
+}
+
+/*
+ * 글이 오르는 창이 글자 열여섯 자 너비보다 좁을 때(화면 크기를 150% 넘게 키운 360·500픽셀 창).
+ * 이름표의 칸(6.5rem, 8.5rem)을 빼면 이름이 들어갈 자리가 없어 오른쪽이 잘렸다. 이름표를 위에, 이름을 아래에 쌓는다
+ */
+@container (max-width: 16rem) {
+  .ending-credits div,
+  .ending-fonts div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  .ending-credits dd {
+    overflow-wrap: anywhere;
+  }
+
+  /* 일과 그때가 한 줄에 들지 않으면 그때가 아래 줄의 오른쪽 끝으로 내려간다 */
+  .ending-ledger li {
+    flex-wrap: wrap;
+  }
+
+  .ending-ledger b {
+    margin-left: auto;
+  }
 }
 
 /* 맨 끝. 창 하나를 혼자 채우고 멈춘다 */

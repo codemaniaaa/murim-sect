@@ -36,26 +36,7 @@ const GROW_DROP = 56;
 /** 고를 수 있는 값. 0은 자동이다 */
 export const SCALE_CHOICES = [0, 1, 1.25, 1.5, 1.75, 2];
 
-/**
- * 수동 배율을 높였을 때 본문과 확인·닫기 단추가 창 안에 들도록 지키는 최소 논리 크기(배율 1일 때의 픽셀, 17.5rem).
- * 2048×983 같은 넓은 창에서는 200%까지 그대로 쓰고, 360·500px처럼 좁거나 낮은 창에서만 안전한 상한으로 맞춘다
- */
-const MIN_MANUAL_WIDTH = 280;
-const MIN_MANUAL_HEIGHT = 280;
-
 const STORE_KEY = 'murim-sect-ui-scale';
-
-/**
- * 직접 고른 배율이 좁거나 낮은 창에서 대화창·확인 단추를 밀어내지 않도록 상한을 맞춘다.
- * 1보다 작아지지는 않고, 충분한 창에서는 고른 값 그대로 돌려준다
- */
-export function safeManualScale(choice: number, width: number, height: number): number {
-  const wanted = Math.max(1, choice);
-  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return wanted;
-  const fit = Math.min(width / MIN_MANUAL_WIDTH, height / MIN_MANUAL_HEIGHT);
-  const cap = Math.max(1, Math.floor(fit * 20 + 1e-9) / 20);
-  return Math.max(1, Math.min(wanted, cap));
-}
 
 /**
  * 창의 크기에 맞는 배율. 1보다 작아지지는 않는다.
@@ -152,9 +133,9 @@ export function applyScale(choice: number, frame: HTMLElement | null = null, res
       // 배율을 바꾸지 않고 지나간 가장 긴 높이를 기억해 둔다. 조금씩 길어졌다가 한꺼번에 짧아진 것도 알아본다
       settledHeight = Math.max(settledHeight, needed);
     }
-  } else {
-    scale = safeManualScale(choice, window.innerWidth, window.innerHeight);
   }
+  // 직접 고른 배율은 창이 좁거나 낮아도 줄이지 않고 그대로 쓴다. 넘치는 것은 화면 쪽에서 줄을 바꾸고 굴려서 닿게 한다.
+  // 창에 맞춰 상한을 두었더니 360픽셀 창에서 150~200%를 눌러도 125%에 묶여서 글자를 키우려던 사람이 키울 수 없었다
   document.documentElement.style.setProperty('--ui-scale', String(scale));
   if (measured) {
     const zoom = stageZoom(window.innerHeight / scale, measured.rest, measured.width);

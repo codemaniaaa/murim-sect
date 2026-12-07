@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
 import { achievementsViewHtml, codexViewHtml } from './annals-views';
-import { cycleTab, lockSiblings, replaceWithFocus } from './modal-focus';
+import { type Box, cycleTab, fitsInside, focusInView, lockSiblings, replaceWithFocus } from './modal-focus';
+
+/** 시험하는 창. 결함이 난 좁은 화면이다 */
+const VIEW = { width: 360, height: 640 };
 
 /** Node 테스트 환경용 경량 DOM 대역. 실제 브라우저와 같이 innerHTML 교체 시 내부 포커스를 body로 떨어뜨린다. */
 class FakeElement {
@@ -14,7 +17,15 @@ class FakeElement {
   scrollTop = 0;
   scrollHeight = 400;
   clientHeight = 200;
+  clientWidth = 200;
+  clientTop = 0;
+  clientLeft = 0;
   forceRects = false;
+  /** 화면에서의 자리. 정하지 않으면 문서의 layout이 정하고, 그것도 없으면 창의 왼쪽 위에 다 보인다 */
+  rect: Box | null = null;
+  /** 짚을 때 받은 선택과, 보이는 데까지 굴리라고 받은 선택 */
+  focusCalls: unknown[] = [];
+  scrollCalls: unknown[] = [];
   private doc: FakeDocument;
 
   constructor(doc: FakeDocument, tag: string) {
@@ -163,9 +174,18 @@ class FakeElement {
     parseHtmlInto(this.doc, this, html);
   }
 
-  focus(): void {
+  focus(options?: unknown): void {
     if (!this.isConnected || this.hidden || this.disabled || this.closest('[hidden]') || this.closest('[inert]')) return;
+    this.focusCalls.push(options);
     this.doc.activeElement = this;
+  }
+
+  getBoundingClientRect(): Box {
+    return this.rect ?? this.doc.layout?.(this) ?? { top: 0, left: 0, right: 10, bottom: 10 };
+  }
+
+  scrollIntoView(options?: unknown): void {
+    this.scrollCalls.push(options);
   }
 
   getClientRects(): unknown[] {
@@ -263,9 +283,15 @@ function parseHtmlInto(doc: FakeDocument, parent: FakeElement, html: string): vo
 
 class FakeDocument {
   body: FakeElement;
+  documentElement: FakeElement;
   activeElement: FakeElement | null;
+  /** 갈아 끼워 새로 생긴 요소의 자리를 정한다 */
+  layout: ((el: FakeElement) => Box | null) | null = null;
 
   constructor() {
+    this.documentElement = new FakeElement(this, 'html');
+    this.documentElement.clientWidth = VIEW.width;
+    this.documentElement.clientHeight = VIEW.height;
     this.body = new FakeElement(this, 'body');
     this.activeElement = this.body;
   }
@@ -279,6 +305,11 @@ function installDom(): FakeDocument {
   const doc = new FakeDocument();
   (globalThis as Record<string, unknown>).HTMLElement = FakeElement;
   (globalThis as Record<string, unknown>).document = doc;
+  // 굴리는 칸인지는 스타일로 가린다. 적지 않은 칸은 넘친 것을 그대로 보여 준다
+  (globalThis as Record<string, unknown>).getComputedStyle = (el: FakeElement) => ({
+    overflowX: el.style.overflowX ?? 'visible',
+    overflowY: el.style.overflowY ?? 'visible',
+  });
   return doc;
 }
 
@@ -299,6 +330,7 @@ function tabEvent(shiftKey = false) {
 afterEach(() => {
   delete (globalThis as Record<string, unknown>).HTMLElement;
   delete (globalThis as Record<string, unknown>).document;
+  delete (globalThis as Record<string, unknown>).getComputedStyle;
 });
 
 describe('lockSiblings / cycleTab', () => {
@@ -525,5 +557,110 @@ describe('수집 기록(업적·화첩) 포커스 유지', () => {
     G.syncAchievements(s);
     replaceWithFocus(achBox as unknown as HTMLElement, achievementsViewHtml(s), outsideBtn as unknown as HTMLElement);
     expect(doc.activeElement).toBe(outsideBtn);
+  });
+});
+
+describe('옮겨 간 포커스가 보이는가', () => {
+  /** 강호 기록의 굴리는 몸통(창의 100~540픽셀)과 그 안의 업적 칸을 만든다 */
+  function scrollingAchievements(doc: FakeDocument) {
+    const fallback = doc.createElement('button');
+    const body = doc.createElement('div');
+    body.className = 'annals-body';
+    body.style.overflowY = 'auto';
+    body.rect = { top: 100, left: 12, right: 348, bottom: 540 };
+    body.clientHeight = 440;
+    body.clientWidth = 336;
+    const achBox = doc.createElement('div');
+    doc.body.appendChild(fallback);
+    doc.body.appendChild(body);
+    body.appendChild(achBox);
+    return { fallback, body, achBox };
+  }
+
+  /** 업적 하나를 받을 수 있게 해 두고 '모두 받기'를 짚은 채 받는다. 포커스는 첫 '칭호 장착'으로 간다 */
+  function claimAllThenReplace(doc: FakeDocument, achBox: FakeElement, fallback: FakeElement): FakeElement {
+    const s = G.createState();
+    s.peak = 1;
+    G.syncAchievements(s);
+    achBox.innerHTML = achievementsViewHtml(s);
+    achBox.querySelector('[data-ach-claim-all]')!.focus();
+    expect(G.claimAllAchievements(s)).toBeGreaterThan(0);
+    replaceWithFocus(achBox as unknown as HTMLElement, achievementsViewHtml(s), fallback as unknown as HTMLElement);
+    const target = doc.activeElement!;
+    expect(target.dataset.achEquip).toBeTruthy();
+    return target;
+  }
+
+  it("'모두 받기' 뒤에 옮겨 간 단추가 굴리는 칸 아래에 가려 있으면 보이는 데까지만 굴린다", () => {
+    const doc = installDom();
+    const { fallback, achBox } = scrollingAchievements(doc);
+    // 360×640에서 '칭호 장착'은 굴리는 몸통(540픽셀에서 끝난다)보다 아래에 놓인다
+    doc.layout = (el) => (el.matches('[data-ach-equip]') ? { top: 812, left: 250, right: 336, bottom: 842 } : null);
+
+    const target = claimAllThenReplace(doc, achBox, fallback);
+
+    // 짚을 때는 브라우저가 한가운데로 끌어오지 않게 하고, 가려 있으니 가장 가까운 가장자리까지만 굴린다
+    expect(target.focusCalls).toEqual([{ preventScroll: true }]);
+    expect(target.scrollCalls).toEqual([{ block: 'nearest', inline: 'nearest' }]);
+  });
+
+  it('옮겨 간 단추가 이미 다 보이면 굴리지 않는다. 보던 자리가 튀지 않는다', () => {
+    const doc = installDom();
+    const { fallback, achBox } = scrollingAchievements(doc);
+    doc.layout = (el) => (el.matches('[data-ach-equip]') ? { top: 300, left: 250, right: 336, bottom: 330 } : null);
+
+    const target = claimAllThenReplace(doc, achBox, fallback);
+
+    expect(target.focusCalls).toEqual([{ preventScroll: true }]);
+    expect(target.scrollCalls).toEqual([]);
+  });
+
+  it('굴리는 칸에 반쯤 걸렸거나, 칸 안이어도 창 밖이면 굴린다', () => {
+    const doc = installDom();
+    const { body, achBox } = scrollingAchievements(doc);
+    const half = doc.createElement('button');
+    half.rect = { top: 525, left: 250, right: 336, bottom: 555 };
+    achBox.appendChild(half);
+    focusInView(half as unknown as HTMLElement);
+    expect(half.scrollCalls).toHaveLength(1);
+
+    // 배율을 높이면 굴리는 몸통이 창보다 길어진다. 몸통 안이어도 창 아래(640)면 보이지 않는다
+    body.rect = { top: 100, left: 12, right: 348, bottom: 900 };
+    body.clientHeight = 800;
+    const below = doc.createElement('button');
+    below.rect = { top: 700, left: 250, right: 336, bottom: 730 };
+    achBox.appendChild(below);
+    focusInView(below as unknown as HTMLElement);
+    expect(below.scrollCalls).toHaveLength(1);
+
+    // 위로 넘어가 가려진 것도 같다
+    const above = doc.createElement('button');
+    above.rect = { top: 60, left: 250, right: 336, bottom: 90 };
+    achBox.appendChild(above);
+    focusInView(above as unknown as HTMLElement);
+    expect(above.scrollCalls).toHaveLength(1);
+    expect(doc.activeElement).toBe(above);
+  });
+
+  it('굴리지 않는 칸은 넘친 것도 보여 주므로 그 칸의 자리로는 가리지 않는다', () => {
+    const doc = installDom();
+    const plain = doc.createElement('div');
+    plain.rect = { top: 0, left: 0, right: 360, bottom: 200 };
+    const button = doc.createElement('button');
+    button.rect = { top: 400, left: 20, right: 120, bottom: 430 };
+    doc.body.appendChild(plain);
+    plain.appendChild(button);
+    focusInView(button as unknown as HTMLElement);
+    expect(button.scrollCalls).toEqual([]);
+  });
+
+  it('네모가 다 들어왔는지는 네 변을 모두 본다. 반 픽셀의 어긋남은 들어온 것으로 본다', () => {
+    const view = { top: 100, left: 0, right: 360, bottom: 540 };
+    expect(fitsInside({ top: 100, left: 0, right: 360, bottom: 540 }, view)).toBe(true);
+    expect(fitsInside({ top: 99.6, left: 10, right: 100, bottom: 540.4 }, view)).toBe(true);
+    expect(fitsInside({ top: 98, left: 10, right: 100, bottom: 130 }, view)).toBe(false);
+    expect(fitsInside({ top: 520, left: 10, right: 100, bottom: 550 }, view)).toBe(false);
+    expect(fitsInside({ top: 200, left: -4, right: 100, bottom: 230 }, view)).toBe(false);
+    expect(fitsInside({ top: 200, left: 300, right: 372, bottom: 230 }, view)).toBe(false);
   });
 });

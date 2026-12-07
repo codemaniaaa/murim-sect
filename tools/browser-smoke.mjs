@@ -196,6 +196,53 @@ try {
     assert.equal(await evaluate("byId('settings-sheet').contains(document.activeElement)"), true);
     await key('Escape', 27);
   }
+  // 직접 고른 배율은 좁은 창에서도 줄지 않고 그대로 쓰인다. 설정의 글은 가로로 넘치지 않고, 닫기와 '처음부터'에 굴려서 닿는다.
+  const reach = (id) => evaluate(`(() => {
+    const el = byId('${id}');
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    const r = el.getBoundingClientRect();
+    return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 &&
+      el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })()`);
+  for (const [width, height] of [[360, 640], [500, 800]]) {
+    await viewport(width, height, 1);
+    await evaluate("byId('settings-open').click()");
+    for (const scale of [1.5, 1.75, 2]) {
+      const where = `${width}×${height}의 ${scale * 100}%`;
+      await evaluate(`document.querySelector('[data-set=view]').click(); byId('ui-scale').querySelector('[data-value="${scale}"]').click()`);
+      assert.equal(await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)'), 16 * scale, where + ': 고른 배율 그대로');
+      for (const tab of ['view', 'sound', 'save', 'help', 'credits']) {
+        await evaluate(`document.querySelector('[data-set=${tab}]').click()`);
+        assert.equal(await evaluate(`['settings', 'settings-sheet', 'set-body'].every((id) => byId(id).scrollWidth <= byId(id).clientWidth + 1)`),
+          true, `${where}: 설정의 ${tab} 책갈피가 가로로 넘침`);
+      }
+      await evaluate("document.querySelector('[data-set=save]').click()");
+      assert.equal(await reach('reset'), true, where + ": '처음부터'에 닿지 않음");
+      assert.equal(await reach('settings-close'), true, where + ': 닫기에 닿지 않음');
+    }
+    await evaluate(`document.querySelector('[data-set=view]').click(); byId('ui-scale').querySelector('[data-value="0"]').click(); byId('settings-close').click()`);
+    assert.equal(await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)'), 16);
+  }
+
+  // 360×640에서 '모두 받기'를 Enter로 누르면 포커스가 화면 아래의 '칭호 장착'으로 간다. 그 단추가 보이는 데까지 굴러야 한다.
+  await viewport(360, 640, 1);
+  await evaluate("murim.state.annals.rebirth = 1; murim.state.rebirths = 1; murim.G.syncAchievements(murim.state); byId('annals-open').click()");
+  await evaluate("document.querySelector('[data-annals-tab=achievements]').click()");
+  await until(() => evaluate("!document.querySelector('[data-ach-claim-all]')?.disabled"), '받을 업적');
+  await evaluate("byId('annals-body').scrollTop = 0; document.querySelector('[data-ach-claim-all]').focus()");
+  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await until(() => evaluate("document.activeElement?.matches('[data-ach-equip]')"), "'모두 받기' 뒤의 포커스");
+  assert.equal(await evaluate(`(() => {
+    const r = document.activeElement.getBoundingClientRect();
+    const body = byId('annals-body').getBoundingClientRect();
+    return r.top >= body.top - 1 && r.bottom <= Math.min(body.bottom, innerHeight) + 1 &&
+      document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === document.activeElement;
+  })()`), true, "'모두 받기' 뒤에 짚은 단추가 화면 밖에 있음");
+  assert.equal(await evaluate('murim.state.title'), '', '칭호가 저절로 달림');
+  // 뒤의 검사는 연대기 책갈피에서 시작한다
+  await evaluate("document.querySelector('[data-annals-tab=chronicle]').click(); byId('annals-close').click()");
+
   await viewport(2048, 983, 1.25);
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(r => r.name.endsWith('/hero-7-hit.webp'))"), false);
   await evaluate("murim.state.annals.rebirth = 1; byId('breath').focus()");
@@ -255,7 +302,7 @@ try {
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('murim-sect-save')).version"), 4);
   assert.deepEqual(connection.pageErrors, []);
-  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
+  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
 } finally {
   if (connection) {
     await connection.call('Browser.close').catch(() => {});

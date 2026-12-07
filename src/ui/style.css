@@ -5851,6 +5851,8 @@ button.info[aria-expanded='true'] {
   padding: clamp(0.5rem, 3dvh, 2rem) clamp(0.5rem, 2vw, 1rem);
   background: rgba(16, 18, 18, 0.7);
   overflow-y: auto;
+  /* 창의 키를 글자 크기로 잰다(rem). 배율을 높여 창이 글 몇 줄 높이밖에 안 되면 아래에서 굴리는 법을 바꾼다 */
+  container: annals-view / size;
 }
 
 /*
@@ -6068,6 +6070,13 @@ button.info[aria-expanded='true'] {
   }
 }
 
+/* 360픽셀 창에서 175% 넘게 키우면 그림 두 장이 한 줄에 들지 않아 이름('환골탈태')이 잘렸다. 한 장씩 쌓는다 */
+@container annals (max-width: 11rem) {
+  .annals-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------------------------------------------------------------- 설정창 */
 
 /* 화면 전체를 덮는 어두운 자리. 종이 한 장이 그 위에 놓인다 */
@@ -6082,6 +6091,8 @@ button.info[aria-expanded='true'] {
   font-size: 0.875rem;
   background: rgba(22, 24, 23, 0.66);
   overflow-y: auto;
+  /* 강호 기록의 판과 같다. 창의 키를 글자 크기로 재서, 아주 낮으면 종이를 통째로 굴린다 */
+  container: settings-view / size;
 }
 
 .modal-sheet {
@@ -6177,8 +6188,28 @@ button.info[aria-expanded='true'] {
   overscroll-behavior: contain;
 }
 
+/*
+ * 창이 글 스물몇 줄 높이보다 낮으면 머리 줄과 책갈피를 빼고 남는 몸통이 열 줄 남짓이라, 도움말의 한 문단도 한눈에 들지 않았다.
+ * 그럴 때는 몸통의 키를 풀고 덮는 판 하나만 굴린다. 책갈피마다 종이의 키가 달라지지만 읽을 자리가 먼저다
+ */
+@container settings-view (max-height: 26rem) {
+  .modal-sheet {
+    max-height: none;
+  }
+
+  .set-body {
+    flex: none;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 .set-panel {
   display: grid;
+  /* 칸을 몸통의 너비에 묶는다. 저절로 잡히는 칸은 안의 가장 긴 낱말만큼 넓어져서, 배율을 높인 좁은 창에서 몸통이 가로로 굴렀다 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   padding: 0.875rem 1rem 1rem;
   align-content: start;
@@ -6226,15 +6257,19 @@ button.info[aria-expanded='true'] {
  */
 .sound-master {
   display: flex;
+  /* 이름과 단추가 한 줄에 들지 않으면 단추가 아래로 내려간다. 배율을 높인 좁은 창에서 단추가 몸통 밖으로 밀렸다 */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: 0.25rem 0 0.875rem;
   border-bottom: 2px solid var(--ink);
 }
 
 .sound-master-name {
   display: grid;
+  flex: 1 1 8rem;
+  min-width: 0;
   gap: 0.125rem;
   font-family: var(--font-print);
   font-weight: 700;
@@ -6248,6 +6283,7 @@ button.info[aria-expanded='true'] {
 
 .sound-master-button {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
@@ -6414,6 +6450,7 @@ button.info[aria-expanded='true'] {
 /* 만든 이들 */
 .credits-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
   padding-bottom: 0.5rem;
@@ -6426,6 +6463,7 @@ button.info[aria-expanded='true'] {
 .credits-list {
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .credits-list div {
@@ -6443,6 +6481,8 @@ button.info[aria-expanded='true'] {
 
 .credits-list dd {
   margin: 0;
+  /* 저장소의 주소처럼 띄어 쓰지 않은 긴 글은 칸 안에서 꺾는다 */
+  overflow-wrap: anywhere;
 }
 
 .credits-list a {
@@ -6493,12 +6533,19 @@ button.info[aria-expanded='true'] {
 /* 길잡이는 도움말에서 가장 쓸모 있어 맨 위에 둔다. 전에는 맨 아래에 있어 굴려야 보였다 */
 .help-guide {
   display: flex;
+  /* 풀이와 단추가 한 줄에 들지 않으면 단추가 아래로 내려간다 */
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
   background: var(--paper-deep);
   border: 1px solid var(--line-deep);
+}
+
+.help-guide > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
 }
 
 .help-guide b {
@@ -7819,6 +7866,26 @@ button.act.charged.ink-pop::after {
   padding-right: 0.125rem;
 }
 
+/*
+ * 창이 글 스물몇 줄 높이보다 낮으면(360×640에서 175% 넘게, 500×800에서 200%) 머리 줄과 책갈피만으로 창이 거의 찬다.
+ * 몸통만 따로 굴리면 볼 자리가 남지 않고, 창보다 길어진 종이 밖으로 글이 흘러나와 닿지 않았다.
+ * 그럴 때는 종이를 통째로 길게 두고 덮는 판 하나만 굴린다. 바탕 규칙보다 뒤에 두어야 이긴다
+ */
+@container annals-view (max-height: 26rem) {
+  .annals-panel {
+    max-height: none;
+  }
+
+  .annals-body {
+    flex: none;
+    min-height: 0;
+    max-height: none;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+    padding-right: 0;
+  }
+}
+
 .annals-pane {
   display: grid;
   gap: 0.75rem;
@@ -8250,6 +8317,13 @@ button.act.charged.ink-pop::after {
   .ach-act {
     grid-column: 1 / -1;
     justify-self: end;
+  }
+}
+
+/* 더 좁으면 인장 곁에 칭호 명패가 들어갈 자리가 없다. 인장을 위에 두고 글이 카드의 너비를 다 쓴다 */
+@container annals (max-width: 11rem) {
+  .ach-card {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

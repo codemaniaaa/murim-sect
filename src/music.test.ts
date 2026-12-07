@@ -455,4 +455,57 @@ describe('배경음 복귀와 정리', () => {
     expect(env.gains[0].disconnect).not.toHaveBeenCalled();
     expect(track.paused).toBe(false);
   });
+
+  it('앞의 곡이 길게 잦아드는 중에 다시 켜도 두 곡이 함께 나지 않는다. 앞의 곡을 서둘러 거둔 뒤에 한 곡만 튼다', async () => {
+    const env = setupMusicEnv();
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+    const first = env.audios[0];
+    expect(first.paused).toBe(false);
+
+    // 장면이 바뀔 때처럼 4초에 걸쳐 잦아들게 해 두고 0.24초 만에 다시 켠다
+    env.music.set(null);
+    await vi.advanceTimersByTimeAsync(240);
+    env.music.set('mortal');
+
+    let most = 0;
+    let secondAt = -1;
+    for (let ms = 20; ms <= 6000; ms += 20) {
+      await vi.advanceTimersByTimeAsync(20);
+      await flushMicrotasks();
+      most = Math.max(most, env.audios.filter((audio) => !audio.paused).length);
+      if (secondAt < 0 && env.audios.length > 1) secondAt = ms;
+    }
+
+    expect(most).toBe(1);
+    expect(env.audios).toHaveLength(2);
+    expect(first.paused).toBe(true);
+    expect(first.removeAttribute).toHaveBeenCalledWith('src');
+    expect(env.gains[0].disconnect).toHaveBeenCalledTimes(1);
+    // 한순간에 끊지 않고 탭을 가릴 때만큼 짧게 마저 줄인다
+    expect(env.gains[0].gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, HIDE_SECONDS);
+    // 앞의 곡이 다 잦아들 4초를 기다리지 않는다. 두 박자 안에 새 곡이 난다
+    expect(secondAt).toBeGreaterThan(0);
+    expect(secondAt).toBeLessThanOrEqual(1000);
+    expect(env.music.state().file).toBe('bgm-mortal-2.mp3');
+    expect(env.audios[1].paused).toBe(false);
+    // 곡을 살피는 간격 하나만 남는다
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('세계가 바뀌어 앞의 곡이 잦아들 때는 서두르지 않는다. 다 잦아든 뒤에 새 세계의 곡이 난다', async () => {
+    const env = setupMusicEnv();
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    env.music.set('immortal');
+    await vi.advanceTimersByTimeAsync(3900);
+    // 4초에 걸쳐 잦아드는 것을 줄이지 않았다
+    expect(env.gains[0].gain.linearRampToValueAtTime).toHaveBeenCalledTimes(1);
+    expect(env.gains[0].gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, 4);
+    expect(env.audios[0].removeAttribute).not.toHaveBeenCalled();
+    expect(env.audios).toHaveLength(1);
+  });
 });

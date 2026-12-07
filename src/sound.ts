@@ -600,8 +600,10 @@ export class Sound {
     const off = (this.backdrop.ambience && !next.ambience) || (this.backdrop.music && !next.music);
     this.backdrop = { ...next };
     this.keepText(BACKDROP_KEY, backdropName(next));
-    if (next.ambience || next.music) this.wake();
+    // 끈 것을 먼저 짧게 거두고 나서 깨운다. 깨우기가 먼저 맞추면 장면이 바뀔 때의 긴 시간(음악 4초)으로 잦아들어서,
+    // 환경음을 켜 둔 채 음악을 껐다가 곧바로 켜면 앞의 곡과 새 곡이 함께 들렸다
     this.syncBackdrop(off ? HIDE_SECONDS : undefined);
+    if (next.ambience || next.music) this.wake();
   }
 
   /** 효과음이 나는 단계. 모든 소리를 꺼 두면 0이다 */

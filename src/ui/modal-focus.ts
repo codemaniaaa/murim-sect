@@ -157,8 +157,58 @@ export function restoreCollectionFocus(
   }
 
   const finalTarget = target ?? (fallback && isEnabledControl(fallback) ? fallback : null);
-  finalTarget?.focus({ preventScroll: true });
+  if (finalTarget) focusInView(finalTarget);
   return finalTarget;
+}
+
+/** 화면에서의 네모 자리 */
+export interface Box {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** target이 view 안에 다 들어와 있는가. 반 픽셀의 어긋남은 들어온 것으로 본다 */
+export function fitsInside(target: Box, view: Box): boolean {
+  const slack = 0.5;
+  return (
+    target.top >= view.top - slack &&
+    target.bottom <= view.bottom + slack &&
+    target.left >= view.left - slack &&
+    target.right <= view.right + slack
+  );
+}
+
+/** 대상을 둘러싼 굴리는 칸들과 창이 함께 보여 주는 자리. 칸마다 굴리는 쪽으로만 자른다 */
+function shownBox(target: HTMLElement): Box {
+  const root = document.documentElement;
+  const box: Box = { top: 0, left: 0, right: root.clientWidth, bottom: root.clientHeight };
+  for (let node = target.parentElement; node && node !== document.body && node !== root; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const rect = node.getBoundingClientRect();
+    if (style.overflowY !== 'visible') {
+      const top = rect.top + node.clientTop;
+      box.top = Math.max(box.top, top);
+      box.bottom = Math.min(box.bottom, top + node.clientHeight);
+    }
+    if (style.overflowX !== 'visible') {
+      const left = rect.left + node.clientLeft;
+      box.left = Math.max(box.left, left);
+      box.right = Math.min(box.right, left + node.clientWidth);
+    }
+  }
+  return box;
+}
+
+/**
+ * 조작을 짚고, 굴려야 보이는 자리에 있으면 보이는 데까지만 굴린다.
+ * 굴리지 않고 짚기만 하면 좁은 화면(360×640)에서 '모두 받기' 뒤의 포커스가 화면 아래의 '칭호 장착'으로 가서,
+ * Enter를 한 번 더 누르면 보이지 않는 칭호가 달렸다. 이미 다 보이면 건드리지 않아서 보던 자리가 튀지 않는다
+ */
+export function focusInView(target: HTMLElement): void {
+  target.focus({ preventScroll: true });
+  if (!fitsInside(target.getBoundingClientRect(), shownBox(target))) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /** 본문을 갈아 끼우면서 컨테이너 안에 있던 포커스를 알맞은 다음 조작으로 옮긴다. */

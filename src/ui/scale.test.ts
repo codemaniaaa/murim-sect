@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { SCALE_CHOICES, autoScale, safeManualScale, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SCALE_CHOICES, applyScale, autoScale, currentScale, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 거의 키우지 않는다', () => {
@@ -124,37 +124,66 @@ describe('설정의 화면 크기 단추', () => {
   });
 });
 
-describe('수동 배율 안전장치', () => {
-  it('기준 창(2048×983)에서는 고른 수동 배율을 200%까지 그대로 적용한다', () => {
+describe('직접 고른 배율', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** 그 크기의 창에서 배율을 적용하고, 돌려준 값과 뿌리에 실제로 적힌 값을 본다 */
+  function applyIn(width: number, height: number, choice: number): { applied: number; written: number; current: number } {
+    const props = new Map<string, string>();
+    vi.stubGlobal('window', { innerWidth: width, innerHeight: height });
+    vi.stubGlobal('document', {
+      documentElement: {
+        style: {
+          setProperty: (name: string, value: string) => props.set(name, value),
+          getPropertyValue: (name: string) => props.get(name) ?? '',
+        },
+      },
+    });
+    const applied = applyScale(choice);
+    return { applied, written: Number(props.get('--ui-scale')), current: currentScale() };
+  }
+
+  it('고를 수 있는 값은 자동과 100%에서 200%까지 다섯이다', () => {
     expect(SCALE_CHOICES).toEqual([0, 1, 1.25, 1.5, 1.75, 2]);
-    for (const choice of [1, 1.25, 1.5, 1.75, 2]) {
-      expect(safeManualScale(choice, 2048, 983)).toBe(choice);
+  });
+
+  it('360픽셀 창에서 150%, 175%, 200%를 고르면 줄이지 않고 그대로 쓴다', () => {
+    // 창에 맞춰 상한을 두었을 때는 셋 다 125%에 묶였다
+    for (const height of [640, 800]) {
+      for (const choice of [1.5, 1.75, 2]) {
+        expect(applyIn(360, height, choice), `360×${height}에서 ${choice}`).toEqual({ applied: choice, written: choice, current: choice });
+      }
     }
   });
 
-  it('500px 창에서는 175%까지 그대로 쓰고 200%는 대화창과 확인 단추가 들어오는 상한으로 맞춘다', () => {
-    expect(safeManualScale(1.25, 500, 800)).toBe(1.25);
-    expect(safeManualScale(1.5, 500, 800)).toBe(1.5);
-    expect(safeManualScale(1.75, 500, 800)).toBe(1.75);
-    const capped = safeManualScale(2, 500, 800);
-    expect(capped).toBe(1.75);
-    expect(500 / (16 * capped)).toBeGreaterThanOrEqual(17.5);
-  });
-
-  it('360px 창에서는 125%까지 허용하고 더 큰 수동 배율은 안전 상한으로 제한한다', () => {
-    expect(safeManualScale(1, 360, 800)).toBe(1);
-    expect(safeManualScale(1.25, 360, 800)).toBe(1.25);
-    for (const choice of [1.5, 1.75, 2]) {
-      const capped = safeManualScale(choice, 360, 640);
-      expect(capped).toBe(1.25);
-      expect(360 / (16 * capped)).toBeGreaterThanOrEqual(17.5);
+  it('500픽셀 창에서 150%, 175%, 200%를 고르면 줄이지 않고 그대로 쓴다', () => {
+    // 창에 맞춰 상한을 두었을 때는 200%가 175%에 묶였다
+    for (const height of [700, 800]) {
+      for (const choice of [1.5, 1.75, 2]) {
+        expect(applyIn(500, height, choice), `500×${height}에서 ${choice}`).toEqual({ applied: choice, written: choice, current: choice });
+      }
     }
   });
 
-  it('아주 작거나 낮은 창에서도 1보다 작아지지 않고, 비정상 치수에는 요청값을 안전하게 유지한다', () => {
-    expect(safeManualScale(2, 240, 320)).toBe(1);
-    expect(safeManualScale(2, 1200, 320)).toBe(1.1);
-    expect(safeManualScale(1.5, 0, 800)).toBe(1.5);
-    expect(safeManualScale(0.5, 1920, 1080)).toBe(1);
+  it('창이 아무리 좁거나 낮아도, 넓어도 고른 값이 곧 배율이다', () => {
+    for (const [width, height] of [
+      [240, 320],
+      [320, 480],
+      [1200, 320],
+      [2048, 983],
+      [2560, 1440],
+    ]) {
+      for (const choice of SCALE_CHOICES.filter((c) => c > 0)) {
+        expect(applyIn(width, height, choice).written, `${width}×${height}에서 ${choice}`).toBe(choice);
+      }
+    }
+  });
+
+  it('자동은 전처럼 창을 본다. 좁은 창에서는 키우지 않는다', () => {
+    expect(applyIn(360, 640, 0).written).toBe(1);
+    expect(applyIn(500, 800, 0).written).toBe(1);
+    expect(applyIn(2048, 983, 0).written).toBe(1.1);
   });
 });

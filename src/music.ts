@@ -82,6 +82,8 @@ interface Playing {
   retries: number;
   /** leave() 정리 타이머 */
   leaveTimer: number;
+  /** 다 잦아드는 때(오디오 시계). 잦아드는 중이 아니면 0이다 */
+  leaveEnd: number;
 }
 
 export class Music {
@@ -95,6 +97,11 @@ export class Music {
   private lastTick = 0;
   /** 세계마다 마지막에 튼 곡의 번호 */
   private readonly last: Record<World, number> = { mortal: -1, immortal: -1 };
+  /**
+   * 잦아드는 중인 곡. 다 거둘 때까지 새 곡을 틀지 않는다.
+   * 음악을 껐다가 곧바로 켜면 앞의 곡이 잦아드는 4초 동안 새 곡이 겹쳐 났다
+   */
+  private readonly fading = new Set<Playing>();
 
   constructor(
     private readonly ctx: AudioContext,
@@ -186,7 +193,19 @@ export class Music {
       return;
     }
     this.wait -= passed;
-    if (this.wait <= 0) this.start(this.world);
+    if (this.wait > 0) return;
+    // 앞의 곡이 아직 잦아드는 중이면 겹쳐 틀지 않는다. 서둘러 거두고, 다 거둔 다음 박자에 튼다
+    if (this.fading.size > 0) {
+      this.hasten();
+      return;
+    }
+    this.start(this.world);
+  }
+
+  /** 잦아드는 곡을 탭을 가릴 때만큼 짧게 마저 줄인다. 한순간에 끊으면 '틱' 하는 잡음이 난다 */
+  private hasten(): void {
+    const soon = this.ctx.currentTime + HIDE_SECONDS;
+    for (const playing of this.fading) if (playing.leaveEnd > soon) this.leave(playing, HIDE_SECONDS);
   }
 
   private start(world: World): void {
@@ -212,6 +231,7 @@ export class Music {
         needsPlay: false,
         retries: 0,
         leaveTimer: 0,
+        leaveEnd: 0,
       };
       this.playing = playing;
       element.addEventListener('ended', () => this.finish(playing));
@@ -272,6 +292,7 @@ export class Music {
   private cleanup(playing: Playing): void {
     if (playing.cleaned) return;
     playing.cleaned = true;
+    this.fading.delete(playing);
     if (playing.leaveTimer) {
       window.clearTimeout(playing.leaveTimer);
       playing.leaveTimer = 0;
@@ -299,7 +320,11 @@ export class Music {
       this.clearHoldTimer();
       this.playing = null;
     }
+    this.fading.add(playing);
+    // 서둘러 거둘 때 다시 불린다. 앞서 걸어 둔 정리는 거둔다
+    if (playing.leaveTimer) window.clearTimeout(playing.leaveTimer);
     const now = this.ctx.currentTime;
+    playing.leaveEnd = now + fade;
     playing.gain.gain.cancelScheduledValues(now);
     playing.gain.gain.setValueAtTime(playing.gain.gain.value, now);
     playing.gain.gain.linearRampToValueAtTime(0, now + fade);

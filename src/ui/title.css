@@ -16,6 +16,8 @@ html:has(.title) {
   font-size: 0.875rem;
   color: var(--paper);
   background: #1b1f24;
+  /* 너비를 글자 크기로 잰다(rem). 화면 크기를 직접 키운 좁은 창을 가려낸다 */
+  container: title / inline-size;
 }
 
 /* 배경 그림. 조금 키워 두고 아주 천천히 옆으로 흐르게 한다 */
@@ -161,7 +163,8 @@ html:has(.title) {
   margin: 0;
   font-family: var(--font-brush);
   font-weight: 400;
-  font-size: clamp(4.25rem, min(17vh, 21vw), 10rem);
+  /* 바닥값도 창의 너비를 넘지 않게 한다. 화면 크기를 150% 넘게 키운 360픽셀 창에서 4.25rem이 창보다 넓어 제목의 끝이 잘렸다 */
+  font-size: clamp(min(4.25rem, 19vw), min(17vh, 21vw), 10rem);
   line-height: 1;
   white-space: nowrap;
   color: #fff;
@@ -418,6 +421,26 @@ html:has(.title) {
   .title-edition {
     left: 1rem;
     bottom: 0.625rem;
+  }
+}
+
+/*
+ * 화면 크기를 직접 키운 좁은 창(360픽셀에서 175% 넘게). 설정과 만든 이들이 반 칸에 들지 않아 두 줄로 꺾이고 판 번호와 겹쳤다.
+ * 두 단추를 글자만큼의 칸에 붙여 놓고 판 번호는 뺀다(만든 이들에도 적혀 있다)
+ */
+@container title (max-width: 14rem) {
+  .title-menu {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 0.5rem;
+  }
+
+  .title-menu .title-link {
+    white-space: nowrap;
+  }
+
+  .title-edition {
+    display: none;
   }
 }
 

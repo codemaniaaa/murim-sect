@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from './sfx.json';
+import { HIDE_SECONDS } from './music';
 import { PATCHES } from './sfx-names';
 import { Sound, soundsFor } from './sound';
 
@@ -120,6 +121,25 @@ async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 }
 
+/** 음악 한 곡의 대역. play()가 풀리면 나고, pause()를 부르면 멎는다 */
+class FakeAudio {
+  preload = '';
+  currentTime = 0;
+  duration = 120;
+  paused = true;
+  play = vi.fn(() => {
+    this.paused = false;
+    return Promise.resolve();
+  });
+  pause = vi.fn(() => {
+    this.paused = true;
+  });
+  removeAttribute = vi.fn();
+  addEventListener = vi.fn();
+
+  constructor(readonly src: string) {}
+}
+
 function setupSoundEnv(options: { storage?: Record<string, string>; decodeOk?: boolean } = {}) {
   const store = new Map<string, string>(Object.entries(options.storage ?? {}));
   const winListeners = new Map<string, Set<Listener>>();
@@ -128,6 +148,9 @@ function setupSoundEnv(options: { storage?: Record<string, string>; decodeOk?: b
   let visibilityState: DocumentVisibilityState = 'visible';
 
   const oscillators: { from: number; started: number[] }[] = [];
+  const gains: FakeGainNode[] = [];
+  /** 음악이 틀려고 만든 곡. 받아 가며 트는 곡이라 Audio 요소로 난다 */
+  const audios: FakeAudio[] = [];
   const bufferSources: { source: FakeBufferSource; amp: FakeGainNode | null }[] = [];
   const resumeQueue: Deferred[] = [];
   let ctxInstance: FakeAudioContext | null = null;
@@ -173,7 +196,12 @@ function setupSoundEnv(options: { storage?: Record<string, string>; decodeOk?: b
         connect: vi.fn((dest: unknown) => dest),
         disconnect: vi.fn(),
       };
+      gains.push(node);
       return node;
+    }
+
+    createMediaElementSource() {
+      return { connect: vi.fn((dest: unknown) => dest) };
     }
 
     createConvolver() {
@@ -273,8 +301,16 @@ function setupSoundEnv(options: { storage?: Record<string, string>; decodeOk?: b
     }),
   };
 
+  class TrackedAudio extends FakeAudio {
+    constructor(src: string) {
+      super(src);
+      audios.push(this);
+    }
+  }
+
   vi.stubGlobal('window', fakeWindow);
   vi.stubGlobal('document', fakeDocument);
+  vi.stubGlobal('Audio', TrackedAudio);
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => ({
@@ -288,6 +324,8 @@ function setupSoundEnv(options: { storage?: Record<string, string>; decodeOk?: b
       return ctxInstance;
     },
     oscillators,
+    gains,
+    audios,
     bufferSources,
     resumeQueue,
     removedWin,
@@ -450,5 +488,82 @@ describe('첫 조작음과 깨우기/정리', () => {
     env.fireWindow('pointerdown');
     await env.resolveResume(1);
     expect(env.oscillators).toHaveLength(0);
+  });
+});
+
+describe('배경음을 껐다 켤 때', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** 환경음과 음악을 켜 둔 채 첫 곡이 나고 있는 데까지 간다 */
+  async function playingBoth() {
+    vi.useFakeTimers();
+    const env = setupSoundEnv();
+    const sound = new Sound();
+    expect(sound.getBackdrop()).toEqual({ ambience: true, music: true });
+    sound.setScene('hill', 'mortal');
+    env.fireWindow('keydown');
+    await env.resolveResume(0);
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+    expect(env.audios).toHaveLength(1);
+    expect(env.audios[0].paused).toBe(false);
+    return { env, sound };
+  }
+
+  /** 20밀리초씩 가며, 함께 나고 있던 곡이 가장 많았을 때의 수를 센다 */
+  async function mostTracksAtOnce(env: ReturnType<typeof setupSoundEnv>, ms: number): Promise<number> {
+    let most = 0;
+    for (let passed = 0; passed < ms; passed += 20) {
+      await vi.advanceTimersByTimeAsync(20);
+      await flushMicrotasks();
+      most = Math.max(most, env.audios.filter((audio) => !audio.paused).length);
+    }
+    return most;
+  }
+
+  it('환경음을 켜 둔 채 음악을 끄고 0.24초 뒤에 다시 켜도 두 곡이 함께 나지 않는다', async () => {
+    const { env, sound } = await playingBoth();
+    const first = env.audios[0];
+
+    sound.setBackdrop({ ambience: true, music: false });
+    await vi.advanceTimersByTimeAsync(240);
+    sound.setBackdrop({ ambience: true, music: true });
+
+    expect(await mostTracksAtOnce(env, 6000)).toBeLessThanOrEqual(1);
+    // 앞의 곡은 거두고 다음 곡 하나만 난다
+    expect(env.audios).toHaveLength(2);
+    expect(first.paused).toBe(true);
+    expect(env.audios[1].paused).toBe(false);
+    expect(sound.musicState()?.file).toBe('bgm-mortal-2.mp3');
+  });
+
+  it('환경음을 켜 둔 채 음악만 꺼도 모든 소리를 끌 때처럼 바로 잦아든다', async () => {
+    const { env, sound } = await playingBoth();
+    const now = env.ctx!.currentTime;
+
+    sound.setBackdrop({ ambience: true, music: false });
+
+    // 깨우기가 먼저 맞추면 장면이 바뀔 때의 4초로 잦아들었다. 0으로 내려가는 것은 끈 곡 하나뿐이고 아주 짧다
+    const fades = env.gains.flatMap((node) => node.gain.linearRampToValueAtTime.mock.calls).filter(([value]) => value === 0);
+    expect(fades).toEqual([[0, now + HIDE_SECONDS]]);
+    await vi.advanceTimersByTimeAsync(HIDE_SECONDS * 1000 + 100);
+    expect(env.audios[0].paused).toBe(true);
+    expect(sound.musicState()?.file).toBeNull();
+  });
+
+  it('껐다 켜는 틈이 아주 짧거나 조금 길어도 한 곡만 난다', async () => {
+    for (const gap of [20, 120, 240, 480, 1000]) {
+      const { env, sound } = await playingBoth();
+      sound.setBackdrop({ ambience: true, music: false });
+      await vi.advanceTimersByTimeAsync(gap);
+      sound.setBackdrop({ ambience: true, music: true });
+      expect(await mostTracksAtOnce(env, 3000), `${gap}밀리초 뒤에 켰을 때`).toBe(1);
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });
