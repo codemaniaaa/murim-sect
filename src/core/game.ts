@@ -1087,8 +1087,23 @@ export function tourActive(s: GameState): boolean {
   return s.duel !== null && s.duel.tour === true;
 }
 
+/**
+ * 무림대회의 재사용 시간이 다 됐는가. 남은 시간이 조금이라도 있으면 아직이다.
+ * 실시간의 자동 출전과 깊은 폐관이 이 하나로 가린다(canEnterTour, idleTours).
+ * 전에는 폐관만 1e-9초의 틈을 두었다. 1초를 틱 열 번으로 줄이면 끝자리 오차(1.4e-16초쯤)가 남는데,
+ * 실시간은 아직이라 보고 검신전을 먼저 시작했고 폐관은 다 됐다고 보고 검신전 도중에 대회의 기록과 상금을 붙였다
+ */
+function tourReady(cooldown: number): boolean {
+  return cooldown <= 0;
+}
+
+/** 재사용 시간에서 seconds가 흐른 뒤에 남는 시간. 실시간의 틱과 깊은 폐관이 같은 셈을 쓴다 */
+function tourWait(cooldown: number, seconds: number): number {
+  return Math.max(0, cooldown - seconds);
+}
+
 export function canEnterTour(s: GameState): boolean {
-  return tourUnlocked(s) && duelUnlocked(s) && !tourActive(s) && s.tourCooldown <= 0;
+  return tourUnlocked(s) && duelUnlocked(s) && !tourActive(s) && tourReady(s.tourCooldown);
 }
 
 /** 최고 기록이 내공 생산에 주는 배수 */
@@ -2738,7 +2753,7 @@ function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; bouts:
  */
 function idleTours(s: GameState, seconds: number, bouts: Bout[] = []): GameEvent[] {
   if (!(s.autoTour && autoTourUnlocked(s) && tourUnlocked(s) && duelUnlocked(s))) {
-    s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
+    s.tourCooldown = tourWait(s.tourCooldown, seconds);
     return [];
   }
   /** 다음 대회에 나서는 때. 구간의 처음부터 잰다 */
@@ -2746,8 +2761,8 @@ function idleTours(s: GameState, seconds: number, bouts: Bout[] = []): GameEvent
   let count = 0;
   let waiting = false;
   for (const [from, to] of bouts) {
-    // 이 비무를 시작하기 전에 열린 대회는 그대로 나선다
-    while (next < seconds && next <= from + 1e-9) {
+    // 이 비무를 시작하는 틱의 앞에서 재사용 시간이 다 돼 있으면 대회가 먼저 나선다. 실시간과 같은 판정이다
+    while (next < seconds && tourReady(tourWait(next, from))) {
       count++;
       next += B.TOUR_COOLDOWN;
     }
@@ -2931,7 +2946,7 @@ export function tick(s: GameState): GameEvent[] {
   events.push(...automationStep(s));
 
   if (s.ultCooldown > 0) s.ultCooldown = Math.max(0, s.ultCooldown - dt);
-  if (s.tourCooldown > 0) s.tourCooldown = Math.max(0, s.tourCooldown - dt);
+  if (s.tourCooldown > 0) s.tourCooldown = tourWait(s.tourCooldown, dt);
 
   if (s.duel) {
     fightStep(s, dt, events);

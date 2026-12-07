@@ -556,6 +556,40 @@ describe('자동 출전은 하던 비무를 기다린다', () => {
     expect(idle.tourCooldown).toBeCloseTo(B.TOUR_COOLDOWN - (10 - ended), 6);
   });
 
+  it('재사용 시간에 끝자리 오차가 남아 있으면, 켜 둔 것과 폐관이 똑같이 검신전을 먼저 시작하고 대회를 셈하지 않는다', () => {
+    // 1초를 틱 열 번으로 줄이면 0이 되지 않고 1.4e-16초쯤이 남는다. 켜 둔 쪽은 아직이라 보고 검신전을 먼저 시작한다.
+    // 전에는 폐관만 1e-9초의 틈을 두어서, 대회가 먼저 열린 것으로 보고 검신전 도중에 기록과 상금을 붙였다
+    const base = aboutToChallenge(100, 1);
+    base.autoDuel = false;
+    base.autoTour = false;
+    for (let i = 0; i < 10; i++) G.tick(base);
+    expect(base.tourCooldown).toBeGreaterThan(0);
+    expect(base.tourCooldown).toBeLessThan(1e-15);
+    expect(G.canEnterTour(base)).toBe(false);
+    expect(base.duel).toBeNull();
+    base.autoDuel = true;
+    base.autoTour = true;
+    const off = (s: G.GameState): G.GameState => ({ ...structuredClone(s), autoTour: false });
+
+    const ticked = structuredClone(base);
+    const tickedOff = off(base);
+    expect(tours(live(ticked, 10))).toEqual([]);
+    live(tickedOff, 10);
+
+    const idle = structuredClone(base);
+    const idleOff = off(base);
+    expect(tours(deep(idle, 10))).toEqual([]);
+    deep(idleOff, 10);
+
+    for (const [s, without] of [[ticked, tickedOff], [idle, idleOff]] as const) {
+      expect([s.tourBest, s.tourWins, s.tourCooldown]).toEqual([0, 0, 0]);
+      expect(s.silver).toBe(without.silver);
+      expect(s.duel).toMatchObject({ foe: B.FOE_COUNT - 1, repeat: false });
+      expect(s.duel!.tour).not.toBe(true);
+      expect(s.rank).toBe(B.FOE_COUNT - 1);
+    }
+  });
+
   it('비무를 시작하기 전에 열린 대회는 전처럼 바로 셈한다', () => {
     // 켜 둔 쪽에서도 같은 틱에 자동 출전이 자동 비무보다 먼저 돈다
     const base = aboutToChallenge(100, 0);
