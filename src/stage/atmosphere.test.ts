@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { atmosphereKind, craneAt, fireflyAt, meteorAt, petalAt, rainAt, spiritMoteAt, stormFlashAlpha, sunbeams } from './atmosphere';
+import {
+  atmosphereKind,
+  craneAt,
+  fireflyAt,
+  GOLD_LEAF_COUNT,
+  meteorAt,
+  petalAt,
+  rainAt,
+  SPIRIT_MOTE_COUNT,
+  spiritMoteAt,
+  stormFlashAlpha,
+  sunbeams,
+  WIND_STROKE_COUNT,
+  windStrokeAt,
+} from './atmosphere';
 
 describe('무대 자연 환경 연출', () => {
   it('배경 번호마다 어울리는 환경 갈래를 돌려준다', () => {
@@ -62,5 +76,78 @@ describe('무대 자연 환경 연출', () => {
     expect(stormFlashAlpha(0.08, true)).toBe(0);
     expect(stormFlashAlpha(0.08, false)).toBeGreaterThan(0);
     expect(stormFlashAlpha(5.0, false)).toBe(0);
+  });
+
+  it('windStrokeAt은 6~9초 주기로 0.08~0.14 세기의 갈필을 그리고, 호흡 가속 때 주인공 쪽으로 휜다', () => {
+    let peaksSeen = 0;
+    for (let i = 0; i < WIND_STROKE_COUNT; i++) {
+      let maxAlpha = 0;
+      let seen = 0;
+      let hidden = 0;
+      for (let t = 0; t < 18; t += 0.1) {
+        const w = windStrokeAt(i, t, 800, 320, false);
+        if (w) {
+          seen++;
+          expect(w.alpha).toBeGreaterThanOrEqual(0);
+          expect(w.alpha).toBeLessThanOrEqual(0.14 + 1e-6);
+          maxAlpha = Math.max(maxAlpha, w.alpha);
+        } else {
+          hidden++;
+        }
+      }
+      expect(seen).toBeGreaterThan(0);
+      expect(hidden).toBeGreaterThan(seen);
+      expect(maxAlpha).toBeGreaterThanOrEqual(0.075);
+      expect(maxAlpha).toBeLessThanOrEqual(0.14 + 1e-6);
+      peaksSeen++;
+    }
+    expect(peaksSeen).toBe(WIND_STROKE_COUNT);
+
+    // 호흡 가속이 켜지면 갈필이 주인공 쪽으로 휘어 든다
+    let checkedBreath = false;
+    for (let t = 0; t < 10; t += 0.05) {
+      const calmWind = windStrokeAt(0, t, 800, 320, false, 320, 260);
+      const breathWind = windStrokeAt(0, t, 800, 320, true, 320, 260);
+      if (calmWind && breathWind && calmWind.progress > 0.3 && calmWind.progress < 0.7) {
+        expect(Math.abs(breathWind.y - 260)).toBeLessThan(Math.abs(calmWind.y - 260));
+        expect(breathWind.angle).not.toBeCloseTo(calmWind.angle, 2);
+        checkedBreath = true;
+        break;
+      }
+    }
+    expect(checkedBreath).toBe(true);
+  });
+
+  it('spiritMoteAt은 열넷 가운데 넷이 금박이고, 뒤집힘과 0.7 아래의 반짝임을 돌려준다', () => {
+    let goldCount = 0;
+    for (let i = 0; i < SPIRIT_MOTE_COUNT; i++) {
+      const m = spiritMoteAt(i, SPIRIT_MOTE_COUNT, 1.5, 800, 320);
+      if (m.goldLeaf) {
+        goldCount++;
+      } else {
+        expect(m.flip).toBe(1);
+        expect(m.glint).toBe(0);
+      }
+    }
+    expect(goldCount).toBe(GOLD_LEAF_COUNT);
+
+    // 금박은 2~3초마다 가로 폭이 줄며 뒤집히고 그때 0.7 아래로 반짝인다
+    let minFlip = 1;
+    let maxFlip = 0;
+    let maxGlint = 0;
+    for (let t = 0; t < 6; t += 0.05) {
+      const m = spiritMoteAt(0, SPIRIT_MOTE_COUNT, t, 800, 320);
+      expect(m.goldLeaf).toBe(true);
+      expect(m.flip).toBeGreaterThanOrEqual(0.15);
+      expect(m.flip).toBeLessThanOrEqual(1);
+      expect(m.glint).toBeGreaterThanOrEqual(0);
+      expect(m.glint).toBeLessThan(0.7);
+      minFlip = Math.min(minFlip, m.flip);
+      maxFlip = Math.max(maxFlip, m.flip);
+      maxGlint = Math.max(maxGlint, m.glint);
+    }
+    expect(minFlip).toBeLessThan(0.3);
+    expect(maxFlip).toBeGreaterThan(0.9);
+    expect(maxGlint).toBeGreaterThan(0.15);
   });
 });

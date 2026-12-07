@@ -54,13 +54,34 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
   const coords = pts.map((p) => ({ ...p, x: sx(p.at), y: sy(p.realm) }));
   const line = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const baseY = (padT + innerH).toFixed(1);
-  const area = `${coords[0].x.toFixed(1)},${baseY} ${line} ${coords[coords.length - 1].x.toFixed(1)},${baseY}`;
+  const areaOf = (slice: typeof coords) => {
+    const ptsStr = slice.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    return `${slice[0].x.toFixed(1)},${baseY} ${ptsStr} ${slice[slice.length - 1].x.toFixed(1)},${baseY}`;
+  };
+
+  // 등선 지점(연기 초입)을 경계로 하계와 선계의 면을 나누고 세로 계선을 긋는다
+  const ascendRealm = B.REALM_NAMES.length;
+  const ascendIdx = coords.findIndex((p) => p.realm >= ascendRealm);
+  let areas = '';
+  let ascendRule = '';
+  if (ascendIdx < 0) {
+    areas = `<polygon class="chart-area chart-area-mortal" points="${areaOf(coords)}" />`;
+  } else {
+    const ascendX = coords[ascendIdx].x.toFixed(1);
+    ascendRule = `<line class="chart-ascend-line" x1="${ascendX}" y1="${padT}" x2="${ascendX}" y2="${baseY}" />`;
+    if (ascendIdx > 0) {
+      areas += `<polygon class="chart-area chart-area-mortal" points="${areaOf(coords.slice(0, ascendIdx + 1))}" />`;
+    }
+    if (ascendIdx < coords.length - 1) {
+      areas += `<polygon class="chart-area chart-area-immortal" points="${areaOf(coords.slice(ascendIdx))}" />`;
+    }
+  }
 
   // 라벨이 겹치지 않도록 처음·끝·중간 주요 지점만 경지 한자를 올린다
   const labelled = new Set<number>([0, coords.length - 1]);
   let lastLabelX = coords[0].x;
   for (let i = 1; i < coords.length - 1; i++) {
-    const isAscend = coords[i].realm === B.REALM_NAMES.length;
+    const isAscend = coords[i].realm === ascendRealm;
     if (isAscend || (coords[i].x - lastLabelX >= 42 && coords[coords.length - 1].x - coords[i].x >= 38)) {
       labelled.add(i);
       lastLabelX = coords[i].x;
@@ -71,8 +92,9 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
     .map((p, i) => {
       const first = i === 0;
       const last = i === coords.length - 1;
+      const isAscend = p.realm === ascendRealm;
       const r = last ? 6.5 : 4.5;
-      const cls = last ? 'chart-dot peak' : 'chart-dot';
+      const cls = last ? 'chart-dot peak' : isAscend ? 'chart-dot ascend' : 'chart-dot';
       // 시작점은 가파르게 오르는 초반 선·두 번째 점과 겹치지 않게 점 왼쪽에 둔다
       const sealCls = first ? 'chart-seal chart-seal-start' : last ? 'chart-seal chart-seal-end' : 'chart-seal chart-seal-mid';
       const label = labelled.has(i)
@@ -95,8 +117,9 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
       <line class="chart-grid" x1="${padL}" y1="${(padT + innerH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + innerH / 2).toFixed(1)}" />
       <line class="chart-axis" x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" />
       <text class="chart-tick chart-tick-realm" x="${padL - 10}" y="${padT + 6}" text-anchor="end">${peak.name}</text>
-      <polygon class="chart-area" points="${area}" />
-      <polyline class="chart-line" points="${line}" />
+      ${areas}
+      ${ascendRule}
+      <polyline class="chart-line" points="${line}" stroke-linecap="round" stroke-linejoin="round" />
       ${dots}
       <text class="chart-tick chart-tick-start" x="${padL}" y="${H - 10}" text-anchor="start">0</text>
       <text class="chart-tick chart-tick-quarter" x="${(padL + innerW * 0.25).toFixed(1)}" y="${H - 10}" text-anchor="middle">${formatDuration(q1At)}</text>

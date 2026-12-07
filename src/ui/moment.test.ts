@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as G from '../core/game';
+import { MOMENT_KINDS, MOMENT_TIMING } from '../timing';
 import { MOMENTS, momentOf } from './moment';
 
 describe('큰 순간', () => {
@@ -23,5 +24,13 @@ describe('큰 순간', () => {
     expect(momentOf('kalpa')?.title).toBe('천겁');
     expect(momentOf('true')).toBeUndefined();
     expect(momentOf('')).toBeUndefined();
+  });
+
+  it('순간마다 알림과 같은 낙관 한자(換·頂·仙·劫)를 갖고, 시간표(MOMENT_TIMING)와 그림이 뜨는 때가 일치한다', () => {
+    expect(MOMENTS.map((m) => m.seal)).toEqual(['換', '頂', '仙', '劫']);
+    for (const m of MOMENTS) {
+      expect(MOMENT_KINDS).toContain(m.id);
+      expect(m.after).toBe(MOMENT_TIMING[m.id].pictureAt);
+    }
   });
 });

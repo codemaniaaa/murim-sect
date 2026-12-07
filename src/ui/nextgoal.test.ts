@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
-import { GOAL_LINE_MAX, goalLine, nextUnlock } from './nextgoal';
+import { GOAL_LINE_MAX, goalLine, isImminent, nextUnlock } from './nextgoal';
 
 /** 검법과 비무가 열린 뒤의 상태. 그 뒤로는 거의 다 경지로 열린다 */
 function opened(peak: number): G.GameState {
@@ -68,5 +68,46 @@ describe('돌파 줄의 다음 해금', () => {
       expect(next.at !== undefined || next.when !== undefined, `${stage}: ${next.name}`).toBe(true);
       expect(goalLine(next, stage).length).toBeGreaterThan(0);
     }
+  });
+
+  it('다음 돌파가 곧 해금일 때(한 단계 남음)만 isImminent가 참이고, 책갈피 해금은 해당 책갈피를 가리킨다', () => {
+    const sImminent = opened(B.STAGE_SECT - 1);
+    const nextSect = nextUnlock(sImminent);
+    expect(isImminent(nextSect, sImminent.stage)).toBe(true);
+    expect(nextSect.tab).toBe('sect');
+
+    const sFar = opened(B.STAGE_SECT - 2);
+    const nextSectFar = nextUnlock(sFar);
+    expect(isImminent(nextSectFar, sFar.stage)).toBe(false);
+    expect(nextSectFar.tab).toBe('sect');
+
+    const sCave = opened(B.STAGE_CAVE - 1);
+    const nextCave = nextUnlock(sCave);
+    expect(isImminent(nextCave, sCave.stage)).toBe(true);
+    expect(nextCave.tab).toBe('cave');
+
+    // 환골탈태로 경지가 내려갔으면 한 단계 남지 않았으므로 거짓
+    const sReborn = opened(B.STAGE_CAVE - 1);
+    sReborn.stage = 3;
+    expect(isImminent(nextUnlock(sReborn), sReborn.stage)).toBe(false);
+
+    // 심법 레벨 조건은 돌파가 아니므로 거짓이지만 비무 책갈피를 가리킨다
+    const sStart = G.createState();
+    const nextDuel = nextUnlock(sStart);
+    expect(isImminent(nextDuel, sStart.stage)).toBe(false);
+    expect(nextDuel.tab).toBe('duel');
+
+    // 책갈피가 아닌 해금(신법, 경맥)은 tab이 없다
+    const sMeridian = opened(B.STAGE_MERIDIAN - 1);
+    expect(nextUnlock(sMeridian).tab).toBeUndefined();
+
+    // 연기 초입에서 법보(선부)는 3단계 뒤라 거짓, 연기 대성에서는 1단계 뒤라 참
+    const sImmortal = opened(B.IMMORTAL_STAGE);
+    sImmortal.summitAt = 1;
+    sImmortal.ascended = true;
+    const nextArt = nextUnlock(sImmortal);
+    expect(nextArt.tab).toBe('immortal');
+    expect(isImminent(nextArt, sImmortal.stage)).toBe(false);
+    expect(isImminent(nextArt, B.STAGE_ARTIFACT - 1)).toBe(true);
   });
 });

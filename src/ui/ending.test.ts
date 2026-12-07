@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STAMP_MS } from '../timing';
 import { showEnding, type EndingInfo } from './ending';
 
 type Listener = { fn: (e: unknown) => void; capture: boolean };
@@ -13,6 +14,8 @@ class FakeElement {
   scrollTop = 0;
   scrollHeight = 800;
   clientHeight = 300;
+  offsetWidth = 100;
+  animate?: (...args: unknown[]) => { onfinish: (() => void) | null; cancel: () => void };
   private listeners = new Map<string, Listener[]>();
   private doc: FakeDocument;
 
@@ -490,5 +493,54 @@ describe('엔딩 족자 키보드 포커스 트랩과 복귀', () => {
     const e = doc.dispatchKey('Escape');
     expect(e.defaultPrevented).toBe(false);
     expect(skip.hidden).toBe(false);
+  });
+
+  it('글이 끝까지 올라 자연스럽게 멈추면 完 낙관이 찍히고(stamp), 손으로 건너뛰면 찍힌 채로 바로 보인다', async () => {
+    vi.useFakeTimers();
+    const { doc } = installEnv();
+    const app = doc.createElement('div');
+    doc.body.appendChild(app);
+    (globalThis as Record<string, unknown>).getComputedStyle = () => ({ fontSize: '16px', transform: 'none' });
+
+    try {
+      // 1) 자연스럽게 끝까지 오른 경우: motion.onfinish에서 .stamp가 붙고 STAMP_MS 뒤에 떼어진다
+      showEnding(SAMPLE_INFO);
+      const screen1 = doc.body.querySelector('.ending')!;
+      const roll1 = screen1.querySelector('.ending-roll')!;
+      const seal1 = screen1.querySelector('.ending-seal')!;
+      let finishRoll: (() => void) | null = null;
+      roll1.animate = () => {
+        const anim = {
+          onfinish: null as (() => void) | null,
+          cancel() {},
+        };
+        queueMicrotask(() => {
+          finishRoll = anim.onfinish;
+        });
+        return anim;
+      };
+
+      // HOLD_MS(2600ms) 지나면 roll.animate가 시작된다
+      vi.advanceTimersByTime(2600);
+      expect(screen1.classList.contains('settled')).toBe(false);
+      await Promise.resolve();
+      expect(finishRoll).not.toBeNull();
+      finishRoll!();
+      expect(screen1.classList.contains('settled')).toBe(true);
+      expect(seal1.classList.contains('stamp')).toBe(true);
+      vi.advanceTimersByTime(STAMP_MS);
+      expect(seal1.classList.contains('stamp')).toBe(false);
+
+      // 2) 손으로 건너뛴 경우: settled는 붙지만 stamp 애니메이션은 걸리지 않는다
+      screen1.remove();
+      showEnding(SAMPLE_INFO);
+      const screen2 = doc.body.querySelector('.ending')!;
+      const seal2 = screen2.querySelector('.ending-seal')!;
+      screen2.querySelector('[data-act="skip"]')!.click();
+      expect(screen2.classList.contains('settled')).toBe(true);
+      expect(seal2.classList.contains('stamp')).toBe(false);
+    } finally {
+      delete (globalThis as Record<string, unknown>).getComputedStyle;
+    }
   });
 });

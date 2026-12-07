@@ -1,5 +1,5 @@
 import './ending.css';
-import { prefersCalm } from '../timing';
+import { STAMP_MS, prefersCalm } from '../timing';
 import { escapeHtml } from './escape';
 import { cycleTab, lockSiblings } from './modal-focus';
 
@@ -105,15 +105,21 @@ export function showEnding(info: EndingInfo): EndingHandle {
 
   const pane = find('.ending-window');
   const roll = find('.ending-roll');
+  const seal = find('.ending-seal');
   const skip = find<HTMLButtonElement>('[data-act="skip"]');
   const close = find<HTMLButtonElement>('[data-act="close"]');
 
   let motion: Animation | null = null;
   let hold = 0;
+  let sealTimer = 0;
   let settled = false;
 
-  /** 글이 다 올랐다. 그 자리에 멈추고 손으로 올려 볼 수 있게 한다 */
-  const settle = (toEnd: boolean) => {
+  /**
+   * 글이 다 올랐다. 그 자리에 멈추고 손으로 올려 볼 수 있게 한다.
+   * natural이 참일 때(글이 끝까지 올라 자연스럽게 멈춘 때)만 '完' 낙관이 눌려 찍힌다.
+   * 손으로 건너뛰었거나 굴려 멈췄거나 연출을 줄였으면 낙관이 찍힌 채로 보인다
+   */
+  const settle = (toEnd: boolean, natural = false) => {
     if (settled) return;
     settled = true;
     window.clearTimeout(hold);
@@ -127,6 +133,12 @@ export function showEnding(info: EndingInfo): EndingHandle {
     motion = null;
     const skipFocused = document.activeElement === skip || skip.contains(document.activeElement);
     screen.classList.add('settled');
+    if (natural && !prefersCalm()) {
+      seal.classList.remove('stamp');
+      void seal.offsetWidth;
+      seal.classList.add('stamp');
+      sealTimer = window.setTimeout(() => seal.classList.remove('stamp'), STAMP_MS);
+    }
     pane.scrollTop = toEnd ? pane.scrollHeight : offset;
     skip.hidden = true;
     close.hidden = false;
@@ -145,7 +157,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
     const to = -(roll.scrollHeight - pane.clientHeight);
     const duration = ((from - to) / (ROLL_REM_PER_SECOND * rem)) * 1000;
     motion = roll.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${to}px)` }], { duration, easing: 'linear', fill: 'both' });
-    motion.onfinish = () => settle(true);
+    motion.onfinish = () => settle(true, true);
   };
 
   // 붓글씨의 글꼴이 준비되면 제목을 띄우고, 잠깐 둔 뒤에 글을 올린다
@@ -168,6 +180,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
       if (screen.classList.contains('closing')) return;
       screen.classList.add('closing');
       window.clearTimeout(hold);
+      window.clearTimeout(sealTimer);
       window.removeEventListener('resize', halt);
       document.removeEventListener('keydown', onKey, true);
       const wasInert = screen.inert;

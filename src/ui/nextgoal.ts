@@ -5,11 +5,15 @@ import * as G from '../core/game';
  * 다음에 열릴 것. at은 그것이 열리는 경지(단계)다. 경지가 아닌 조건(심법의 레벨, 서열의 정상, 등선)이면 at 대신 when에 짧게 적는다.
  * cond는 마우스를 올리면 보이는 긴 풀이다
  */
+export type UnlockTabId = 'duel' | 'sect' | 'halls' | 'cave' | 'war' | 'immortal';
+
 export interface NextUnlock {
   name: string;
   cond: string;
   at?: number;
   when?: string;
+  /** 이 해금이 잠긴 책갈피를 여는 것이라면 그 책갈피의 이름. 누르면 잠긴 패널(사다리)이 펼쳐진다 */
+  tab?: UnlockTabId;
 }
 
 /** 받침에 따라 조사를 붙인다. '자동 출정이', '병기가' */
@@ -33,6 +37,11 @@ export function goalLine(next: NextUnlock, stage: number): string {
   return `${next.name} · ${gap}단계 뒤`;
 }
 
+/** 다음 돌파 한 번으로 곧바로 해금되는가(한 단계 남음). 이럴 때만 '다음 해금' 줄의 글자도 인주색으로 바뀐다 */
+export function isImminent(next: NextUnlock, stage: number): boolean {
+  return next.at !== undefined && next.at - stage <= 1;
+}
+
 /** 한 줄의 가장 긴 길이(글자 수). 돌파 줄의 제목 칸이 좁은 창에서도 막대를 밀어내지 않는 길이다 */
 export const GOAL_LINE_MAX = 21;
 
@@ -42,6 +51,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
       name: '검법과 비무',
       when: `심법 ${s.skills.mentalArt}/${B.SWORD_UNLOCK_LEVEL}레벨`,
       cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 열린다. 지금 ${s.skills.mentalArt}레벨`,
+      tab: 'duel',
     };
   }
   // 한 번 열린 기능은 닫히지 않으므로 지금 경지가 아니라 올라 본 가장 높은 경지를 본다
@@ -53,9 +63,9 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   }
   if (peak < B.STAGE_FORTUNE) return { at: B.STAGE_FORTUNE, name: '기연', cond: `${G.stageName(B.STAGE_FORTUNE)}에 오르면 열린다` };
   if (peak < B.STAGE_SECT) {
-    return { at: B.STAGE_SECT, name: '첫 제자와 은자', cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다` };
+    return { at: B.STAGE_SECT, name: '첫 제자와 은자', cond: `${G.stageName(B.STAGE_SECT)}에 오르면 제자가 찾아온다`, tab: 'sect' };
   }
-  if (peak < B.STAGE_WEAPON) return { at: B.STAGE_WEAPON, name: '병기', cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다` };
+  if (peak < B.STAGE_WEAPON) return { at: B.STAGE_WEAPON, name: '병기', cond: `${G.stageName(B.STAGE_WEAPON)}에 오르면 대장간이 선다`, tab: 'halls' };
   if (peak < B.STAGE_HALLS) {
     return { at: B.STAGE_HALLS, name: '약방과 연무장', cond: `${G.stageName(B.STAGE_HALLS)}에 오르면 전각 둘이 선다` };
   }
@@ -68,7 +78,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   if (peak < B.STAGE_LIBRARY) return { at: B.STAGE_LIBRARY, name: '장경각', cond: `${G.stageName(B.STAGE_LIBRARY)}에 오르면 선다. ${wall}` };
   if (peak < B.STAGE_SECLUSION) return { at: B.STAGE_SECLUSION, name: '폐관실', cond: `${G.stageName(B.STAGE_SECLUSION)}에 오르면 선다. ${wall}` };
   if (peak < B.STAGE_CAVE) {
-    return { at: B.STAGE_CAVE, name: '비동 탐험', cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다` };
+    return { at: B.STAGE_CAVE, name: '비동 탐험', cond: `${G.stageName(B.STAGE_CAVE)}에 오르면 열린다. 제자들을 비동에 보내 유물을 가져온다`, tab: 'cave' };
   }
   if (peak < B.STAGE_ULTIMATE) {
     return { at: B.STAGE_ULTIMATE, name: '절초', cond: `${G.stageName(B.STAGE_ULTIMATE)}에 오르면 깨친다. 비무에서 큰 피해를 한 번에 준다` };
@@ -77,7 +87,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { at: B.STAGE_TOURNAMENT, name: '무림대회', cond: `${G.stageName(B.STAGE_TOURNAMENT)}에 오르면 초청받는다. 쉬지 않고 겨뤄 연승 기록에 도전한다` };
   }
   if (peak < B.STAGE_WAR) {
-    return { at: B.STAGE_WAR, name: '문파 대전', cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다` };
+    return { at: B.STAGE_WAR, name: '문파 대전', cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다`, tab: 'war' };
   }
   if (peak < B.STAGE_AUTOMATION) {
     return { at: B.STAGE_AUTOMATION, name: '자동 돌파와 자동 탐험', cond: `${G.stageName(B.STAGE_AUTOMATION)}에 오르면 열린다. 돌파와 비동 탐험을 자동으로 맡길 수 있다` };
@@ -99,7 +109,7 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   }
   if (!s.ascended) return { name: '등선', when: '등선의 문을 넘으면', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
   if (peak < B.STAGE_ARTIFACT) {
-    return { at: B.STAGE_ARTIFACT, name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다` };
+    return { at: B.STAGE_ARTIFACT, name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다`, tab: 'immortal' };
   }
   if (peak < B.STAGE_FURNACE) {
     return { at: B.STAGE_FURNACE, name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };

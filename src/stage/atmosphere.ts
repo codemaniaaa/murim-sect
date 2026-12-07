@@ -115,12 +115,84 @@ export function craneAt(index: number, timeSec: number, w: number, h: number): C
   };
 }
 
-/** 구름 너머로 천천히 떠오르는 영기 입자 */
+/** 무협편 원경을 가로지르는 바람의 갈필 수 */
+export const WIND_STROKE_COUNT = 3;
+
+/** 무협편 원경에 가로로 스치는 마른 붓 한 줄(2-4) */
+export interface WindStroke {
+  x: number;
+  y: number;
+  /** 붓 자국의 가로 길이(픽셀) */
+  length: number;
+  /** 기울기 각도(라디안). 호흡 가속 중에는 주인공 쪽으로 휘어 든다 */
+  angle: number;
+  /** 그어진 진행도(0~1) */
+  progress: number;
+  /** 짙기(0.08~0.14 사이 정점을 찍고 사라진다) */
+  alpha: number;
+}
+
+/**
+ * 무협편 원경의 바람 갈필. 시간과 번호만으로 자리와 때를 정한다.
+ * 6~9초에 한 번, 0.08~0.14의 짙기로 지나간다. 호흡 가속 중에는 주인공 쪽으로 휘어 든다.
+ */
+export function windStrokeAt(
+  index: number,
+  timeSec: number,
+  w: number,
+  h: number,
+  breath = false,
+  heroX = w * 0.4,
+  heroY = h * 0.72,
+): WindStroke | null {
+  const seed = index * 4.71 + 0.9;
+  const cycle = 6 + hash(seed) * 3;
+  const duration = 1.65 + hash(seed + 1.3) * 0.55;
+  const offset = index * 2.35 + hash(seed + 2.1) * 1.4;
+  const tShifted = timeSec + offset;
+  const epoch = Math.floor(tShifted / cycle);
+  const local = tShifted - epoch * cycle;
+  if (local < 0 || local > duration) return null;
+
+  const p = local / duration;
+  const peak = 0.08 + hash(epoch * 5.7 + seed + 3.1) * 0.06;
+  const alpha = peak * Math.sin(p * Math.PI);
+  const length = w * (0.24 + hash(epoch * 3.1 + seed + 4.7) * 0.18);
+  const startX = -length * 0.2 + hash(epoch * 2.9 + seed) * (w * 0.36);
+  const x = startX + p * (w * 0.52);
+  const baseY = h * (0.16 + hash(epoch * 4.3 + seed + 5.9) * 0.36);
+  const baseAngle = -0.03 + (hash(epoch * 6.1 + seed) - 0.5) * 0.08;
+
+  let y = baseY;
+  let angle = baseAngle;
+  if (breath) {
+    const pull = Math.sin(p * Math.PI) * 0.3;
+    y = baseY + (heroY - baseY) * pull;
+    const dy = heroY - y;
+    const bend = Math.atan2(dy * 0.55, Math.max(120, Math.abs(heroX - x) + 110)) * (x <= heroX ? 1 : -1);
+    angle = baseAngle * 0.25 + bend * 0.75;
+  }
+
+  return { x, y, length, angle, progress: p, alpha };
+}
+
+/** 선협편 영기 입자의 수. 경지가 올라도 늘 열넷이다 */
+export const SPIRIT_MOTE_COUNT = 14;
+/** 열넷 가운데 금박 조각의 수 */
+export const GOLD_LEAF_COUNT = 4;
+
+/** 구름 너머로 천천히 떠오르는 영기 입자와 금박 조각(2-5) */
 export interface SpiritMote {
   x: number;
   y: number;
   r: number;
   alpha: number;
+  /** 열넷 가운데 넷은 금박 조각이다 */
+  goldLeaf: boolean;
+  /** 금박의 뒤집힘(가로 폭 배율, 0.16~1). 일반 영기 입자는 1 */
+  flip: number;
+  /** 뒤집힐 때 스치는 반짝임(0~0.7 미만). 일반 영기 입자는 0 */
+  glint: number;
 }
 
 export function spiritMoteAt(index: number, count: number, timeSec: number, w: number, h: number): SpiritMote {
@@ -131,11 +203,25 @@ export function spiritMoteAt(index: number, count: number, timeSec: number, w: n
   const x = baseX + Math.sin(timeSec * 0.7 + seed * 3) * 14;
   const y = h * (0.86 - p * 0.74);
   const fade = Math.sin(p * Math.PI);
+  // 0, 4, 8, 12 — 열넷 가운데 정확히 넷이 금박 조각이다
+  const goldLeaf = index % 4 === 0 && index < GOLD_LEAF_COUNT * 4;
+  let flip = 1;
+  let glint = 0;
+  if (goldLeaf) {
+    const flipPeriod = 2 + hash(seed + 7.3);
+    const flipAngle = (timeSec / flipPeriod + hash(seed + 8.9)) * Math.PI;
+    flip = 0.16 + 0.84 * Math.abs(Math.cos(flipAngle));
+    const glintPeak = 0.48 + hash(seed + 9.4) * 0.18;
+    glint = glintPeak * Math.pow(Math.abs(Math.sin(flipAngle)), 6) * fade;
+  }
   return {
     x,
     y,
     r: 1.1 + hash(seed + 4.1) * 1.5,
     alpha: 0.48 * fade,
+    goldLeaf,
+    flip,
+    glint,
   };
 }
 

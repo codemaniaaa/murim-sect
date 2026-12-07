@@ -67,4 +67,39 @@ describe('강호 기록 타임라인 차트와 회차 비교표', () => {
     expect(immortal).toContain('class="chart-seal chart-seal-mid"');
     expect(immortal).toContain('class="chart-seal chart-seal-end"');
   });
+
+  it('등선 전에는 하계 면만 그리고 선 끝을 둥글게 맺으며, 등선 뒤에는 세로 계선과 선계 옥색 면으로 가른다', () => {
+    const mortalOnly = realmTimelineSvg({ 'realm-0': 0, 'realm-3': 1800, 'realm-7': 12000 });
+    expect(mortalOnly).toContain('class="chart-area chart-area-mortal"');
+    expect(mortalOnly).not.toContain('chart-area-immortal');
+    expect(mortalOnly).not.toContain('chart-ascend-line');
+    expect(mortalOnly).toContain('stroke-linecap="round"');
+    expect(mortalOnly).toContain('stroke-linejoin="round"');
+
+    const crossed = realmTimelineSvg({ 'realm-0': 0, 'realm-7': 24000, 'realm-8': 36000, 'realm-9': 48000, 'realm-12': 72000 });
+    expect(crossed).toContain('class="chart-area chart-area-mortal"');
+    expect(crossed).toContain('class="chart-area chart-area-immortal"');
+    expect(crossed).toContain('class="chart-dot ascend"');
+    expect(crossed).toContain('stroke-linecap="round"');
+    expect(crossed).toContain('stroke-linejoin="round"');
+
+    // 등선 지점(36000 / 72000 = 0.5 -> padL 104 + 0.5 * 672 = 440.0)에 세로 계선이 놓이고 두 면이 같은 경계에서 맞닿는다
+    expect(crossed).toContain('<line class="chart-ascend-line" x1="440.0" y1="46" x2="440.0" y2="190.0" />');
+    const mortalMatch = crossed.match(/class="chart-area chart-area-mortal" points="([^"]+)"/);
+    const immortalMatch = crossed.match(/class="chart-area chart-area-immortal" points="([^"]+)"/);
+    expect(mortalMatch?.[1].endsWith('440.0,190.0')).toBe(true);
+    expect(immortalMatch?.[1].startsWith('440.0,190.0')).toBe(true);
+  });
+
+  it('막 등선한 직후에는 등선 세로 계선과 하계 면만 두고 빈 선계 면은 만들지 않으며, 선계 기록만 있으면 선계 면만 그린다', () => {
+    const justAscended = realmTimelineSvg({ 'realm-0': 0, 'realm-8': 36000 });
+    expect(justAscended).toContain('class="chart-ascend-line"');
+    expect(justAscended).toContain('class="chart-area chart-area-mortal"');
+    expect(justAscended).not.toContain('chart-area-immortal');
+
+    const immortalOnly = realmTimelineSvg({ 'realm-8': 1000, 'realm-10': 5000 });
+    expect(immortalOnly).toContain('class="chart-ascend-line"');
+    expect(immortalOnly).toContain('class="chart-area chart-area-immortal"');
+    expect(immortalOnly).not.toContain('chart-area-mortal');
+  });
 });

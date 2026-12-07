@@ -1,0 +1,316 @@
+/*
+ * 결정적 순간의 알림 위계와 낙관 찍기(3-0, 3-2~3-6).
+ * main.ts가 style.css를 먼저 들인 뒤 ui.ts에서 들인다.
+ * 통합 때 style.css의 옛 규칙(.banner*, @keyframes stamp, .stage-seal.stamp)을 걷어 내도
+ * 이 파일만으로 완전하게 동작하도록 필요한 속성을 모두 적는다.
+ */
+
+:root {
+  --sig-press-ms: 110ms;
+  --sig-settle-ms: 90ms;
+  --sig-stamp-ms: 200ms;
+  --sig-bleed-ms: 280ms;
+  --sig-calm-ms: 180ms;
+  --sig-banner-ms: 2600ms;
+  --sig-banner-minor-ms: 1600ms;
+}
+
+/* ---------------------------------------------------------------- 무대 경지 낙관 찍기(3-0) */
+
+/* 찍힌 둘레로 인주가 한 번 번진다. 종이에 닿는 때(110ms)부터 280ms 동안 퍼진다 */
+.stage-wrap .stage-seal::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem;
+  z-index: -2;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-wrap .stage-seal.stamp {
+  animation: sig-stamp-press var(--sig-stamp-ms) cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+
+.stage-wrap .stage-seal.stamp::after {
+  animation: sig-stamp-bleed var(--sig-bleed-ms) ease-out var(--sig-press-ms) both;
+}
+
+/* 1.3배에서 0.96배로 110ms(55%)에 내려앉고, 90ms(45%)에 제 크기로 돌아온다. 튕김이 없다 */
+@keyframes sig-stamp-press {
+  0% {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.3);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(1);
+  }
+}
+
+@keyframes sig-stamp-bleed {
+  0% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.26);
+  }
+}
+
+@keyframes sig-calm-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 중앙 알림 위계(data-moment) */
+
+.banner[data-moment] {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 1rem;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 55% at center,
+    rgba(var(--paper-rgb), 0.92) 0,
+    rgba(var(--paper-rgb), 0.62) 55%,
+    rgba(var(--paper-rgb), 0) 100%
+  );
+}
+
+.banner[data-moment][hidden] {
+  display: none;
+}
+
+.banner[data-moment].show {
+  animation: sig-banner var(--sig-banner-ms) ease-out forwards;
+}
+
+/* 작은 돌파(숙련·대성): 제목 3.5rem, 1.6초. 자동 돌파 동안 무대를 덜 가린다 */
+.banner[data-moment='minor'] {
+  background: radial-gradient(
+    ellipse 48% 42% at center,
+    rgba(var(--paper-rgb), 0.84) 0,
+    rgba(var(--paper-rgb), 0.44) 55%,
+    rgba(var(--paper-rgb), 0) 100%
+  );
+}
+
+.banner[data-moment='minor'].show {
+  animation: sig-banner var(--sig-banner-minor-ms) ease-out forwards;
+}
+
+.banner[data-moment='minor'] .banner-title {
+  font-size: 3.5rem;
+}
+
+.banner[data-moment='minor'] .banner-sub {
+  font-size: 0.875rem;
+}
+
+/* 물건을 얻었을 때 이름 위에 놓는 그림 */
+.banner[data-moment] .banner-item {
+  width: 4.25rem;
+  height: 4.25rem;
+  object-fit: contain;
+  margin-bottom: 0.25rem;
+}
+
+.banner[data-moment] .banner-item[hidden] {
+  display: none;
+}
+
+/* 제목과 순간의 낙관을 나란히 놓는다 */
+.banner[data-moment] .banner-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  max-width: 100%;
+}
+
+.banner[data-moment] .banner-title {
+  font-family: var(--font-brush);
+  font-size: 6rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.banner[data-moment] .banner-sub {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink-soft);
+  max-width: 30rem;
+}
+
+/* 큰 순간의 낙관(換, 頂, 仙, 劫, 門) */
+.banner[data-moment] .banner-seal {
+  position: relative;
+  flex: none;
+  width: 3.125rem;
+  height: 3.125rem;
+  font-style: normal;
+  font-size: 1.75rem;
+  transform: rotate(-2deg);
+}
+
+.banner[data-moment] .banner-seal[hidden] {
+  display: none;
+}
+
+.banner[data-moment] .banner-seal::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem;
+  z-index: -2;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner[data-moment] .banner-seal.stamped {
+  animation: sig-stamp-press var(--sig-stamp-ms) cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+
+.banner[data-moment] .banner-seal.stamped::after {
+  animation: sig-stamp-bleed var(--sig-bleed-ms) ease-out var(--sig-press-ms) both;
+}
+
+/* 3-3 천하제일: 금니 테의 낙관 頂(--seal-gold) */
+.banner[data-moment='summit'] .banner-seal {
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--seal);
+  text-shadow: 0 1px 0 rgba(255, 250, 236, 0.8);
+}
+
+.banner[data-moment='summit'] .banner-seal::before {
+  background: var(--seal-gold) center / 100% 100% no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.banner[data-moment='summit'] .banner-seal::after {
+  background: var(--gold-trim);
+  border-radius: 50%;
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* 흐림(blur) 전환을 쓰지 않는다 */
+@keyframes sig-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(1.04);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sig-banner-plain {
+  0% {
+    opacity: 0;
+  }
+  11%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 좁은 무대에서는 알림 글씨를 줄여 가로가 넘치지 않게 한다 */
+@container column (max-width: 31rem) {
+  .banner[data-moment] .banner-title {
+    font-size: 3.75rem;
+  }
+
+  .banner[data-moment='minor'] .banner-title {
+    font-size: 2.625rem;
+  }
+
+  .banner[data-moment] .banner-seal {
+    width: 2.375rem;
+    height: 2.375rem;
+    font-size: 1.375rem;
+  }
+
+  .banner[data-moment='summit'] .banner-seal {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+}
+
+/* ---------------------------------------------------------------- 연출 줄이기 */
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-wrap .stage-seal.stamp {
+    animation: sig-calm-reveal var(--sig-calm-ms) ease both;
+  }
+
+  .stage-wrap .stage-seal.stamp::after,
+  .banner[data-moment] .banner-seal.stamped::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .banner[data-moment] .banner-seal.stamped {
+    animation: sig-calm-reveal var(--sig-calm-ms) ease both;
+  }
+
+  .banner[data-moment].show {
+    animation-name: sig-banner-plain;
+  }
+}
+
+.calm .stage-wrap .stage-seal.stamp {
+  animation: sig-calm-reveal var(--sig-calm-ms) ease both;
+}
+
+.calm .stage-wrap .stage-seal.stamp::after,
+.calm .banner[data-moment] .banner-seal.stamped::after {
+  animation: none;
+  opacity: 0;
+}
+
+.calm .banner[data-moment] .banner-seal.stamped {
+  animation: sig-calm-reveal var(--sig-calm-ms) ease both;
+}
+
+.calm .banner[data-moment].show {
+  animation-name: sig-banner-plain;
+}

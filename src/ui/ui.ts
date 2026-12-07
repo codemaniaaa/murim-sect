@@ -1,11 +1,13 @@
 /**
  * 숫자, 버튼, 패널. 코어의 상태를 읽어 DOM에 그리고, 누른 버튼을 코어의 행동으로 넘긴다.
  */
+import './signature.css';
+import './feedback.css';
 import * as B from '../core/balance';
 import type { SkillId } from '../core/balance';
 import * as G from '../core/game';
 import { NOTATIONS, UNITS, formatDuration, formatMultiplier, formatNumber, formatRate, formatSpeed, getNotation, setNotation, type Notation } from '../core/format';
-import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice } from '../timing';
+import { CALM_REVEAL_MS, MOMENT_KINDS, MOMENT_OF_EVENT, MOMENT_TIMING, STAMP_BLEED_MS, STAMP_MS, STAMP_PRESS_MS, STAMP_SETTLE_MS, applyCalm, calmChoice, deviceCalm, prefersCalm, setCalmChoice, type MomentKind } from '../timing';
 import type { Backdrop } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
@@ -14,11 +16,14 @@ import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
 import { readPicked, saveSummary, savedAgo } from './savecard';
-import { goalLine, josa, nextUnlock } from './nextgoal';
+import { goalLine, isImminent, josa, nextUnlock } from './nextgoal';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
 import { climbProgress, danSize, rootStage, sealSlot, standingLine, veinState } from './hero';
-import { tabStates, unlockProgress, type TabState } from './tabs';
+import { ladderProgress, tabStates, unlockProgress, type TabState } from './tabs';
+import { ladderSteps } from './ladder';
+import { splitNumberUnit } from './number';
+import { pulseOf } from './pulse';
 import sprites from '../stage/sprites.json';
 import achSealInk from './textures/seal-ink.webp';
 import achTitleCrimson from './textures/title-crimson.webp';
@@ -30,7 +35,25 @@ import slotImmortal from './textures/slot-immortal.webp';
 import slotMortal from './textures/slot-mortal.webp';
 import { backdropUrl, costumeFor, foeLook } from '../stage/stage';
 
-const BANNER_SECONDS = 2.6;
+const BANNER_MS = 2600;
+const BANNER_MINOR_MS = 1600;
+
+type BannerMoment = MomentKind | 'item' | 'tour';
+
+/** 큰 순간의 알림에 찍는 낙관 한자(3-2~3-6). MOMENT_KINDS의 모든 갈래에 대응한다 */
+const MOMENT_SEAL: Record<MomentKind, string | null> = {
+  minor: null,
+  major: null,
+  rebirth: '換',
+  summit: '頂',
+  ascend: '仙',
+  kalpa: '劫',
+  gate: '門',
+};
+
+function isMomentKind(kind: BannerMoment): kind is MomentKind {
+  return (MOMENT_KINDS as readonly string[]).includes(kind);
+}
 
 import { readAmount, readSkillAmount, skillBuyLimit, type BuyAmount, type SkillBuyAmount } from './amount';
 import { achievementsViewHtml, codexArt, codexViewHtml } from './annals-views';
@@ -38,7 +61,7 @@ import { realmTimelineSvg, runHistoryHtml } from './charts';
 import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
 import { ascendWarning, dormantText, relicWorks } from './mortal';
-import { breakQiTip } from './preview';
+import { breakEtaText, breakQiTip } from './preview';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
@@ -88,6 +111,18 @@ function setText(node: HTMLElement, text: string): void {
   // 줄이 넘어갈 때 가운뎃점과 값이 앞말에서 떨어지지 않게 붙여서 적는다
   const tidied = tidy(text);
   if (node.textContent !== tidied) node.textContent = tidied;
+}
+
+/** 위쪽 띠 재화의 값을 숫자와 한글 단위(협주, 4-6)로 나눠 적는다 */
+function setResValue(node: HTMLElement, formatted: string): void {
+  if (node.dataset.raw === formatted) return;
+  node.dataset.raw = formatted;
+  const { num, unit } = splitNumberUnit(formatted);
+  if (!unit) {
+    node.textContent = num;
+    return;
+  }
+  node.innerHTML = `${escapeHtml(num)}<span class="res-unit">${escapeHtml(unit)}</span>`;
 }
 
 function setHidden(node: HTMLElement, hidden: boolean): void {
@@ -403,13 +438,13 @@ const TEMPLATE = `
   </svg>
   <header class="top" data-id="top">
     <div class="brand"><span class="seal seal-brand" aria-hidden="true">武林</span><span class="brand-name" role="img" aria-label="무림 문파"></span></div>
-    <div class="res res-qi"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-sub" data-id="rate"></span></div>
-    <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b></div>
-    <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-sub" data-id="silver-rate"></span></div>
-    <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-sub" data-id="bone-mult"></span></div>
-    <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-sub" data-id="root-mult"></span></div>
-    <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-sub" data-id="sbone-mult"></span></div>
-    <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-sub" data-id="incense-rate"></span></div>
+    <div class="res res-qi"><span class="glyph" aria-hidden="true" data-id="qi-glyph">氣</span><span class="res-label" data-id="qi-label">내공</span><b data-id="qi"></b><span class="res-delta" data-id="delta-qi" aria-hidden="true"></span><span class="res-sub" data-id="rate"></span></div>
+    <div class="res" data-id="fame-box"><span class="glyph" aria-hidden="true">名</span><span class="res-label">명성</span><b data-id="fame"></b><span class="res-delta" data-id="delta-fame" aria-hidden="true"></span></div>
+    <div class="res" data-id="silver-box" hidden><span class="glyph" aria-hidden="true">銀</span><span class="res-label">은자</span><b data-id="silver"></b><span class="res-delta" data-id="delta-silver" aria-hidden="true"></span><span class="res-sub" data-id="silver-rate"></span></div>
+    <div class="res" data-id="bone-box" hidden><span class="glyph" aria-hidden="true">骨</span><span class="res-label">근골</span><b data-id="bone"></b><span class="res-delta" data-id="delta-bone" aria-hidden="true"></span><span class="res-sub" data-id="bone-mult"></span></div>
+    <div class="res" data-id="root-box" hidden><span class="glyph" aria-hidden="true">根</span><span class="res-label">영근</span><b data-id="root"></b><span class="res-delta" data-id="delta-root" aria-hidden="true"></span><span class="res-sub" data-id="root-mult"></span></div>
+    <div class="res" data-id="sbone-box" hidden><span class="glyph" aria-hidden="true">仙</span><span class="res-label">선골</span><b data-id="sbone"></b><span class="res-delta" data-id="delta-sbone" aria-hidden="true"></span><span class="res-sub" data-id="sbone-mult"></span></div>
+    <div class="res" data-id="incense-box" hidden><span class="glyph" aria-hidden="true">香</span><span class="res-label">향화</span><b data-id="incense"></b><span class="res-delta" data-id="delta-incense" aria-hidden="true"></span><span class="res-sub" data-id="incense-rate"></span></div>
     <nav class="top-menu" aria-label="메뉴" data-id="top-menu"><button class="menu-btn" data-id="annals-open" aria-label="강호 기록" data-tip="강호 기록"><span class="glyph menu-annals" aria-hidden="true"></span><kbd class="keycap" aria-hidden="true">R</kbd><i class="menu-dot" data-id="annals-dot" hidden aria-hidden="true"></i></button><button class="menu-btn sound-quick" data-id="mute-quick"><span class="glyph menu-sound" aria-hidden="true"></span></button><button class="menu-btn" data-id="settings-open" aria-label="설정" data-tip="설정"><span class="glyph menu-settings" aria-hidden="true"></span><i class="menu-dot" data-id="save-dot" hidden aria-hidden="true"></i></button></nav>
   </header>
   <main class="layout">
@@ -428,9 +463,12 @@ const TEMPLATE = `
         </button>
         <div class="fortune-gain" data-id="fortune-gain" hidden></div>
         <div class="fortune-boost-pill" data-id="fortune-boost" hidden></div>
-        <div class="banner" data-id="banner" hidden>
+        <div class="banner" data-id="banner" data-moment="item" hidden>
           <img class="banner-item" data-id="banner-item" alt="" hidden />
-          <div class="banner-title" data-id="banner-title"></div>
+          <div class="banner-head">
+            <div class="banner-title" data-id="banner-title"></div>
+            <i class="seal banner-seal" data-id="banner-seal" aria-hidden="true" hidden></i>
+          </div>
           <div class="banner-sub" data-id="banner-sub"></div>
         </div>
         <div class="return" data-id="return" hidden>
@@ -454,10 +492,10 @@ const TEMPLATE = `
       <div class="row sheet" data-id="realm-row">
         <div class="realm-goal">
           <div class="row-title" data-id="realm-goal"></div>
-          <div class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></div>
+          <button type="button" class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></button>
         </div>
         <div class="realm-meters" data-id="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-qi"></span></div>
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val realm-val-stack"><span data-id="break-qi"></span><span class="realm-eta" data-id="break-eta" hidden></span></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
@@ -782,12 +820,13 @@ const TEMPLATE = `
           <ul class="log" data-id="log"></ul>
           <div class="hint log-empty" data-id="log-empty">아직 적힌 일이 없다</div>
         </div>
-        <div class="tab-panel locked-panel" data-panel="locked" hidden>
+        <div class="tab-panel locked-panel" data-panel="locked" data-id="locked-panel" hidden>
           <img class="locked-art" data-id="locked-art" alt="" aria-hidden="true" />
           <div class="locked-name" data-id="locked-name"></div>
           <div class="locked-cond" data-id="locked-cond"></div>
           <div class="locked-now" data-id="locked-now"></div>
           <div class="locked-bar" data-id="locked-bar" hidden><i></i></div>
+          <div class="locked-ladder" data-id="locked-ladder" hidden></div>
         </div>
       </div>
     </aside>
@@ -1094,10 +1133,26 @@ function previewArt(id: TabId): { url: string; flip: boolean } | null {
 /** 아직 무엇인지 드러나지 않은 책갈피의 이름 */
 const SEALED_NAME = '？？？';
 
+/** 경지로 열리는 책갈피의 사다리 구간(4-1, 4-2). 시작 경지, 목표 경지, 끝 칸에 적는 이름 */
+const TAB_LADDER: Partial<Record<TabId, { start: number; target: number; goal: string; immortal?: boolean }>> = {
+  sect: { start: 0, target: B.STAGE_SECT, goal: '제자와 은자' },
+  halls: { start: B.STAGE_SECT, target: B.STAGE_WEAPON, goal: '대장간과 병기' },
+  cave: { start: B.STAGE_WEAPON, target: B.STAGE_CAVE, goal: '비동 탐험' },
+  war: { start: B.STAGE_CAVE, target: B.STAGE_WAR, goal: '문파 대전' },
+  immortal: { start: B.IMMORTAL_STAGE, target: B.STAGE_ARTIFACT, goal: '법보', immortal: true },
+};
+
 /** 잠긴 책갈피를 여는 조건과 지금 어디쯤인지. 돌파 줄의 '다음 해금'과 같은 말을 쓴다 */
 function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string; progress: number } {
   const at = `최고 ${G.stageName(s.peak)}`;
-  const stage = (target: number) => unlockProgress(s.peak, target);
+  const stage = (target: number, immortal = false) => {
+    if (immortal && !s.ascended) return 0;
+    const base = immortal ? B.IMMORTAL_STAGE : 0;
+    const total = target - base;
+    const done = Math.max(0, s.peak - base);
+    const req = s.stage === s.peak ? G.breakRequirement(s.stage) : null;
+    return ladderProgress(done, total, req ? s.qi : 0, req ? req.qi : 1, req ? s.fame : 0, req ? req.fame : 1);
+  };
   switch (id) {
     case 'duel':
       return { cond: `심법이 ${B.SWORD_UNLOCK_LEVEL}레벨에 이르면 검법과 함께 열린다. 강호의 고수들과 비무해 명성을 쌓는다`, now: `지금 심법 ${s.skills.mentalArt}레벨`, progress: unlockProgress(s.skills.mentalArt, B.SWORD_UNLOCK_LEVEL) };
@@ -1110,9 +1165,11 @@ function tabUnlock(id: TabId, s: G.GameState): { cond: string; now: string; prog
     case 'war':
       return { cond: `${G.stageName(B.STAGE_WAR)}에 오르면 열린다. 문파의 전력으로 맞수 문파를 복속시킨다`, now: at, progress: stage(B.STAGE_WAR) };
     case 'immortal':
-      return { cond: `등선의 문을 넘어 ${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다`, now: at,
-        // 선계에 오른 뒤로 센다. 오르기 전에는 비어 있다
-        progress: s.ascended ? unlockProgress(s.peak - B.IMMORTAL_STAGE, B.STAGE_ARTIFACT - B.IMMORTAL_STAGE) : 0 };
+      return {
+        cond: `등선의 문을 넘어 ${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다`,
+        now: at,
+        progress: stage(B.STAGE_ARTIFACT, true),
+      };
     default:
       return { cond: '', now: '', progress: 0 };
   }
@@ -1347,10 +1404,27 @@ export function createUi(
   /** 처음 한 번이라도 화면에 그린 책갈피. 새로고침 뒤 각 책갈피를 처음 열 때 이미 해금된 요소가 번져 나오지 않게 막는다 */
   const bootedTabs = new Set<TabId>();
   let shownPanel: TabId | 'locked' = 'train';
+  /** 경지가 바뀌는 순간의 알림·낙관 대기 타이머 */
+  let momentTimer = 0;
+  /** 등선 시 화면 틀의 색(data-world)을 낙관이 찍히는 때(1,070ms)에 맞춰 바꾸기 위한 시각(3-4) */
+  let worldSwitchAt = 0;
+  /** 잠긴 패널의 사다리에 마지막으로 그린 내용. 바뀔 때만 다시 그린다 */
+  let lockedDrawn = '';
+  /** 위쪽 띠 재화의 직전 값(4-3 변화 피드백) */
+  type ResKey = 'qi' | 'fame' | 'silver' | 'bone' | 'root' | 'sbone' | 'incense';
+  const prevRes = new Map<ResKey, number>();
+  /** 환골탈태·등선·천겁·폐관 복귀 직후에는 재화 변화 피드백을 내지 않는다 */
+  let pulseSuppressed = false;
   function resetBoot(): void {
     booted = false;
     bootedTabs.clear();
     veinsShown = -1;
+    window.clearTimeout(momentTimer);
+    momentTimer = 0;
+    worldSwitchAt = 0;
+    lockedDrawn = '';
+    prevRes.clear();
+    pulseSuppressed = true;
   }
   function panelBooted(node: HTMLElement): boolean {
     if (!booted) return false;
@@ -1419,12 +1493,37 @@ export function createUi(
     art.src = url;
   }
 
-  /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다 */
+  // timing.ts의 낙관·연출 줄이기 시간표를 CSS 변수로 넘겨 무대와 스타일이 어긋나지 않게 맞춘다
+  const docStyle = document.documentElement.style;
+  docStyle.setProperty('--sig-press-ms', `${STAMP_PRESS_MS}ms`);
+  docStyle.setProperty('--sig-settle-ms', `${STAMP_SETTLE_MS}ms`);
+  docStyle.setProperty('--sig-stamp-ms', `${STAMP_PRESS_MS + STAMP_SETTLE_MS}ms`);
+  docStyle.setProperty('--sig-bleed-ms', `${STAMP_BLEED_MS}ms`);
+  docStyle.setProperty('--sig-calm-ms', `${CALM_REVEAL_MS}ms`);
+
+  /** 낙관을 다시 찍는다. 경지가 바뀐 순간에 쓴다(3-0). 한 번 도는 연출이라 끝나면 이름을 뗀다 */
   function stamp(): void {
-    const node = $('realm');
-    node.classList.remove('stamp');
-    void node.offsetWidth;
-    node.classList.add('stamp');
+    playOnce($('realm'), 'stamp', STAMP_MS);
+  }
+
+  /** 위쪽 띠의 재화 숫자를 협주(4-6)로 적고, 큰 획득이나 소비가 있으면 피드백(4-3)을 건다 */
+  function updateRes(key: ResKey, boxId: string | null, value: number, rate: number): void {
+    const node = $(key);
+    setResValue(node, formatNumber(value));
+    const hidden = boxId !== null && $(boxId).hidden;
+    const prev = prevRes.has(key) ? prevRes.get(key)! : null;
+    prevRes.set(key, value);
+    if (hidden || !booted) return;
+    const pulse = pulseOf(prev, value, rate, pulseSuppressed);
+    if (pulse.kind === 'none' || prefersCalm()) return;
+    if (pulse.kind === 'gain') {
+      playOnce(node, 'res-gain', 340);
+      const deltaEl = $(`delta-${key}`);
+      setText(deltaEl, `+${formatNumber(pulse.delta)}`);
+      playOnce(deltaEl, 'show', 620);
+    } else {
+      playOnce(node, 'res-spend', 200);
+    }
   }
 
   const act = (events: G.GameEvent[]) => {
@@ -1449,6 +1548,28 @@ export function createUi(
     G.setAutoDuel(getState(), (e.target as HTMLInputElement).checked);
   });
   $('break').addEventListener('click', () => act(G.breakthrough(getState())));
+  // 4-4: '다음 해금' 줄을 누르면 열릴 책갈피의 잠긴 패널(사다리)이 펼쳐지고, 마우스/포커스가 가면 그 책갈피 테가 놋쇠색으로 한 번 돈다
+  $('realm-next').addEventListener('click', () => {
+    const tab = $('realm-next').dataset.target as TabId | undefined;
+    if (!tab) return;
+    const button = $('tabs').querySelector<HTMLButtonElement>(`[data-tab="${tab}"]`);
+    if (!button || button.classList.contains('locked-sealed')) return;
+    if (tab !== activeTab) sound.turnPage();
+    activeTab = tab;
+    pickedTab = tab;
+    update();
+    if (shownPanel === 'locked') {
+      $('locked-panel').scrollIntoView?.({ block: 'nearest', behavior: prefersCalm() ? 'auto' : 'smooth' });
+    }
+  });
+  const beckonGoalTab = () => {
+    const tab = $('realm-next').dataset.target;
+    if (!tab) return;
+    const button = $('tabs').querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+    if (button) playOnce(button, 'tab-beckon', 700);
+  };
+  $('realm-next').addEventListener('mouseenter', beckonGoalTab);
+  $('realm-next').addEventListener('focus', beckonGoalTab);
   $('ult').addEventListener('click', () => act(G.useUltimate(getState())));
   $<HTMLInputElement>('auto-ult').addEventListener('change', (e) => {
     G.setAutoUlt(getState(), (e.target as HTMLInputElement).checked);
@@ -2279,19 +2400,30 @@ export function createUi(
     $('log').innerHTML = rows.map(([text, ago]) => `<li><span class="log-text">${escapeHtml(tidy(text))}</span><span class="log-ago">${ago}</span></li>`).join('');
   }
 
-  function banner(title: string, sub: string, picture: ItemKey | null = null): void {
+  function banner(title: string, sub: string, kind: BannerMoment = 'item', picture: ItemKey | null = null): void {
     setText($('banner-title'), title);
     setText($('banner-sub'), sub);
     // 물건을 얻은 알림에는 그 물건의 그림을 이름 위에 놓는다
     const image = $<HTMLImageElement>('banner-item');
     if (picture) setItem(image, picture);
     setHidden(image, !picture);
+    // 큰 순간에는 순간의 낙관(換·頂·仙·劫·門)을 제목 곁에 눌러 찍는다(3-2~3-6)
+    const sealChar = isMomentKind(kind) ? MOMENT_SEAL[kind] : null;
+    const sealNode = $('banner-seal');
+    if (sealChar) {
+      setText(sealNode, sealChar);
+      setHidden(sealNode, false);
+      playOnce(sealNode, 'stamped', STAMP_MS);
+    } else {
+      setHidden(sealNode, true);
+      sealNode.classList.remove('stamped');
+    }
+    const durationMs = kind === 'minor' ? BANNER_MINOR_MS : BANNER_MS;
     const node = $('banner');
+    node.dataset.moment = kind;
     node.hidden = false;
-    node.classList.remove('show');
-    void node.offsetWidth;
-    node.classList.add('show');
-    bannerUntil = performance.now() + BANNER_SECONDS * 1000;
+    playOnce(node, 'show', durationMs);
+    bannerUntil = performance.now() + durationMs;
   }
 
   function foeLabel(foe: number): string {
@@ -2300,16 +2432,17 @@ export function createUi(
 
   function handle(events: G.GameEvent[]): void {
     let title = '';
-    // 경지가 바뀌었는가. 그러면 무대에서 기운이 터지는 때에 맞춰 이름과 낙관을 찍는다
-    let turned = false;
-    // 이름이 찍히기까지 기다리는 시간. 천겁은 번개가 다 떨어진 뒤에 찍힌다
-    let gather = BREAK_GATHER_MS;
+    // 경지가 바뀌는 순간의 갈래(src/timing.ts의 MOMENT_TIMING으로 무대와 때를 맞춘다)
+    let momentKind: MomentKind | null = null;
+    let bannerKind: BannerMoment = 'item';
     // 알림의 제목이 물건의 이름일 때 함께 보일 그림. 제목이 다른 것으로 바뀌면 쓰지 않는다
     let picture: { title: string; item: ItemKey } | null = null;
     const subs: string[] = [];
     for (const e of events) {
       if (e.type === 'breakthrough') {
-        turned = true;
+        const kind: MomentKind = e.stage % B.SUBSTAGE_NAMES.length === 0 ? 'major' : 'minor';
+        momentKind = kind;
+        bannerKind = kind;
         title = G.stageName(e.stage);
         log(`${G.stageName(e.stage)}에 올랐다. ${qiName(getState())} 생산과 공격·체력이 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
@@ -2425,24 +2558,34 @@ export function createUi(
           }
         }
       } else if (e.type === 'rebirth') {
-        turned = true;
+        momentKind = MOMENT_OF_EVENT.rebirth;
+        bannerKind = momentKind;
+        pulseSuppressed = true;
         title = '환골탈태';
         subs.push(`근골 +${formatNumber(e.gained)} · 내공 생산 ${formatMultiplier(1 + B.BONE_BONUS * e.bone)}`);
         log(`환골탈태했다. 근골 +${formatNumber(e.gained)}. 몸을 새로 지어 삼류 초입부터 다시 오른다`);
       } else if (e.type === 'ascend') {
-        turned = true;
+        momentKind = MOMENT_OF_EVENT.ascend;
+        bannerKind = momentKind;
+        pulseSuppressed = true;
+        // 3-4: 화면 틀의 색(data-world)이 바뀌는 때를 낙관이 찍히는 때(1,070ms)에 맞춘다
+        if (!returning && !prefersCalm()) {
+          worldSwitchAt = performance.now() + MOMENT_TIMING.ascend.stampAt;
+        }
         title = '등선';
         subs.push(`영근 ${e.root} · 영력 생산 ${formatMultiplier(1 + B.ROOT_MULT_PER * e.root)}`);
         log(`문을 넘어 선계에 올랐다. 근골이 굳어 영근이 됐다. 영근 +${formatNumber(e.root)}. 문파는 하계에 남아 향화를 올려 보낸다`);
       } else if (e.type === 'tribulation') {
-        turned = true;
+        momentKind = MOMENT_OF_EVENT.tribulation;
+        bannerKind = momentKind;
+        pulseSuppressed = true;
         title = '천겁';
-        gather = KALPA_MS;
         subs.length = 0;
         subs.push(`선골 +${formatNumber(e.gained)} · 영력 생산 ${formatMultiplier(1 + B.SBONE_BONUS * e.sbone)}`);
         log(`천겁을 넘겼다. 선골 +${formatNumber(e.gained)}. 연기 초입부터 다시 오른다`);
       } else if (e.type === 'sealStart') {
         // 금제는 천겁을 넘기면서 걸린다. 번개가 떨어진 뒤에 금제의 이름이 찍힌다
+        pulseSuppressed = true;
         const seal = B.SEALS[e.index];
         title = `${seal.name} 금제`;
         subs.length = 0;
@@ -2457,7 +2600,8 @@ export function createUi(
       } else if (e.type === 'sealLift') {
         log(`${B.SEALS[e.index].name} 금제를 풀었다. 넘긴 것으로 치지 않는다`);
       } else if (e.type === 'trueSummit') {
-        turned = true;
+        momentKind = MOMENT_OF_EVENT.trueSummit;
+        bannerKind = momentKind;
         title = '선계의 문';
         subs.length = 0;
         subs.push('선방 1위를 꺾었다 · 선협편의 끝');
@@ -2571,7 +2715,8 @@ export function createUi(
       } else if (e.type === 'summit') {
         // 등선의 문은 주인공 책갈피에 있다
         activeTab = 'train';
-        turned = true;
+        momentKind = MOMENT_OF_EVENT.summit;
+        bannerKind = momentKind;
         title = '천하제일';
         subs.length = 0;
         subs.push(`서열 1위를 꺾었다 · 등선의 문이 열렸다`);
@@ -2599,6 +2744,7 @@ export function createUi(
       } else if (e.type === 'tourStart') {
         log('무림대회에 나섰다. 서열 100위부터 쉬지 않고 겨룬다');
       } else if (e.type === 'tourEnd') {
+        if (!momentKind) bannerKind = 'tour';
         title = `${e.wins}연승`;
         subs.push(`상금 은자 +${formatNumber(e.prize)}`);
         if (e.improved) subs.push(`최고 기록 · 내공 생산 ${formatMultiplier(B.TOUR_RECORD_MULT ** e.best)}`);
@@ -2625,14 +2771,18 @@ export function createUi(
     if (!title || returning) return;
     const sub = subs.join(' · ');
     const shown = picture && picture.title === title ? picture.item : null;
-    if (turned && !prefersCalm()) {
-      window.setTimeout(() => {
+    const delay = momentKind ? MOMENT_TIMING[momentKind].stampAt : 0;
+    if (momentKind && delay > 0 && !prefersCalm()) {
+      window.clearTimeout(momentTimer);
+      const kind = bannerKind;
+      momentTimer = window.setTimeout(() => {
+        momentTimer = 0;
         stamp();
-        banner(title, sub, shown);
-      }, gather);
+        banner(title, sub, kind, shown);
+      }, delay);
     } else {
-      if (turned) stamp();
-      banner(title, sub, shown);
+      if (momentKind) stamp();
+      banner(title, sub, bannerKind, shown);
     }
   }
 
@@ -3031,7 +3181,7 @@ export function createUi(
     reveal($('auto-upgrade-box'), !unlocked);
     if (!unlocked) return;
 
-    setText($('silver'), formatNumber(s.silver));
+    updateRes('silver', 'silver-box', s.silver, G.silverRate(s));
     setText($('silver-rate'), `초당 +${formatNumber(G.silverRate(s))}`);
     // 등선한 뒤로 제자는 내공이 아니라 향화를 올려 보낸다
     // 맨 위 줄에는 제자 수만 적고, 은자와 내공 생산은 맨 아래 셈의 끝줄에 적는다. 전에는 맨 위에 '제자 n명 · 내공 생산 ×'를 적어서
@@ -3420,10 +3570,10 @@ export function createUi(
       return;
     }
     const sealedRoot = G.sealed(s, 'root');
-    setText($('root'), formatNumber(s.root));
+    updateRes('root', 'root-box', s.root, 0);
     // 선골이 생기면 재화 줄이 좁다. 배수만 적는다
     setText($('root-mult'), sealedRoot ? '봉인' : s.sbone > 0 ? formatMultiplier(G.rootMult(s)) : `영력 생산 ${formatMultiplier(G.rootMult(s))}`);
-    setText($('incense'), formatNumber(s.incense));
+    updateRes('incense', 'incense-box', s.incense, G.incenseRate(s));
     setText($('incense-rate'), `초당 +${formatRate(G.incenseRate(s))}`);
     if (activeTab !== 'train') return;
     const art = $<HTMLImageElement>('root-art');
@@ -3452,7 +3602,7 @@ export function createUi(
     // 금제는 저마다 열렸는지 본다. 일찍 빠져나가기 전에 맞춰야 처음부터 시작했을 때 다 넘긴 금제의 띠가 남지 않는다
     if (activeTab === 'train') updateSeal(s, now);
     if (!open) return;
-    setText($('sbone'), formatNumber(s.sbone));
+    updateRes('sbone', 'sbone-box', s.sbone, 0);
     setText($('sbone-mult'), G.sealed(s, 'sbone') ? '봉인' : formatMultiplier(G.sboneMult(s)));
     if (activeTab !== 'train') return;
     reveal($('auto-kalpa-box'), !G.autoKalpaUnlocked(s));
@@ -3771,7 +3921,7 @@ export function createUi(
     reveal($('rebirth-row'), !open);
     reveal($('bone-box'), !open);
     if (!open) return;
-    setText($('bone'), formatNumber(s.bone));
+    updateRes('bone', 'bone-box', s.bone, 0);
     setText($('bone-mult'), `내공 생산 ${formatMultiplier(G.boneMult(s))}`);
 
     if (activeTab !== 'train') return;
@@ -3935,23 +4085,101 @@ export function createUi(
   }
 
   /**
-   * 바로 다음 해금될 책갈피를 펼쳤을 때. 열리면 만날 그림을 흐리게 미리 보이고, 이름과 여는 조건, 지금 어디쯤인지, 진행 막대를 적는다
+   * 바로 다음 해금될 책갈피를 펼쳤을 때.
+   * 경지로 열리는 책갈피는 마디 사다리(4-1)와 끝에 미리 보기 그림을, 심법으로 열리는 비무는 미리 보기 그림과 막대를 보여 준다
    */
   function updateLocked(s: G.GameState, id: TabId): void {
+    const panel = $('locked-panel');
     const art = $<HTMLImageElement>('locked-art');
-    const preview = previewArt(id);
-    const want = preview?.url ?? SEAL_LOCK_URL;
-    if (art.getAttribute('src') !== want) art.src = want;
-    art.classList.toggle('preview', !!preview);
-    art.classList.toggle('flip', !!preview?.flip);
-    art.classList.toggle('sealed', !preview);
     const bar = $('locked-bar');
-    setHidden(bar, false);
+    const ladderNode = $('locked-ladder');
+    const preview = previewArt(id);
     const unlock = tabUnlock(id, s);
     setText($('locked-name'), TAB_NAMES[id]);
     setText($('locked-cond'), unlock.cond);
     setText($('locked-now'), unlock.now);
-    (bar.firstElementChild as HTMLElement).style.width = `${(unlock.progress * 100).toFixed(1)}%`;
+
+    const spec = TAB_LADDER[id];
+    if (!spec) {
+      delete panel.dataset.ladder;
+      const want = preview?.url ?? SEAL_LOCK_URL;
+      if (art.getAttribute('src') !== want) art.src = want;
+      art.classList.toggle('preview', !!preview);
+      art.classList.toggle('flip', !!preview?.flip);
+      art.classList.toggle('sealed', !preview);
+      setHidden(art, false);
+      setHidden(bar, false);
+      setHidden(ladderNode, true);
+      (bar.firstElementChild as HTMLElement).style.width = `${(unlock.progress * 100).toFixed(1)}%`;
+      return;
+    }
+
+    panel.dataset.ladder = '1';
+    setHidden(art, true);
+    setHidden(bar, true);
+    setHidden(ladderNode, false);
+
+    const view = ladderSteps(s, spec.start, spec.target);
+    const energy = spec.immortal ? '영력' : '내공';
+    const cur = view.current;
+    const key = [
+      id,
+      view.startLabel,
+      view.skipped,
+      ...view.steps.map((st) => `${st.to}:${st.state}:${st.progress.toFixed(3)}:${formatNumber(st.reqQi)}`),
+      cur ? `${cur.from}:${formatNumber(Math.min(cur.qi, cur.reqQi))}/${formatNumber(cur.reqQi)}:${formatNumber(Math.min(cur.fame, cur.reqFame))}/${formatNumber(cur.reqFame)}:${cur.eta ?? ''}` : 'none',
+    ].join('|');
+    if (key === lockedDrawn) return;
+    lockedDrawn = key;
+
+    const stepsHtml = view.steps
+      .map((st) => {
+        const sub = st.state === 'done' ? '돌파' : st.state === 'current' ? '진행 중' : `${energy} ${formatNumber(st.reqQi)}`;
+        return `<li class="ladder-step" data-state="${st.state}">
+          <span class="ladder-rail" aria-hidden="true"><span class="ladder-line"><i style="--step-fill:${st.progress.toFixed(3)}"></i></span><span class="ladder-node"></span></span>
+          <span class="ladder-label">${escapeHtml(st.label)}</span>
+          <span class="ladder-req">${escapeHtml(sub)}</span>
+        </li>`;
+      })
+      .join('');
+
+    const detailHtml = cur
+      ? `<div class="ladder-detail">
+          <div class="ladder-detail-head">
+            <span>${escapeHtml(cur.fromLabel)} → ${escapeHtml(cur.toLabel)}</span>
+            ${cur.eta ? `<span class="ladder-detail-eta">${escapeHtml(cur.eta)}</span>` : ''}
+          </div>
+          <div class="ladder-detail-row">
+            <span>${energy}</span>
+            <b>${escapeHtml(formatNumber(Math.min(cur.qi, cur.reqQi)))} / ${escapeHtml(formatNumber(cur.reqQi))}</b>
+          </div>
+          ${
+            cur.reqFame > 0
+              ? `<div class="ladder-detail-row">
+                  <span>명성</span>
+                  <b>${escapeHtml(formatNumber(Math.min(cur.fame, cur.reqFame)))} / ${escapeHtml(formatNumber(cur.reqFame))}</b>
+                </div>`
+              : ''
+          }
+        </div>`
+      : '';
+
+    const goalArtUrl = preview?.url ?? SEAL_LOCK_URL;
+    const goalHtml = `<div class="ladder-goal">
+      <img src="${goalArtUrl}" class="${preview?.flip ? 'flip' : ''}" alt="" aria-hidden="true" />
+      <div class="ladder-goal-text">
+        <span class="ladder-goal-title">${escapeHtml(G.stageName(spec.target))} · ${escapeHtml(spec.goal)}</span>
+        <span class="ladder-goal-sub">${escapeHtml(TAB_NAMES[id])} 책갈피 해금</span>
+      </div>
+    </div>`;
+
+    ladderNode.innerHTML = `<div class="ladder-head">
+        <span class="ladder-start">${escapeHtml(view.startLabel)}</span>
+        ${view.skipped > 0 ? `<span class="ladder-skip">앞 ${view.skipped}단계 생략</span>` : `<span>${view.steps.length}마디</span>`}
+      </div>
+      <ol class="ladder-steps" style="--steps:${view.steps.length}">${stepsHtml}</ol>
+      ${detailHtml}
+      ${goalHtml}`;
   }
 
   /** 경락도에서 지금 빛나는 맥의 수. 늘어나는 순간을 알아 그 맥이 단전에서 번져 나가게 한다 */
@@ -4064,6 +4292,8 @@ export function createUi(
       meters.classList.add('maxed');
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
+      setText($('break-eta'), '');
+      setHidden($('break-eta'), true);
       setTip($('break-qi-bar'), '');
       setText($('break-fame'), '');
       setStroke($('break-qi-bar'), 1);
@@ -4076,6 +4306,9 @@ export function createUi(
     meters.classList.remove('maxed');
     setText($('realm-goal'), `다음 경지: ${G.stageName(s.stage + 1)}`);
     setText($('break-qi'), `${formatNumber(Math.min(s.qi, req.qi))} / ${formatNumber(req.qi)}`);
+    const eta = breakEtaText(s.qi, req.qi, G.qiRate(s));
+    setText($('break-eta'), eta ?? '');
+    setHidden($('break-eta'), !eta);
     setTip($('break-qi-bar'), breakQiTip(s, req.qi));
     setText($('break-fame'), `${formatNumber(Math.min(s.fame, req.fame))} / ${formatNumber(req.fame)}`);
     setStroke($('break-qi-bar'), s.qi / req.qi);
@@ -4090,13 +4323,14 @@ export function createUi(
     if (pending.length > 0) handle(pending.splice(0));
     const s = getState();
     const now = performance.now();
-    // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다
-    const world = s.ascended ? 'immortal' : 'mortal';
+    // 등선 여부에 따라 하계(한지)와 선계(옥지) 화면 스킨을 맞춘다. 등선 직후에는 낙관이 찍히는 때(1,070ms)에 바뀐다(3-4)
+    const wantWorld = s.ascended ? 'immortal' : 'mortal';
+    const world = wantWorld === 'immortal' && now < worldSwitchAt ? 'mortal' : wantWorld;
     if (document.documentElement.dataset.world !== world) document.documentElement.dataset.world = world;
 
-    setText($('qi'), formatNumber(s.qi));
+    updateRes('qi', null, s.qi, G.qiRate(s));
     setText($('rate'), `초당 +${formatNumber(G.qiRate(s))}`);
-    setText($('fame'), formatNumber(s.fame));
+    updateRes('fame', null, s.fame, 0);
     setText($('clock'), s.rebirths > 0 ? `입문 후 ${formatDuration(s.time)} · 이번 생 ${formatDuration(s.lifeTime)}` : `입문 후 ${formatDuration(s.time)}`);
 
     const breath = $('breath');
@@ -4140,10 +4374,17 @@ export function createUi(
       button.classList.toggle('on', button.dataset.amount === String(recruitAmount));
     }
 
-    // 다음 해금은 돌파 줄의 '다음 경지' 아래에 한 줄로 적는다. 긴 풀이는 마우스를 올리면 보인다
+    // 다음 해금은 돌파 줄의 '다음 경지' 아래에 단추 한 줄로 적는다(4-4). 한 단계 남았을 때만 글자도 인주다
     const next = nextUnlock(s);
+    const realmNext = $('realm-next');
     setText($('realm-next-text'), goalLine(next, s.stage));
-    setTip($('realm-next'), `다음 해금 · ${next.name}: ${next.cond}`);
+    realmNext.dataset.imminent = isImminent(next, s.stage) ? '1' : '0';
+    const targetTab = next.tab;
+    const targetBtn = targetTab ? $('tabs').querySelector<HTMLButtonElement>(`[data-tab="${targetTab}"]`) : null;
+    const canJump = Boolean(targetTab && targetBtn && targetBtn.classList.contains('locked-next'));
+    if (canJump && targetTab) realmNext.dataset.target = targetTab;
+    else delete realmNext.dataset.target;
+    setTip(realmNext, `다음 해금 · ${next.name}: ${next.cond}${canJump ? ' · 누르면 사다리 열기' : ''}`);
     tooltip.refresh();
 
     setText($('reset'), now < resetArmedUntil ? ARMED_LABEL : '처음부터');
@@ -4160,6 +4401,7 @@ export function createUi(
       bannerUntil = 0;
     }
     booted = true;
+    pulseSuppressed = false;
     if (shownPanel !== 'locked') bootedTabs.add(shownPanel);
   }
 
@@ -4214,8 +4456,11 @@ export function createUi(
       node.classList.add('show');
       $('seclusion').hidden = true;
       $('banner').hidden = true;
+      window.clearTimeout(momentTimer);
+      momentTimer = 0;
       toaster.clear();
       returning = true;
+      pulseSuppressed = true;
       return true;
     },
   };

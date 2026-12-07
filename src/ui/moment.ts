@@ -1,4 +1,5 @@
 import './moment.css';
+import { MOMENT_TIMING } from '../timing';
 import { cycleTab, lockSiblings } from './modal-focus';
 
 /**
@@ -13,6 +14,8 @@ export interface MomentDef {
   file: string;
   /** 붓글씨로 적는 제목 */
   title: string;
+  /** 제목 곁에 찍히는 낙관 한자. 알림에서 찍힌 것과 같다 */
+  seal: string;
   /** 제목 밑의 한 줄 */
   line: string;
   /**
@@ -26,10 +29,10 @@ export interface MomentDef {
 
 /** 이야기의 차례다 */
 export const MOMENTS: MomentDef[] = [
-  { id: 'rebirth', file: 'scene-rebirth.jpg', title: '환골탈태', line: '낡은 몸을 벗었다. 쌓은 내공에 따라 근골을 얻고, 삼류 초입에서 다시 오른다', focus: 78, after: 2600 },
-  { id: 'summit', file: 'scene-summit.jpg', title: '천하제일', line: '강호 서열의 백 명을 모두 꺾었다. 더 오를 곳은 하늘뿐이다', focus: 100, after: 2800 },
-  { id: 'ascend', file: 'scene-ascend.jpg', title: '등선', line: '강호를 떠나 선계에 든다. 남은 문파가 향화를 올려 보낸다', focus: 42, after: 2400 },
-  { id: 'kalpa', file: 'scene-tribulation.jpg', title: '천겁', line: '번개 아홉 줄기를 견뎠다. 선골을 얻고, 연기 초입에서 다시 오른다', focus: 100, after: 3200 },
+  { id: 'rebirth', file: 'scene-rebirth.jpg', title: '환골탈태', seal: '換', line: '낡은 몸을 벗었다. 쌓은 내공에 따라 근골을 얻고, 삼류 초입에서 다시 오른다', focus: 78, after: MOMENT_TIMING.rebirth.pictureAt! },
+  { id: 'summit', file: 'scene-summit.jpg', title: '천하제일', seal: '頂', line: '강호 서열의 백 명을 모두 꺾었다. 더 오를 곳은 하늘뿐이다', focus: 100, after: MOMENT_TIMING.summit.pictureAt! },
+  { id: 'ascend', file: 'scene-ascend.jpg', title: '등선', seal: '仙', line: '강호를 떠나 선계에 든다. 남은 문파가 향화를 올려 보낸다', focus: 42, after: MOMENT_TIMING.ascend.pictureAt! },
+  { id: 'kalpa', file: 'scene-tribulation.jpg', title: '천겁', seal: '劫', line: '번개 아홉 줄기를 견뎠다. 선골을 얻고, 연기 초입에서 다시 오른다', focus: 100, after: MOMENT_TIMING.kalpa.pictureAt! },
 ];
 
 export function momentOf(id: string): MomentDef | undefined {
@@ -88,7 +91,10 @@ export function showMoment(info: MomentInfo): MomentHandle {
     <div class="moment-art" aria-hidden="true"></div>
     <div class="moment-shade" aria-hidden="true"></div>
     <div class="moment-caption">
-      <h1 class="moment-name"></h1>
+      <div class="moment-head">
+        <h1 class="moment-name"></h1>
+        <i class="seal moment-seal" aria-hidden="true"></i>
+      </div>
       <p class="moment-line"></p>
       <p class="moment-when"></p>
     </div>
@@ -98,6 +104,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
   art.style.backgroundImage = `url("${info.art}")`;
   art.style.setProperty('--focus', `${info.def.focus}%`);
   find('.moment-name').textContent = info.def.title;
+  find('.moment-seal').textContent = info.def.seal;
   find('.moment-line').textContent = info.def.line;
   const when = find('.moment-when');
   when.textContent = info.when;

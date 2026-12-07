@@ -34,11 +34,16 @@
   --accent-rgb: 43, 76, 128;
   /* 인주. 낙관과 지금 누를 것 */
   --seal: #b3261e;
+  /* 인주 가장자리의 짙은 농담. 명도 차이는 6% 안쪽 */
+  --seal-deep: #9e2019;
   /* 고서 금니·놋쇠 빛. 표구 모서리와 성(星) 승급 무공서에 은은하게 쓴다 */
   --gold-trim: #9c7a38;
-  /* 종이 가장자리의 은은한 음영과 서책의 그림자 */
+  /* 오침안정법 제본의 실과 판심 어미 */
+  --thread: #625443;
+  --fishtail: var(--ink);
+  /* 종이 가장자리의 은은한 음영과 서책의 두 단 먹 그림자 */
   --paper-vignette: rgba(54, 42, 24, 0.055);
-  --elevate: 0 0.25rem 0.875rem rgba(10, 12, 12, 0.28);
+  --elevate: 0 1px 0 rgba(var(--ink-rgb), 0.42), 0 0.125rem 0.25rem rgba(10, 12, 12, 0.22);
   /* 표구 모서리 장식(하계: 전통 목판 회문). tools/art/textures.ts가 가공한 수묵 그림이다 */
   --corner-tl: url('./textures/corner-mortal-tl.webp');
   --corner-tr: url('./textures/corner-mortal-tr.webp');
@@ -134,7 +139,10 @@
   --accent: #4c3d82;
   --accent-rgb: 76, 61, 130;
   --seal: #b63228;
+  --seal-deep: #a12b22;
   --gold-trim: #b48a34;
+  --thread: var(--gold-trim);
+  --fishtail: var(--gold-trim);
   --warn: #a03828;
   --paper-vignette: rgba(22, 54, 48, 0.065);
   /* 선계 옥지 결, 금니 운문 모서리, 청옥 단추 패 */
@@ -363,7 +371,13 @@ button.active:hover {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--seal);
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  background-position: 0 0, center;
+  background-size: var(--grain-size), 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-blend-mode: multiply, normal;
   -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
   mask: var(--seal-stamp) center / 100% 100% no-repeat;
   pointer-events: none;
@@ -550,7 +564,13 @@ button.active:hover {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--seal);
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  background-position: 0 0, center;
+  background-size: var(--grain-size), 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-blend-mode: multiply, normal;
   -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
   mask: var(--seal-stamp) center / 100% 100% no-repeat;
 }
@@ -1545,7 +1565,8 @@ button.info[aria-expanded='true'] {
   box-shadow:
     0 0 0 0.25rem var(--paper),
     0 0 0 0.3125rem var(--ink),
-    0 0.375rem 1.25rem rgba(0, 0, 0, 0.36);
+    0 1px 0 0.3125rem rgba(var(--ink-rgb), 0.42),
+    0 0.125rem 0.25rem 0.3125rem rgba(10, 12, 12, 0.24);
   margin: 0.3125rem;
   overflow: hidden;
   background: var(--paper);
@@ -1608,7 +1629,13 @@ button.info[aria-expanded='true'] {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--seal);
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  background-position: 0 0, center;
+  background-size: var(--grain-size), 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-blend-mode: multiply, normal;
   border-radius: 0.1875rem;
   box-shadow:
     inset 0 0 0 0.1875rem var(--seal),
@@ -1643,84 +1670,6 @@ button.info[aria-expanded='true'] {
 .stage-seal-sub {
   font-size: 0.875rem;
   font-weight: 700;
-}
-
-.stage-seal.stamp {
-  animation: stamp 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-
-@keyframes stamp {
-  0% {
-    opacity: 0;
-    transform: rotate(-8deg) scale(1.9);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-2deg) scale(1);
-  }
-}
-
-.banner {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  pointer-events: none;
-  /* 글자 뒤만 가린다. 둘레에서는 무대의 장면이 그대로 보인다 */
-  background: radial-gradient(ellipse 60% 55% at center, rgba(var(--paper-rgb), 0.9) 0, rgba(var(--paper-rgb), 0.6) 55%, rgba(var(--paper-rgb), 0) 100%);
-}
-
-.banner.show {
-  animation: banner 2.6s ease-out forwards;
-}
-
-/* 물건을 얻었을 때 이름 위에 놓는 그림 */
-.banner-item {
-  width: 4.25rem;
-  height: 4.25rem;
-  object-fit: contain;
-  margin-bottom: 0.25rem;
-}
-
-.banner-item[hidden] {
-  display: none;
-}
-
-/* 붓글씨. 화면에서 가장 큰 글자이고 여기에만 쓴다 */
-.banner-title {
-  font-family: var(--font-brush);
-  font-size: 6rem;
-  line-height: 1;
-  letter-spacing: 0.04em;
-}
-
-.banner-sub {
-  font-family: var(--font-print);
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--ink-soft);
-}
-
-@keyframes banner {
-  0% {
-    opacity: 0;
-    transform: scale(1.2);
-    filter: blur(0.375rem);
-  }
-  12% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0);
-  }
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 /* ---------------------------------------------------------------- 행동 */
@@ -1863,18 +1812,18 @@ button.info[aria-expanded='true'] {
     0 0.3125rem
   );
   box-shadow: inset 0 0 0 1px rgba(var(--paper-rgb), 0.28);
-  filter: drop-shadow(0 0 0.625rem rgba(var(--accent-rgb), 0.72));
+  filter: drop-shadow(0 0.125rem 0.3125rem rgba(var(--accent-rgb), 0.42));
   animation: act-breathing 2.6s ease-in-out infinite alternate;
 }
 
 .act.active:hover:not(:disabled) {
   background: var(--grain) 0 0 / var(--grain-size), color-mix(in srgb, var(--accent) 88%, #fff);
   color: var(--paper);
-  filter: drop-shadow(0 0 0.875rem rgba(var(--accent-rgb), 0.85));
+  filter: drop-shadow(0 0.125rem 0.375rem rgba(var(--accent-rgb), 0.48)) brightness(1.04);
 }
 
 .act.active:active:not(:disabled) {
-  filter: drop-shadow(0 0 0.375rem rgba(var(--accent-rgb), 0.55));
+  filter: drop-shadow(0 0.0625rem 0.1875rem rgba(var(--accent-rgb), 0.36));
 }
 
 .act.active .act-emb,
@@ -1889,8 +1838,11 @@ button.info[aria-expanded='true'] {
 }
 
 @keyframes act-breathing {
+  from {
+    filter: drop-shadow(0 0.125rem 0.3125rem rgba(var(--accent-rgb), 0.42)) brightness(0.95);
+  }
   to {
-    filter: drop-shadow(0 0 1.125rem rgba(var(--accent-rgb), 0.95));
+    filter: drop-shadow(0 0.125rem 0.3125rem rgba(var(--accent-rgb), 0.42)) brightness(1.07);
   }
 }
 
@@ -1899,19 +1851,25 @@ button.info[aria-expanded='true'] {
   color: var(--accent);
 }
 
-/* 절초가 준비되면 인주색으로 달아오른다 */
+/* 절초가 준비되면 목패 결의 명도가 숨 쉬고, 인주는 낙관에만 맺힌다 */
 .act.charged:not(:disabled) {
-  filter: drop-shadow(0 0 0.625rem rgba(179, 38, 30, 0.72));
+  filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.38));
   animation: act-charged 1.6s ease-in-out infinite alternate;
 }
 
 .act.charged .act-emb {
-  background: var(--seal);
+  background: radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 246, 234, 0.3),
+    0 0 0.25rem rgba(179, 38, 30, 0.42);
 }
 
 @keyframes act-charged {
+  from {
+    filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.38)) brightness(0.97);
+  }
   to {
-    filter: drop-shadow(0 0 1.125rem rgba(179, 38, 30, 0.92));
+    filter: drop-shadow(0 0.15rem 0.25rem rgba(0, 0, 0, 0.38)) brightness(1.06);
   }
 }
 
@@ -2068,55 +2026,6 @@ button.info[aria-expanded='true'] {
   display: grid;
   gap: 0.1875rem;
   min-width: 0;
-}
-
-.realm-next {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  /* 어떤 문구도 줄을 바꾸지 않는다. 가장 긴 것(13.54rem)보다 길어지면 '…'로 끝내고, 온전한 말은 마우스를 올리면 보인다 */
-  max-width: 14rem;
-  overflow: hidden;
-  font-family: var(--font-print);
-  font-weight: 700;
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  color: var(--seal);
-  cursor: help;
-}
-
-.realm-next span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.realm-next i {
-  position: relative;
-  isolation: isolate;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  font-style: normal;
-  font-family: var(--font-hanja);
-  font-weight: 900;
-  font-size: 0.75rem;
-  line-height: 1;
-  color: #fff6ea;
-  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
-  transform: rotate(-3deg);
-}
-
-.realm-next i::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--seal);
-  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
-  mask: var(--seal-stamp) center / 100% 100% no-repeat;
-  pointer-events: none;
 }
 
 /*
@@ -2456,7 +2365,9 @@ button.info[aria-expanded='true'] {
 }
 
 .book:not(.locked-book):hover {
-  box-shadow: 0 0.25rem 0.75rem rgba(10, 12, 12, 0.34);
+  box-shadow:
+    0 1px 0 rgba(var(--ink-rgb), 0.35),
+    0 0.1875rem 0.4375rem rgba(10, 12, 12, 0.3);
 }
 
 /* 비급 해독이나 초식 숙련 단계에 이른 무공서. 표지 안쪽에 은은한 금니 테두리가 맺힌다 */
@@ -2813,7 +2724,7 @@ button.info[aria-expanded='true'] {
   padding: 0.5625rem 0.6875rem 0.625rem;
   background: var(--chip) var(--grain) 0 0 / var(--grain-size);
   border: 1px solid var(--ink);
-  box-shadow: 0 0.375rem 1rem rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0.25rem 0.625rem rgba(10, 12, 12, 0.36);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
@@ -3807,11 +3718,11 @@ button.info[aria-expanded='true'] {
 }
 
 .ledger {
+  --binding: 0.5625rem;
+  padding-left: var(--binding);
   background-color: var(--paper);
   border: 2px solid var(--ink);
   box-shadow:
-    inset 0 0 0 0.1875rem var(--paper),
-    inset 0 0 0 0.25rem var(--line),
     inset 0 0 1.25rem var(--paper-vignette),
     var(--elevate);
   transition: background-color 480ms ease, border-color 480ms ease;
@@ -3833,13 +3744,13 @@ button.info[aria-expanded='true'] {
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 0;
-  padding: 0.5625rem 0.25rem 0.5rem;
+  padding: 0.625rem 0.25rem 0.5rem;
   font-family: var(--font-print);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 1rem;
   color: var(--ink-soft);
-  background: var(--paper-deep);
-  box-shadow: inset 0 -0.1875rem 0.3125rem rgba(var(--ink-rgb), 0.055);
+  background: transparent;
+  box-shadow: none;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
@@ -3861,24 +3772,55 @@ button.info[aria-expanded='true'] {
 }
 
 .tabs button:hover:not(:disabled):not(.locked-sealed) {
-  background: var(--paper);
+  background: rgba(var(--ink-rgb), 0.035);
   color: var(--ink);
-  box-shadow: inset 0 0.125rem 0 rgba(var(--ink-rgb), 0.12);
+  box-shadow: none;
 }
 
-/* 고른 책갈피는 본문 한지와 이어지듯 앞으로 떠오르고 위에는 금니선, 아래에는 진한 먹 획이 맺힌다 */
-.tabs button.on {
+/* 고른 책갈피는 본문 한지와 이어지듯 앞으로 떠오르고 위에는 금니선과 판심의 어미, 아래에는 진한 먹 획이 맺힌다 */
+.tabs button.on,
+.tabs button.on:hover:not(:disabled):not(.locked-sealed) {
   background: var(--paper);
   color: var(--ink);
+  font-family: var(--font-print);
+  font-weight: 700;
   box-shadow:
     inset 0 0.125rem 0 var(--gold-trim),
     inset 0 -0.1875rem 0 var(--ink);
 }
 
-:root[data-world='immortal'] .tabs button.on {
+:root[data-world='immortal'] .tabs button.on,
+:root[data-world='immortal'] .tabs button.on:hover:not(:disabled):not(.locked-sealed) {
   box-shadow:
     inset 0 0.125rem 0 var(--gold-trim),
     inset 0 -0.1875rem 0 var(--accent);
+}
+
+/* 판심의 흑어미(선계는 금니). 켜진 책갈피 위쪽 가운데에 위에서 눌려 찍힌다 */
+.tabs button.on::before {
+  content: '';
+  position: absolute;
+  top: 0.125rem;
+  left: 50%;
+  width: 0.875rem;
+  height: 0.3125rem;
+  background: var(--fishtail);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 48%, 0 100%);
+  transform: translateX(-50%);
+  transform-origin: top center;
+  pointer-events: none;
+  animation: fishtail-press 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fishtail-press {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-0.25rem) scaleY(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scaleY(1);
+  }
 }
 
 /*
@@ -3968,17 +3910,20 @@ button.info[aria-expanded='true'] {
   }
 }
 
-/* 다음 목표까지 얼마나 다가갔는가. 비어 있어도 바탕선이 보이게 조금 진하게 둔다 */
+/* 다음 목표까지 얼마나 다가갔는가. 붓 획 모양으로 놋쇠색이 차오른다 */
 .tab-progress {
   display: none;
   position: absolute;
-  left: 0.625rem;
-  right: 0.625rem;
-  bottom: 0.3125rem;
-  height: 0.1875rem;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.2);
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  height: 0.25rem;
+  border-radius: 0;
+  background: rgba(var(--ink-rgb), 0.14);
+  -webkit-mask: var(--brush-gauge) left top / 100% 100% no-repeat;
+  mask: var(--brush-gauge) left top / 100% 100% no-repeat;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .locked-next .tab-progress {
@@ -3989,7 +3934,7 @@ button.info[aria-expanded='true'] {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--accent);
+  background: var(--gold-trim);
 }
 
 /* 잠긴 책갈피를 펼친 칸. 가운데에 자물쇠를 크게 두고, 이름과 여는 조건을 적는다 */
@@ -4027,28 +3972,6 @@ button.info[aria-expanded='true'] {
   transform: scaleX(-1);
 }
 
-/* 다음 목표까지 얼마나 다가갔는가. 책갈피의 막대를 크게 보인 것이다 */
-.locked-bar {
-  width: 16rem;
-  max-width: 100%;
-  height: 0.375rem;
-  margin-top: 0.25rem;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-}
-
-.locked-bar[hidden] {
-  display: none;
-}
-
-.locked-bar i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--ink-soft);
-}
-
 .locked-name {
   font-family: var(--font-print);
   font-weight: 700;
@@ -4072,21 +3995,38 @@ button.info[aria-expanded='true'] {
   padding: 1rem 0;
 }
 
-/* 그 책갈피 안에 지금 살 수 있는 것이 있다는 표시 */
-/* 귀퉁이에 찍는다. 책갈피가 일곱이 되면 칸이 좁아서 글자 높이에 두면 '주인공'과 겹쳤다 */
+/* 그 책갈피 안에 지금 살 수 있는 것이 있다는 표시. 작은 인주 낙관 꼴로 귀퉁이에 찍는다 */
 .tabs .dot {
   position: absolute;
-  top: 0.1875rem;
-  right: 0.1875rem;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: var(--seal);
-  box-shadow: 0 0 0 1.5px var(--paper);
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .tab-panel {
   padding: 0.375rem 0.875rem 0.75rem;
+}
+
+/* 책장을 넘길 때 먹이 스미듯 200ms에 걸쳐 위에서 내려앉는다 */
+.tab-panel:not([hidden]) {
+  animation: page-turn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .tab-note {
@@ -5119,17 +5059,14 @@ button.info[aria-expanded='true'] {
   .act.active,
   .act.charged:not(:disabled),
   .appear,
-  .stage-seal.stamp,
   .fortune-body,
   .fortune-glow,
   .fortune.arrive .fortune-mark,
   .fortune.arrive .fortune-ring,
-  .stage-notice.show {
+  .stage-notice.show,
+  .tab-panel:not([hidden]),
+  .tabs button.on::before {
     animation: none;
-  }
-
-  .banner.show {
-    animation-name: banner-plain;
   }
 }
 
@@ -5141,27 +5078,14 @@ button.info[aria-expanded='true'] {
 .calm .act.active,
 .calm .act.charged:not(:disabled),
 .calm .appear,
-.calm .stage-seal.stamp,
 .calm .fortune-body,
 .calm .fortune-glow,
 .calm .fortune.arrive .fortune-mark,
 .calm .fortune.arrive .fortune-ring,
-.calm .stage-notice.show {
+.calm .stage-notice.show,
+.calm .tab-panel:not([hidden]),
+.calm .tabs button.on::before {
   animation: none;
-}
-
-.calm .banner.show {
-  animation-name: banner-plain;
-}
-
-@keyframes banner-plain {
-  0%,
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 
 /* ---------------------------------------------------------------- 좁은 화면 */
@@ -5202,16 +5126,10 @@ button.info[aria-expanded='true'] {
   .brand-name {
     height: 1.6875rem;
   }
-
-  .banner-title {
-    font-size: 4rem;
-  }
 }
 
 /* ---------------------------------------------------------------- 종이의 결과 표구 모서리 */
 
-.sheet,
-.panel,
 .book-body,
 .book .buy-cost {
   background-image: var(--grain);
@@ -5219,19 +5137,52 @@ button.info[aria-expanded='true'] {
 }
 
 /*
- * 화면을 감싸는 큰 서책 판(위쪽 띠, 설정창, 강호 기록)에는 한지 결 위에 네 귀퉁이 표구 장식(하계 회문, 선계 운문)을 얹는다.
+ * 한지의 겹(1차). 같은 결을 서로소인 두 주기(18rem, 29rem)로 겹쳐 넓은 면에서 무늬 되풀이를 흐린다.
+ * 둘째 겹(29rem)은 multiply로 깔고 그 위에 한지 빛 0.65를 덮어 세기 0.35를 맞춘다.
+ */
+.sheet,
+.panel {
+  background-image:
+    var(--grain),
+    linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+    var(--grain);
+  background-position: 0 0, 0 0, 7rem 11rem;
+  background-size: var(--grain-size), 100% 100%, 29rem;
+  background-repeat: repeat, no-repeat, repeat;
+  background-blend-mode: normal, normal, multiply;
+}
+
+/*
+ * 화면을 감싸는 큰 서책 판(위쪽 띠, 설정창, 강호 기록)에는 한지 결 두 겹 위에 네 귀퉁이 표구 장식(하계 회문, 선계 운문)을 얹는다.
  * 오른쪽 서랍(.ledger)은 위쪽 두 귀퉁이가 책갈피 줄에 가리므로 아래쪽 두 귀퉁이에만 둔다
  */
 .top {
-  background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br), var(--grain);
+  background-image:
+    var(--corner-tl),
+    var(--corner-tr),
+    var(--corner-bl),
+    var(--corner-br),
+    var(--grain),
+    linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+    var(--grain);
   background-position:
     0.25rem 0.25rem,
     calc(100% - 0.25rem) 0.25rem,
     0.25rem calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
-    0 0;
-  background-size: 1.0625rem 1.0625rem, 1.0625rem 1.0625rem, 1.0625rem 1.0625rem, 1.0625rem 1.0625rem, var(--grain-size);
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    0 0,
+    0 0,
+    7rem 11rem;
+  background-size:
+    1.0625rem 1.0625rem,
+    1.0625rem 1.0625rem,
+    1.0625rem 1.0625rem,
+    1.0625rem 1.0625rem,
+    var(--grain-size),
+    100% 100%,
+    29rem;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
+  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
 }
 
 /*
@@ -5240,34 +5191,177 @@ button.info[aria-expanded='true'] {
  */
 @container app (max-width: 38rem) {
   .top {
-    background-image: var(--grain);
-    background-position: 0 0;
-    background-size: var(--grain-size);
-    background-repeat: repeat;
+    background-image:
+      var(--grain),
+      linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+      var(--grain);
+    background-position: 0 0, 0 0, 7rem 11rem;
+    background-size: var(--grain-size), 100% 100%, 29rem;
+    background-repeat: repeat, no-repeat, repeat;
+    background-blend-mode: normal, normal, multiply;
   }
 }
 
+/*
+ * 오른쪽 서랍의 오침안정법(五針眼訂法) 제본과 책등.
+ * 왼쪽 가장자리에 가로 실 다섯, 세로 실 한 줄, 반 톤 짙은 책등과 안쪽 쌍변 계선, 아래 표구 모서리, 한지 결 두 겹을 얹는다.
+ */
 .ledger {
-  background-image: var(--corner-bl), var(--corner-br), var(--grain);
+  background-image:
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(var(--thread), var(--thread)),
+    linear-gradient(
+      90deg,
+      rgba(var(--ink-rgb), 0.1) 0,
+      rgba(var(--ink-rgb), 0.065) calc(var(--binding) - 1px),
+      var(--line) calc(var(--binding) - 1px),
+      var(--line) var(--binding),
+      transparent var(--binding)
+    ),
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--line), var(--line)),
+    var(--corner-bl),
+    var(--corner-br),
+    var(--grain),
+    linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+    var(--grain);
   background-position:
-    0.25rem calc(100% - 0.25rem),
+    0 12%,
+    0 31%,
+    0 50%,
+    0 69%,
+    0 88%,
+    calc(var(--binding) * 0.72) 50%,
+    0 0,
+    calc(var(--binding) + 0.1875rem) 0.1875rem,
+    calc(100% - 0.1875rem) 0.1875rem,
+    calc(var(--binding) + 0.1875rem) calc(100% - 0.1875rem),
+    calc(var(--binding) + 0.1875rem) 0.1875rem,
+    calc(var(--binding) + 0.25rem) calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
-    0 0;
-  background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, var(--grain-size);
-  background-repeat: no-repeat, no-repeat, repeat;
+    0 0,
+    0 0,
+    7rem 11rem;
+  background-size:
+    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
+    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
+    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
+    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
+    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
+    0.09375rem 76%,
+    100% 100%,
+    calc(100% - var(--binding) - 0.375rem) 1px,
+    1px calc(100% - 0.375rem),
+    calc(100% - var(--binding) - 0.375rem) 1px,
+    1px calc(100% - 0.375rem),
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    var(--grain-size),
+    100% 100%,
+    29rem;
+  background-repeat:
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    no-repeat,
+    repeat,
+    no-repeat,
+    repeat;
+  background-blend-mode:
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    normal,
+    multiply;
+}
+
+@container app (max-width: 38rem) {
+  .ledger {
+    --binding: 0.375rem;
+  }
+}
+
+@container app (max-width: 24rem) {
+  .ledger {
+    --binding: 0rem;
+    padding-left: 0;
+    box-shadow:
+      inset 0 0 0 0.1875rem var(--paper),
+      inset 0 0 0 0.25rem var(--line),
+      inset 0 0 1.25rem var(--paper-vignette),
+      var(--elevate);
+    background-image:
+      var(--corner-bl),
+      var(--corner-br),
+      var(--grain),
+      linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+      var(--grain);
+    background-position:
+      0.25rem calc(100% - 0.25rem),
+      calc(100% - 0.25rem) calc(100% - 0.25rem),
+      0 0,
+      0 0,
+      7rem 11rem;
+    background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, var(--grain-size), 100% 100%, 29rem;
+    background-repeat: no-repeat, no-repeat, repeat, no-repeat, repeat;
+    background-blend-mode: normal, normal, normal, normal, multiply;
+  }
 }
 
 .modal-sheet,
 .annals-panel {
-  background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br), var(--grain);
+  background-image:
+    var(--corner-tl),
+    var(--corner-tr),
+    var(--corner-bl),
+    var(--corner-br),
+    var(--grain),
+    linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+    var(--grain);
   background-position:
     0.25rem 0.25rem,
     calc(100% - 0.25rem) 0.25rem,
     0.25rem calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
-    0 0;
-  background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, 1.375rem 1.375rem, 1.375rem 1.375rem, var(--grain-size);
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    0 0,
+    0 0,
+    7rem 11rem;
+  background-size:
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    var(--grain-size),
+    100% 100%,
+    29rem;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
+  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
 }
 
 /* ---------------------------------------------------------------- 절초와 무림대회 */
@@ -5869,7 +5963,7 @@ button.info[aria-expanded='true'] {
   min-width: 0;
   margin: auto 0;
   padding: 1.25rem 1.5rem 1rem;
-  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0.375rem 0.75rem rgba(0, 0, 0, 0.4);
   container: annals / inline-size;
 }
 
@@ -6018,7 +6112,13 @@ button.info[aria-expanded='true'] {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--seal);
+  background-image:
+    var(--grain),
+    radial-gradient(circle at 50% 50%, var(--seal) 38%, var(--seal-deep) 100%);
+  background-position: 0 0, center;
+  background-size: var(--grain-size), 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-blend-mode: multiply, normal;
   -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
   mask: var(--seal-stamp) center / 100% 100% no-repeat;
   pointer-events: none;
@@ -6104,21 +6204,38 @@ button.info[aria-expanded='true'] {
   min-width: 0;
   container: modal / inline-size;
   background-color: var(--paper);
-  background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br), var(--grain);
+  background-image:
+    var(--corner-tl),
+    var(--corner-tr),
+    var(--corner-bl),
+    var(--corner-br),
+    var(--grain),
+    linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
+    var(--grain);
   background-position:
     0.25rem 0.25rem,
     calc(100% - 0.25rem) 0.25rem,
     0.25rem calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
-    0 0;
-  background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, 1.375rem 1.375rem, 1.375rem 1.375rem, var(--grain-size);
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    0 0,
+    0 0,
+    7rem 11rem;
+  background-size:
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    1.375rem 1.375rem,
+    var(--grain-size),
+    100% 100%,
+    29rem;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
+  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
   border: 2px solid var(--ink);
   box-shadow:
     inset 0 0 0 0.1875rem var(--paper),
     inset 0 0 0 0.25rem var(--line),
     inset 0 0 1.25rem var(--paper-vignette),
-    0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    0 0.375rem 0.75rem rgba(0, 0, 0, 0.4);
   padding: 0.375rem;
 }
 
@@ -6724,7 +6841,7 @@ button.info[aria-expanded='true'] {
   border: 0.09375rem solid var(--ink);
   box-shadow:
     inset 0 0.1875rem 0 var(--seal),
-    0.125rem 0.375rem 1rem rgba(10, 12, 12, 0.45);
+    0.125rem 0.375rem 0.625rem rgba(10, 12, 12, 0.45);
   transition: transform 220ms ease;
 }
 
@@ -6889,7 +7006,7 @@ button.info[aria-expanded='true'] {
   border: 2px solid var(--ink);
   box-shadow:
     inset 0 0.1875rem 0 var(--seal),
-    0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    0 0.375rem 0.75rem rgba(0, 0, 0, 0.4);
   text-align: center;
 }
 
@@ -7114,7 +7231,7 @@ button.act.charged.ink-pop::after {
   border: 1px solid var(--ink);
   box-shadow:
     inset 0 0.125rem 0 var(--accent),
-    0 0.375rem 1.125rem rgba(10, 12, 12, 0.38);
+    0 0.375rem 0.625rem rgba(10, 12, 12, 0.38);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 0.8125rem;
@@ -7414,8 +7531,20 @@ button.act.charged.ink-pop::after {
   stroke-width: 1.2;
 }
 
-.chart-area {
-  fill: color-mix(in srgb, var(--accent) 13%, transparent);
+.chart-area,
+.chart-area-mortal {
+  fill: rgba(var(--ink-rgb), 0.1);
+}
+
+/* 등선 이후 선계 구간의 면은 옥색 담채(--accent의 옅은 빛)로 가른다 */
+.chart-area-immortal {
+  fill: color-mix(in srgb, var(--accent) 16%, rgba(76, 152, 134, 0.14));
+}
+
+.chart-ascend-line {
+  stroke: var(--gold-trim);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
 }
 
 .chart-line {
@@ -7430,6 +7559,12 @@ button.act.charged.ink-pop::after {
   fill: var(--paper);
   stroke: var(--accent);
   stroke-width: 2;
+}
+
+.chart-dot.ascend {
+  fill: var(--paper);
+  stroke: var(--gold-trim);
+  stroke-width: 2.2;
 }
 
 .chart-dot.peak {

@@ -35,3 +35,38 @@ export function unlockProgress(current: number, target: number): number {
   const ratio = Math.min(1, Math.max(0, current / target));
   return ratio > 0 ? Math.max(0.04, ratio) : 0;
 }
+
+/**
+ * 한 마디(현재 경지 돌파) 안의 선형 진척(0~1).
+ * 내공/영력의 몫과 명성의 몫의 평균이다. 한쪽 요구량이 0 이하면 나머지 한쪽의 몫만 쓴다.
+ */
+export function stepProgress(qi: number, reqQi: number, fame: number, reqFame: number): number {
+  const hasQi = reqQi > 0;
+  const hasFame = reqFame > 0;
+  if (!hasQi && !hasFame) return 1;
+  const qiRatio = hasQi ? Math.min(1, Math.max(0, qi / reqQi)) : 0;
+  const fameRatio = hasFame ? Math.min(1, Math.max(0, fame / reqFame)) : 0;
+  if (hasQi && hasFame) return (qiRatio + fameRatio) / 2;
+  return hasQi ? qiRatio : fameRatio;
+}
+
+/**
+ * 경지로 열리는 책갈피의 진행 막대가 얼마나 찼는가(0~1).
+ * (지난 마디 + 지금 마디의 진척) / 전체 마디 수다.
+ * 지금 마디의 진척은 내공/영력 몫과 명성 몫의 평균(선형)이며, 조금이라도 찼으면 0.04 이상으로 보인다.
+ */
+export function ladderProgress(
+  doneSteps: number,
+  totalSteps: number,
+  qi: number,
+  reqQi: number,
+  fame: number,
+  reqFame: number,
+): number {
+  if (totalSteps <= 0) return 1;
+  const done = Math.max(0, doneSteps);
+  if (done >= totalSteps) return 1;
+  const current = stepProgress(qi, reqQi, fame, reqFame);
+  const ratio = Math.min(1, Math.max(0, (done + current) / totalSteps));
+  return ratio > 0 ? Math.max(0.04, ratio) : 0;
+}

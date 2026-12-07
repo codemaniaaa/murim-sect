@@ -143,7 +143,7 @@ html:has(.title) {
   background: linear-gradient(180deg, rgba(14, 18, 26, 0.16) 0, rgba(14, 18, 26, 0) 30%, rgba(14, 18, 26, 0) 74%, rgba(14, 18, 26, 0.62) 100%);
 }
 
-/* 내용은 글꼴이 준비된 뒤에 떠오른다. 붓글씨가 다른 글꼴로 먼저 보이지 않게 한다 */
+/* 내용은 글꼴이 준비된 뒤에 한 획과 낙관, 차림 순으로 드러난다. 붓글씨가 다른 글꼴로 먼저 보이지 않게 한다 */
 .title-head,
 .title-menu,
 .title-edition {
@@ -155,6 +155,60 @@ html:has(.title) {
 .title.ready .title-menu,
 .title.ready .title-edition {
   opacity: 1;
+  transition: none;
+}
+
+/* 제목은 왼쪽에서 붓으로 900ms에 그어지고, 320ms 뒤(1220ms) 낙관이 눌러 찍힌 뒤 차림이 떠오른다 */
+.title.ready .title-name {
+  animation: title-brush 900ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+.title.ready .title-hanja {
+  animation: title-rise 420ms ease 960ms both;
+}
+
+.title.ready .title-seal {
+  animation: title-seal-stamp 200ms cubic-bezier(0.22, 1, 0.36, 1) 1220ms both;
+}
+
+.title.ready .title-menu,
+.title.ready .title-edition {
+  animation: title-rise 480ms ease 1420ms both;
+}
+
+@keyframes title-brush {
+  from {
+    clip-path: inset(-15% 100% -15% -5%);
+  }
+  to {
+    clip-path: inset(-15% -45% -15% -5%);
+  }
+}
+
+@keyframes title-seal-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes title-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ---------------------------------------------------------------- 제목 */
@@ -354,6 +408,20 @@ html:has(.title) {
     display: none;
   }
 
+  .title.ready .title-head,
+  .title.ready .title-menu,
+  .title.ready .title-edition {
+    transition: opacity 480ms ease;
+  }
+
+  .title.ready .title-name,
+  .title.ready .title-hanja,
+  .title.ready .title-seal,
+  .title.ready .title-menu,
+  .title.ready .title-edition {
+    animation: none;
+  }
+
   .title.opening {
     animation: title-fade 260ms ease forwards;
   }
@@ -370,6 +438,20 @@ html:has(.title) {
 
 .calm .title-motes {
   display: none;
+}
+
+.calm .title.ready .title-head,
+.calm .title.ready .title-menu,
+.calm .title.ready .title-edition {
+  transition: opacity 480ms ease;
+}
+
+.calm .title.ready .title-name,
+.calm .title.ready .title-hanja,
+.calm .title.ready .title-seal,
+.calm .title.ready .title-menu,
+.calm .title.ready .title-edition {
+  animation: none;
 }
 
 .calm .title.opening {

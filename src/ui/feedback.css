@@ -1,0 +1,653 @@
+/*
+ * 정보의 위계와 작은 피드백(4-1 사다리, 4-3 재화 피드백, 4-4 다음 해금 줄, 4-5 돌파 예상 시간, 4-6 협주).
+ * main.ts가 style.css를 먼저 들인 뒤 ui.ts에서 들인다.
+ * 통합 때 style.css의 옛 규칙(.realm-next, .locked-bar)을 걷어 내도
+ * 이 파일만으로 완전하게 동작하도록 필요한 속성을 모두 적는다.
+ */
+
+:root {
+  --fb-gain-stroke-ms: 320ms;
+  --fb-gain-delta-ms: 600ms;
+  --fb-spend-ms: 180ms;
+  --fb-beckon-ms: 700ms;
+  --fb-node: 0.75rem;
+}
+
+/* ---------------------------------------------------------------- 4-4 '다음 해금' 줄 단추화와 시선 유도 */
+
+button.realm-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 14rem;
+  padding: 0.0625rem 0.1875rem 0.0625rem 0;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  overflow: hidden;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--ink-soft);
+  cursor: help;
+  transition: color 140ms ease;
+}
+
+/* 다음 돌파가 곧 해금일 때(한 단계 남음)만 글자도 인주로 바뀐다 */
+button.realm-next[data-imminent='1'] {
+  color: var(--seal);
+}
+
+/* 잠긴 책갈피를 여는 해금은 눌러 사다리를 펼칠 수 있다 */
+button.realm-next[data-target] {
+  cursor: pointer;
+}
+
+button.realm-next[data-target]:hover,
+button.realm-next[data-target]:focus-visible {
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--gold-trim);
+  text-underline-offset: 0.1875rem;
+}
+
+button.realm-next[data-target][data-imminent='1']:hover,
+button.realm-next[data-target][data-imminent='1']:focus-visible {
+  color: var(--seal);
+  text-decoration-color: var(--seal);
+}
+
+button.realm-next:not([data-target]):hover {
+  background: none;
+}
+
+button.realm-next:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button.realm-next span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* '新' 낙관은 평소에도 인주로 남긴다 */
+button.realm-next i {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  font-style: normal;
+  font-family: var(--font-hanja);
+  font-weight: 900;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: #fff6ea;
+  text-shadow: 0 1px 1px rgba(74, 14, 10, 0.35);
+  transform: rotate(-3deg);
+}
+
+button.realm-next i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--seal);
+  -webkit-mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  mask: var(--seal-stamp) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* '다음 해금' 줄에 마우스가 올라가거나 포커스가 가면 해당 책갈피 테가 놋쇠색으로 한 번 돈다 */
+.tabs button.tab-beckon {
+  animation: fb-tab-beckon var(--fb-beckon-ms) ease-out both;
+}
+
+@keyframes fb-tab-beckon {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--gold-trim);
+  }
+  45% {
+    box-shadow:
+      inset 0 0 0 2px var(--gold-trim),
+      0 0 0 1px var(--gold-trim);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+
+/* ---------------------------------------------------------------- 4-5 돌파 줄의 예상 시간 */
+
+.realm-val-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+
+.realm-eta {
+  display: none;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 넓은 왼쪽 단(column 40rem 이상)에서만 상시 표시한다 */
+@container column (min-width: 40rem) {
+  .realm-eta:not([hidden]) {
+    display: block;
+  }
+}
+
+/* ---------------------------------------------------------------- 4-6 수치의 글자 위계: 협주 */
+
+.top .res .res-unit {
+  font-size: max(0.8125rem, 0.72em);
+  font-weight: 700;
+  margin-left: 0.0625rem;
+  letter-spacing: 0;
+  vertical-align: baseline;
+}
+
+/* ---------------------------------------------------------------- 4-3 재화 변화 피드백 */
+
+.top .res {
+  position: relative;
+}
+
+.top .res b {
+  position: relative;
+}
+
+/* 크게 얻었을 때 숫자 밑에 왼쪽에서 그어졌다 마르는 붓 한 줄(320ms) */
+.top .res b::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.25rem;
+  height: 0.25rem;
+  background: var(--res-ink, var(--ink));
+  -webkit-mask: var(--brush-line) left center / 100% 100% no-repeat;
+  mask: var(--brush-line) left center / 100% 100% no-repeat;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+}
+
+.top .res b.res-gain::after {
+  animation: fb-res-stroke var(--fb-gain-stroke-ms) cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+}
+
+/* 썼을 때 숫자가 한 번 옅어졌다 돌아온다(0.6 -> 1, 180ms). 인주는 쓰지 않는다 */
+.top .res b.res-spend {
+  animation: fb-res-spend var(--fb-spend-ms) ease-out forwards;
+}
+
+/* 얻은 만큼 숫자 위로 0.5rem 떠올랐다 사라진다(600ms) */
+.top .res .res-delta {
+  position: absolute;
+  left: 2.75rem;
+  top: -0.125rem;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1;
+  color: var(--res-ink, var(--ink));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.top .res .res-delta.show {
+  animation: fb-res-delta var(--fb-gain-delta-ms) ease-out forwards;
+}
+
+@container app (max-width: 38rem) {
+  .top .res .res-delta {
+    left: 2.375rem;
+  }
+}
+
+@keyframes fb-res-stroke {
+  0% {
+    opacity: 0.9;
+    clip-path: inset(0 100% 0 0);
+  }
+  52% {
+    opacity: 0.9;
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes fb-res-delta {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-0.1875rem);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@keyframes fb-res-spend {
+  0% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- 4-1 잠긴 책갈피 사다리 및 진행 막대 */
+
+/* 경지가 아닌 해금(비무)용 진행 막대. style.css의 옛 .locked-bar를 대체한다 */
+.locked-panel .locked-bar {
+  width: 16rem;
+  max-width: 100%;
+  height: 0.375rem;
+  margin-top: 0.25rem;
+  border-radius: 3px;
+  background: rgba(var(--ink-rgb), 0.15);
+  overflow: hidden;
+}
+
+.locked-panel .locked-bar[hidden] {
+  display: none;
+}
+
+.locked-panel .locked-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--gold-trim);
+}
+
+.locked-panel[data-ladder='1'] {
+  padding: 1.25rem 0.75rem 1.5rem;
+  gap: 0.75rem;
+}
+
+/* 사다리 본체 */
+.locked-ladder {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.locked-ladder[hidden] {
+  display: none;
+}
+
+.ladder-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ladder-start {
+  font-family: var(--font-print);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ladder-skip {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* 가로 마디 줄: 각 마디가 칸을 나눠 갖는다 */
+.ladder-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr));
+  gap: 0.25rem 0;
+  align-items: start;
+}
+
+.ladder-step {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.3125rem;
+  padding: 0 0.1875rem;
+  text-align: center;
+}
+
+/* 마디를 잇는 가로 막대 */
+.ladder-rail {
+  position: relative;
+  width: 100%;
+  height: var(--fb-node);
+  display: flex;
+  align-items: center;
+}
+
+.ladder-line {
+  position: relative;
+  flex: 1 1 auto;
+  height: 0.1875rem;
+  background: rgba(var(--ink-rgb), 0.16);
+  overflow: hidden;
+}
+
+.ladder-line i {
+  display: block;
+  height: 100%;
+  width: calc(var(--step-fill, 0) * 100%);
+  background: var(--ink);
+}
+
+.ladder-step[data-state='current'] .ladder-line i {
+  background: var(--accent);
+}
+
+.ladder-node {
+  flex: none;
+  width: var(--fb-node);
+  height: var(--fb-node);
+  border-radius: 50%;
+  border: 2px solid var(--line-deep);
+  background: var(--paper);
+  box-sizing: border-box;
+}
+
+.ladder-step[data-state='done'] .ladder-node {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.ladder-step[data-state='current'] .ladder-node {
+  border-color: var(--accent);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.ladder-step:last-child .ladder-node {
+  border-color: var(--gold-trim);
+}
+
+.ladder-step:last-child[data-state='done'] .ladder-node {
+  background: var(--gold-trim);
+}
+
+.ladder-label {
+  font-family: var(--font-print);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+
+.ladder-step[data-state='done'] .ladder-label {
+  color: var(--ink);
+}
+
+.ladder-step[data-state='current'] .ladder-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ladder-req {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.ladder-step[data-state='done'] .ladder-req {
+  opacity: 0.55;
+}
+
+/* 지금 마디 상세(영력, 명성, 예상 시간) */
+.ladder-detail {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: rgba(var(--paper-rgb), 0.65);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.ladder-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-family: var(--font-print);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ladder-detail-eta {
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.ladder-detail-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.125rem 0.75rem;
+  color: var(--ink-soft);
+}
+
+.ladder-detail-row b {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 사다리 끝의 목표 미리 보기 카드 */
+.ladder-goal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--gold-trim);
+  background: rgba(var(--ink-rgb), 0.03);
+}
+
+.ladder-goal img {
+  width: auto;
+  height: 3.5rem;
+  filter: grayscale(1) brightness(1.1);
+  opacity: 0.65;
+}
+
+.ladder-goal img.flip {
+  transform: scaleX(-1);
+}
+
+.ladder-goal-text {
+  display: grid;
+  gap: 0.125rem;
+  text-align: left;
+  min-width: 0;
+}
+
+.ladder-goal-title {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.ladder-goal-sub {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* 좁은 화면(app 24rem 이하 또는 column 24rem 이하)에서는 사다리를 세로로 세운다 */
+@container app (max-width: 24rem) {
+  .ladder-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .ladder-step {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+    gap: 0.0625rem 0.5rem;
+    padding: 0.375rem 0;
+  }
+
+  .ladder-rail {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 1.25rem;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ladder-line {
+    width: 0.1875rem;
+    height: auto;
+    min-height: 0.875rem;
+  }
+
+  .ladder-line i {
+    width: 100%;
+    height: calc(var(--step-fill, 0) * 100%);
+  }
+
+  .ladder-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ladder-req {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@container column (max-width: 24rem) {
+  .ladder-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .ladder-step {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    justify-items: start;
+    align-items: center;
+    text-align: left;
+    gap: 0.0625rem 0.5rem;
+    padding: 0.375rem 0;
+  }
+
+  .ladder-rail {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 1.25rem;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ladder-line {
+    width: 0.1875rem;
+    height: auto;
+    min-height: 0.875rem;
+  }
+
+  .ladder-line i {
+    width: 100%;
+    height: calc(var(--step-fill, 0) * 100%);
+  }
+
+  .ladder-label {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ladder-req {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+/* ---------------------------------------------------------------- 연출 줄이기 */
+
+@media (prefers-reduced-motion: reduce) {
+  .top .res b.res-gain::after,
+  .top .res .res-delta.show {
+    animation: none;
+    opacity: 0;
+  }
+
+  .top .res b.res-spend {
+    animation: none;
+    opacity: 1;
+  }
+
+  .tabs button.tab-beckon {
+    animation: none;
+    box-shadow: inset 0 0 0 2px var(--gold-trim);
+  }
+}
+
+.calm .top .res b.res-gain::after,
+.calm .top .res .res-delta.show {
+  animation: none;
+  opacity: 0;
+}
+
+.calm .top .res b.res-spend {
+  animation: none;
+  opacity: 1;
+}
+
+.calm .tabs button.tab-beckon {
+  animation: none;
+  box-shadow: inset 0 0 0 2px var(--gold-trim);
+}

@@ -74,3 +74,57 @@ export function breatheScale(nowMs: number, periodMs: number, amplitude: number,
   if (calm) return 1;
   return 1 + Math.sin(nowMs / periodMs + phase) * amplitude;
 }
+
+// ---------------------------------------------------------------- 무협편 타격: 강약과 붓 떨림 (2-3)
+
+/** 타격의 무게. 평타, 강타, 막타 셋으로 가른다 */
+export type HitWeight = 'light' | 'heavy' | 'finisher';
+
+export interface HitContext {
+  /** 이번 한 방의 피해량 */
+  damage: number;
+  /** 맞기 직전(또는 현재) 상대의 남은 체력 */
+  foeHp: number;
+  /** 상대의 최대 체력 */
+  foeMaxHp: number;
+  /** 초식이 터진 타격(절초나 강타 박자)인가 */
+  formBurst?: boolean;
+  /** 비무를 끝내는 막타인가 */
+  finishing?: boolean;
+}
+
+/** 상대의 남은 체력을 이 비율 이상 깎으면 강타로 본다 */
+const HEAVY_REMAINING_RATIO = 0.28;
+
+/**
+ * 타격을 평타·강타·막타 셋으로 가른다.
+ * 막타가 최우선이고, 상대의 남은 체력을 크게 깎았거나 초식이 터졌으면 강타다.
+ */
+export function hitWeight(ctx: HitContext): HitWeight {
+  if (ctx.finishing || (ctx.foeMaxHp > 0 && ctx.foeHp <= ctx.damage)) return 'finisher';
+  if (ctx.formBurst) return 'heavy';
+  if (ctx.foeHp > 0 && ctx.damage / ctx.foeHp >= HEAVY_REMAINING_RATIO) return 'heavy';
+  return 'light';
+}
+
+/** 흔들림의 최대 세기(픽셀). 지금의 5픽셀을 넘기지 않는다 */
+export const SHAKE_MAX_PX = 5;
+/** 막타의 짧은 떨림(픽셀, 밀리초) */
+export const SHAKE_FINISHER_PX = 1.5;
+export const SHAKE_FINISHER_MS = 90;
+
+/**
+ * 감쇠하는 붓 떨림. 세로 축이 큰 타원으로 흔들다 잦아드는 자리를 돌려준다.
+ * 난수를 쓰지 않아 같은 입력이면 언제나 같은 값이다.
+ */
+export function shakeAt(elapsedMs: number, power: number, durationMs = 300): { x: number; y: number } {
+  if (elapsedMs < 0 || elapsedMs >= durationMs || power <= 0 || durationMs <= 0) return { x: 0, y: 0 };
+  const amp = Math.min(SHAKE_MAX_PX, power);
+  const p = elapsedMs / durationMs;
+  const decay = (1 - p) * (1 - p);
+  const theta = elapsedMs * 0.085;
+  return {
+    x: Math.cos(theta) * amp * 0.55 * decay,
+    y: Math.sin(theta) * amp * decay,
+  };
+}
