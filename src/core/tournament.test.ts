@@ -460,4 +460,109 @@ describe('자동 출전은 하던 비무를 기다린다', () => {
     expect(s.duel).toBeNull();
     expect(G.tick(s)).toContainEqual({ type: 'tourStart' });
   });
+
+  /**
+   * 자동 비무가 곧 검신에게 도전한다. 아직 겨루고 있지 않고, 대회는 cooldown초 뒤에 열린다.
+   * sword만큼 검법을 더 익혔다. 100이면 검신전이 12초쯤 걸리고 200이면 3초가 안 걸린다
+   */
+  function aboutToChallenge(sword: number, cooldown: number): G.GameState {
+    const s = trained(B.STAGE_LAST);
+    s.autoBreak = false;
+    s.autoMeridian = false;
+    s.skills.swordArt += sword;
+    s.skills.bodyGuard += 200;
+    s.rank = B.FOE_COUNT - 1;
+    s.autoUlt = false;
+    s.autoDuel = true;
+    s.autoTour = true;
+    s.tourCooldown = cooldown;
+    expect(s.duel).toBeNull();
+    expect(G.canBeat(s, s.rank)).toBe(true);
+    expect(G.autoTourUnlocked(s)).toBe(true);
+    return s;
+  }
+
+  /** 켜 둔 채로 흐른 것처럼 틱으로 돌린다 */
+  function live(s: G.GameState, seconds: number): G.GameEvent[] {
+    const seen: G.GameEvent[] = [];
+    for (let i = 0; i < Math.round(seconds / B.TICK); i++) seen.push(...G.tick(s));
+    return seen;
+  }
+
+  /** 깊은 폐관으로 셈한다 */
+  function deep(s: G.GameState, seconds: number): G.GameEvent[] {
+    const seen: G.GameEvent[] = [];
+    G.seclude(s, seconds, (e) => seen.push(e), 0);
+    return seen;
+  }
+
+  const tours = (events: G.GameEvent[]) => events.filter((e) => e.type === 'tourStart' || e.type === 'tourEnd');
+
+  it('구간 안에서 시작한 검신전이 이어지는 동안에는, 켜 둔 것과 폐관이 똑같이 대회를 셈하지 않는다', () => {
+    // 대회가 1초 뒤에 열리지만 그 전에 자동 비무가 검신에게 도전한다. 10초로는 승패가 나지 않는다.
+    // 전에는 폐관이 구간에 들 때 겨루고 있던 비무만 기다려서, 구간 안에서 시작한 검신전이 이어지는데도
+    // 대회의 기록과 상금이 먼저 붙었다. 켜 둔 쪽은 대회에 나서지 않은 채였다
+    const base = aboutToChallenge(100, 1);
+    const off = (s: G.GameState): G.GameState => ({ ...structuredClone(s), autoTour: false });
+
+    const ticked = structuredClone(base);
+    const tickedOff = off(base);
+    expect(tours(live(ticked, 10))).toEqual([]);
+    live(tickedOff, 10);
+
+    const idle = structuredClone(base);
+    const idleOff = off(base);
+    expect(tours(deep(idle, 10))).toEqual([]);
+    deep(idleOff, 10);
+
+    for (const [s, without] of [[ticked, tickedOff], [idle, idleOff]] as const) {
+      expect([s.tourBest, s.tourWins, s.tourCooldown]).toEqual([0, 0, 0]);
+      // 상금이 없다. 은자는 자동 출전을 끈 것과 같다
+      expect(s.silver).toBe(without.silver);
+      // 검신전은 그대로 이어진다
+      expect(s.duel).toMatchObject({ foe: B.FOE_COUNT - 1, repeat: false });
+      expect(s.duel!.tour).not.toBe(true);
+      expect(s.rank).toBe(B.FOE_COUNT - 1);
+    }
+
+    // 다음 구간에서 승패가 나고, 대회는 그 뒤에 셈한다
+    const later = deep(idle, 10);
+    const won = later.findIndex((e) => e.type === 'duelEnd' && e.foe === B.FOE_COUNT - 1 && e.won);
+    expect(won).toBeGreaterThanOrEqual(0);
+    expect(later.findIndex((e) => e.type === 'tourEnd')).toBeGreaterThan(won);
+    expect(idle.tourBest).toBeGreaterThan(0);
+  });
+
+  it('구간 안에서 시작한 비무가 구간 안에서 끝나면, 승패가 난 뒤의 남은 시간만 대회로 셈한다', () => {
+    const base = aboutToChallenge(200, 1);
+    // 검신전이 언제 끝나는지는 켜 둔 것으로 잰다. 대회가 끼어들지 않게 자동 출전은 끈다
+    const ticked = structuredClone(base);
+    ticked.autoTour = false;
+    let ended = 0;
+    for (let i = 1; i <= 100 && ended === 0; i++) {
+      if (G.tick(ticked).some((e) => e.type === 'duelEnd' && e.foe === B.FOE_COUNT - 1 && e.won)) ended = i * B.TICK;
+    }
+    expect(ended).toBeGreaterThan(1);
+    expect(ended).toBeLessThan(5);
+
+    const idle = structuredClone(base);
+    const seen = deep(idle, 10);
+    const won = seen.findIndex((e) => e.type === 'duelEnd' && e.foe === B.FOE_COUNT - 1 && e.won);
+    expect(won).toBeGreaterThanOrEqual(0);
+    expect(seen.filter((e) => e.type === 'tourEnd')).toHaveLength(1);
+    expect(seen.findIndex((e) => e.type === 'tourEnd')).toBeGreaterThan(won);
+    expect(idle.rank).toBe(B.FOE_COUNT);
+    // 다음 대회까지의 시간은 승패가 난 때부터 센다. 전에는 대회가 열린 때(1초)부터 세어 591초가 남았다
+    expect(idle.tourCooldown).toBeCloseTo(B.TOUR_COOLDOWN - (10 - ended), 6);
+  });
+
+  it('비무를 시작하기 전에 열린 대회는 전처럼 바로 셈한다', () => {
+    // 켜 둔 쪽에서도 같은 틱에 자동 출전이 자동 비무보다 먼저 돈다
+    const base = aboutToChallenge(100, 0);
+    expect(G.tick(structuredClone(base))).toContainEqual({ type: 'tourStart' });
+    const idle = structuredClone(base);
+    const seen = deep(idle, 10);
+    expect(seen.filter((e) => e.type === 'tourEnd')).toHaveLength(1);
+    expect(idle.tourCooldown).toBeCloseTo(B.TOUR_COOLDOWN - 10, 6);
+  });
 });

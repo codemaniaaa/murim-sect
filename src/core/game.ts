@@ -2653,27 +2653,41 @@ function fightStep(s: GameState, dt: number, events: GameEvent[]): void {
   else if (d.elapsed >= B.DUEL_TIME_LIMIT) events.push(endDuel(s, 'timeout'));
 }
 
+/** 구간 안에서 틱으로 겨룬 비무 하나가 차지한 시간. [시작한 틱의 앞, 승패가 난 때]. 구간의 처음부터 잰다 */
+type Bout = [from: number, to: number];
+
 /**
- * 구간 하나 동안의 비무를 셈한다. waited는 앞 구간에서 넘어온 비무가 이 구간에서 차지한 시간이다.
- * 그 비무의 승패가 나기 전에는 자동 출전이 나서지 않는다(idleTours)
+ * 구간 하나 동안의 비무를 셈한다. bouts는 이 구간에서 틱으로 겨룬 비무들이 차지한 시간이다.
+ * 앞 구간에서 넘어온 비무는 처음이 -Infinity이고, 구간이 끝나도록 승패가 나지 않은 비무는 끝이 Infinity다.
+ * 그 비무들의 승패가 나기 전에는 자동 출전이 나서지 않는다(idleTours).
+ * 묶어서 셈한 되풀이 비무는 넣지 않는다. 판 사이마다 쉬는 틈이 있어서 대회가 그 틈에 나선다
  */
-function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; waited: number } {
+function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; bouts: Bout[] } {
   const events: GameEvent[] = [];
+  const bouts: Bout[] = [];
   let left = seconds;
-  let waited = 0;
   const spend = (duration: number) => {
     left -= duration;
     s.ultCooldown = Math.max(0, s.ultCooldown - duration);
   };
+  /** 틱 하나를 쓰고 비무를 시작한다. 실시간에서는 그 틱의 자동 출전이 비무보다 먼저 돈다. 그래서 틱의 앞부터 잰다 */
+  const begin = (foe: number, repeat: boolean) => {
+    const from = seconds - left;
+    spend(Math.min(left, B.TICK));
+    events.push(...startDuel(s, foe, repeat));
+    if (s.duel) bouts.push([from, Infinity]);
+  };
   // 앞 구간에서 넘어온 비무. 구간 끝의 자동 천겁이 이 비무의 승패를 기다리고 있었을 수 있다
   let carried = s.duel !== null;
+  if (carried) bouts.push([-Infinity, Infinity]);
   while (left > 1e-9) {
     if (s.duel) {
       const dt = Math.min(B.TICK, left);
       spend(dt);
       fightStep(s, dt, events);
-      if (carried) waited = seconds - left;
       if (!s.duel) {
+        const bout = bouts[bouts.length - 1];
+        if (bout) bout[1] = seconds - left;
         events.push(...autoAdvance(s));
         // 기다리던 천겁은 승패가 난 바로 뒤에 넘긴다. 구간마다 새 비무가 걸려 있어 끝내 넘기지 못하는 일이 없게 한다
         if (carried) events.push(...autoKalpaStep(s));
@@ -2692,8 +2706,7 @@ function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; waited
       break;
     }
     if (!allFoesBeaten(s) && canBeat(s, s.rank)) {
-      spend(Math.min(left, B.TICK));
-      events.push(...startDuel(s, s.rank, false));
+      begin(s.rank, false);
       continue;
     }
     // 이미 이긴 상대는 같은 결과가 반복된다. 완결된 판만 묶고 남은 판은 다음 구간에 이어 간다.
@@ -2709,35 +2722,53 @@ function idleDuels(s: GameState, seconds: number): { events: GameEvent[]; waited
       s.fame += count * Math.max(1, Math.round(fameReward(again) * B.FAME_REPEAT_RATIO));
       spend(count * cycle);
       events.push(...autoAdvance(s));
-    } else {
-      spend(Math.min(left, B.TICK));
-      events.push(...startDuel(s, again, true));
-    }
+    } else begin(again, true);
   }
-  // 넘어온 비무가 구간이 끝나도록 승패가 나지 않았다. 틱을 더한 값의 끝자리 오차로 구간 끝에 대회가 끼어들지 않게 한다
-  if (carried) waited = seconds;
-  return { events, waited };
+  // 구간이 끝나도록 승패가 나지 않은 비무는 끝이 Infinity로 남는다.
+  // 틱을 더한 값의 끝자리 오차로 구간 끝에 대회가 끼어들지 않는다
+  return { events, bouts };
 }
 
 /**
  * 구간 하나 동안 열린 무림대회를 셈한다. 자동 출전이 켜져 있어야 한다.
- * wait는 앞 구간에서 넘어온 비무가 이 구간에서 차지한 시간이다. 그 승패가 나기 전에는 나서지 않는다.
+ * bouts는 이 구간에서 틱으로 겨룬 비무들이 차지한 시간이다. 겨루는 동안에는 나서지 않고 승패가 난 뒤에 나선다.
  * 실시간의 자동 출전이 하던 비무를 기다리는 것과 같다(automationStep). 전에는 구간 전체를 대회의 시간으로 보아서,
- * 검신과 겨루는 중에 폐관하면 승패가 나기도 전에 대회의 기록과 상금이 먼저 붙었다
+ * 검신과 겨루는 중에 폐관하면 승패가 나기도 전에 대회의 기록과 상금이 먼저 붙었다.
+ * 그 뒤에는 넘어온 비무만 기다려서, 구간 안에서 시작한 검신전이 이어지는 동안에 대회가 먼저 셈됐다
  */
-function idleTours(s: GameState, seconds: number, wait = 0): GameEvent[] {
+function idleTours(s: GameState, seconds: number, bouts: Bout[] = []): GameEvent[] {
   if (!(s.autoTour && autoTourUnlocked(s) && tourUnlocked(s) && duelUnlocked(s))) {
     s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
     return [];
   }
-  const first = Math.max(s.tourCooldown, wait);
-  if (first >= seconds) {
-    s.tourCooldown = Math.max(0, s.tourCooldown - seconds);
-    return [];
+  /** 다음 대회에 나서는 때. 구간의 처음부터 잰다 */
+  let next = s.tourCooldown;
+  let count = 0;
+  let waiting = false;
+  for (const [from, to] of bouts) {
+    // 이 비무를 시작하기 전에 열린 대회는 그대로 나선다
+    while (next < seconds && next <= from + 1e-9) {
+      count++;
+      next += B.TOUR_COOLDOWN;
+    }
+    if (next >= seconds) break;
+    if (next < to) {
+      // 겨루는 중에 열렸다. 승패가 난 때에 나선다. 구간이 끝나도록 승패가 나지 않으면 다음 구간으로 넘긴다
+      if (to >= seconds) {
+        waiting = true;
+        break;
+      }
+      next = to;
+    }
   }
-  const after = seconds - first;
-  const count = 1 + Math.floor(after / B.TOUR_COOLDOWN);
-  s.tourCooldown = B.TOUR_COOLDOWN - (after % B.TOUR_COOLDOWN);
+  if (waiting) s.tourCooldown = 0;
+  else if (next >= seconds) s.tourCooldown = next - seconds;
+  else {
+    const after = seconds - next;
+    count += 1 + Math.floor(after / B.TOUR_COOLDOWN);
+    s.tourCooldown = B.TOUR_COOLDOWN - (after % B.TOUR_COOLDOWN);
+  }
+  if (count === 0) return [];
   const wins = tourForecast(s);
   const prize = count * wins * B.TOUR_PRIZE_SECONDS * silverRate(s);
   const improved = wins > s.tourBest;
@@ -2770,7 +2801,7 @@ function idleSegment(s: GameState, seconds: number): GameEvent[] {
   events.push(...idleGrowth(s, seconds));
   const duels = idleDuels(s, seconds);
   events.push(...duels.events);
-  events.push(...idleTours(s, seconds, duels.waited));
+  events.push(...idleTours(s, seconds, duels.bouts));
   events.push(...autoKalpaStep(s));
   for (const id of syncAchievements(s)) events.push({ type: 'achievement', id });
   return events;
