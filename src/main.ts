@@ -15,7 +15,7 @@ import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
 import { keptAway } from './kept';
 import { SaveKeeper, type SaveNotice } from './keeper';
-import { awaySeconds as awayFrom } from './pace';
+import { Pace } from './pace';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
@@ -24,11 +24,6 @@ import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { createUi } from './ui/ui';
 
-/**
- * 진행이 이보다 길게(초) 끊기면 한꺼번에 셈한다(G.seclude). 10분까지는 틱으로 똑같이 돌리므로 결과는 켜 둔 것과 같다.
- * 깊은 폐관(B.SECLUSION_DEEP_AFTER, 10분)부터만 복귀 화면을 펼친다
- */
-const SECLUSION_MIN = 60;
 /**
  * 진행을 돌리는 간격(밀리초). 화면 그리기와 따로 타이머로 돈다.
  * 브라우저는 가려진 탭의 화면 그리기를 멈추지만 타이머는 1초(가려진 지 5분 뒤로는 1분)마다 불러 준다.
@@ -108,16 +103,12 @@ async function boot(): Promise<void> {
   const sound = new Sound();
   // 타이틀 화면에 머물러 있는 동안에도 다른 창이 진행을 맡으면 바로 물러난다
   if (ownerStore) watchOwner(ownerId, () => yieldToOther());
-  // 탭이 가려져 있던 시간도 재려고 벽시계를 쓴다
-  let last = Date.now();
-  let carry = 0;
-  /** 저장한 때. 그 뒤로 지난 시간이 폐관 수련이 된다. 진행을 통째로 바꾸면 셈하지 않는다 */
-  let awaySince = loaded?.savedAt ?? 0;
+  // 흐른 시간을 진행으로 바꾼다. 저장한 뒤로 지난 시간은 들어설 때 폐관 수련이 된다
+  const pace = new Pace(Date.now(), loaded?.savedAt ?? null, speed);
   /** 떠 있는 타이틀 화면. 들어간 뒤에는 null이다 */
   let title: TitleHandle | null = null;
-  const awaySeconds = () => awayFrom(awaySince, Date.now());
   const titleInfo = (fresh: boolean): TitleInfo => {
-    const away = awaySeconds();
+    const away = pace.away(Date.now());
     return {
       fresh,
       stage: G.stageName(state.stage),
@@ -276,9 +267,7 @@ async function boot(): Promise<void> {
       }
       state = next;
       tell(keeper.replaced(now));
-      last = Date.now();
-      carry = 0;
-      awaySince = 0;
+      pace.reset(Date.now());
       momentQueue.length = 0;
       title?.refresh(titleInfo(state.time === 0));
       return true;
@@ -382,12 +371,8 @@ async function boot(): Promise<void> {
   if (loaded?.from === 'backup') ui.notify('저장을 읽을 수 없어서 예비본에서 이어 간다');
   // 알림은 다른 창이 멈춘다고 했지만 멈추지 못했다. 그대로 두면 두 창의 저장이 서로를 덮는다
   if (resumeUnclaimed) ui.notify('다른 창의 저장을 멈추지 못했다. 진행이 덮어써질 수 있으니 다른 게임 창을 닫는다');
-  // 저장한 뒤로 지난 시간은 폐관 수련이 된다
-  if (awaySince > 0) {
-    const away = awaySeconds();
-    if (away >= SECLUSION_MIN) seclude(away);
-  }
-  last = Date.now();
+  // 저장한 뒤로 지난 시간은 폐관 수련이 된다. 1분이 안 되게 비운 것도 한 번 정산한다(복귀 화면은 깊은 폐관에만 뜬다)
+  pace.enter(() => Date.now(), seclude);
   if (previewEnding) window.setTimeout(() => openEnding(true), ENDING_AFTER_LOAD_MS);
   else if (previewMoment) window.setTimeout(() => openMoment(previewMoment), ENDING_AFTER_LOAD_MS);
 
@@ -398,18 +383,13 @@ async function boot(): Promise<void> {
   function advance(): void {
     // 물러난 창은 그 자리에서 멈춘다
     if (yielded || replacing) return;
-    const wall = Date.now();
-    const elapsed = Math.max(0, (wall - last) / 1000);
-    last = wall;
-    if (elapsed >= SECLUSION_MIN) {
-      seclude(elapsed);
+    const step = pace.step(Date.now());
+    if ('seclude' in step) {
+      seclude(step.seclude);
       return;
     }
-    carry += elapsed * speed;
-    const ticks = Math.floor(carry / TICK);
-    carry -= ticks * TICK;
     const hidden = document.visibilityState === 'hidden';
-    for (let i = 0; i < ticks; i++) {
+    for (let i = 0; i < step.ticks; i++) {
       for (const e of G.tick(state)) if (!hidden || keptAway(e)) fresh.push(e);
     }
   }

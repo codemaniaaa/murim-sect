@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createState, type GameState } from './core/game';
+import { createState, seclude, type GameState } from './core/game';
 import { savedAtOf } from './core/save';
 import { FakeIdb } from './idb-double';
 import { SaveKeeper } from './keeper';
-import { awaySeconds } from './pace';
+import { Pace, awaySeconds } from './pace';
 import type { SaveResult } from './storage';
 
 const key = 'murim-sect-save';
@@ -71,6 +71,11 @@ describe('저장하는 때', () => {
     const second = await reopen();
     expect(second.savedAt).toBe(real);
     expect(awaySeconds(second.savedAt, clock)).toBe(300);
+    // 들어서면 그 5분이 한 번 정산된다. 앞섰던 하루는 받지 않는다
+    const settled: number[] = [];
+    new Pace(clock, second.savedAt).enter(() => clock, (away) => { settled.push(away); seclude(second.state, away); });
+    expect(settled).toEqual([300]);
+    expect(second.state.time).toBeCloseTo(100 + 300, 6);
   });
 
   it('시계를 되돌리면 저장한 때도 되돌린 시각을 따라간다', async () => {
