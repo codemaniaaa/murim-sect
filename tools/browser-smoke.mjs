@@ -243,6 +243,43 @@ try {
   // 뒤의 검사는 연대기 책갈피에서 시작한다
   await evaluate("document.querySelector('[data-annals-tab=chronicle]').click(); byId('annals-close').click()");
 
+  // 휴대 기기(360×640)에서 200%를 골라 둔 채 다시 들어온다. 뒤쪽 본문이 창보다 넓어도 타이틀은 보이는 창 안에 놓이고,
+  // 세 단추를 손가락으로 눌러 쓸 수 있어야 한다. 휴대 기기 흉내를 켜야 넓은 문서를 따라 배치 뷰포트가 늘어나는 것이 재현된다
+  await viewport(360, 640, 1, true);
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await evaluate("localStorage.setItem('murim-sect-ui-scale', '2')");
+  await reload('title-scale', '!!document.querySelector(".title.ready")');
+  await evaluate('document.fonts.ready.then(() => true)');
+  assert.equal(await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)'), 32, '다시 들어와도 고른 배율 그대로');
+  assert.deepEqual(await evaluate('[innerWidth, innerHeight]'), [360, 640], '타이틀이 떠 있는데 배치 뷰포트가 보이는 창보다 큼');
+  const titleSpot = (act) => evaluate(`(() => {
+    const el = document.querySelector('.title [data-act=${act}]');
+    const r = el.getBoundingClientRect();
+    const seen = r.left >= -1 && r.top >= -1 && r.right <= visualViewport.width + 1 && r.bottom <= visualViewport.height + 1;
+    const point = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    return seen && el.contains(document.elementFromPoint(point.x, point.y)) ? point : null;
+  })()`);
+  const tapTitle = async (act) => {
+    const point = await titleSpot(act);
+    assert.notEqual(point, null, `360×640의 200%: 타이틀의 ${act} 단추가 보이는 창 밖에 있음`);
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  for (const act of ['settings', 'credits']) {
+    await tapTitle(act);
+    await until(() => evaluate("!byId('settings').hidden"), `타이틀의 ${act} 단추를 눌러 설정창 열기`);
+    assert.equal(await evaluate("document.querySelector('[data-set].on').dataset.set"), act === 'settings' ? 'view' : 'credits');
+    assert.equal(await reach('settings-close'), true, `타이틀에서 연 설정창(${act})의 닫기에 닿지 않음`);
+    await evaluate("byId('settings-close').click()");
+  }
+  assert.notEqual(await titleSpot('enter'), null, '360×640의 200%: 타이틀의 들어가기 단추가 보이는 창 밖에 있음');
+  await tapTitle('enter');
+  await until(() => evaluate('!!window.murim && !document.querySelector(".title")'), '200%의 타이틀에서 게임으로');
+  await call('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await viewport(360, 640, 1);
+  await evaluate(`byId('settings-open').click(); document.querySelector('[data-set=view]').click(); byId('ui-scale').querySelector('[data-value="0"]').click(); byId('settings-close').click()`);
+  assert.equal(await evaluate('parseFloat(getComputedStyle(document.documentElement).fontSize)'), 16);
+
   await viewport(2048, 983, 1.25);
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(r => r.name.endsWith('/hero-7-hit.webp'))"), false);
   await evaluate("murim.state.annals.rebirth = 1; byId('breath').focus()");
@@ -302,7 +339,7 @@ try {
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('murim-sect-save')).version"), 4);
   assert.deepEqual(connection.pageErrors, []);
-  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
+  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 200%로 다시 들어온 휴대 기기의 타이틀, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
 } finally {
   if (connection) {
     await connection.call('Browser.close').catch(() => {});
