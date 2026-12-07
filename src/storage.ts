@@ -7,7 +7,7 @@
  * 저장소가 없는 것(지원하지 않는 브라우저)과 읽지 못한 것(접근 거부, 오류)은 다르다. 없는 곳은 비어 있다고 보고, 읽지 못한 곳은 진행이 있을 수 있다고 본다.
  */
 import type { GameState } from './core/game';
-import { deserialize, newerSave, savedAtOf, seqOf, serialize, unseenOf, type CopyOrder, type Unseen } from './core/save';
+import { branchOf, deserialize, newerSave, savedAtOf, seqOf, serialize, unseenOf, type CopyNote, type CopyOrder, type Unseen } from './core/save';
 
 const LOCAL_KEY = 'murim-sect-save';
 const DB_NAME = 'murim-sect';
@@ -52,6 +52,12 @@ let seq = 0;
  * 읽지 못한 채 적은 사본에는 이것을 함께 적는다(Unseen). 창을 닫았다 열어도 이어서 기억하려는 것이다
  */
 const unseen: Record<StoreName, Order | null> = { local: null, db: null };
+/**
+ * 이 창이 적는 사본의 갈래. 어느 저장소를 읽지 못한 채 시작하면 새로 연다. 둘 다 읽었으면 읽어 들인 사본의 것을 물려받는다.
+ * 읽지 못한 채 적은 사본의 순서는 보지 못한 저장소의 사본과 견줄 수 없다. 다시 열었을 때 그쪽 사본이 같은 갈래면
+ * 한 줄기에서 이어 적은 것이라 순서로 가리고, 다른 갈래면 본 적 없이 갈라진 진행으로 본다
+ */
+let branch: string | null = null;
 /** 적기를 멈춘 까닭. 읽지 못한 진행이나 더 높은 판의 진행을 첫 게임이 덮지 않게 한다 */
 let held: LoadProblem['problem'] | null = null;
 /** 본 적 없는 진행을 직전 진행의 자리에 떠 두었고, 아직 화면에 알리지 않았다 */
@@ -175,10 +181,47 @@ function after(a: Order, b: Order): boolean {
   return a.seq !== b.seq ? a.seq > b.seq : a.savedAt > b.savedAt;
 }
 
+/** 어떤 사본이든 이보다 나중이다. 그 저장소의 사본을 통째로 본 적 없는 것으로 칠 때 쓴다 */
+const NEVER_SEEN: Order = { seq: 0, savedAt: 0 };
+
+function storeOf(from: Loaded['from']): StoreName {
+  return from === 'local' ? 'local' : 'db';
+}
+
+type Copy = Candidate & { order: Order; unseen: Unseen; branch: string | null };
+
+/**
+ * a가 b의 저장소를 보지 못한 채 갈라져 나온 사본인가.
+ * 그렇다면 a를 적은 창은 b를 알지 못했다. b가 그 뒤의 창에서 적힌 것이라면 그 창은 a를 읽고 a의 갈래를 이었을 것이다.
+ * 갈래가 다르니 b는 a보다 앞선 창의 것이고, 순서가 더 뒤여도 a가 나중의 진행이다
+ */
+function forked(a: Copy, b: Copy): boolean {
+  const store = storeOf(b.from);
+  return storeOf(a.from) !== store && a.unseen[store] !== undefined && a.branch !== b.branch;
+}
+
+/**
+ * a가 b보다 나중의 진행인가. 한쪽만 갈라져 나왔으면 그쪽이 나중이다.
+ * 전에는 순서만 보아서, IndexedDB를 읽지 못한 채 처음부터 다시 시작한 사본(순서 6)이
+ * 다시 열었을 때 그 전부터 IndexedDB에 있던 사본(순서 30)에 밀려 초기화가 되돌아갔다.
+ * 서로를 보지 못한 채 갈라졌으면 순서를 견줄 수 없어서 저장한 때로 가린다. 밀린 쪽은 덮기 전에 떠 둔다
+ */
+function newer(a: Copy, b: Copy): boolean {
+  const ahead = forked(a, b);
+  if (ahead !== forked(b, a)) return ahead;
+  if (ahead && a.order.savedAt !== b.order.savedAt) return a.order.savedAt > b.order.savedAt;
+  return after(a.order, b.order);
+}
+
 function latest(candidates: Candidate[]): (Loaded & { order: Order; text: string | null }) | null {
   const sorted = candidates
-    .map((candidate) => ({ ...candidate, order: orderOf(candidate.text) }))
-    .sort((a, b) => (after(a.order, b.order) ? -1 : after(b.order, a.order) ? 1 : 0));
+    .map((candidate): Copy => ({
+      ...candidate,
+      order: orderOf(candidate.text),
+      unseen: unseenOf(candidate.text),
+      branch: branchOf(candidate.text),
+    }))
+    .sort((a, b) => (newer(a, b) ? -1 : newer(b, a) ? 1 : 0));
   for (const { text, from, order } of sorted) {
     const state = deserialize(text);
     if (state) return { state, savedAt: savedAtOf(text), from, order, text };
@@ -186,12 +229,12 @@ function latest(candidates: Candidate[]): (Loaded & { order: Order; text: string
   return null;
 }
 
-/** 지금 읽어 보지 못한 저장소들. 사본에 함께 적는다 */
-function blind(): Unseen {
-  const out: Unseen = {};
-  if (unseen.local) out.local = unseen.local;
-  if (unseen.db) out.db = unseen.db;
-  return out;
+/** 이 창이 적는 사본에 덧붙이는 것. 아직 읽어 보지 못한 저장소와 갈래다 */
+function note(): CopyNote {
+  const blind: Unseen = {};
+  if (unseen.local) blind.local = unseen.local;
+  if (unseen.db) blind.db = unseen.db;
+  return { unseen: blind, ...(branch ? { branch } : {}) };
 }
 
 /**
@@ -204,6 +247,7 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   seq = 0;
   unseen.local = null;
   unseen.db = null;
+  branch = null;
   const stop = (problem: LoadProblem['problem']): LoadProblem => {
     held = problem;
     return { problem };
@@ -243,12 +287,18 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   const known = (store: StoreName, ok: boolean, text: string | null): Order | null => {
     const before = store === own ? undefined : carried[store];
     if (!ok) return before ?? chosen.order;
+    // 그쪽 사본도 이쪽 저장소를 보지 못한 채 다른 갈래에서 적은 것이면, 순서가 어떻든 이 진행이 본 적 없는 것이다
+    if (store !== own && unseenOf(text)[own] !== undefined && branchOf(text) !== branchOf(chosen.text)) return NEVER_SEEN;
     if (!before) return null;
     const there = orderOf(text);
     return there.seq === chosen.order.seq && there.savedAt === chosen.order.savedAt ? null : before;
   };
   unseen.local = known('local', local.ok, local.ok ? local.text : null);
   unseen.db = known('db', dbRead, main.ok ? main.text : null);
+  // 읽지 못한 저장소가 있는 채로 시작하면 새 갈래다. 이름은 다시 나올 일이 없으면 된다.
+  // 둘 다 읽었으면 고른 사본의 갈래를 잇는다. 여기서 새로 열면, 한쪽에만 적지 못해 남은 옛 사본이
+  // 다음에 열 때 '갈라져 나온 나중의 진행'으로 보여서 그 뒤에 이어 적은 사본을 밀어낸다
+  branch = !local.ok || !dbRead ? Date.now().toString(36) + Math.random().toString(36).slice(2, 10) : branchOf(chosen.text);
   return { state: chosen.state, savedAt: chosen.savedAt, from: chosen.from };
 }
 
@@ -360,8 +410,8 @@ export function save(state: GameState, now = Date.now(), owns = () => true): Pro
   if (!owns()) return Promise.resolve('yielded');
   const localReady = verifyLocal();
   if (held) return Promise.resolve('held');
-  // 아직 읽어 보지 못한 저장소가 있으면 그것을 사본에 적어 둔다. 다시 열었을 때 그 저장소를 덮기 전에 들여다본다
-  const text = serialize(state, now, ++seq, blind());
+  // 아직 읽어 보지 못한 저장소가 있으면 그것과 갈래를 사본에 적어 둔다. 다시 열었을 때 그 저장소를 덮기 전에 들여다본다
+  const text = serialize(state, now, ++seq, note());
   const local = localReady && localPut(LOCAL_KEY, text);
   const stored = writeDb(text, now, owns);
   return local ? Promise.resolve('saved') : stored;
@@ -374,8 +424,9 @@ export async function replace(previous: GameState, next: GameState, now: number,
   const dbReady = (await verifyDb(owns)) === 'clear';
   // 방금 떠 둔 진행이 직전 진행의 자리에 있다. 알리기도 전에 그 자리를 덮지 않는다
   if (held || aside || !owns()) return false;
-  const before = serialize(previous, now, ++seq, blind());
-  const text = serialize(next, now, ++seq, blind());
+  // 직전 진행의 자리에는 덧붙이지 않는다. 그 자리의 사본끼리는 늘 순서로 가린다
+  const before = serialize(previous, now, ++seq);
+  const text = serialize(next, now, ++seq, note());
   const written = dbReady && (await writeDb(text, now, owns, before)) === 'saved';
   if (!owns()) return false;
   if (written) {

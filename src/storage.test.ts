@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createState, type GameState } from './core/game';
-import { savedAtOf, seqOf, serialize, unseenOf } from './core/save';
+import { branchOf, savedAtOf, seqOf, serialize, unseenOf } from './core/save';
 import { FakeIdb } from './idb-double';
 
 const key = 'murim-sect-save';
@@ -759,6 +759,155 @@ describe('떠 두는 진행과 창의 소유권', () => {
     await settle();
     expect(timeOf(idb.rows.get('before'))).toBe(900);
     expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(Store.tookAside()).toBe(true);
+  });
+});
+
+describe('읽지 못한 채 갈라진 진행', () => {
+  beforeEach(withIdb);
+
+  it('IndexedDB를 읽지 못한 채 처음부터 다시 시작한 진행은, 다시 열었을 때 그 전부터 있던 더 뒤 순서의 사본에 밀리지 않는다', async () => {
+    // 전에는 순서만 보아서 다시 열면 순서 30의 900초 진행이 골라졌다. 초기화가 되돌아가고,
+    // 다음 자동 저장이 localStorage까지 덮어서 직전 진행에는 초기화하기 전의 100초만 남았다
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(900), 8_000, 30));
+    idb.failGet = 'UnknownError';
+    expect(await Store.load()).toMatchObject({ state: { time: 100 }, from: 'local' });
+    expect(await Store.replace(at(100), at(0), 9_000, () => true)).toBe(true);
+    await settle();
+    expect([seqOf(rows.get(key)!), timeOf(rows.get(key))]).toEqual([6, 0]);
+    expect(unseenOf(rows.get(key)!)).toEqual({ db: { seq: 4, savedAt: 1_000 } });
+    expect(branchOf(rows.get(key)!)).not.toBeNull();
+    expect(timeOf(rows.get(before))).toBe(100);
+    expect(timeOf(idb.rows.get('main'))).toBe(900);
+
+    // IndexedDB가 돌아온 뒤에 다시 연다. 초기화한 진행으로 들어간다
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 0 }, from: 'local', savedAt: 9_000 });
+    expect(timeOf(idb.rows.get('main'))).toBe(900);
+    expect(idb.rows.has('before')).toBe(false);
+
+    // 자동 저장. 보지 못했던 900초의 진행을 떠 둔 뒤에 적는다
+    expect(await Store.save(at(5), 10_000)).toBe('saved');
+    await settle();
+    expect(timeOf(rows.get(key))).toBe(5);
+    expect(timeOf(idb.rows.get('main'))).toBe(5);
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(Store.tookAside()).toBe(true);
+    expect(await Store.loadBefore()).toMatchObject({ state: { time: 900 } });
+
+    // 그 뒤로는 여느 때와 같다. 다시 열어도 이어서 적고 더 떠 두지 않는다
+    expect(await Store.save(at(10), 11_000)).toBe('saved');
+    await settle();
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 10 } });
+    expect(await Store.save(at(15), 12_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('main'))).toBe(15);
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('가져온 진행도 같다. 다시 열었을 때 가져온 것으로 들어간다', async () => {
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(900), 8_000, 30));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    // 가져온 진행은 플레이 시간이 얼마든 될 수 있다
+    expect(await Store.replace(at(100), at(4_000), 9_000, () => true)).toBe(true);
+    await settle();
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 4_000 }, from: 'local' });
+  });
+
+  it('읽어 본 뒤에 같은 갈래에서 이어 적은 사본은 갈라진 것으로 보지 않는다', async () => {
+    // 읽지 못한 채 localStorage에 적고, 곧 IndexedDB를 읽어 보고 이어 적었다. 그 뒤로 localStorage에만 적지 못했다.
+    // localStorage에 남은 옛 사본에는 '보지 못했다'가 적혀 있지만, IndexedDB의 사본은 그 줄기를 이은 더 나중의 것이다
+    const same = serialize(at(100), 1_000, 4);
+    rows.set(key, same);
+    idb.rows.set('main', same);
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    expect(await Store.save(at(110), 2_000)).toBe('saved');
+    await settle();
+    idb.failGet = null;
+    expect(await Store.save(at(120), 3_000)).toBe('saved');
+    await settle();
+    expect(timeOf(idb.rows.get('main'))).toBe(120);
+    expect(unseenOf(rows.get(key)!)).toEqual({ db: { seq: 4, savedAt: 1_000 } });
+    const writing = vi.spyOn(local, 'setItem').mockImplementation(() => { throw Error('용량 부족'); });
+    expect(await Store.save(at(130), 4_000)).toBe('saved');
+    expect(await Store.save(at(140), 5_000)).toBe('saved');
+    await settle();
+    expect([timeOf(rows.get(key)), timeOf(idb.rows.get('main'))]).toEqual([120, 140]);
+    expect(branchOf(idb.rows.get('main')!)).toBe(branchOf(rows.get(key)!));
+    writing.mockRestore();
+
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 140 }, from: 'db' });
+    expect(await Store.save(at(150), 6_000)).toBe('saved');
+    await settle();
+    expect(timeOf(rows.get(key))).toBe(150);
+    expect(idb.rows.has('before')).toBe(false);
+    expect(rows.has(before)).toBe(false);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('갈라진 진행으로 들어간 뒤에 localStorage에만 적지 못했으면, 다음에는 그 뒤에 이어 적은 IndexedDB의 사본으로 들어간다', async () => {
+    // 둘 다 읽은 창은 고른 사본의 갈래를 잇는다. 새 갈래를 열면 localStorage에 남은 옛 사본이 다시 갈라진 것으로 보인다
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(900), 8_000, 30));
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    expect(await Store.replace(at(100), at(0), 9_000, () => true)).toBe(true);
+    await settle();
+    idb.failGet = null;
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 0 }, from: 'local' });
+    const writing = vi.spyOn(local, 'setItem').mockImplementation(() => { throw Error('용량 부족'); });
+    expect(await Store.save(at(5), 10_000)).toBe('saved');
+    expect(await Store.save(at(10), 11_000)).toBe('saved');
+    await settle();
+    writing.mockRestore();
+    expect([timeOf(rows.get(key)), timeOf(idb.rows.get('main'))]).toEqual([0, 10]);
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 10 }, from: 'db' });
+    expect(await Store.save(at(15), 12_000)).toBe('saved');
+    await settle();
+    expect([timeOf(rows.get(key)), timeOf(idb.rows.get('main'))]).toEqual([15, 15]);
+    // 더 떠 두지 않는다. 900초의 진행이 그대로 남아 있다
+    expect(timeOf(idb.rows.get('before'))).toBe(900);
+    expect(Store.tookAside()).toBe(false);
+  });
+
+  it('두 저장소가 서로를 보지 못한 채 갈라졌으면 나중에 적은 쪽으로 들어가고 다른 쪽을 떠 둔다', async () => {
+    rows.set(key, serialize(at(100), 1_000, 4));
+    idb.rows.set('main', serialize(at(200), 1_500, 9));
+    // 첫 창은 IndexedDB를, 다음 창은 localStorage를 읽지 못했다
+    idb.failGet = 'UnknownError';
+    await Store.load();
+    expect(await Store.save(at(110), 2_000)).toBe('saved');
+    await settle();
+    idb.failGet = null;
+    await reopen();
+    const reading = vi.spyOn(local, 'getItem').mockImplementation(() => { throw Error('읽기 실패'); });
+    expect(await Store.load()).toMatchObject({ state: { time: 200 }, from: 'db' });
+    expect(await Store.save(at(210), 3_000)).toBe('saved');
+    await settle();
+    reading.mockRestore();
+    expect([timeOf(rows.get(key)), timeOf(idb.rows.get('main'))]).toEqual([110, 210]);
+    expect(branchOf(rows.get(key)!)).not.toBe(branchOf(idb.rows.get('main')!));
+
+    await reopen();
+    expect(await Store.load()).toMatchObject({ state: { time: 210 }, from: 'db' });
+    expect(await Store.save(at(220), 4_000)).toBe('saved');
+    await settle();
+    expect(timeOf(rows.get(before))).toBe(110);
+    expect(timeOf(rows.get(key))).toBe(220);
     expect(Store.tookAside()).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as B from './balance';
 import * as G from './game';
-import { EXPORT_PREFIX, SAVE_APP, SAVE_VERSION, deserialize, exportSave, importSave, savedAtOf, serialize } from './save';
+import { EXPORT_PREFIX, SAVE_APP, SAVE_VERSION, branchOf, deserialize, exportSave, importSave, savedAtOf, serialize, unseenOf } from './save';
 import { SAVE_V3_IMMORTAL } from './save-fixture';
 
 /** 꽤 진행한 상태. 저장에 들어가는 값이 고루 채워져 있다 */
@@ -494,5 +494,24 @@ describe('겨루던 판과 서열', () => {
       expect(deserialize(serialize(s))!.duel).toEqual(s.duel);
     }
     expect([...kinds].sort()).toEqual(['new', 'repeat']);
+  });
+});
+
+describe('사본에 덧붙여 적는 것', () => {
+  it('읽어 보지 못한 저장소와 갈래를 적고 다시 읽는다. 진행은 그대로 읽힌다', () => {
+    const text = serialize(G.createState(), 1_000, 6, { unseen: { db: { seq: 4, savedAt: 500 } }, branch: 'x1' });
+    expect(unseenOf(text)).toEqual({ db: { seq: 4, savedAt: 500 } });
+    expect(branchOf(text)).toBe('x1');
+    expect(deserialize(text)).toEqual(G.createState());
+  });
+
+  it('적지 않은 사본에는 아무것도 붙지 않는다. 전의 사본과 글자가 같다', () => {
+    // 덧붙인 것이 없을 때 글자가 달라지면 두 저장소의 같은 사본을 다른 것으로 본다
+    const plain = serialize(G.createState(), 1_000, 6);
+    expect(serialize(G.createState(), 1_000, 6, { unseen: {} })).toBe(plain);
+    expect(Object.keys(JSON.parse(plain) as object)).toEqual(['app', 'version', 'savedAt', 'seq', 'state']);
+    expect(branchOf(plain)).toBeNull();
+    expect(branchOf('글자')).toBeNull();
+    expect(branchOf(null)).toBeNull();
   });
 });

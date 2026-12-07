@@ -42,13 +42,14 @@ const MIGRATIONS: Record<number, (state: RawState) => RawState> = {
  * seq는 사본의 순서다. 어느 사본이 나중인지는 이것으로 가린다. 시각으로 가리면 기기의 시계를 되돌렸을 때
  * 앞서 적은 사본이 나중 것으로 보인다. 순서를 적기 전의 저장과 내보낸 글자에는 없다(0으로 본다)
  */
-export function serialize(s: GameState, savedAt = 0, seq = 0, unseen: Unseen = {}): string {
+export function serialize(s: GameState, savedAt = 0, seq = 0, note: CopyNote = {}): string {
   return JSON.stringify({
     app: SAVE_APP,
     version: SAVE_VERSION,
     savedAt,
     ...(seq > 0 ? { seq } : {}),
-    ...(Object.keys(unseen).length > 0 ? { unseen } : {}),
+    ...(note.unseen && Object.keys(note.unseen).length > 0 ? { unseen: note.unseen } : {}),
+    ...(note.branch ? { branch: note.branch } : {}),
     state: s,
   });
 }
@@ -66,6 +67,27 @@ export interface CopyOrder {
  * 다시 열었을 때에도 그 저장소를 덮기 전에 들여다보게 한다. 읽어 본 뒤의 사본에는 적지 않는다
  */
 export type Unseen = Record<string, CopyOrder>;
+
+/**
+ * 사본에 덧붙여 적는 것. unseen은 읽어 보지 못한 저장소, branch는 그 사본이 속한 갈래의 이름이다.
+ * 어느 저장소를 읽지 못한 채 시작한 창은 새 갈래를 연다. 그 창이 적은 사본의 순서는 보지 못한 저장소의 사본과 견줄 수 없다.
+ * 갈래가 같으면 한 줄기에서 이어 적은 것이라 순서로 앞뒤를 가릴 수 있다. 갈래는 그 뒤로 이어 적는 사본들이 물려받는다
+ */
+export interface CopyNote {
+  unseen?: Unseen;
+  branch?: string;
+}
+
+/** 사본이 속한 갈래의 이름. 적혀 있지 않으면 null */
+export function branchOf(text: string | null): string | null {
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text) as { branch?: unknown };
+    return typeof data.branch === 'string' && data.branch !== '' ? data.branch : null;
+  } catch {
+    return null;
+  }
+}
 
 /** 사본에 적힌 '읽어 보지 못한 저장소'. 없거나 읽을 수 없으면 빈 것이다 */
 export function unseenOf(text: string | null): Unseen {
