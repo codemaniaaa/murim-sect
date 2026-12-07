@@ -348,3 +348,66 @@ describe('되풀이 비무', () => {
     expect(s.rest).toBeGreaterThan(0);
   });
 });
+
+describe('자동 출전은 하던 비무를 기다린다', () => {
+  /** 검신(강호 서열 1위)과 겨루는 중이고, 자동 출전이 나설 조건은 다 갖췄다. 몇 틱 뒤에 이긴다 */
+  function fightingSwordGod(): G.GameState {
+    const s = trained(B.STAGE_LAST);
+    s.rank = B.FOE_COUNT - 1;
+    s.autoUlt = false;
+    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: B.FOE_COUNT - 1, repeat: false }]);
+    const hero = G.heroStats(s);
+    s.duel!.foeHp = hero.atk * hero.spd * B.TICK * 4.5;
+    s.duel!.heroHp = 1e200;
+    s.autoTour = true;
+    s.tourCooldown = 0;
+    expect(G.autoTourUnlocked(s)).toBe(true);
+    expect(G.canEnterTour(s)).toBe(true);
+    return s;
+  }
+
+  it('검신과 겨루는 중에는 나서지 않고, 승패가 난 다음 틱에 나선다', () => {
+    // 전에는 조건이 맞은 다음 틱에 대회가 시작돼 검신전이 승패 없이 사라졌다
+    const s = fightingSwordGod();
+    const first = G.tick(s);
+    expect(first.some((e) => e.type === 'tourStart')).toBe(false);
+    expect(s.duel).toMatchObject({ foe: B.FOE_COUNT - 1 });
+    expect(G.tourActive(s)).toBe(false);
+
+    const seen: G.GameEvent[] = [...first];
+    for (let i = 0; i < 20 && s.duel; i++) seen.push(...G.tick(s));
+    expect(seen.filter((e) => e.type === 'duelEnd')).toEqual([
+      expect.objectContaining({ foe: B.FOE_COUNT - 1, won: true, repeat: false }),
+    ]);
+    expect(seen.filter((e) => e.type === 'summit')).toHaveLength(1);
+    expect(seen.some((e) => e.type === 'tourStart')).toBe(false);
+    expect(s.rank).toBe(B.FOE_COUNT);
+    expect(G.summitReached(s)).toBe(true);
+
+    // 비무가 끝났으니 켜 둔 자동 출전이 바로 나선다
+    expect(G.tick(s)).toContainEqual({ type: 'tourStart' });
+    expect(G.tourActive(s)).toBe(true);
+    // 천하제일은 한 번만 알린다
+    const later: G.GameEvent[] = [];
+    G.advance(s, 5, (e) => later.push(e));
+    expect(later.some((e) => e.type === 'summit')).toBe(false);
+  });
+
+  it('손으로 나서면 자동 출전을 켜 두었어도 하던 비무를 멈춘다', () => {
+    const s = fightingSwordGod();
+    expect(G.enterTour(s)).toEqual([{ type: 'tourStart' }]);
+    expect(G.tourActive(s)).toBe(true);
+    expect(s.duel!.foe).toBe(0);
+    // 멈춘 비무는 승패가 없다
+    expect(s.rank).toBe(B.FOE_COUNT - 1);
+    expect(G.summitReached(s)).toBe(false);
+  });
+
+  it('겨루고 있지 않으면 조건이 맞는 틱에 바로 나선다', () => {
+    const s = trained(B.STAGE_LAST);
+    s.autoTour = true;
+    s.tourCooldown = 0;
+    expect(s.duel).toBeNull();
+    expect(G.tick(s)).toContainEqual({ type: 'tourStart' });
+  });
+});

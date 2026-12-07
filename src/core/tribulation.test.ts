@@ -181,6 +181,104 @@ describe('천겁 자동', () => {
   });
 });
 
+describe('자동 천겁은 하던 비무를 기다린다', () => {
+  /**
+   * 선방 1위와 겨루는 중이고, 자동 천겁이 넘길 조건(선골 배수 두 배)은 다 갖췄다.
+   * seconds초 뒤에 이긴다
+   */
+  function fightingFirst(seconds: number): G.GameState {
+    const s = immortalAt(B.IMMORTAL_STAGE_END);
+    s.skills = { mentalArt: 320, swordArt: 290, footwork: 290, bodyGuard: 290 };
+    s.beast = 290;
+    s.rank = B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT - 1;
+    s.autoUlt = false;
+    s.sbone = 90;
+    s.pastQi = B.SBONE_QI_UNIT * 90 * 90;
+    s.lifeQi = B.SBONE_QI_UNIT * (200 * 200 - 90 * 90);
+    G.setAutoKalpa(s, true);
+    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: s.rank, repeat: false }]);
+    const hero = G.heroStats(s);
+    s.duel!.foeHp = hero.atk * hero.spd * (seconds - B.TICK / 2);
+    s.duel!.heroHp = 1e200;
+    return s;
+  }
+
+  it('비무 밖에서는 선골 배수가 두 배가 되는 틱에 넘긴다', () => {
+    const s = fightingFirst(0.5);
+    s.duel = null;
+    expect(G.tick(s).some((e) => e.type === 'tribulation')).toBe(true);
+    expect(s.kalpas).toBe(1);
+    expect(s.rank).toBe(B.IMMORTAL_FOE);
+  });
+
+  it('선방 1위와 겨루는 중에는 넘기지 않고, 승패가 난 다음 틱에 넘긴다', () => {
+    // 전에는 조건이 맞은 다음 틱에 연기 초입으로 돌아가 선계의 문이 열리지 않았다
+    const s = fightingFirst(0.5);
+    const foe = s.rank;
+    const first = G.tick(s);
+    expect(first.some((e) => e.type === 'tribulation')).toBe(false);
+    expect(s.duel).toMatchObject({ foe });
+    expect(s.stage).toBe(B.IMMORTAL_STAGE_END);
+
+    const seen: G.GameEvent[] = [...first];
+    for (let i = 0; i < 20 && s.duel; i++) seen.push(...G.tick(s));
+    expect(seen.filter((e) => e.type === 'duelEnd')).toEqual([expect.objectContaining({ foe, won: true, repeat: false })]);
+    expect(seen.filter((e) => e.type === 'trueSummit')).toHaveLength(1);
+    expect(seen.some((e) => e.type === 'tribulation')).toBe(false);
+    expect(s.rank).toBe(B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT);
+    expect(G.trueSummitReached(s)).toBe(true);
+    const opened = s.trueAt;
+
+    // 비무가 끝났으니 켜 둔 자동 천겁이 바로 넘긴다. 열린 문은 천겁을 넘겨도 그대로다
+    expect(G.tick(s).some((e) => e.type === 'tribulation')).toBe(true);
+    expect(s.kalpas).toBe(1);
+    expect(s.stage).toBe(B.IMMORTAL_STAGE);
+    expect(s.trueAt).toBe(opened);
+    const later: G.GameEvent[] = [];
+    G.advance(s, 5, (e) => later.push(e));
+    expect(later.some((e) => e.type === 'trueSummit')).toBe(false);
+  });
+
+  it('손으로 넘기는 천겁은 하던 비무를 기다리지 않는다', () => {
+    const s = fightingFirst(0.5);
+    expect(G.tribulate(s).some((e) => e.type === 'tribulation')).toBe(true);
+    expect(s.duel).toBeNull();
+    expect(G.trueSummitReached(s)).toBe(false);
+  });
+
+  it('깊은 폐관의 구간이 끝날 때 비무가 남았으면 다음 구간에서 승패를 보고 넘긴다', () => {
+    // 구간 하나는 10초다. 14초 걸리는 비무는 첫 구간이 끝날 때 아직 남아 있다
+    const s = fightingFirst(14);
+    const seen: G.GameEvent[] = [];
+    const report = G.seclude(s, 60, (e) => seen.push(e), 0);
+    const opened = seen.findIndex((e) => e.type === 'trueSummit');
+    const crossed = seen.findIndex((e) => e.type === 'tribulation');
+    expect(seen.filter((e) => e.type === 'trueSummit')).toHaveLength(1);
+    expect(opened).toBeGreaterThanOrEqual(0);
+    expect(crossed).toBeGreaterThan(opened);
+    expect(G.trueSummitReached(s)).toBe(true);
+    // 기다리던 천겁은 끝내 넘긴다
+    expect(report.kalpas).toBeGreaterThanOrEqual(1);
+  });
+
+  it('폐관이 끝날 때까지 승패가 나지 않은 비무는 돌아와서 마저 겨루고 넘긴다', () => {
+    const s = fightingFirst(14);
+    const foe = s.rank;
+    const seen: G.GameEvent[] = [];
+    const report = G.seclude(s, 10, (e) => seen.push(e), 0);
+    expect(report.kalpas).toBe(0);
+    expect(seen.some((e) => e.type === 'tribulation')).toBe(false);
+    expect(s.duel).toMatchObject({ foe });
+    expect(s.stage).toBe(B.IMMORTAL_STAGE_END);
+
+    G.advance(s, 6, (e) => seen.push(e));
+    expect(seen.filter((e) => e.type === 'trueSummit')).toHaveLength(1);
+    expect(seen.findIndex((e) => e.type === 'tribulation')).toBeGreaterThan(seen.findIndex((e) => e.type === 'trueSummit'));
+    expect(G.trueSummitReached(s)).toBe(true);
+    expect(s.kalpas).toBe(1);
+  });
+});
+
 describe('선계의 문', () => {
   it('선방은 백여덟 명이고 마지막이 1위다', () => {
     expect(B.IMMORTAL_FOE_COUNT).toBe(B.IMMORTAL_RANK_BOTTOM);

@@ -2085,8 +2085,13 @@ export function setAutoKalpa(s: GameState, on: boolean): void {
   s.autoKalpa = on;
 }
 
-/** 켜 두었으면, 선골 배수가 넉넉히 늘 때 천겁을 넘긴다 */
+/**
+ * 켜 두었으면, 선골 배수가 넉넉히 늘 때 천겁을 넘긴다.
+ * 겨루는 중이면 그 비무의 승패를 기다린다. 천겁은 서열을 처음으로 돌리므로, 기다리지 않으면
+ * 선방 1위를 거의 꺾은 판이 승패 없이 사라지고 선계의 문도 열리지 않는다. 손으로 넘기는 천겁은 기다리지 않는다
+ */
 function autoKalpaStep(s: GameState): GameEvent[] {
+  if (s.duel) return [];
   if (!(s.autoKalpa && autoKalpaUnlocked(s) && canTribulate(s))) return [];
   if (sboneMultAfter(s) < sboneMult(s) * B.AUTO_KALPA_RATIO) return [];
   return tribulate(s);
@@ -2487,7 +2492,9 @@ function autoAdvance(s: GameState): GameEvent[] {
 /** 켜 둔 자동화가 할 일을 한다. 돌파할 수 있으면 돌파하고, 탐험대와 출정을 이어서 보낸다 */
 function automationStep(s: GameState): GameEvent[] {
   const events: GameEvent[] = autoAdvance(s);
-  if (s.autoTour && autoTourUnlocked(s) && canEnterTour(s)) events.push(...enterTour(s));
+  // 자동 출전은 하던 비무가 끝나기를 기다린다. 대회에 나서면 그 비무가 승패 없이 사라져서,
+  // 검신을 거의 꺾은 판을 잃을 수 있었다. 손으로 나서는 것(enterTour)은 전처럼 하던 비무를 멈춘다
+  if (s.autoTour && autoTourUnlocked(s) && !s.duel && canEnterTour(s)) events.push(...enterTour(s));
   if (s.autoExplore && automationUnlocked(s) && canExplore(s)) events.push(...startExplore(s));
   if (s.autoWar && autoWarUnlocked(s) && canMarch(s)) events.push(...march(s));
   if (s.autoBake && canBake(s)) events.push(...startBake(s));
@@ -2628,12 +2635,19 @@ function idleDuels(s: GameState, seconds: number): GameEvent[] {
     left -= duration;
     s.ultCooldown = Math.max(0, s.ultCooldown - duration);
   };
+  // 앞 구간에서 넘어온 비무. 구간 끝의 자동 천겁이 이 비무의 승패를 기다리고 있었을 수 있다
+  let carried = s.duel !== null;
   while (left > 1e-9) {
     if (s.duel) {
       const dt = Math.min(B.TICK, left);
       spend(dt);
       fightStep(s, dt, events);
-      if (!s.duel) events.push(...autoAdvance(s));
+      if (!s.duel) {
+        events.push(...autoAdvance(s));
+        // 기다리던 천겁은 승패가 난 바로 뒤에 넘긴다. 구간마다 새 비무가 걸려 있어 끝내 넘기지 못하는 일이 없게 한다
+        if (carried) events.push(...autoKalpaStep(s));
+        carried = false;
+      }
       continue;
     }
     if (s.rest > 0) {
