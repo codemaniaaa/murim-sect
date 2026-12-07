@@ -8,7 +8,7 @@
 
 ## 1. 즉시 수정 — Track A
 
-**처리 상태**: A1·A2·A3·A6·A7은 1.51.4에서 고쳤다(2026-12-08). 정한 것은 [결정 기록](decisions.md)에, 지금의 규칙은 [architecture.md의 저장](tech/architecture.md#저장)과 [offline.md](design/offline.md)에 있다. A4와 A5는 남았다.
+**처리 상태**: A1부터 A7까지 모두 1.51.4에서 고쳤다(2026-12-08). 정한 것은 [결정 기록](decisions.md)에, 지금의 규칙은 [architecture.md의 저장](tech/architecture.md#저장)과 [offline.md](design/offline.md), [combat.md](design/combat.md), [immortal.md](design/immortal.md)에 있다. A5의 회수는 선계의 문을 연 뒤에 한다.
 
 ### A1. 복구한 세이브를 첫 화면에서 쓸 수 있는지 검증한다 · C-1, M-4
 
