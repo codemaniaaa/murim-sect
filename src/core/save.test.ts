@@ -79,6 +79,146 @@ const SAVE_V2 = JSON.stringify({
   },
 });
 
+/**
+ * 3판의 선계 저장 한 벌. 화신 숙련에서 다시 오르는 중이고 도겁 숙련까지 올라 보았다(천겁 두 번).
+ * 업적과 회차 기록이 생기기 전의 것이라 그 값들이 빠져 있고, 때를 모르는 기록(-1)이 섞여 있다.
+ * 범위 검사를 고칠 때 이 글자가 깎이지 않고 계속 읽히는지 본다.
+ */
+const SAVE_V3_IMMORTAL = JSON.stringify({
+  app: 'murim-sect',
+  version: 3,
+  savedAt: 1_812_000_000_000,
+  state: {
+    time: 512_340.5,
+    qi: 8.4e33,
+    fame: 231_005_132,
+    stage: 37,
+    peak: 46,
+    skills: { mentalArt: 612, swordArt: 574, footwork: 570, bodyGuard: 571 },
+    rank: 153,
+    duel: { foe: 153, heroHp: 4.1e30, foeHp: 2.2e31, elapsed: 3.4, repeat: false },
+    rest: 0,
+    autoDuel: true,
+    breath: 0,
+    silver: 8.8e21,
+    disciples: [412, 377, 341, 305],
+    weapon: 3,
+    halls: { trainingGround: 41, escortAgency: 38, seclusionRoom: 9 },
+    elixir: 0,
+    meridians: 0,
+    autoUpgrade: true,
+    autoUpgradeTimer: 0.2,
+    fortuneActive: false,
+    fortuneTimer: 88.5,
+    fortuneSpot: 0.72,
+    bone: 0,
+    rebirths: 61,
+    lifeQi: 3.3e34,
+    pastQi: 7.9e36,
+    lifeTime: 9_420.3,
+    manuals: 8,
+    studying: false,
+    studyLeft: 0,
+    relics: 8,
+    exploring: true,
+    exploreLeft: 800,
+    ultCooldown: 41.5,
+    autoUlt: true,
+    tourWins: 0,
+    tourBest: 104,
+    tourCooldown: 0,
+    springs: 143,
+    rivals: 10,
+    warring: false,
+    warProgress: 0,
+    autoBreak: true,
+    autoExplore: true,
+    autoWar: true,
+    autoMeridian: true,
+    autoTour: true,
+    summitAt: 115_872.4,
+    forms: { mentalArt: 10, swordArt: 9, footwork: 9, bodyGuard: 9 },
+    ascended: true,
+    ascendedAt: 116_010.9,
+    root: 31,
+    rootGrown: 19,
+    incense: 7.7e6,
+    artifacts: 5,
+    pills: 138,
+    baking: true,
+    bakeLeft: 1_203.5,
+    autoBake: true,
+    beast: 566,
+    autoSect: true,
+    autoSectTimer: 0.3,
+    branches: 4,
+    building: true,
+    buildProgress: 9.9e13,
+    guard: true,
+    sbone: 48_211,
+    kalpas: 2,
+    autoKalpa: false,
+    trueAt: 0,
+    seals: 0,
+    sealing: false,
+    annals: {
+      'realm-0': 0,
+      'realm-1': -1,
+      'realm-2': -1,
+      'realm-3': -1,
+      'realm-4': -1,
+      rebirth: -1,
+      'realm-5': 31_402.7,
+      'realm-6': 60_118.2,
+      'realm-7': 97_530.6,
+      summit: 115_872.4,
+      ascend: 116_010.9,
+      'realm-8': 116_010.9,
+      'realm-9': 151_480.2,
+      'realm-10': 188_233.1,
+      'realm-11': 229_817.5,
+      'realm-12': 268_044.9,
+      'realm-13': 311_590.3,
+      'realm-14': 352_706.8,
+      'realm-15': 398_125.4,
+      kalpa: 441_862.7,
+    },
+    seed: 987_654_321,
+  },
+});
+
+/** 선방을 끝까지 꺾은 선계의 상태. 서열은 선방의 끝(208)이고 선계의 문이 열려 있다 */
+function immortalDone(): G.GameState {
+  const s = deserialize(SAVE_V3_IMMORTAL)!;
+  s.duel = null;
+  s.stage = B.IMMORTAL_STAGE_END;
+  s.peak = B.IMMORTAL_STAGE_END;
+  s.rank = B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT;
+  s.trueAt = 498_000;
+  s.seals = 2;
+  s.sealing = false;
+  s.annals = {};
+  G.fillAnnals(s);
+  return s;
+}
+
+/** 저장한 글자의 상태를 손으로 고친다. 깨진 저장과 손으로 고친 저장을 흉내 낸다 */
+function tampered(base: G.GameState, patch: (state: Record<string, any>) => void): string {
+  const data = JSON.parse(serialize(base)) as { state: Record<string, any> };
+  patch(data.state);
+  return JSON.stringify(data);
+}
+
+/** 읽어 들인 진행이 첫 화면의 셈과 첫 틱, 다시 저장하기를 통과하는가 */
+function expectPlayable(s: G.GameState): void {
+  const hero = G.heroStats(s);
+  expect([hero.atk, hero.hp, hero.spd, G.qiRate(s), G.combatPower(s)].every(Number.isFinite)).toBe(true);
+  G.tick(s);
+  expect(Number.isFinite(s.qi)).toBe(true);
+  // 다시 저장한 것을 읽으면 틱을 돌린 그대로다. 숫자가 깨졌으면 null로 적혀서 달라진다
+  expect(deserialize(serialize(s))).toEqual(s);
+}
+
 describe('저장 형식', () => {
   it('저장에는 게임의 표시와 버전, 저장한 때가 붙는다', () => {
     const data = JSON.parse(serialize(played(), 1_800_000_000_000)) as Record<string, unknown>;
@@ -181,6 +321,171 @@ describe('저장 형식', () => {
   it('멀쩡한 저장은 고치지 않는다', () => {
     const s = played();
     expect(deserialize(serialize(s))).toEqual(s);
+  });
+});
+
+describe('복구한 저장의 범위', () => {
+  it('3판의 선계 저장을 깎지 않고 읽는다. 그때 없던 값은 채운다', () => {
+    const s = deserialize(SAVE_V3_IMMORTAL);
+    expect(s).not.toBeNull();
+    const saved = (JSON.parse(SAVE_V3_IMMORTAL) as { state: Record<string, unknown> }).state;
+    // 적혀 있던 값은 하나도 달라지지 않는다. 강호 기록의 때를 모르는 줄(-1)도 그대로다
+    expect(s).toMatchObject(saved);
+    expect(G.stageName(s!.stage)).toBe('화신 숙련');
+    expect(G.stageName(s!.peak)).toBe('도겁 숙련');
+    expect(G.foeName(s!.rank)).toBe('선방 55위 십만 년 야차');
+    // 3판 초기에 없던 값
+    expect(s!.runs).toEqual([]);
+    expect(s!.codexClaimed).toBe(0);
+    expect(s!.achievements).toContain('ascend');
+    expect(s!.achievements).toContain('kalpa-first');
+    expect(s!.achievements).not.toContain('true-summit');
+    expectPlayable(s!);
+  });
+
+  it('옮겨 읽은 2판의 저장도 첫 화면과 첫 틱, 다시 저장하기를 통과한다', () => {
+    expectPlayable(deserialize(SAVE_V2)!);
+  });
+
+  // 규칙이 실제로 내는 끝자리 값들이다. 범위 검사가 이것을 깎으면 멀쩡한 진행이 줄어든다
+  it('생사현관까지 뚫은 아홉 맥은 깎지 않는다', () => {
+    const s = played();
+    s.stage = B.STAGE_DEATH_GATE;
+    s.peak = B.STAGE_DEATH_GATE;
+    s.meridians = B.MERIDIANS.length + 1;
+    G.fillAnnals(s);
+    const restored = deserialize(serialize(s))!;
+    expect(restored.meridians).toBe(9);
+    expect(restored).toEqual(s);
+    expectPlayable(restored);
+  });
+
+  it('환골탈태한 직후에는 최고 경지가 지금 경지보다 높다. 그대로 둔다', () => {
+    const s = played();
+    s.pastQi = 1e30;
+    s.lifeQi = 1e31;
+    expect(G.rebirth(s).some((e) => e.type === 'rebirth')).toBe(true);
+    expect(s.stage).toBe(0);
+    expect(s.peak).toBe(B.STAGE_AUTO_WAR);
+    const restored = deserialize(serialize(s))!;
+    expect(restored).toEqual(s);
+    expect(restored.peak).toBeGreaterThan(restored.stage);
+    expectPlayable(restored);
+  });
+
+  it('때를 모르는 강호 기록(-1)은 지우지도 0으로 올리지도 않는다', () => {
+    const s = played();
+    s.annals = { 'realm-0': 0, 'realm-1': -1, 'realm-2': -1, rebirth: -1 };
+    G.fillAnnals(s);
+    const restored = deserialize(serialize(s))!;
+    expect(restored.annals['realm-1']).toBe(-1);
+    expect(restored.annals.rebirth).toBe(-1);
+    expect(restored.annals).toEqual(s.annals);
+  });
+
+  it('선방을 끝까지 꺾은 서열 208은 깎지 않는다', () => {
+    const s = immortalDone();
+    expect(s.rank).toBe(208);
+    const restored = deserialize(serialize(s))!;
+    expect(restored).toEqual(s);
+    expect(G.allFoesBeaten(restored)).toBe(true);
+    expect(G.trueSummitReached(restored)).toBe(true);
+    expectPlayable(restored);
+  });
+
+  it('강호 서열이 끝난 뒤로 이어진 무림대회의 판은 끊지 않는다', () => {
+    const s = played();
+    const round = B.FOE_COUNT + 4;
+    s.tourWins = round;
+    s.tourBest = round;
+    s.duel = { foe: round, heroHp: G.heroStats(s).hp, foeHp: G.tourFoeStats(round).hp, elapsed: 1.2, repeat: false, tour: true };
+    const restored = deserialize(serialize(s))!;
+    expect(restored.duel).toEqual(s.duel);
+    expect(restored.tourWins).toBe(round);
+    expect(G.tourActive(restored)).toBe(true);
+    expect(G.tourFoeName(restored.duel!.foe)).toBe('은거 고수 5');
+    expectPlayable(restored);
+  });
+
+  // 세계와 경지, 서열이 어긋난 저장은 고쳐 쓸 수 없다. 읽지 않고 다음 사본에 자리를 넘긴다
+  it.each<[string, () => G.GameState, (state: Record<string, any>) => void]>([
+    ['경지가 정수가 아니다', played, (s) => (s.stage = 1.5)],
+    ['경지가 음수다', played, (s) => (s.stage = -1)],
+    ['강호의 경지가 표를 넘는다', played, (s) => (s.stage = s.peak = B.STAGE_COUNT)],
+    ['경지가 터무니없이 크다', played, (s) => (s.stage = s.peak = 1048)],
+    ['최고 경지가 터무니없이 크다', played, (s) => (s.peak = 1e9)],
+    ['최고 경지가 정수가 아니다', played, (s) => (s.peak = 20.5)],
+    ['등선하지 않았는데 최고 경지가 선계다', played, (s) => (s.peak = B.IMMORTAL_STAGE + 3)],
+    ['서열이 음수다', played, (s) => (s.rank = -5)],
+    ['서열이 정수가 아니다', played, (s) => (s.rank = 1.5)],
+    ['강호 서열이 끝을 넘는다', played, (s) => (s.rank = B.FOE_COUNT + 1)],
+    ['등선하지 않았는데 등선했다고 적혀 있다', played, (s) => (s.ascended = true)],
+    ['등선했는데 경지가 하계의 것이다', immortalDone, (s) => (s.stage = 0)],
+    ['등선했는데 서열이 강호의 것이다', immortalDone, (s) => (s.rank = 3)],
+    ['등선했는데 등선하지 않았다고 적혀 있다', immortalDone, (s) => (s.ascended = false)],
+    ['선계의 경지가 표를 넘는다', immortalDone, (s) => (s.stage = s.peak = B.IMMORTAL_STAGE_END + 1)],
+    ['선계의 최고 경지가 터무니없이 크다', immortalDone, (s) => (s.peak = 1e9)],
+    ['선방의 서열이 끝을 넘는다', immortalDone, (s) => (s.rank = B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT + 1)],
+    ['금제의 수가 깨진 데다 경지도 깨졌다', immortalDone, (s) => ((s.seals = 1e9), (s.stage = null))],
+    ['근골이 터무니없이 커서 내공 생산이 무한이 된다', played, (s) => (s.bone = 1e308)],
+    ['연승 기록이 터무니없이 커서 내공 생산이 무한이 된다', played, (s) => (s.tourBest = 1e9)],
+  ])('읽지 않는다: %s', (_name, base, patch) => {
+    const text = tampered(base(), patch);
+    expect(deserialize(text)).toBeNull();
+    expect(importSave(text)).toBeNull();
+  });
+
+  // 진행 수와 양이 어긋난 저장은 규칙이 낼 수 있는 값으로 맞춰 읽는다
+  it.each<[string, () => G.GameState, (state: Record<string, any>) => void, (s: G.GameState) => void]>([
+    ['비급의 수가 음수', played, (s) => (s.manuals = -1), (s) => expect(s.manuals).toBe(0)],
+    ['비급의 수가 표를 넘는다', played, (s) => (s.manuals = 99), (s) => expect(s.manuals).toBe(B.MANUALS.length)],
+    ['비급의 수가 소수', played, (s) => (s.manuals = 3.7), (s) => expect(s.manuals).toBe(3)],
+    ['다 읽은 장경각에서 해독하는 중', played, (s) => ((s.studying = true), (s.studyLeft = 5)), (s) => expect([s.studying, s.studyLeft, s.manuals]).toEqual([false, 0, 8])],
+    ['유물의 수가 음수', played, (s) => (s.relics = -3), (s) => expect(s.relics).toBe(0)],
+    ['유물의 수가 표를 넘는다', played, (s) => (s.relics = 1e9), (s) => expect(s.relics).toBe(B.RELICS.length)],
+    ['복속 문파의 수가 음수', played, (s) => (s.rivals = -1), (s) => expect(s.rivals).toBe(0)],
+    ['복속 문파의 수가 표를 넘는다', played, (s) => (s.rivals = 11), (s) => expect(s.rivals).toBe(B.RIVALS.length)],
+    ['법보의 수가 음수', immortalDone, (s) => (s.artifacts = -1), (s) => expect(s.artifacts).toBe(0)],
+    ['법보의 수가 표를 넘는다', immortalDone, (s) => (s.artifacts = 6), (s) => expect(s.artifacts).toBe(B.ARTIFACTS.length)],
+    ['분파의 수가 음수', immortalDone, (s) => (s.branches = -1), (s) => expect(s.branches).toBe(0)],
+    ['분파의 수가 표를 넘는다', immortalDone, (s) => (s.branches = 1e9), (s) => expect(s.branches).toBe(B.BRANCHES.length)],
+    ['금제의 수가 터무니없이 크다', immortalDone, (s) => (s.seals = 1e9), (s) => expect([s.seals, Object.keys(s.annals).filter((k) => k.startsWith('seal-')).length]).toEqual([5, 5])],
+    ['금제의 수가 음수', immortalDone, (s) => (s.seals = -2), (s) => expect(s.seals).toBe(0)],
+    ['금제를 다 넘겼는데 금제를 건 채다', immortalDone, (s) => ((s.seals = 5), (s.sealing = true)), (s) => expect(s.sealing).toBe(false)],
+    ['하계에서 금제를 걸었고 선계의 문이 열렸다', played, (s) => ((s.sealing = true), (s.trueAt = 77)), (s) => expect([s.sealing, s.trueAt, G.trueSummitReached(s)]).toEqual([false, 0, false])],
+    ['경맥의 수가 음수', played, (s) => (s.meridians = -1), (s) => expect(s.meridians).toBe(0)],
+    ['경맥의 수가 소수', played, (s) => (s.meridians = 2.7), (s) => expect(s.meridians).toBe(2)],
+    ['생사경에 오르기 전인데 생사현관을 뚫었다', played, (s) => (s.meridians = 9), (s) => expect(s.meridians).toBe(B.MERIDIANS.length)],
+    ['경맥의 수가 생사현관을 넘는다', played, (s) => ((s.stage = s.peak = B.STAGE_DEATH_GATE), (s.meridians = 12)), (s) => expect(s.meridians).toBe(9)],
+    ['근골이 음수', played, (s) => (s.bone = -100), (s) => expect([s.bone, G.qiRate(s) > 0]).toEqual([0, true])],
+    ['지난 생의 내공이 음수', played, (s) => (s.pastQi = -1e30), (s) => expect([s.pastQi, Number.isFinite(G.rebirthGain(s))]).toEqual([0, true])],
+    ['내공과 시간이 음수', played, (s) => ((s.qi = -5), (s.time = -9)), (s) => expect([s.qi, s.time]).toEqual([0, 0])],
+    ['쉬는 시간과 대기 시간이 음수', played, (s) => ((s.rest = -3), (s.tourCooldown = -1), (s.ultCooldown = -8)), (s) => expect([s.rest, s.tourCooldown, s.ultCooldown]).toEqual([0, 0, 0])],
+    ['무공 레벨이 음수이거나 소수', played, (s) => ((s.skills.swordArt = -3), (s.skills.footwork = 12.9)), (s) => expect([s.skills.swordArt, s.skills.footwork]).toEqual([0, 12])],
+    ['심법이 0레벨', played, (s) => (s.skills.mentalArt = 0), (s) => expect(s.skills.mentalArt).toBe(1)],
+    ['깨친 초식의 수가 표를 넘는다', played, (s) => (s.forms.swordArt = 99), (s) => expect(s.forms.swordArt).toBe(B.MILESTONES.length)],
+    ['제자의 수가 음수이거나 소수', played, (s) => (s.disciples = [-5, 2.5, 85, 67]), (s) => expect(s.disciples).toEqual([0, 2, 85, 67])],
+    ['전각의 레벨이 음수', played, (s) => (s.halls.escortAgency = -4), (s) => expect(s.halls.escortAgency).toBe(0)],
+    ['영수의 레벨이 음수', immortalDone, (s) => (s.beast = -1), (s) => expect(s.beast).toBe(1)],
+    ['겨루던 상대의 번호가 음수', played, (s) => (s.duel = { foe: -1, heroHp: 10, foeHp: 10, elapsed: 0, repeat: false }), (s) => expect(s.duel).toBeNull()],
+    ['겨루던 상대의 번호가 소수', played, (s) => (s.duel = { foe: 1.5, heroHp: 10, foeHp: 10, elapsed: 0, repeat: true }), (s) => expect(s.duel).toBeNull()],
+    ['하계에서 선방의 상대와 겨루는 중', played, (s) => (s.duel = { foe: B.IMMORTAL_FOE + 2, heroHp: 10, foeHp: 10, elapsed: 0, repeat: false }), (s) => expect(s.duel).toBeNull()],
+    ['선계에서 강호의 상대와 겨루는 중', immortalDone, (s) => (s.duel = { foe: 40, heroHp: 10, foeHp: 10, elapsed: 0, repeat: true }), (s) => expect([s.duel, s.rank]).toEqual([null, 208])],
+    ['선계에서 무림대회를 치르는 중', immortalDone, (s) => (s.duel = { foe: 3, heroHp: 10, foeHp: 10, elapsed: 0, repeat: false, tour: true }), (s) => expect(s.duel).toBeNull()],
+    ['선방의 끝을 넘은 상대와 겨루는 중', immortalDone, (s) => (s.duel = { foe: 208, heroHp: 10, foeHp: 10, elapsed: 0, repeat: true }), (s) => expect(s.duel).toBeNull()],
+    ['겨룬 시간이 음수', played, (s) => (s.duel = { foe: 0, heroHp: 10, foeHp: 10, elapsed: -4, repeat: true }), (s) => expect(s.duel).toBeNull()],
+    ['회차 기록의 경지가 표 밖', played, (s) => (s.runs = [{ kind: 'rebirth', num: 1, seconds: 10, gained: 5, stage: 1e9 }, { kind: 'rebirth', num: 2, seconds: 10, gained: 5, stage: 12 }, { kind: 'kalpa', num: 1, seconds: -1, gained: 5, stage: 45 }]), (s) => expect(s.runs).toEqual([{ kind: 'rebirth', num: 2, seconds: 10, gained: 5, stage: 12 }])],
+  ])('맞춰 읽는다: %s', (_name, base, patch, check) => {
+    const restored = deserialize(tampered(base(), patch));
+    expect(restored).not.toBeNull();
+    check(restored!);
+    expectPlayable(restored!);
+  });
+
+  it('강호 기록은 범위를 본 뒤에 채운다. 터무니없는 수만큼 줄을 만들지 않는다', () => {
+    const restored = deserialize(tampered(immortalDone(), (s) => ((s.seals = 1e9), (s.annals = {}))))!;
+    // 적힐 수 있는 일에 등선하면서 오르는 연기(따로 적지 않는 줄) 하나를 더한 것이 끝이다
+    expect(Object.keys(restored.annals).length).toBeLessThanOrEqual(G.annalTotal() + 1);
   });
 });
 

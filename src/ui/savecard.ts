@@ -23,3 +23,27 @@ export function savedAgo(savedAt: number, now: number): string {
   if (seconds < 60) return `${seconds}초 전`;
   return `${Math.floor(seconds / 60)}분 전`;
 }
+
+/** 파일을 고르는 칸에서 쓰는 것만 골라 적었다. 시험에서는 흉내 낸 것을 넣는다 */
+export interface PickInput {
+  files: ArrayLike<{ name: string; text(): Promise<string> }> | null;
+  value: string;
+}
+
+/**
+ * 고른 파일을 읽는다. 고른 것이 없으면 null이고, 읽지 못했으면 text가 null이다.
+ * 읽었든 못 읽었든 고른 것을 비운다. 비우지 않으면 같은 파일을 다시 골라도 브라우저가 바뀐 것이 없다고 보고 알리지 않는다.
+ * 전에는 읽기가 실패하면 받아 주는 곳이 없어서 아무 말도 뜨지 않았고, 같은 파일을 다시 고를 수도 없었다
+ */
+export async function readPicked(input: PickInput): Promise<{ name: string; text: string | null } | null> {
+  const file = input.files?.[0];
+  if (!file) return null;
+  let text: string | null;
+  try {
+    text = await file.text();
+  } catch {
+    text = null;
+  }
+  input.value = '';
+  return { name: file.name, text };
+}

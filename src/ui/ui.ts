@@ -13,7 +13,7 @@ import { cycleTab, lockSiblings } from './modal-focus';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
-import { saveSummary, savedAgo } from './savecard';
+import { readPicked, saveSummary, savedAgo } from './savecard';
 import { goalLine, josa, nextUnlock } from './nextgoal';
 import { attachInkScroll } from './inkscroll';
 import { agoText, loadLog, pushLine, saveLog, tabColumns, type LogLine } from './logbook';
@@ -2086,12 +2086,11 @@ export function createUi(
   });
   // 파일을 고르면 바로 읽어 확인 카드를 띄운다. 전에는 고른 뒤 불러오기를 한 번 더 눌러야 했다
   $<HTMLInputElement>('save-pick').addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    void file.text().then((text) => {
-      input.value = '';
-      askAdopt(saves.preview(text.trim()), `파일 · ${file.name}`, `파일을 읽을 수 없다. ‘파일로 받기’로 저장한 파일인지 확인한다. 파일명 · ${file.name}`);
+    void readPicked(e.target as HTMLInputElement).then((picked) => {
+      if (!picked) return;
+      // 파일을 열지 못한 것과 열었는데 저장이 아닌 것을 나눠 적는다. 어느 쪽이든 지금 진행은 그대로다
+      if (picked.text === null) askAdopt(null, '', `파일을 열지 못했다. 지금 진행은 그대로다. 같은 파일을 다시 골라 본다. 파일명 · ${picked.name}`);
+      else askAdopt(saves.preview(picked.text.trim()), `파일 · ${picked.name}`, `파일을 읽을 수 없다. ‘파일로 받기’로 저장한 파일인지 확인한다. 파일명 · ${picked.name}`);
     });
   });
   // 글자를 붙여 넣으면 바로 읽어 본다. 아직 덜 붙였으면 아무것도 띄우지 않는다

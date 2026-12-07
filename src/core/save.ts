@@ -3,7 +3,18 @@
  * 정식 저장이다. 형식이 바뀌어도 이전 저장을 버리지 않고 차례로 옮긴다.
  */
 import * as B from './balance';
-import { achievementById, createState, fillAnnals, milestoneCount, syncAchievements, type GameState } from './game';
+import {
+  achievementById,
+  createState,
+  fillAnnals,
+  heroStats,
+  meridianLimit,
+  milestoneCount,
+  qiRate,
+  syncAchievements,
+  tick,
+  type GameState,
+} from './game';
 
 /** 저장 형식의 버전. 상태의 모양이 호환되지 않게 바뀌면 올리고, 옮기는 함수를 MIGRATIONS에 더한다 */
 export const SAVE_VERSION = 3;
@@ -81,6 +92,118 @@ function repair(state: GameState, fresh: GameState): void {
   if (d !== null && (typeof d !== 'object' || !['foe', 'heroHp', 'foeHp', 'elapsed'].every((key) => finite(d[key])))) state.duel = null;
 }
 
+/** 0 이상의 정수로 맞춘다. 표의 끝이 있으면 거기서 멈춘다 */
+function count(value: number, max = Infinity): number {
+  return Math.max(0, Math.min(max, Math.floor(value)));
+}
+
+/** 표의 길이가 끝인 진행 수. 표 밖의 번호는 다음 것을 찾을 때 없는 줄을 읽는다 */
+const TABLE_COUNTS = {
+  manuals: B.MANUALS.length,
+  relics: B.RELICS.length,
+  rivals: B.RIVALS.length,
+  artifacts: B.ARTIFACTS.length,
+  branches: B.BRANCHES.length,
+  seals: B.SEALS.length,
+} as const;
+/** 끝이 없는 횟수와 레벨 */
+const OPEN_COUNTS = ['springs', 'pills', 'beast', 'rebirths', 'kalpas', 'fortunesTaken', 'tourWins', 'tourBest', 'root', 'rootGrown'] as const;
+/** 음수가 될 수 없는 양과 시간. 음수가 들어오면 생산이 거꾸로 돌고 근골의 제곱근이 깨진다 */
+const AMOUNTS = [
+  'time', 'qi', 'fame', 'silver', 'incense', 'bone', 'sbone', 'lifeQi', 'pastQi', 'lifeTime',
+  'rest', 'breath', 'elixir', 'autoUpgradeTimer', 'fortuneTimer', 'fortuneBoost', 'studyLeft', 'exploreLeft',
+  'ultCooldown', 'tourCooldown', 'warProgress', 'bakeLeft', 'autoSectTimer', 'buildProgress',
+  'summitAt', 'ascendedAt', 'trueAt',
+] as const;
+
+/**
+ * 세계와 경지, 서열이 서로 맞는가. 맞지 않으면 고쳐 쓸 수 없다.
+ * 등선했는지에 따라 내공이 영력이 되고 경지와 서열의 번호가 다른 표를 가리킨다.
+ * 어긋난 것을 짐작으로 맞추면 겪은 적 없는 진행이 되므로, 읽지 않고 다음 사본에 자리를 넘긴다
+ */
+function worldFits(s: GameState): boolean {
+  if (![s.stage, s.peak, s.rank].every(Number.isInteger)) return false;
+  if (s.ascended) {
+    return (
+      s.stage >= B.IMMORTAL_STAGE &&
+      s.peak <= B.IMMORTAL_STAGE_END &&
+      s.rank >= B.IMMORTAL_FOE &&
+      s.rank <= B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT
+    );
+  }
+  return s.stage >= 0 && s.peak <= B.STAGE_LAST && s.rank >= 0 && s.rank <= B.FOE_COUNT;
+}
+
+/** 겨루던 상대가 지금 세계의 표 안에 있는가. 무림대회는 강호 서열이 끝난 뒤로도 판이 이어진다 */
+function duelFits(s: GameState): boolean {
+  const d = s.duel!;
+  if (!Number.isInteger(d.foe) || d.foe < 0 || d.elapsed < 0) return false;
+  if (typeof d.repeat !== 'boolean' || (d.tour !== undefined && typeof d.tour !== 'boolean')) return false;
+  if (d.tour) return !s.ascended;
+  return s.ascended ? d.foe >= B.IMMORTAL_FOE && d.foe < B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT : d.foe < B.FOE_COUNT;
+}
+
+/**
+ * 숫자이기는 하지만 규칙이 낼 수 없는 값을 바로잡는다. 강호 기록을 채우기 전에 부른다.
+ * 전에는 유한한지만 보아서 음수와 소수, 표 밖의 번호가 그대로 들어왔다. 최고 경지가 터무니없이 크면
+ * 기록을 채우다 화면이 멎고, 서열이나 비급의 번호가 어긋나면 상대나 다음 비급을 찾는 자리에서 멈췄다.
+ * 세계와 경지가 어긋나 고칠 수 없으면 false를 돌려준다
+ */
+function settle(state: GameState): boolean {
+  // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다. 환골탈태한 뒤에는 최고 경지가 더 높다
+  state.peak = Math.max(state.peak, state.stage);
+  if (!worldFits(state)) return false;
+
+  const numbers = state as unknown as Record<string, number>;
+  for (const key of AMOUNTS) numbers[key] = Math.max(0, numbers[key]);
+  for (const key of OPEN_COUNTS) numbers[key] = count(numbers[key]);
+  for (const [key, max] of Object.entries(TABLE_COUNTS)) numbers[key] = count(numbers[key], max);
+  // 아홉째 자리인 생사현관은 생사경에 올라 본 뒤에만 뚫린다
+  state.meridians = count(state.meridians, meridianLimit(state));
+  state.fortuneSpot = Math.min(1, Math.max(0, state.fortuneSpot));
+  for (const id of B.SKILL_ORDER) {
+    state.skills[id] = count(state.skills[id]);
+    state.forms[id] = count(state.forms[id], B.MILESTONES.length);
+  }
+  // 심법은 처음부터 열려 있다. 0이면 내공이 쌓이지 않고 다시 살 수도 없다
+  state.skills.mentalArt = Math.max(1, state.skills.mentalArt);
+  for (const id of Object.keys(state.halls) as (keyof GameState['halls'])[]) state.halls[id] = count(state.halls[id]);
+  state.disciples = state.disciples.map((v) => count(v));
+
+  // 다 읽은 장경각에서 해독이 끝나면 비급의 수가 표를 넘는다
+  if (state.studying && state.manuals >= B.MANUALS.length) {
+    state.studying = false;
+    state.studyLeft = 0;
+  }
+  // 금제와 선계의 문은 선계의 것이다. 하계에 남아 있으면 등선하지도 않고 끝맺음이 뜬다
+  if (!state.ascended) state.trueAt = 0;
+  if (!state.ascended || state.seals >= B.SEALS.length) state.sealing = false;
+  if (state.duel !== null && !duelFits(state)) state.duel = null;
+  return true;
+}
+
+function allFinite(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (value !== null && typeof value === 'object') return Object.values(value).every(allFinite);
+  return true;
+}
+
+/**
+ * 첫 화면이 하는 셈과 첫 틱을 사본에 미리 해 본다. 멈추거나 숫자가 깨지면 쓸 수 없는 저장이다.
+ * 끝이 없는 값(레벨, 제자 수, 연승)이 터무니없이 크면 배수가 무한이 된다. 그대로 들이면 10초 뒤에
+ * 내공이 null로 적혀서, 다음에 열 때 읽을 수 없는 저장이 멀쩡한 사본을 덮고 있다
+ */
+function usable(state: GameState): boolean {
+  try {
+    const probe = JSON.parse(JSON.stringify(state)) as GameState;
+    if (!allFinite(heroStats(probe)) || !Number.isFinite(qiRate(probe))) return false;
+    tick(probe);
+    return allFinite(probe);
+  } catch {
+    return false;
+  }
+}
+
 /** 저장된 글자를 상태로 되돌린다. 읽을 수 없거나 옮길 수 없는 버전이면 null */
 export function deserialize(text: string | null): GameState | null {
   if (!text) return null;
@@ -104,8 +227,8 @@ export function deserialize(text: string | null): GameState | null {
     state.disciples = fresh.disciples.map((v, i) => saved.disciples?.[i] ?? v);
     state.forms = { ...fresh.forms, ...saved.forms };
     repair(state, fresh);
-    // 최고 경지를 따로 적기 전의 저장은 지금 경지를 최고 경지로 본다
-    state.peak = Math.max(state.peak, state.stage);
+    // 강호 기록은 최고 경지와 금제의 수만큼 채운다. 그 전에 범위를 본다
+    if (!settle(state)) return null;
     // 깨친 초식을 적기 전의 저장은 지금 레벨로 셈한다. 환골탈태한 적이 있으면 올라 본 경지의 기준 레벨로 본다
     if (saved.forms === undefined) {
       const reached = state.rebirths > 0 ? B.REFERENCE_LEVELS[Math.min(state.peak, B.REFERENCE_LEVELS.length - 1)].swordArt : 0;
@@ -130,7 +253,13 @@ export function deserialize(text: string | null): GameState | null {
               finite(r.num) &&
               finite(r.seconds) &&
               finite(r.gained) &&
-              finite(r.stage),
+              r.num >= 0 &&
+              r.seconds >= 0 &&
+              r.gained >= 0 &&
+              // 회차 비교표가 이 번호로 경지의 이름을 찾는다
+              Number.isInteger(r.stage) &&
+              r.stage >= 0 &&
+              r.stage <= B.IMMORTAL_STAGE_END,
           )
           .slice(-30)
       : [];
@@ -144,7 +273,7 @@ export function deserialize(text: string | null): GameState | null {
       : [];
     state.codexClaimed = Math.max(0, Math.min(B.CODEX_TIERS.length, Math.floor(state.codexClaimed)));
     state.title = typeof saved.title === 'string' && state.achievements.includes(saved.title) ? saved.title : '';
-    return state;
+    return usable(state) ? state : null;
   } catch {
     return null;
   }

@@ -57,3 +57,11 @@ it('비동기 저장을 기다리는 사이 다른 탭이 맡으면 어느 사�
   expect(await writing).toBe(false);
   expect(rows.size).toBe(0);
 });
+
+it('범위가 어긋나 거부한 사본은 손상으로 알리고 원본을 그대로 둔다', async () => {
+  // 등선하지 않았는데 경지가 선계의 것이다. 고쳐 읽으면 겪은 적 없는 진행이 원본을 덮는다
+  const rejected = JSON.stringify({ app: 'murim-sect', version: 3, savedAt: 30, state: { ...previous, stage: 30, peak: 30 } });
+  rows.set(key, rejected);
+  expect(await load()).toEqual({ problem: 'invalid' });
+  expect(rows.get(key)).toBe(rejected);
+});
