@@ -15,6 +15,7 @@
 | [roadmap.md](roadmap.md) | 개발 단계와 통과 기준, 단계마다 만든 것 | 계속 추가 |
 | [text-review.md](text-review.md) | 플레이어 문구 82건의 검수 결과와 화면 길이, 2차 검수(줄이 넘어가는 자리) | 기록 |
 | [code-review.md](code-review.md) | 1.40.10 전체 리뷰와 후속 수정 검증 | 기록 |
+| [visual-upgrade-plan.md](visual-upgrade-plan.md) | 화면과 연출의 다음 단계(Track B+) 기획. 네 축 스물여덟 항목과 워커 셋의 파일 소유권 | 계속 추가 |
 | [risks.md](risks.md) | 위험 요소와 대응, 지금의 모습 | 확정 |
 | [glossary.md](glossary.md) | 용어 풀이와 코드의 식별자 | 확정 |
 | [design/core-loop.md](design/core-loop.md) | 핵심 루프와 단기, 중기, 장기 목표 | 확정 |
