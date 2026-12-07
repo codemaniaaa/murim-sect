@@ -9,7 +9,7 @@ import { BREAK_GATHER_MS, KALPA_MS, applyCalm, calmChoice, deviceCalm, prefersCa
 import type { Backdrop } from '../sound';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { createGuide } from './guide';
-import { cycleTab, lockSiblings } from './modal-focus';
+import { cycleTab, lockSiblings, replaceWithFocus } from './modal-focus';
 import { momentOf, MOMENTS, type MomentId } from './moment';
 import { CREDITS, FONTS, realmSeal, tallyLines, whenText } from './record';
 import { SCALE_CHOICES, applyScale, choiceLabel, loadChoice, saveChoice, scaleButtonLabel } from './scale';
@@ -155,6 +155,42 @@ type ItemKey = keyof typeof sprites.item;
 /** 주 재화의 이름. 등선한 뒤로는 영력이다 */
 function qiName(s: G.GameState): string {
   return s.ascended ? '영력' : '내공';
+}
+
+/** 깊은 폐관에서 돌아왔을 때 족자에 적을 줄들. 천겁을 넘겼으면 하락 화살표 대신 천겁 횟수와 지금 경지를 한 줄에 묶는다 */
+export function seclusionReturnLines(
+  report: G.SeclusionReport,
+  ascended: boolean,
+  events: readonly G.GameEvent[] = [],
+): [string, string][] {
+  const energy = ascended ? '영력' : '내공';
+  const lines: [string, string][] = [];
+  lines.push([energy, `+${formatNumber(report.qi)}`]);
+  if (report.bonusQi > 0) lines.push(['그중 폐관실 몫', `+${formatNumber(report.bonusQi)}`]);
+  if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
+  if (report.kalpas > 0) {
+    lines.push(['경지', `천겁 ${report.kalpas}회 · ${G.stageName(report.stageAfter)}에서 수련 중`]);
+  } else if (report.stageAfter !== report.stageBefore) {
+    lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
+  }
+  // 선계에서 꺾는 것은 선방의 상대다
+  if (report.foes > 0) {
+    lines.push([ascended ? '선방' : '강호 서열', `${report.foes}명을 꺾었다`]);
+  }
+  if (report.levels > 0) lines.push([ascended ? '공법' : '무공', `+${report.levels}레벨`]);
+  if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
+  if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
+  if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
+  if (report.springs > 0) lines.push(['영천수', `${formatNumber(report.springs)}병을 길어 왔다`]);
+  if (report.pills > 0) lines.push(['단약', `${formatNumber(report.pills)}알을 구웠다`]);
+  if (report.disciples > 0) lines.push(['분신', `제자 ${formatNumber(report.disciples)}명을 들였다`]);
+  if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
+  // 비운 사이에 도겁에 닿아 금제가 풀렸으면 적는다
+  for (const e of events) if (e.type === 'seal') lines.push(['금제', `${B.SEALS[e.index].name} 금제를 넘겼다`]);
+  if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
+  // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
+  for (const e of events) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
+  return lines;
 }
 
 /**
@@ -3591,13 +3627,13 @@ export function createUi(
       const html = codexViewHtml(s, assetUrl);
       if (annalsCodex !== html) {
         annalsCodex = html;
-        $('annals-codex').innerHTML = html;
+        replaceWithFocus($('annals-codex'), html, annalsPanel.querySelector<HTMLElement>('[data-annals-tab].on') ?? $('annals-close'));
       }
     } else {
       const html = achievementsViewHtml(s);
       if (annalsAch !== html) {
         annalsAch = html;
-        $('annals-ach').innerHTML = html;
+        replaceWithFocus($('annals-ach'), html, annalsPanel.querySelector<HTMLElement>('[data-annals-tab].on') ?? $('annals-close'));
       }
     }
   }
@@ -4166,31 +4202,7 @@ export function createUi(
       const energy = qiName(getState());
       log(`${formatDuration(report.seconds)}간 폐관 수련을 했다. ${energy} +${formatNumber(report.qi)}`);
       // 깊은 폐관에서 돌아왔다. 쌓인 것을 족자에 한 줄씩 차례로 적는다
-      const lines: [string, string][] = [];
-      lines.push([energy, `+${formatNumber(report.qi)}`]);
-      if (report.bonusQi > 0) lines.push(['그중 폐관실 몫', `+${formatNumber(report.bonusQi)}`]);
-      if (report.silver > 0) lines.push(['은자', `+${formatNumber(report.silver)}`]);
-      if (report.stageAfter !== report.stageBefore) {
-        lines.push(['경지', `${G.stageName(report.stageBefore)} → ${G.stageName(report.stageAfter)}`]);
-      }
-      // 선계에서 꺾는 것은 선방의 상대다
-      if (report.foes > 0) {
-        lines.push([getState().ascended ? '선방' : '강호 서열', `${report.foes}명을 꺾었다`]);
-      }
-      if (report.levels > 0) lines.push([getState().ascended ? '공법' : '무공', `+${report.levels}레벨`]);
-      if (report.tourAfter > report.tourBefore) lines.push(['무림대회', `${report.tourBefore}연승 → ${report.tourAfter}연승`]);
-      if (report.manuals > 0) lines.push(['비급', `${report.manuals}권을 해독했다`]);
-      if (report.relics > 0) lines.push(['유물', `${report.relics}점을 가져왔다`]);
-      if (report.springs > 0) lines.push(['영천수', `${formatNumber(report.springs)}병을 길어 왔다`]);
-      if (report.pills > 0) lines.push(['단약', `${formatNumber(report.pills)}알을 구웠다`]);
-      if (report.disciples > 0) lines.push(['분신', `제자 ${formatNumber(report.disciples)}명을 들였다`]);
-      if (report.branches > 0) lines.push(['하계 분파', `${report.branches}곳을 세웠다`]);
-      if (report.kalpas > 0) lines.push(['천겁', `${report.kalpas}번 넘겼다`]);
-      // 비운 사이에 도겁에 닿아 금제가 풀렸으면 적는다
-      for (const e of pending) if (e.type === 'seal') lines.push(['금제', `${B.SEALS[e.index].name} 금제를 넘겼다`]);
-      if (report.rivals > 0) lines.push(['문파 대전', `${report.rivals}곳을 복속시켰다`]);
-      // 그사이에 새로 열린 기능이 있으면 맨 아래에 적는다
-      for (const e of pending) if (e.type === 'unlock') lines.push(['새로 열린 것', UNLOCK_TEXT[e.what]]);
+      const lines = seclusionReturnLines(report, getState().ascended, pending);
       setText($('return-title'), `폐관 수련 ${formatDuration(report.seconds)}`);
       $('return-lines').innerHTML = lines
         .map(([name, value], i) => `<li style="animation-delay: ${0.5 + i * 0.22}s"><span>${name}</span><b>${value}</b></li>`)

@@ -53,6 +53,17 @@ export function restFor(roll: number): number {
   return REST_MIN + (REST_MAX - REST_MIN) * Math.max(0, Math.min(1, roll));
 }
 
+/** 보이는 상태에서 일시적 AbortError로 같은 곡을 다시 시도하는 최대 횟수 */
+const MAX_ABORT_RETRIES = 3;
+
+function isAbortError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'name' in err && (err as { name?: unknown }).name === 'AbortError';
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+}
+
 /** 나고 있는 곡 */
 interface Playing {
   world: World;
@@ -61,6 +72,16 @@ interface Playing {
   gain: GainNode;
   /** 잦아드는 중이다. 끝나도 쉬는 시간을 새로 잡지 않는다 */
   leaving: boolean;
+  /** pause, src 제거, gain 해제를 이미 마쳤는가 */
+  cleaned: boolean;
+  /** 최신 element.play() 요청 번호. 이전 요청의 늦은 실패를 가려낸다 */
+  playSeq: number;
+  /** 중단된 같은 곡을 다음 박자나 복귀 때 다시 이어서 틀어야 하는가 */
+  needsPlay: boolean;
+  /** 보이는 상태에서 AbortError로 재시도한 횟수 */
+  retries: number;
+  /** leave() 정리 타이머 */
+  leaveTimer: number;
 }
 
 export class Music {
@@ -70,6 +91,7 @@ export class Music {
   private wait = FIRST_WAIT;
   private held = false;
   private timer = 0;
+  private holdTimer = 0;
   private lastTick = 0;
   /** 세계마다 마지막에 튼 곡의 번호 */
   private readonly last: Record<World, number> = { mortal: -1, immortal: -1 };
@@ -98,24 +120,23 @@ export class Music {
     this.world = wanted;
     if (this.playing && this.playing.world !== wanted) this.leave(this.playing, fade);
     if (!wanted) {
-      window.clearInterval(this.timer);
-      this.timer = 0;
+      this.stopTimer();
       return;
     }
     // 세계가 바뀌었으면 연출이 지나간 뒤에, 껐다 켰으면 곧 난다
     if (before !== null) this.wait = WORLD_WAIT;
     else this.wait = Math.min(this.wait, FIRST_WAIT);
-    if (!this.timer) {
-      this.lastTick = performance.now();
-      this.timer = window.setInterval(() => this.tick(), TICK_MS);
-    }
+    this.startTimer();
   }
 
   /** 탭을 떠나면 그 자리에서 멈추고, 돌아오면 이어서 튼다. 쉬는 시간도 멈춘 동안에는 가지 않는다 */
   hold(held: boolean): void {
     if (held === this.held) return;
     this.held = held;
+    this.clearHoldTimer();
     this.lastTick = performance.now();
+    if (held) this.stopTimer();
+    else this.startTimer();
     const playing = this.playing;
     if (!playing || playing.leaving) return;
     const now = this.ctx.currentTime;
@@ -123,13 +144,35 @@ export class Music {
     playing.gain.gain.setValueAtTime(playing.gain.gain.value, now);
     if (held) {
       playing.gain.gain.linearRampToValueAtTime(0, now + HIDE_SECONDS);
-      window.setTimeout(() => {
-        if (this.held && this.playing === playing) playing.element.pause();
+      this.holdTimer = window.setTimeout(() => {
+        this.holdTimer = 0;
+        if (this.held && this.playing === playing && !playing.leaving) {
+          playing.element.pause();
+        }
       }, HIDE_SECONDS * 1000);
     } else {
+      playing.retries = 0;
       playing.gain.gain.linearRampToValueAtTime(GAIN, now + RETURN_SECONDS);
-      void playing.element.play().catch(() => this.finish(playing));
+      this.playTrack(playing);
     }
+  }
+
+  private startTimer(): void {
+    if (this.timer || !this.world || this.held) return;
+    this.lastTick = performance.now();
+    this.timer = window.setInterval(() => this.tick(), TICK_MS);
+  }
+
+  private stopTimer(): void {
+    if (!this.timer) return;
+    window.clearInterval(this.timer);
+    this.timer = 0;
+  }
+
+  private clearHoldTimer(): void {
+    if (!this.holdTimer) return;
+    window.clearTimeout(this.holdTimer);
+    this.holdTimer = 0;
   }
 
   private tick(): void {
@@ -137,7 +180,11 @@ export class Music {
     // 탭이 가려지면 이 간격이 늘어진다. 한 번에 2초 넘게는 세지 않는다
     const passed = Math.min(2, (now - this.lastTick) / 1000);
     this.lastTick = now;
-    if (this.held || !this.world || this.playing) return;
+    if (this.held || !this.world) return;
+    if (this.playing) {
+      if (this.playing.needsPlay && !this.playing.leaving) this.playTrack(this.playing);
+      return;
+    }
     this.wait -= passed;
     if (this.wait <= 0) this.start(this.world);
   }
@@ -154,38 +201,112 @@ export class Music {
       const gain = this.ctx.createGain();
       gain.gain.value = GAIN;
       this.ctx.createMediaElementSource(element).connect(gain).connect(this.out);
-      const playing: Playing = { world, file: track.file, element, gain, leaving: false };
+      const playing: Playing = {
+        world,
+        file: track.file,
+        element,
+        gain,
+        leaving: false,
+        cleaned: false,
+        playSeq: 0,
+        needsPlay: false,
+        retries: 0,
+        leaveTimer: 0,
+      };
       this.playing = playing;
       element.addEventListener('ended', () => this.finish(playing));
       element.addEventListener('error', () => this.finish(playing));
-      void element.play().catch(() => this.finish(playing));
+      this.playTrack(playing);
     } catch {
       // 틀지 못하면 쉬었다가 다음 곡을 본다
       this.wait = restFor(Math.random());
     }
   }
 
+  private playTrack(playing: Playing): void {
+    if (this.playing !== playing || playing.leaving) return;
+    if (this.held) {
+      playing.needsPlay = true;
+      return;
+    }
+    const seq = ++playing.playSeq;
+    playing.needsPlay = false;
+    let attempt: Promise<void> | undefined;
+    try {
+      attempt = playing.element.play();
+    } catch (err) {
+      this.onPlayError(playing, seq, err);
+      return;
+    }
+    void Promise.resolve(attempt).then(
+      () => {
+        if (this.playing !== playing || playing.leaving || playing.playSeq !== seq) return;
+        playing.retries = 0;
+        // play()가 풀린 시점에 이미 숨겨져 멈춤 타이머까지 지나갔다면 바로 멈춰 둔다
+        if (this.held && !this.holdTimer) {
+          playing.needsPlay = true;
+          playing.element.pause();
+        }
+      },
+      (err: unknown) => {
+        this.onPlayError(playing, seq, err);
+      },
+    );
+  }
+
+  private onPlayError(playing: Playing, seq: number, err: unknown): void {
+    if (this.playing !== playing || playing.leaving || playing.playSeq !== seq) return;
+    const aborted = isAbortError(err);
+    const hidden = this.held || isDocumentHidden();
+    if (hidden || aborted) {
+      playing.needsPlay = true;
+      if (aborted && !hidden) {
+        playing.retries += 1;
+        if (playing.retries > MAX_ABORT_RETRIES) this.finish(playing);
+      }
+      return;
+    }
+    this.finish(playing);
+  }
+
+  private cleanup(playing: Playing): void {
+    if (playing.cleaned) return;
+    playing.cleaned = true;
+    if (playing.leaveTimer) {
+      window.clearTimeout(playing.leaveTimer);
+      playing.leaveTimer = 0;
+    }
+    playing.element.pause();
+    playing.element.removeAttribute('src');
+    playing.gain.disconnect();
+  }
+
   /** 곡이 끝났다. 쉬는 시간을 잡는다 */
   private finish(playing: Playing): void {
-    playing.gain.disconnect();
-    if (this.playing !== playing) return;
-    this.playing = null;
-    if (!playing.leaving) this.wait = restFor(Math.random());
+    const wasCurrent = this.playing === playing;
+    if (wasCurrent) {
+      this.clearHoldTimer();
+      this.playing = null;
+      if (!playing.leaving) this.wait = restFor(Math.random());
+    }
+    this.cleanup(playing);
   }
 
   /** 나던 곡을 잦아들게 하고 멈춘다 */
   private leave(playing: Playing, fade: number): void {
     playing.leaving = true;
-    this.playing = null;
+    if (this.playing === playing) {
+      this.clearHoldTimer();
+      this.playing = null;
+    }
     const now = this.ctx.currentTime;
     playing.gain.gain.cancelScheduledValues(now);
     playing.gain.gain.setValueAtTime(playing.gain.gain.value, now);
     playing.gain.gain.linearRampToValueAtTime(0, now + fade);
-    window.setTimeout(
+    playing.leaveTimer = window.setTimeout(
       () => {
-        playing.element.pause();
-        playing.element.removeAttribute('src');
-        playing.gain.disconnect();
+        playing.leaveTimer = 0;
+        this.cleanup(playing);
       },
       fade * 1000 + 100,
     );

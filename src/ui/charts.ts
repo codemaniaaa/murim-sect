@@ -38,11 +38,11 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
   const pts = realmTimelinePoints(annals);
   if (pts.length < 2) return '';
   const W = 820;
-  const H = 204;
-  const padL = 62;
-  const padR = 34;
-  const padT = 30;
-  const padB = 30;
+  const H = 236;
+  const padL = 104;
+  const padR = 44;
+  const padT = 46;
+  const padB = 46;
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
   const maxAt = Math.max(1, pts[pts.length - 1].at);
@@ -69,14 +69,16 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
 
   const dots = coords
     .map((p, i) => {
+      const first = i === 0;
       const last = i === coords.length - 1;
-      const r = last ? 6 : 4.2;
+      const r = last ? 6.5 : 4.5;
       const cls = last ? 'chart-dot peak' : 'chart-dot';
       // 시작점은 가파르게 오르는 초반 선·두 번째 점과 겹치지 않게 점 왼쪽에 둔다
+      const sealCls = first ? 'chart-seal chart-seal-start' : last ? 'chart-seal chart-seal-end' : 'chart-seal chart-seal-mid';
       const label = labelled.has(i)
-        ? i === 0
-          ? `<text class="chart-seal" x="${(p.x - 11).toFixed(1)}" y="${(p.y + 5).toFixed(1)}" text-anchor="end">${p.seal}</text>`
-          : `<text class="chart-seal" x="${p.x.toFixed(1)}" y="${(p.y - 12).toFixed(1)}" text-anchor="middle">${p.seal}</text>`
+        ? first
+          ? `<text class="${sealCls}" x="${(p.x - 12).toFixed(1)}" y="${(p.y + 7).toFixed(1)}" text-anchor="end">${p.seal}</text>`
+          : `<text class="${sealCls}" x="${p.x.toFixed(1)}" y="${(p.y - (last ? 13 : 12)).toFixed(1)}" text-anchor="middle">${p.seal}</text>`
         : '';
       return `<circle class="${cls}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}"><title>${p.name} · ${formatDuration(p.at)}</title></circle>${label}`;
     })
@@ -92,15 +94,15 @@ export function realmTimelineSvg(annals: Record<string, number>): string {
       <line class="chart-grid" x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" />
       <line class="chart-grid" x1="${padL}" y1="${(padT + innerH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + innerH / 2).toFixed(1)}" />
       <line class="chart-axis" x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" />
-      <text class="chart-tick" x="${padL - 10}" y="${padT + 4}" text-anchor="end">${peak.name}</text>
+      <text class="chart-tick chart-tick-realm" x="${padL - 10}" y="${padT + 6}" text-anchor="end">${peak.name}</text>
       <polygon class="chart-area" points="${area}" />
       <polyline class="chart-line" points="${line}" />
       ${dots}
-      <text class="chart-tick" x="${padL}" y="${H - 8}" text-anchor="start">0</text>
-      <text class="chart-tick" x="${(padL + innerW * 0.25).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(q1At)}</text>
-      <text class="chart-tick" x="${(padL + innerW * 0.5).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(midAt)}</text>
-      <text class="chart-tick" x="${(padL + innerW * 0.75).toFixed(1)}" y="${H - 8}" text-anchor="middle">${formatDuration(q3At)}</text>
-      <text class="chart-tick" x="${W - padR}" y="${H - 8}" text-anchor="end">${formatDuration(maxAt)}</text>
+      <text class="chart-tick chart-tick-start" x="${padL}" y="${H - 10}" text-anchor="start">0</text>
+      <text class="chart-tick chart-tick-quarter" x="${(padL + innerW * 0.25).toFixed(1)}" y="${H - 10}" text-anchor="middle">${formatDuration(q1At)}</text>
+      <text class="chart-tick chart-tick-mid" x="${(padL + innerW * 0.5).toFixed(1)}" y="${H - 10}" text-anchor="middle">${formatDuration(midAt)}</text>
+      <text class="chart-tick chart-tick-quarter" x="${(padL + innerW * 0.75).toFixed(1)}" y="${H - 10}" text-anchor="middle">${formatDuration(q3At)}</text>
+      <text class="chart-tick chart-tick-end" x="${W - padR}" y="${H - 10}" text-anchor="end">${formatDuration(maxAt)}</text>
     </svg>
   </div>`;
 }

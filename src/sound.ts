@@ -530,14 +530,64 @@ export class Sound {
   /** 지금 무대에 어울리는 환경음과 음악의 세계. 게임이 알려 준다 */
   private scene: AmbienceName | null = null;
   private world: World | null = null;
+  /** AudioContext가 running이 되면 떼어 낼 초기 깨우기 리스너 */
+  private readonly onWake = () => this.wake();
+  private readonly onVisibility = () => this.onVisibilityChange();
+  private wakeListening = false;
+  /** 진행 중인 resume() 요청. 완료 전 들어온 첫 조작음을 1회 이어 내는 데 쓴다 */
+  private resuming: Promise<void> | null = null;
+  /** resume() 완료를 기다리는 효과음 1건. 탭이 숨겨지거나 음소거되면 즉시 비운다 */
+  private pending: { patch: Patch; need: SoundLevel } | null = null;
 
   constructor() {
     // 브라우저는 화면을 한 번 누르기 전에는 소리를 내지 않는다. 처음 누를 때 소리 낼 준비를 한다
-    const wake = () => this.wake();
-    window.addEventListener('pointerdown', wake, { passive: true });
-    window.addEventListener('keydown', wake, { passive: true });
+    this.listenWake();
     // 다른 탭으로 가면 환경음이 잦아들고 음악이 멈춘다. 돌아오면 다시 난다
-    document.addEventListener('visibilitychange', () => this.syncBackdrop());
+    document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  private listenWake(): void {
+    if (this.wakeListening) return;
+    this.wakeListening = true;
+    window.addEventListener('pointerdown', this.onWake, { passive: true });
+    window.addEventListener('keydown', this.onWake, { passive: true });
+  }
+
+  private unlistenWake(): void {
+    if (!this.wakeListening) return;
+    this.wakeListening = false;
+    window.removeEventListener('pointerdown', this.onWake);
+    window.removeEventListener('keydown', this.onWake);
+  }
+
+  private onVisibilityChange(): void {
+    if (document.visibilityState === 'hidden') this.pending = null;
+    this.syncBackdrop();
+  }
+
+  private onStateChange(): void {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'running') {
+      this.onRunning();
+      return;
+    }
+    if (this.ctx.state !== 'closed') this.listenWake();
+    this.syncBackdrop();
+  }
+
+  private onRunning(): void {
+    this.unlistenWake();
+    this.syncBackdrop();
+    this.flushPending();
+  }
+
+  private flushPending(): void {
+    const pending = this.pending;
+    this.pending = null;
+    if (!pending || !this.ctx || this.ctx.state !== 'running') return;
+    if (document.visibilityState === 'hidden') return;
+    if (this.level < pending.need) return;
+    this.play(pending.patch, pending.need);
   }
 
   getBackdrop(): Backdrop {
@@ -576,7 +626,9 @@ export class Sound {
     // 껐는데도 한참 들려서 꺼지지 않은 것처럼 느껴졌다(사용자가 짚었다). 탭을 가릴 때와 같이 아주 짧게 잦아든다.
     // 울리고 있던 효과음도 같이 끊는다
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : gainFor(this.volume), this.ctx.currentTime, MUTE_GLIDE);
-    if (!muted) {
+    if (muted) {
+      this.pending = null;
+    } else {
       this.wake();
       this.play('bell');
     }
@@ -661,8 +713,8 @@ export class Sound {
     const hidden = document.visibilityState === 'hidden';
     const on = this.liveBackdrop;
     this.ambience.set(on.ambience && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : fade);
-    this.music.set(on.music && live ? this.world : null, fade);
     this.music.hold(hidden);
+    this.music.set(on.music && live ? this.world : null, fade);
   }
 
   /** 효과음의 켬과 '큰 순간에만' */
@@ -675,6 +727,7 @@ export class Sound {
     this.effects = { ...next };
     this.keepText(STORE_KEY, String(effectsLevel(next.on, next.moments)));
     this.keepText(MOMENTS_KEY, next.moments ? '1' : '0');
+    if (!next.on || (this.pending && this.level < this.pending.need)) this.pending = null;
     // 켰을 때만 무엇이 나는지 한 번 들려준다
     if (next.on && !wasOn) {
       this.wake();
@@ -745,11 +798,33 @@ export class Sound {
         musicOut.connect(this.ctx.destination);
         this.musicOut = musicOut;
         this.music = new Music(this.ctx, musicOut);
-        this.ctx.addEventListener('statechange', () => this.syncBackdrop());
+        this.ctx.addEventListener('statechange', () => this.onStateChange());
         void this.loadFiles(this.ctx);
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
-      this.syncBackdrop();
+      if (this.ctx.state === 'running') {
+        this.onRunning();
+      } else if (this.ctx.state !== 'closed') {
+        const ctx = this.ctx;
+        const attempt = Promise.resolve(ctx.resume());
+        this.resuming = attempt;
+        this.syncBackdrop();
+        void attempt.then(
+          () => {
+            if (this.resuming === attempt) this.resuming = null;
+            if (this.ctx !== ctx) return;
+            if (ctx.state === 'running') this.onRunning();
+            else if (this.resuming === null) this.pending = null;
+          },
+          () => {
+            if (this.resuming === attempt) {
+              this.resuming = null;
+              this.pending = null;
+            }
+          },
+        );
+      } else {
+        this.syncBackdrop();
+      }
     } catch {
       // 소리를 낼 수 없는 환경이면 소리 없이 돈다
       this.ctx = null;
@@ -760,6 +835,8 @@ export class Sound {
       this.musicOut = null;
       this.ambience = null;
       this.music = null;
+      this.resuming = null;
+      this.pending = null;
     }
   }
 
@@ -794,7 +871,15 @@ export class Sound {
   play(patch: Patch, need: SoundLevel = 1): void {
     const out = NEAR.includes(patch) ? this.near : this.far;
     if (this.level < need || !this.ctx || !out) return;
-    if (this.ctx.state !== 'running' || document.visibilityState === 'hidden') return;
+    if (document.visibilityState === 'hidden') return;
+    if (this.ctx.state !== 'running') {
+      // resume() 완료 전에 들어온 첫 조작음은 최신 1건만 기억해 두었다가 running이 되면 1회 낸다.
+      // 큰 순간·해제 피드백(need <= 1)이 대기 중일 때는 잦은 타격음(need 2)이 덮지 않게 한다
+      if (this.resuming !== null && (!this.pending || need <= this.pending.need)) {
+        this.pending = { patch, need };
+      }
+      return;
+    }
     const now = this.ctx.currentTime;
     if (now - (this.last.get(patch) ?? -100) < GAP[patch]) return;
     this.last.set(patch, now);
@@ -809,6 +894,7 @@ export class Sound {
         const amp = this.ctx.createGain();
         amp.gain.value = FILE_GAIN[patch] * take.gain;
         source.connect(amp).connect(out);
+        source.onended = () => amp.disconnect();
         source.start(now + 0.005);
         return;
       }

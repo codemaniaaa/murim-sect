@@ -37,4 +37,34 @@ describe('강호 기록 타임라인 차트와 회차 비교표', () => {
     expect(loaded).not.toBeNull();
     expect(loaded!.runs).toEqual([]);
   });
+
+  it('연표 SVG는 좁은 화면 반응형 축소를 위해 첫·중간·마지막 경지 한자와 시간 눈금 클래스를 구분해 붙인다', () => {
+    const svg = realmTimelineSvg({
+      'realm-0': 0,
+      'realm-1': 300,
+      'realm-3': 1800,
+      'realm-5': 5400,
+      'realm-8': 12000,
+    });
+    expect(svg).toContain('class="chart-tick chart-tick-realm"');
+    expect(svg).toContain('class="chart-tick chart-tick-start"');
+    expect(svg).toContain('class="chart-tick chart-tick-mid"');
+    expect(svg).toContain('class="chart-tick chart-tick-end"');
+    expect(svg.match(/class="chart-tick chart-tick-quarter"/g)).toHaveLength(2);
+    expect(svg).toContain('class="chart-seal chart-seal-start"');
+    expect(svg).toContain('class="chart-seal chart-seal-mid"');
+    expect(svg).toContain('class="chart-seal chart-seal-end"');
+  });
+
+  it('경지가 둘뿐이면 시작·끝 경지 한자만 표시하고 선계 경지 기록도 1인자 호출로 그린다', () => {
+    const two = realmTimelineSvg({ 'realm-0': 0, 'realm-1': 240 });
+    expect(two).toContain('class="chart-seal chart-seal-start"');
+    expect(two).toContain('class="chart-seal chart-seal-end"');
+    expect(two).not.toContain('chart-seal-mid');
+
+    const immortal = realmTimelineSvg({ 'realm-0': 0, 'realm-8': 36000, 'realm-9': 42000, 'realm-12': 96000 });
+    expect(immortal).toContain('class="chart-seal chart-seal-start"');
+    expect(immortal).toContain('class="chart-seal chart-seal-mid"');
+    expect(immortal).toContain('class="chart-seal chart-seal-end"');
+  });
 });

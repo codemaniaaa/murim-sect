@@ -1,6 +1,7 @@
 import './ending.css';
 import { prefersCalm } from '../timing';
 import { escapeHtml } from './escape';
+import { cycleTab, lockSiblings } from './modal-focus';
 
 /** 끝맺음 장면에 적을 것. 지금의 진행에서 뽑아 넘겨받는다 */
 export interface EndingInfo {
@@ -43,6 +44,7 @@ export function showEnding(info: EndingInfo): EndingHandle {
   const screen = document.createElement('div');
   screen.className = 'ending';
   screen.setAttribute('role', 'dialog');
+  screen.setAttribute('aria-modal', 'true');
   screen.setAttribute('aria-label', '끝맺음');
   const journey = info.journey.map((e) => `<li><span>${escapeHtml(e.label)}</span><i aria-hidden="true"></i><b>${escapeHtml(e.when)}</b></li>`).join('');
   const tally = info.tally.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><i aria-hidden="true"></i><b>${escapeHtml(v)}</b></li>`).join('');
@@ -97,7 +99,9 @@ export function showEnding(info: EndingInfo): EndingHandle {
     </div>`;
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
   find('.ending-sky').style.backgroundImage = `url("${info.art}")`;
+  const opener = document.activeElement;
   document.body.appendChild(screen);
+  const unlock = lockSiblings(screen);
 
   const pane = find('.ending-window');
   const roll = find('.ending-roll');
@@ -121,11 +125,12 @@ export function showEnding(info: EndingInfo): EndingHandle {
     }
     motion?.cancel();
     motion = null;
+    const skipFocused = document.activeElement === skip || skip.contains(document.activeElement);
     screen.classList.add('settled');
     pane.scrollTop = toEnd ? pane.scrollHeight : offset;
     skip.hidden = true;
     close.hidden = false;
-    if (toEnd) close.focus({ preventScroll: true });
+    if ((toEnd || skipFocused) && !screen.inert) close.focus({ preventScroll: true });
   };
 
   const start = () => {
@@ -162,18 +167,29 @@ export function showEnding(info: EndingInfo): EndingHandle {
     const leave = () => {
       if (screen.classList.contains('closing')) return;
       screen.classList.add('closing');
+      window.clearTimeout(hold);
       window.removeEventListener('resize', halt);
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keydown', onKey, true);
+      const wasInert = screen.inert;
+      screen.inert = true;
+      if (!wasInert) {
+        unlock();
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      }
       window.setTimeout(() => screen.remove(), CLOSE_MS);
       resolve();
     };
     const onKey = (e: KeyboardEvent) => {
+      if (screen.inert) return;
+      cycleTab(e, screen);
       if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
       // 오르는 동안에는 끝으로 건너뛰고, 다 오른 뒤에는 닫는다
       if (settled) leave();
       else settle(true);
     };
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     screen.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
       if (act === 'skip') settle(true);

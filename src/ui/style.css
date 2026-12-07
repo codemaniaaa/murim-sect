@@ -653,6 +653,7 @@ button.active:hover {
   contain: size;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -1732,6 +1733,7 @@ button.info[aria-expanded='true'] {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  max-width: 100%;
   /* 전의 한 줄짜리 단추와 높이를 맞춘다. 화면 한 장에 다 들어와야 한다 */
   padding: 0 0.4375rem 0 0.0625rem;
   text-align: left;
@@ -2384,6 +2386,57 @@ button.info[aria-expanded='true'] {
   }
 }
 
+/* 두 권씩 놓인 상태에서 열이 25rem 아래로 좁아지면 책등·여백·도장을 줄여 비용과 이름이 잘리지 않게 한다 */
+@container column (min-width: 21rem) and (max-width: 25rem) {
+  .book {
+    --spine: 1.5rem;
+  }
+
+  .book-spine {
+    font-size: 0.9375rem;
+    letter-spacing: 0.1em;
+  }
+
+  .book-body {
+    padding-inline: 0.4375rem;
+  }
+
+  .book .card-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .book .card-level {
+    flex-basis: 100%;
+    text-align: right;
+  }
+
+  .book .card-milestone > :last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .book .buy-label {
+    padding-inline: 0.5rem;
+  }
+
+  .book .buy-cost {
+    padding-inline: 0.25rem;
+  }
+
+  .book .buy-glyph {
+    display: none;
+  }
+}
+
+/* 360px·500px 고배율처럼 열이 21rem 아래로 좁아지면 무공서를 한 권씩 쌓아 능력치 이름과 강화 비용을 온전히 보여 준다 */
+@container column (max-width: 21rem) {
+  .skills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /*
  * 무공서 한 권. 왼쪽에 실로 꿰맨 책등과 세로로 쓴 제첨이 있고,
  * 표지 귀퉁이에 그 무공을 뜻하는 한자가 옅게 찍혀 있다.
@@ -2749,8 +2802,12 @@ button.info[aria-expanded='true'] {
   grid-row: 1 / 2;
   grid-column: 1 / 2;
   left: 0;
-  /* 무공서가 좁으면 머리 줄이 넘친다(1300 창에서 207픽셀인 권에 13~28픽셀). 그럴 때는 권보다 넓게 뜬다 */
-  width: max(100%, 15rem);
+  /* 무공서가 좁으면 머리 줄이 넘친다(1300 창에서 207픽셀인 권에 13~28픽셀). 그럴 때는 권보다 넓게 뜨되 열 바깥으로는 돌출하지 않는다 */
+  width: min(max(100%, 15rem), 100cqi);
+  max-width: 100cqi;
+  max-height: min(22rem, 60dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   bottom: calc(100% + 0.375rem);
   padding: 0.5625rem 0.6875rem 0.625rem;
@@ -2798,6 +2855,34 @@ button.info[aria-expanded='true'] {
   }
 }
 
+/* 아주 좁은 열(360~500px·고배율)에서는 목록이 격자 양끝에 맞춰 떠서 좌우로 삐져나오지 않게 한다 */
+@container column (max-width: 24rem) {
+  .forms-pop,
+  .forms-pop[data-at='1'],
+  .forms-pop[data-at='2'],
+  .forms-pop[data-at='3'] {
+    grid-column: 1 / -1;
+    left: 0;
+    right: auto;
+    width: 100%;
+  }
+}
+
+/* 한 권씩 쌓이는 좁은 열에서는 각 권의 줄 바로 위에 초식 목록을 띄운다 */
+@container column (max-width: 21rem) {
+  .forms-pop[data-at='1'] {
+    grid-row: 2 / 3;
+  }
+
+  .forms-pop[data-at='2'] {
+    grid-row: 3 / 4;
+  }
+
+  .forms-pop[data-at='3'] {
+    grid-row: 4 / 5;
+  }
+}
+
 .forms-head {
   display: flex;
   align-items: baseline;
@@ -2813,7 +2898,7 @@ button.info[aria-expanded='true'] {
 
 .forms-head span {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -3141,24 +3226,26 @@ button.info[aria-expanded='true'] {
   mask-repeat: no-repeat;
 }
 
-/* 빛은 가림판을 씌운 안쪽이 아니라 바깥 겹에 둔다. 가림판이 빛까지 잘라 내지 않게 한다 */
+/* 열린 경맥은 과한 네온 발광 대신 인주(朱砂)와 먹선, 담채 한지 톤으로 또렷하게 드러낸다 */
 .vein[data-state='open'] {
   display: block;
-  filter: drop-shadow(0 0 0.0625rem rgba(170, 205, 255, 1)) drop-shadow(0 0 0.25rem rgba(90, 145, 235, 0.95)) drop-shadow(0 0 0.5rem rgba(60, 110, 220, 0.6));
+  filter:
+    drop-shadow(0 0 0.0625rem rgba(var(--ink-rgb), 0.82))
+    drop-shadow(0 0 0.125rem color-mix(in srgb, var(--seal) 52%, transparent));
 }
 
 .vein[data-state='open'] i {
-  background: #eef4ff;
+  background: color-mix(in srgb, var(--seal) 86%, var(--paper));
 }
 
-/* 다음에 뚫을 맥. 옅게 숨 쉰다 */
+/* 다음에 뚫을 맥. 담채 한지 빛으로 옅게 숨 쉰다 */
 .vein[data-state='next'] {
   display: block;
   animation: vein-breathe 2.6s ease-in-out infinite;
 }
 
 .vein[data-state='next'] i {
-  background: rgba(140, 180, 240, 0.6);
+  background: color-mix(in srgb, var(--paper) 74%, var(--line));
 }
 
 @keyframes vein-breathe {
@@ -3185,7 +3272,7 @@ button.info[aria-expanded='true'] {
   }
 }
 
-/* 단전. 받은 그림에서 맥이 모이는 자리(배꼽 아래)다 */
+/* 단전. 받은 그림에서 맥이 모이는 자리(배꼽 아래)다. 인주와 한지 빛으로 절제해 찍는다 */
 .meridian-dan {
   position: absolute;
   left: 50.3%;
@@ -3194,7 +3281,13 @@ button.info[aria-expanded='true'] {
   height: 1.5rem;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(230, 240, 255, 1) 0%, rgba(140, 185, 250, 0.9) 16%, rgba(80, 130, 225, 0.5) 40%, rgba(70, 120, 210, 0) 70%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--paper) 92%, var(--seal)) 0%,
+    color-mix(in srgb, var(--seal) 88%, var(--paper)) 26%,
+    color-mix(in srgb, var(--seal) 38%, transparent) 54%,
+    transparent 74%
+  );
   transition:
     width 0.8s ease-out,
     height 0.8s ease-out;
@@ -3227,7 +3320,13 @@ button.info[aria-expanded='true'] {
   width: 1.875rem;
   height: 1.875rem;
   border: 0;
-  background: radial-gradient(circle, rgba(255, 248, 232, 1) 0%, rgba(255, 170, 120, 0.95) 14%, rgba(235, 90, 60, 0.55) 36%, rgba(235, 90, 60, 0) 70%);
+  background: radial-gradient(
+    circle,
+    var(--paper) 0%,
+    color-mix(in srgb, var(--seal) 84%, var(--paper)) 24%,
+    color-mix(in srgb, var(--seal) 42%, transparent) 52%,
+    transparent 74%
+  );
   animation: crown-bloom 1.4s ease-out;
 }
 
@@ -3310,7 +3409,7 @@ button.info[aria-expanded='true'] {
 }
 
 .bead-stone.two span {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: -0.04em;
 }
 
@@ -3323,9 +3422,26 @@ button.info[aria-expanded='true'] {
   filter: grayscale(1) brightness(1.05);
 }
 
+/* 열린 혈도는 형광 빛 대신 먹선 테두리와 인주 낙관 빛으로 또렷하게 가른다 */
+.bead[data-state='open'] .bead-stone::after {
+  content: '';
+  position: absolute;
+  inset: -0.0625rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--seal) 68%, transparent);
+  pointer-events: none;
+}
+
+.bead.gate[data-state='open'] .bead-stone::after {
+  border-color: var(--seal);
+  border-radius: 0.375rem;
+  box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.38);
+}
+
 .bead[data-state='open'] .bead-stone span {
-  color: #fff;
-  text-shadow: 0 0 0.25rem rgba(20, 40, 80, 0.6);
+  color: #fff8ec;
+  text-shadow: 0 1px 0 rgba(var(--ink-rgb), 0.72);
 }
 
 .bead[data-state='next'] .bead-stone::after {
@@ -3350,6 +3466,8 @@ button.info[aria-expanded='true'] {
 .bead[data-state='open'] .bead-name {
   color: var(--ink);
   font-weight: 700;
+  border-bottom: 1.5px solid var(--seal);
+  padding-bottom: 0.0625rem;
 }
 
 .bead[data-state='next'] .bead-name {
@@ -3359,6 +3477,17 @@ button.info[aria-expanded='true'] {
 
 .bead.gate[data-state='next'] .bead-name {
   color: var(--seal);
+}
+
+@container app (max-width: 24rem) {
+  .row.card.meridian {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meridian-frame {
+    width: min(100%, 10rem);
+    justify-self: center;
+  }
 }
 
 /* ---------------------------------------------------------------- 알림과 환골탈태 */
@@ -3371,10 +3500,12 @@ button.info[aria-expanded='true'] {
 .stage-notice {
   position: absolute;
   left: 50%;
-  bottom: 0.875rem;
+  bottom: 0.5rem;
   z-index: 3;
-  display: grid;
-  width: min(20rem, calc(100% - 2rem));
+  display: flex;
+  flex-direction: column;
+  width: min(20rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
   padding: 1.0625rem 0.625rem;
   background:
     var(--grain) 0 0 / var(--grain-size) padding-box,
@@ -3389,6 +3520,7 @@ button.info[aria-expanded='true'] {
   border: 0;
   box-shadow: none;
   transform: translateX(-50%);
+  overflow: hidden;
 }
 
 .stage-notice::before,
@@ -3426,6 +3558,10 @@ button.info[aria-expanded='true'] {
 }
 
 .stage-notice .notice-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding-bottom: 0.3125rem;
 }
 
@@ -3438,10 +3574,12 @@ button.info[aria-expanded='true'] {
 }
 
 .notice-head {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.375rem 0.5rem;
   padding-bottom: 0.1875rem;
   border-bottom: 2px solid var(--ink);
 }
@@ -3454,8 +3592,8 @@ button.info[aria-expanded='true'] {
 }
 
 .stage-notice .notice-head button {
-  padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.1875rem 0.5625rem;
+  font-size: 0.8125rem;
 }
 
 /* 저장 실패 알림에만 붙는 단추. 확인 단추 곁으로 밀어 둔다 */
@@ -4317,12 +4455,12 @@ button.info[aria-expanded='true'] {
 
 .vault.board .relic[data-state='shut'] .item {
   filter: grayscale(1);
-  opacity: 0.25;
+  opacity: 0.34;
 }
 
 .vault.board .relic[data-state='shut'] .relic-name {
-  color: var(--ink-soft);
-  opacity: 0.6;
+  color: color-mix(in srgb, var(--ink) 74%, var(--ink-soft));
+  opacity: 1;
 }
 
 /* 영천수는 진열판 아래에 한 줄로 놓는다 */
@@ -4974,6 +5112,10 @@ button.info[aria-expanded='true'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .vein[data-state='next'],
+  .vein.spread,
+  .meridian-dan.pulse,
+  .meridian-crown.lit,
   .act.active,
   .act.charged:not(:disabled),
   .appear,
@@ -4985,7 +5127,6 @@ button.info[aria-expanded='true'] {
   .stage-notice.show {
     animation: none;
   }
-
 
   .banner.show {
     animation-name: banner-plain;
@@ -5219,8 +5360,7 @@ button.info[aria-expanded='true'] {
 .banner-name {
   margin-top: 0.1875rem;
   font-size: 0.8125rem;
-  color: var(--ink-soft);
-  opacity: 0.7;
+  color: color-mix(in srgb, var(--ink) 72%, var(--ink-soft));
   white-space: nowrap;
 }
 
@@ -5375,6 +5515,8 @@ button.info[aria-expanded='true'] {
   display: flex;
   flex-direction: column;
   width: min(17.75rem, 100%);
+  max-height: 100%;
+  min-height: 0;
   padding: 1.0625rem 0.625rem;
   background:
     var(--grain) 0 0 / var(--grain-size) padding-box,
@@ -5396,10 +5538,12 @@ button.info[aria-expanded='true'] {
 }
 
 .return-head {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   padding: 0.375rem 0.75rem 0.25rem;
   margin-inline: 0.5rem;
   border-bottom: 2px solid var(--ink);
@@ -5407,7 +5551,7 @@ button.info[aria-expanded='true'] {
 
 .return-title {
   font-family: var(--font-brush);
-  font-size: 1.75rem;
+  font-size: clamp(1.25rem, 6vw, 1.75rem);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -5419,10 +5563,12 @@ button.info[aria-expanded='true'] {
 
 .return-lines {
   flex: 1 1 auto;
+  min-height: 0;
   margin: 0.125rem 0.5rem 0;
   padding: 0 0.75rem 0.3125rem;
   list-style: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .return-lines li {
@@ -5449,7 +5595,8 @@ button.info[aria-expanded='true'] {
 }
 
 .return-lines li b {
-
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 700;
   text-align: right;
 }
@@ -5513,7 +5660,7 @@ button.info[aria-expanded='true'] {
 }
 
 .save-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
@@ -5537,7 +5684,7 @@ button.info[aria-expanded='true'] {
 /* 간직하기와 불러오기. 넓으면 두 칸으로 나란히, 좁으면 위아래로 쌓는다 */
 .save-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
@@ -5698,9 +5845,10 @@ button.info[aria-expanded='true'] {
   position: fixed;
   inset: 0;
   z-index: 55;
-  display: grid;
-  place-items: center;
-  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(0.5rem, 3dvh, 2rem) clamp(0.5rem, 2vw, 1rem);
   background: rgba(16, 18, 18, 0.7);
   overflow-y: auto;
 }
@@ -5710,17 +5858,25 @@ button.info[aria-expanded='true'] {
  * 맨 아래에 지금까지의 셈을 그림 딱지로 늘어놓는다. 후반에도 한 화면에 다 들어온다
  */
 .annals-panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
   width: min(100%, 62rem);
+  max-width: 100%;
+  max-height: calc(100dvh - 1rem);
+  min-width: 0;
+  margin: auto 0;
   padding: 1.25rem 1.5rem 1rem;
   box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+  container: annals / inline-size;
 }
 
 .annals-head {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 0.375rem 0.75rem;
   padding-bottom: 0.375rem;
   border-bottom: 2px solid var(--ink);
 }
@@ -5902,7 +6058,7 @@ button.info[aria-expanded='true'] {
   color: var(--ink);
 }
 
-@container app (max-width: 38rem) {
+@container annals (max-width: 38rem) {
   .annals-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -5922,14 +6078,20 @@ button.info[aria-expanded='true'] {
   display: grid;
   /* 책갈피마다 키가 달라도 윗변이 움직이지 않게 위쪽에 맞춘다 */
   place-items: start center;
-  padding: max(1rem, 11vh) 1rem 1rem;
+  padding: clamp(0.5rem, 6dvh, 5.5rem) clamp(0.5rem, 2vw, 1rem) clamp(0.5rem, 2dvh, 1rem);
   font-size: 0.875rem;
   background: rgba(22, 24, 23, 0.66);
   overflow-y: auto;
 }
 
 .modal-sheet {
+  display: flex;
+  flex-direction: column;
   width: min(100%, 35rem);
+  max-width: 100%;
+  max-height: calc(100dvh - 1rem);
+  min-width: 0;
+  container: modal / inline-size;
   background-color: var(--paper);
   background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br), var(--grain);
   background-position:
@@ -5954,9 +6116,12 @@ button.info[aria-expanded='true'] {
 }
 
 .modal-head {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
+  gap: 0.375rem 0.75rem;
   padding: 0.75rem 0.875rem 0.375rem;
 }
 
@@ -5994,15 +6159,20 @@ button.info[aria-expanded='true'] {
 }
 
 .set-tabs {
+  flex: none;
+  flex-wrap: wrap;
   margin: 0.25rem 0.5rem 0;
 }
 
 /*
  * 책갈피 아래의 몸통. 키를 하나로 정해 책갈피를 넘겨도 종이가 들썩이지 않는다.
- * 소리 책갈피가 들어가는 키이고, 더 긴 도움말은 안에서 굴린다. 창이 낮으면 창에 맞춰 줄인다
+ * 소리 책갈피가 들어가는 키이고, 더 긴 도움말은 안에서 굴린다. 창이 낮거나 배율이 높아도 안에서 굴려 끝까지 닿는다
  */
 .set-body {
-  height: min(27rem, max(12rem, 89vh - 9.5rem));
+  flex: 1 1 auto;
+  min-height: min(10rem, 42dvh);
+  height: min(27rem, max(10rem, calc(100dvh - 11rem)));
+  max-height: 27rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -6286,7 +6456,7 @@ button.info[aria-expanded='true'] {
   border-top: 1px solid var(--line);
 }
 
-@media (max-width: 30rem) {
+@container modal (max-width: 28rem) {
   .credits-list div {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6294,6 +6464,27 @@ button.info[aria-expanded='true'] {
   .set-danger {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .sound-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .sound-row .set-name {
+    grid-column: 1 / -1;
+  }
+
+  .sound-sub {
+    grid-column: 1 / -1;
+  }
+
+  .save-cmp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .save-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
   }
 }
 
@@ -6383,7 +6574,7 @@ button.info[aria-expanded='true'] {
 
 .help-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 0.5rem;
 }
 
@@ -6435,7 +6626,7 @@ button.info[aria-expanded='true'] {
 /* 큰 수의 단위. 칸의 너비를 맞춰 가장 긴 이름(무량대수)도 한 칸에 든다 */
 .help-units {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));
   gap: 0.25rem;
 }
 
@@ -6461,7 +6652,7 @@ button.info[aria-expanded='true'] {
 }
 
 /* 좁으면 네 칸이 두 줄이 된다. 한 줄에 두면 칸마다 글이 두세 줄로 꺾였다 */
-@media (max-width: 36rem) {
+@container modal (max-width: 30rem) {
   .help-loop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6633,14 +6824,19 @@ button.info[aria-expanded='true'] {
   position: fixed;
   inset: 0;
   z-index: 70;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(0.5rem, 3dvh, 1rem);
   background: rgba(22, 24, 23, 0.82);
+  overflow-y: auto;
 }
 
 .elsewhere-sheet {
+  margin: auto 0;
   width: min(100%, 27rem);
+  max-width: 100%;
+  min-width: 0;
   padding: 1.25rem 1.375rem 1.375rem;
   background: var(--grain) 0 0 / var(--grain-size), var(--paper);
   border: 2px solid var(--ink);
@@ -7034,6 +7230,18 @@ button.act.charged.ink-pop::after {
   width: 8.25rem;
 }
 
+.show-keys .act[data-id='challenge'] .act-text {
+  width: 5.875rem;
+}
+
+.show-keys .act[data-id='challenge'].far .act-text {
+  width: 7.75rem;
+}
+
+.show-keys .act[data-id='ult'] .act-text {
+  width: 5.5rem;
+}
+
 .show-keys .book button.buy .keycap {
   align-self: center;
   margin: 0 0 0 0.375rem;
@@ -7085,7 +7293,7 @@ button.act.charged.ink-pop::after {
   color: var(--ink-soft);
 }
 
-@media (max-width: 36rem) {
+@container modal (max-width: 30rem) {
   .help-keys {
     grid-template-columns: 1fr;
   }
@@ -7113,15 +7321,20 @@ button.act.charged.ink-pop::after {
   min-width: 0;
 }
 
+.annals-chart {
+  container: chart / inline-size;
+}
+
 .annals-runs {
   overflow-x: auto;
 }
 
 .annals-sec-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   font-size: 0.875rem;
 }
 
@@ -7181,18 +7394,82 @@ button.act.charged.ink-pop::after {
 .chart-seal {
   fill: var(--ink);
   font-family: var(--font-hanja);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   paint-order: stroke;
   stroke: var(--chip);
-  stroke-width: 3.5px;
+  stroke-width: 4px;
   stroke-linejoin: round;
 }
 
 .chart-tick {
-  fill: var(--ink-soft);
+  fill: color-mix(in srgb, var(--ink) 80%, var(--ink-soft));
   font-family: var(--font-print);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 좁은 화면(500px·360px)에서 연표 SVG가 축소되어도 첫·끝 경지와 도달 시각이 선명히 읽히게 중간 눈금을 덜어 내고 글자를 키운다 */
+@container chart (max-width: 540px) {
+  .chart-tick-quarter {
+    display: none;
+  }
+
+  .chart-tick {
+    font-size: 20px;
+  }
+
+  .chart-seal {
+    font-size: 22px;
+    stroke-width: 5px;
+  }
+
+  .chart-line {
+    stroke-width: 3;
+  }
+}
+
+@container chart (max-width: 460px) {
+  .chart-tick-mid,
+  .chart-seal-mid {
+    display: none;
+  }
+
+  .chart-tick-realm {
+    font-size: 26px;
+  }
+
+  .chart-tick-start,
+  .chart-tick-end {
+    font-size: 28px;
+  }
+
+  .chart-seal-start,
+  .chart-seal-end {
+    font-size: 30px;
+    stroke-width: 6px;
+  }
+
+  .chart-line {
+    stroke-width: 3.5;
+  }
+}
+
+@container chart (max-width: 360px) {
+  .chart-tick-realm {
+    font-size: 28px;
+  }
+
+  .chart-tick-start,
+  .chart-tick-end {
+    font-size: 31px;
+  }
+
+  .chart-seal-start,
+  .chart-seal-end {
+    font-size: 34px;
+    stroke-width: 6.5px;
+  }
 }
 
 .runs-table {
@@ -7284,7 +7561,7 @@ button.act.charged.ink-pop::after {
   background: none;
   color: #26211c;
   font-family: var(--font-print);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.25;
@@ -7477,7 +7754,7 @@ button.act.charged.ink-pop::after {
   background: rgba(var(--paper-rgb), 0.9);
   color: #5a2480;
   font-family: var(--font-print);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   box-shadow: 0 2px 0.5rem rgba(20, 12, 32, 0.16);
@@ -7490,7 +7767,9 @@ button.act.charged.ink-pop::after {
 
 /* 강호 기록 3탭 막대와 스크롤 본문 */
 .annals-tabs {
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.375rem;
   border-bottom: 1px solid var(--line-deep);
   padding-bottom: 0.375rem;
@@ -7531,8 +7810,11 @@ button.act.charged.ink-pop::after {
 }
 
 .annals-body {
-  max-height: min(72vh, 41rem);
+  flex: 1 1 auto;
+  min-height: min(10rem, 45dvh);
+  max-height: 41rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-gutter: stable;
   padding-right: 0.125rem;
 }
@@ -7562,8 +7844,8 @@ button.act.charged.ink-pop::after {
 }
 
 .stats-kpi span {
-  font-size: 0.75rem;
-  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--ink) 74%, var(--ink-soft));
 }
 
 .stats-kpi b {
@@ -7665,14 +7947,15 @@ button.act.charged.ink-pop::after {
   margin: 0;
   padding: 0.625rem 0.75rem;
   border: 1px dashed var(--line-deep);
-  background: rgba(var(--ink-rgb), 0.02);
-  color: var(--ink-soft);
+  background: color-mix(in srgb, var(--paper-deep) 52%, var(--paper));
+  color: color-mix(in srgb, var(--ink) 78%, var(--ink-soft));
   font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .codex-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
   gap: 0.5rem;
 }
 
@@ -7687,7 +7970,8 @@ button.act.charged.ink-pop::after {
 
 .codex-card.locked {
   border-style: dashed;
-  background: rgba(var(--ink-rgb), 0.025);
+  border-color: var(--line-deep);
+  background: color-mix(in srgb, var(--paper-deep) 46%, var(--paper));
 }
 
 .codex-thumb {
@@ -7716,14 +8000,14 @@ button.act.charged.ink-pop::after {
 .codex-thumb.locked span {
   font-family: var(--font-display);
   font-size: 1.5rem;
-  color: rgba(var(--ink-rgb), 0.22);
+  color: rgba(var(--ink-rgb), 0.36);
 }
 
 .codex-name {
   padding: 0.25rem 0.375rem;
   border-top: 1px solid var(--line);
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -7732,16 +8016,16 @@ button.act.charged.ink-pop::after {
 }
 
 .codex-card.locked .codex-name {
-  color: var(--ink-soft);
-  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 78%, var(--ink-soft));
+  font-weight: 600;
 }
 
 .codex-hint {
-  padding: 0 0.375rem 0.3125rem;
+  padding: 0.0625rem 0.375rem 0.375rem;
   text-align: center;
-  font-size: 0.7rem;
-  line-height: 1.3;
-  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  color: color-mix(in srgb, var(--ink) 76%, var(--ink-soft));
   word-break: keep-all;
 }
 
@@ -7773,9 +8057,13 @@ button.act.charged.ink-pop::after {
 }
 
 .ach-card.locked {
-  opacity: 0.68;
   border-style: dashed;
-  background: rgba(var(--ink-rgb), 0.02);
+  border-color: var(--line-deep);
+  background: color-mix(in srgb, var(--paper-deep) 46%, var(--paper));
+}
+
+.ach-card.locked .ach-head b {
+  color: color-mix(in srgb, var(--ink) 86%, var(--ink-soft));
 }
 
 /* 업적 한자 인장: 무협편=사각 먹도장(장착 시 사각 낙관), 선협편=팔각 옥패(장착 시 팔각 옥패 채움), 미달성=흐림 */
@@ -7834,8 +8122,8 @@ button.act.charged.ink-pop::after {
 
 .ach-card.locked .ach-seal {
   color: var(--ink-soft);
-  opacity: 0.58;
-  filter: grayscale(0.6);
+  opacity: 0.72;
+  filter: grayscale(0.5);
 }
 
 .ach-body {
@@ -7856,10 +8144,10 @@ button.act.charged.ink-pop::after {
   align-items: center;
   padding: 0 0.0625rem;
   font-family: var(--font-print);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
   border-style: solid;
   border-color: transparent;
@@ -7903,19 +8191,19 @@ button.act.charged.ink-pop::after {
 
 .ach-desc {
   margin: 0.125rem 0 0;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  line-height: 1.35;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--ink) 78%, var(--ink-soft));
+  line-height: 1.4;
   word-break: keep-all;
 }
 
 .ach-btn {
-  padding: 0.3125rem 0.625rem;
+  padding: 0.3125rem 0.6875rem;
   border: 1px solid var(--line-deep);
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-print);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -7934,12 +8222,13 @@ button.act.charged.ink-pop::after {
 }
 
 .ach-locked-tag {
-  font-size: 0.75rem;
-  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 74%, var(--ink-soft));
   white-space: nowrap;
 }
 
-@media (max-width: 48rem) {
+@container annals (max-width: 44rem) {
   .stats-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7949,6 +8238,29 @@ button.act.charged.ink-pop::after {
   }
 
   .codex-grid {
-    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  }
+}
+
+@container annals (max-width: 24rem) {
+  .ach-card {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .ach-act {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 640px) {
+  .annals-panel {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .annals-chart,
+  .annals-runs {
+    padding: 0.5rem 0.625rem;
   }
 }

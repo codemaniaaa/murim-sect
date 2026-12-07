@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { REST_MAX, REST_MIN, WORLDS, nextTrack, restFor } from './music';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HIDE_SECONDS, Music, REST_MAX, REST_MIN, WORLDS, nextTrack, restFor } from './music';
 import manifest from './music.json';
 import { BACKDROP_VOLUME_DEFAULT, backdropName, effectsLevel, readBackdrop, readBackdropVolume, readEffects } from './sound';
 
@@ -97,5 +97,362 @@ describe('배경 소리의 음량', () => {
   it('0과 100 사이로 맞춘다', () => {
     expect(readBackdropVolume('140', null)).toBe(100);
     expect(readBackdropVolume('-5', null)).toBe(0);
+  });
+});
+
+type Listener = () => void;
+
+interface FakeGain {
+  gain: {
+    value: number;
+    cancelScheduledValues: ReturnType<typeof vi.fn>;
+    setValueAtTime: ReturnType<typeof vi.fn>;
+    linearRampToValueAtTime: ReturnType<typeof vi.fn>;
+  };
+  connect: ReturnType<typeof vi.fn>;
+  disconnect: ReturnType<typeof vi.fn>;
+}
+
+class FakeAudio {
+  src: string;
+  preload = '';
+  currentTime = 0;
+  duration = 120;
+  paused = true;
+  private readonly listeners = new Map<string, Set<Listener>>();
+  playImpl: () => Promise<void> = () => Promise.resolve();
+  play = vi.fn(() => {
+    const result = this.playImpl();
+    void result.then(
+      () => {
+        this.paused = false;
+      },
+      () => {},
+    );
+    return result;
+  });
+  pause = vi.fn(() => {
+    this.paused = true;
+  });
+  removeAttribute = vi.fn((name: string) => {
+    if (name === 'src') this.src = '';
+  });
+
+  constructor(src: string) {
+    this.src = src;
+  }
+
+  addEventListener(type: string, fn: Listener): void {
+    const set = this.listeners.get(type) ?? new Set();
+    set.add(fn);
+    this.listeners.set(type, set);
+  }
+
+  emit(type: string): void {
+    for (const fn of [...(this.listeners.get(type) ?? [])]) fn();
+  }
+}
+
+function abortError(): Error {
+  const err = new Error('The play() request was interrupted');
+  err.name = 'AbortError';
+  return err;
+}
+
+async function flushMicrotasks(): Promise<void> {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+}
+
+function setupMusicEnv() {
+  vi.useFakeTimers();
+  let visibilityState: DocumentVisibilityState = 'visible';
+  const audios: FakeAudio[] = [];
+  const gains: FakeGain[] = [];
+  let nextPlayImpl: (() => Promise<void>) | null = null;
+
+  class TrackedAudio extends FakeAudio {
+    constructor(src: string) {
+      super(src);
+      if (nextPlayImpl) {
+        this.playImpl = nextPlayImpl;
+        nextPlayImpl = null;
+      }
+      audios.push(this);
+    }
+  }
+
+  const ctx = {
+    currentTime: 0,
+    createGain: vi.fn(() => {
+      const g: FakeGain = {
+        gain: {
+          value: 0,
+          cancelScheduledValues: vi.fn(),
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+        },
+        connect: vi.fn((dest: unknown) => dest),
+        disconnect: vi.fn(),
+      };
+      gains.push(g);
+      return g;
+    }),
+    createMediaElementSource: vi.fn(() => ({
+      connect: vi.fn((dest: unknown) => dest),
+    })),
+  };
+
+  vi.stubGlobal('Audio', TrackedAudio);
+  vi.stubGlobal('window', {
+    setInterval: globalThis.setInterval.bind(globalThis),
+    clearInterval: globalThis.clearInterval.bind(globalThis),
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
+  vi.stubGlobal('document', {
+    get visibilityState(): DocumentVisibilityState {
+      return visibilityState;
+    },
+  });
+
+  const music = new Music(ctx as unknown as AudioContext, {} as AudioNode);
+  return {
+    music,
+    audios,
+    gains,
+    setNextPlay(fn: () => Promise<void>) {
+      nextPlayImpl = fn;
+    },
+    setVisibility(next: DocumentVisibilityState) {
+      visibilityState = next;
+    },
+  };
+}
+
+describe('배경음 복귀와 정리', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('start()의 element.play()가 AbortError로 중단되면 곡을 버리지 않고 같은 곡으로 복구한다', async () => {
+    const env = setupMusicEnv();
+    env.setNextPlay(() => Promise.reject(abortError()));
+
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(1);
+    const first = env.audios[0];
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+    expect(first.removeAttribute).not.toHaveBeenCalled();
+    expect(env.gains[0].disconnect).not.toHaveBeenCalled();
+
+    // 다음 박자에서 같은 곡으로 재시도해 정상 재생된다
+    first.playImpl = () => Promise.resolve();
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(1);
+    expect(first.play).toHaveBeenCalledTimes(2);
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+  });
+
+  it('hold(false)의 play()가 탭 전환 AbortError로 중단되어도 다음 곡으로 넘기지 않고 같은 곡을 이어 듣는다', async () => {
+    const env = setupMusicEnv();
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    const track = env.audios[0];
+    track.currentTime = 42;
+
+    // 탭 숨김 -> 일시정지
+    env.music.hold(true);
+    await vi.advanceTimersByTimeAsync(HIDE_SECONDS * 1000);
+    expect(track.pause).toHaveBeenCalledTimes(1);
+
+    // 복귀 시 play()가 AbortError로 중단되더라도 같은 곡이 유지된다
+    track.playImpl = () => Promise.reject(abortError());
+    env.music.hold(false);
+    await flushMicrotasks();
+
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+    expect(env.music.state().at).toBe(42);
+    expect(track.removeAttribute).not.toHaveBeenCalled();
+    expect(env.gains[0].disconnect).not.toHaveBeenCalled();
+
+    // 이어서 정상 복구되면 같은 Audio 요소가 같은 위치에서 이어 재생된다
+    track.playImpl = () => Promise.resolve();
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(1);
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+    expect(env.music.state().at).toBe(42);
+    expect(track.paused).toBe(false);
+  });
+
+  it('정상 종료(ended) 시 pause/src/gain을 정리하고 기존 곡 사이 여백(2~4초) 뒤 다음 곡을 튼다', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5); // restFor(0.5) = 3초
+    const env = setupMusicEnv();
+
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    const first = env.audios[0];
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+
+    first.emit('ended');
+    expect(first.pause).toHaveBeenCalledTimes(1);
+    expect(first.removeAttribute).toHaveBeenCalledWith('src');
+    expect(env.gains[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(env.music.state().file).toBeNull();
+    expect(env.music.state().wait).toBe(3);
+
+    // 여백(3초) 전에는 다음 곡이 시작되지 않는다
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(env.audios).toHaveLength(1);
+    expect(env.music.state().file).toBeNull();
+
+    // 3초가 지나면 다음 곡이 시작된다
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+    expect(env.audios).toHaveLength(2);
+    expect(env.music.state().file).toBe('bgm-mortal-2.mp3');
+  });
+
+  it('hold(true) 동안 500ms 인터벌을 멈추고, 빠른 숨김·복귀 교차 시 이전 pause 타이머가 재생을 끊지 않는다', async () => {
+    const env = setupMusicEnv();
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    const track = env.audios[0];
+    expect(vi.getTimerCount()).toBe(1);
+
+    // 빠른 숨김 -> 복귀 -> 숨김 -> 복귀 교차 (HIDE_SECONDS = 120ms)
+    env.music.hold(true);
+    await vi.advanceTimersByTimeAsync(50);
+    env.music.hold(false);
+    await vi.advanceTimersByTimeAsync(50);
+    env.music.hold(true);
+    // 첫 번째 hold(true)의 120ms 시점이 지나도 아직 두 번째 hold(true) 후 20ms뿐이므로 pause되지 않아야 한다
+    await vi.advanceTimersByTimeAsync(25);
+    expect(track.pause).not.toHaveBeenCalled();
+
+    // 두 번째 hold(true)도 끝나기 전에 복귀하면 pause 없이 같은 곡이 유지된다
+    env.music.hold(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(track.pause).not.toHaveBeenCalled();
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+
+    // 완전히 숨겨진 뒤에는 pause 후 남는 타이머가 0개다
+    env.music.hold(true);
+    await vi.advanceTimersByTimeAsync(HIDE_SECONDS * 1000);
+    expect(track.pause).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+
+    // 오래 숨겨 두어도 깨어나지 않고, 복귀하면 인터벌과 같은 곡이 다시 시작된다
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(vi.getTimerCount()).toBe(0);
+    env.music.hold(false);
+    await flushMicrotasks();
+    expect(vi.getTimerCount()).toBe(1);
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+    expect(track.paused).toBe(false);
+  });
+
+  it('빠른 숨김·복귀·음소거 반복 시 겹침, 잔류 타이머, 의도치 않은 긴 침묵이 없다', async () => {
+    const env = setupMusicEnv();
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    const first = env.audios[0];
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+
+    // 숨김 -> 음소거 -> 음소거 해제 -> 복귀를 빠르게 반복
+    env.music.hold(true);
+    env.music.set(null, HIDE_SECONDS);
+    env.music.set('mortal');
+    // 아직 숨김 상태이므로 인터벌이 돌지 않는다
+    await vi.advanceTimersByTimeAsync(HIDE_SECONDS * 1000 + 150);
+    expect(first.pause).toHaveBeenCalled();
+    expect(first.removeAttribute).toHaveBeenCalledWith('src');
+    expect(env.gains[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+
+    // 복귀하면 긴 침묵 없이 첫 박자(500ms) 안에 새 곡이 1곡만 시작된다
+    env.music.hold(false);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(2);
+    expect(env.music.state().file).toBe('bgm-mortal-2.mp3');
+    expect(env.audios[1].paused).toBe(false);
+    expect(first.paused).toBe(true);
+  });
+
+  it('보이는 상태에서 AbortError가 아닌 재생 오류는 곡을 정리하고 여백 뒤 다음 곡으로 넘어간다', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0); // restFor(0) = REST_MIN(2초)
+    const env = setupMusicEnv();
+    env.setNextPlay(() => {
+      const err = new Error('Unsupported');
+      err.name = 'NotSupportedError';
+      return Promise.reject(err);
+    });
+
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(1);
+    expect(env.audios[0].pause).toHaveBeenCalled();
+    expect(env.audios[0].removeAttribute).toHaveBeenCalledWith('src');
+    expect(env.gains[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(env.music.state().file).toBeNull();
+    expect(env.music.state().wait).toBe(REST_MIN);
+
+    await vi.advanceTimersByTimeAsync(REST_MIN * 1000);
+    await flushMicrotasks();
+    expect(env.audios).toHaveLength(2);
+    expect(env.music.state().file).toBe('bgm-mortal-2.mp3');
+  });
+
+  it('숨김 중 발생한 재생 실패와 이전 play() 요청의 늦은 실패는 현재 같은 곡을 버리지 않는다', async () => {
+    const env = setupMusicEnv();
+    let rejectFirst!: (err: Error) => void;
+    env.setNextPlay(
+      () =>
+        new Promise<void>((_res, rej) => {
+          rejectFirst = rej;
+        }),
+    );
+
+    env.music.set('mortal');
+    await vi.advanceTimersByTimeAsync(500);
+
+    const track = env.audios[0];
+    // 숨겼다가 곧바로 복귀해 새 play() 요청이 먼저 나간 뒤, 이전 play()가 뒤늦게 실패한다
+    env.music.hold(true);
+    track.playImpl = () => Promise.resolve();
+    env.music.hold(false);
+    await flushMicrotasks();
+
+    const staleErr = new Error('NotAllowed');
+    staleErr.name = 'NotAllowedError';
+    rejectFirst(staleErr);
+    await flushMicrotasks();
+
+    expect(env.audios).toHaveLength(1);
+    expect(env.music.state().file).toBe('bgm-mortal-1.mp3');
+    expect(track.removeAttribute).not.toHaveBeenCalled();
+    expect(env.gains[0].disconnect).not.toHaveBeenCalled();
+    expect(track.paused).toBe(false);
   });
 });

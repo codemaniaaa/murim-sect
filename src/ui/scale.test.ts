@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoScale, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
+import { SCALE_CHOICES, autoScale, safeManualScale, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 거의 키우지 않는다', () => {
@@ -121,5 +121,40 @@ describe('설정의 화면 크기 단추', () => {
 
   it('직접 고르는 배율은 백분율로 적는다', () => {
     expect(scaleButtonLabel(1.5, 0, 1.1)).toBe('150%');
+  });
+});
+
+describe('수동 배율 안전장치', () => {
+  it('기준 창(2048×983)에서는 고른 수동 배율을 200%까지 그대로 적용한다', () => {
+    expect(SCALE_CHOICES).toEqual([0, 1, 1.25, 1.5, 1.75, 2]);
+    for (const choice of [1, 1.25, 1.5, 1.75, 2]) {
+      expect(safeManualScale(choice, 2048, 983)).toBe(choice);
+    }
+  });
+
+  it('500px 창에서는 175%까지 그대로 쓰고 200%는 대화창과 확인 단추가 들어오는 상한으로 맞춘다', () => {
+    expect(safeManualScale(1.25, 500, 800)).toBe(1.25);
+    expect(safeManualScale(1.5, 500, 800)).toBe(1.5);
+    expect(safeManualScale(1.75, 500, 800)).toBe(1.75);
+    const capped = safeManualScale(2, 500, 800);
+    expect(capped).toBe(1.75);
+    expect(500 / (16 * capped)).toBeGreaterThanOrEqual(17.5);
+  });
+
+  it('360px 창에서는 125%까지 허용하고 더 큰 수동 배율은 안전 상한으로 제한한다', () => {
+    expect(safeManualScale(1, 360, 800)).toBe(1);
+    expect(safeManualScale(1.25, 360, 800)).toBe(1.25);
+    for (const choice of [1.5, 1.75, 2]) {
+      const capped = safeManualScale(choice, 360, 640);
+      expect(capped).toBe(1.25);
+      expect(360 / (16 * capped)).toBeGreaterThanOrEqual(17.5);
+    }
+  });
+
+  it('아주 작거나 낮은 창에서도 1보다 작아지지 않고, 비정상 치수에는 요청값을 안전하게 유지한다', () => {
+    expect(safeManualScale(2, 240, 320)).toBe(1);
+    expect(safeManualScale(2, 1200, 320)).toBe(1.1);
+    expect(safeManualScale(1.5, 0, 800)).toBe(1.5);
+    expect(safeManualScale(0.5, 1920, 1080)).toBe(1);
   });
 });
