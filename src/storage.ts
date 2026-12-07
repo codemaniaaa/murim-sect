@@ -58,6 +58,8 @@ const unseen: Record<StoreName, Order | null> = { local: null, db: null };
  * 한 줄기에서 이어 적은 것이라 순서로 가리고, 다른 갈래면 본 적 없이 갈라진 진행으로 본다
  */
 let branch: string | null = null;
+/** 이 창이 localStorage에 마지막으로 적은 진행의 글자. 표식을 비운 글자로 바꿔 적을 때 그사이에 더 나중의 것을 적지 않았는지 본다 */
+let localText: string | null = null;
 /** 적기를 멈춘 까닭. 읽지 못한 진행이나 더 높은 판의 진행을 첫 게임이 덮지 않게 한다 */
 let held: LoadProblem['problem'] | null = null;
 /** 본 적 없는 진행을 직전 진행의 자리에 떠 두었고, 아직 화면에 알리지 않았다 */
@@ -248,6 +250,7 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   unseen.local = null;
   unseen.db = null;
   branch = null;
+  localText = null;
   const stop = (problem: LoadProblem['problem']): LoadProblem => {
     held = problem;
     return { problem };
@@ -411,9 +414,28 @@ export function save(state: GameState, now = Date.now(), owns = () => true): Pro
   const localReady = verifyLocal();
   if (held) return Promise.resolve('held');
   // 아직 읽어 보지 못한 저장소가 있으면 그것과 갈래를 사본에 적어 둔다. 다시 열었을 때 그 저장소를 덮기 전에 들여다본다
-  const text = serialize(state, now, ++seq, note());
+  const order = ++seq;
+  const marks = note();
+  const text = serialize(state, now, order, marks);
+  /**
+   * IndexedDB를 다시 읽어 본 뒤에 적을 글자. 'IndexedDB를 보지 못했다'는 표식만 뺀 같은 사본이다.
+   * localStorage에는 읽어 보기 전에 먼저 적어야 해서 표식이 붙는다. 전에는 그 글자를 IndexedDB에도 그대로 적어서,
+   * 두 저장소에 다 적힌 사본에 낡은 표식이 남았다. 다음에 localStorage가 막힌 채 초기화하고 나서 다시 열면,
+   * localStorage에 남은 그 사본이 갈라져 나온 진행으로 보여서 초기화를 밀어내거나 쓸데없이 떠 두어졌다.
+   * 지금의 진행으로 다시 만들지 않고 여기서 함께 만들어 둔다. 기다리는 사이에 진행이 달라진다
+   */
+  const seen = marks.unseen?.db
+    ? serialize(state, now, order, { ...marks, unseen: marks.unseen.local ? { local: marks.unseen.local } : {} })
+    : text;
   const local = localReady && localPut(LOCAL_KEY, text);
-  const stored = writeDb(text, now, owns);
+  if (local) localText = text;
+  const stored = writeDb(seen, now, owns);
+  if (seen !== text) {
+    void stored.then((result) => {
+      // 두 저장소에 다 적혔다. localStorage의 사본에서도 표식을 비운다. 그사이에 더 나중의 것을 적었으면 두지 않는다
+      if (result === 'saved' && localText === text && owns() && localPut(LOCAL_KEY, seen)) localText = seen;
+    });
+  }
   return local ? Promise.resolve('saved') : stored;
 }
 
@@ -432,7 +454,7 @@ export async function replace(previous: GameState, next: GameState, now: number,
   if (written) {
     if (localReady) {
       localPut(LOCAL_BEFORE, before);
-      localPut(LOCAL_KEY, text);
+      if (localPut(LOCAL_KEY, text)) localText = text;
     }
     return true;
   }
@@ -441,7 +463,10 @@ export async function replace(previous: GameState, next: GameState, now: number,
   try {
     const prior = localGet(LOCAL_BEFORE);
     if (!localPut(LOCAL_BEFORE, before)) return false;
-    if (localPut(LOCAL_KEY, text)) return true;
+    if (localPut(LOCAL_KEY, text)) {
+      localText = text;
+      return true;
+    }
     if (prior === null) window.localStorage.removeItem(LOCAL_BEFORE);
     else localPut(LOCAL_BEFORE, prior);
   } catch {
