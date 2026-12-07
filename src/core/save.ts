@@ -188,13 +188,20 @@ function worldFits(s: GameState): boolean {
   return s.stage >= 0 && s.peak <= B.STAGE_LAST && s.rank >= 0 && s.rank <= B.FOE_COUNT;
 }
 
-/** 겨루던 상대가 지금 세계의 표 안에 있는가. 무림대회는 강호 서열이 끝난 뒤로도 판이 이어진다 */
+/**
+ * 겨루던 상대가 지금 세계의 표 안에 있고 서열과 맞는가. 무림대회는 강호 서열이 끝난 뒤로도 판이 이어진다.
+ * 새 상대에게 도전하는 판의 상대는 늘 지금의 서열이다(꺾은 수가 곧 다음 상대의 번호다). 되풀이하는 판의 상대는 이미 꺾은 상대다.
+ * 표 안에 있는지만 보았을 때는, 서열 99에서 상대 10과 겨루는 사본을 그대로 읽어서 이기는 순간 꺾은 수가 11로 돌아갔다.
+ * 맞지 않으면 그 판만 거둔다. 서열은 그대로 둔다
+ */
 function duelFits(s: GameState): boolean {
   const d = s.duel!;
   if (!Number.isInteger(d.foe) || d.foe < 0 || d.elapsed < 0) return false;
   if (typeof d.repeat !== 'boolean' || (d.tour !== undefined && typeof d.tour !== 'boolean')) return false;
   if (d.tour) return !s.ascended;
-  return s.ascended ? d.foe >= B.IMMORTAL_FOE && d.foe < B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT : d.foe < B.FOE_COUNT;
+  const listed = s.ascended ? d.foe >= B.IMMORTAL_FOE && d.foe < B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT : d.foe < B.FOE_COUNT;
+  if (!listed) return false;
+  return d.repeat ? d.foe < s.rank : d.foe === s.rank;
 }
 
 /**

@@ -416,3 +416,83 @@ describe('내보내기와 가져오기', () => {
     expect(importSave(text.slice(0, Math.floor(text.length / 2)))).toBeNull();
   });
 });
+
+describe('겨루던 판과 서열', () => {
+  const fight = (foe: number, repeat: boolean) => ({ foe, heroHp: 1e300, foeHp: 1e-9, elapsed: 0, repeat });
+  /** 강호 서열에서 99명을 꺾고 검신만 남긴 하계의 상태 */
+  function nearTop(): G.GameState {
+    const s = played();
+    s.duel = null;
+    s.stage = B.STAGE_LAST;
+    s.peak = B.STAGE_LAST;
+    s.rank = B.FOE_COUNT - 1;
+    s.autoDuel = false;
+    s.autoTour = false;
+    G.fillAnnals(s);
+    return s;
+  }
+
+  it('새 상대에게 도전하는 판의 상대가 서열과 다르면 그 판만 거두고 서열은 지킨다', () => {
+    // 전에는 이 사본을 그대로 읽어서 첫 틱에 이기는 순간 꺾은 수가 99에서 11로 돌아갔다
+    const s = deserialize(tampered(nearTop(), (state) => (state.duel = fight(10, false))))!;
+    expect(s).not.toBeNull();
+    expect(s.duel).toBeNull();
+    expect(s.rank).toBe(B.FOE_COUNT - 1);
+    const seen: G.GameEvent[] = [];
+    G.advance(s, 5, (e) => seen.push(e));
+    expect(seen.some((e) => e.type === 'duelEnd')).toBe(false);
+    expect(s.rank).toBe(B.FOE_COUNT - 1);
+    expectPlayable(s);
+  });
+
+  it.each<[string, () => G.GameState, number, boolean]>([
+    ['서열보다 앞의 상대에게 새로 도전하는 판', nearTop, B.FOE_COUNT - 2, false],
+    ['아직 꺾지 않은 상대를 되풀이하는 판', nearTop, B.FOE_COUNT - 1, true],
+    ['선방에서 서열보다 앞의 상대에게 새로 도전하는 판', immortalDone, B.IMMORTAL_FOE + 20, false],
+  ])('%s은 거둔다', (_label, base, foe, repeat) => {
+    const state = base();
+    if (state.ascended) state.rank = B.IMMORTAL_FOE + 53;
+    const s = deserialize(tampered(state, (data) => (data.duel = fight(foe, repeat))))!;
+    expect(s).not.toBeNull();
+    expect([s.duel, s.rank]).toEqual([null, state.rank]);
+  });
+
+  it.each<[string, () => G.GameState, (rank: number) => number, boolean]>([
+    ['지금의 서열과 겨루는 판', nearTop, (rank) => rank, false],
+    ['이미 꺾은 상대를 되풀이하는 판', nearTop, (rank) => rank - 1, true],
+    ['가장 약한 상대를 되풀이하는 판', nearTop, () => 0, true],
+    ['선방에서 지금의 서열과 겨루는 판', immortalDone, (rank) => rank, false],
+    ['선방의 첫 상대를 되풀이하는 판', immortalDone, () => B.IMMORTAL_FOE, true],
+  ])('%s은 그대로 읽는다', (_label, base, pick, repeat) => {
+    const state = base();
+    if (state.ascended) state.rank = B.IMMORTAL_FOE + 53;
+    const duel = { ...fight(pick(state.rank), repeat), foeHp: 1e300, elapsed: 2.5 };
+    const s = deserialize(tampered(state, (data) => (data.duel = duel)))!;
+    expect(s).not.toBeNull();
+    expect(s.duel).toEqual(duel);
+    expect(s.rank).toBe(state.rank);
+  });
+
+  it('실제 3판의 선계 저장에 있던 판은 그대로 읽힌다', () => {
+    const saved = (JSON.parse(SAVE_V3_IMMORTAL) as { state: { duel: unknown; rank: number } }).state;
+    const s = deserialize(SAVE_V3_IMMORTAL)!;
+    expect(s.duel).toEqual(saved.duel);
+    expect(s.rank).toBe(saved.rank);
+  });
+
+  it('틱으로 돌린 진행의 판은 언제 저장해도 그대로 읽힌다', () => {
+    // 규칙이 내는 판은 늘 이 검사를 지난다. 자동 비무로 새 상대와 되풀이를 오가며 틱마다 저장해 본다
+    const s = G.createState();
+    s.skills = { mentalArt: 30, swordArt: 30, footwork: 20, bodyGuard: 20 };
+    s.peak = B.STAGE_AUTO_DUEL;
+    s.autoDuel = true;
+    const kinds = new Set<string>();
+    for (let i = 0; i < 3000; i++) {
+      G.tick(s);
+      if (!s.duel) continue;
+      kinds.add(s.duel.repeat ? 'repeat' : 'new');
+      expect(deserialize(serialize(s))!.duel).toEqual(s.duel);
+    }
+    expect([...kinds].sort()).toEqual(['new', 'repeat']);
+  });
+});
