@@ -37,9 +37,13 @@ const MIGRATIONS: Record<number, (state: RawState) => RawState> = {
   2: (state) => state,
 };
 
-/** savedAt은 저장한 때의 시각(밀리초)이다. 다시 열었을 때 자리를 비운 시간을 셈하는 데 쓴다 */
-export function serialize(s: GameState, savedAt = 0): string {
-  return JSON.stringify({ app: SAVE_APP, version: SAVE_VERSION, savedAt, state: s });
+/**
+ * savedAt은 저장한 때의 시각(밀리초)이다. 다시 열었을 때 자리를 비운 시간을 셈하는 데 쓴다.
+ * seq는 사본의 순서다. 어느 사본이 나중인지는 이것으로 가린다. 시각으로 가리면 기기의 시계를 되돌렸을 때
+ * 앞서 적은 사본이 나중 것으로 보인다. 순서를 적기 전의 저장과 내보낸 글자에는 없다(0으로 본다)
+ */
+export function serialize(s: GameState, savedAt = 0, seq = 0): string {
+  return JSON.stringify({ app: SAVE_APP, version: SAVE_VERSION, savedAt, ...(seq > 0 ? { seq } : {}), state: s });
 }
 
 /** 저장한 때의 시각. 적혀 있지 않으면 null */
@@ -50,6 +54,17 @@ export function savedAtOf(text: string | null): number | null {
     return finite(data.savedAt) && data.savedAt > 0 ? data.savedAt : null;
   } catch {
     return null;
+  }
+}
+
+/** 사본의 순서. 적혀 있지 않으면 0 */
+export function seqOf(text: string | null): number {
+  if (!text) return 0;
+  try {
+    const data = JSON.parse(text) as { seq?: unknown };
+    return typeof data.seq === 'number' && Number.isSafeInteger(data.seq) && data.seq > 0 ? data.seq : 0;
+  } catch {
+    return 0;
   }
 }
 

@@ -14,6 +14,8 @@ import * as Store from './storage';
 import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
 import { keptAway } from './kept';
+import { SaveKeeper } from './keeper';
+import { awaySeconds as awayFrom } from './pace';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
@@ -98,7 +100,6 @@ async function boot(): Promise<void> {
     return;
   }
   let state = loaded?.state ?? G.createState();
-  let savedAt = loaded?.savedAt ?? 0;
   let replacing = false;
   const isOwner = () => !yielded && (!ownerStore || owns(ownerStore, ownerId));
 
@@ -114,7 +115,7 @@ async function boot(): Promise<void> {
   let awaySince = loaded?.savedAt ?? 0;
   /** 떠 있는 타이틀 화면. 들어간 뒤에는 null이다 */
   let title: TitleHandle | null = null;
-  const awaySeconds = () => (awaySince > 0 ? (Date.now() - awaySince) / 1000 : 0);
+  const awaySeconds = () => awayFrom(awaySince, Date.now());
   const titleInfo = (fresh: boolean): TitleInfo => {
     const away = awaySeconds();
     return {
@@ -234,6 +235,15 @@ async function boot(): Promise<void> {
     });
   }
 
+  // 저장한 때는 실제로 적힌 뒤에만 옮긴다. 저장에는 지어낸 시각이 아니라 그때의 벽시계를 적는다
+  const keeper = new SaveKeeper(Store.save, () => Date.now(), loaded?.savedAt ?? 0);
+  /** 저장이 멈췄다고 알렸는가. 한 번만 알린다 */
+  let heldTold = false;
+  /** 읽지 못했던 저장소가 돌아와서 그 안의 진행을 떠 두었으면 알린다 */
+  function tellAside(): void {
+    if (Store.tookAside()) ui.notify('읽지 못했던 저장소에서 더 나중의 진행을 찾아 떠 두었다. 설정의 저장에서 ‘직전 진행으로 되돌리기’로 되찾는다');
+  }
+
   function saveState(): void {
     if (yielded || replacing) return;
     // 알림을 놓쳤을 때를 대비해 적기 전에 한 번 더 본다
@@ -241,10 +251,13 @@ async function boot(): Promise<void> {
       yieldToOther();
       return;
     }
-    const now = Math.max(Date.now(), savedAt + 1);
-    // 실제로 적힌 뒤에만 저장한 때를 옮긴다. 늦게 풀린 앞의 저장이 더 나중의 때를 되돌리지 않게 한다
-    void Store.save(state, now, isOwner).then((ok) => {
-      if (ok) savedAt = Math.max(savedAt, now);
+    void keeper.save(state, isOwner).then((result) => {
+      // 읽지 못했던 저장소가 돌아왔는데 더 높은 판의 진행이 들어 있었다. 덮지 않고 멈춘다
+      if (result === 'held' && !heldTold) {
+        heldTold = true;
+        ui.notify('더 새로운 판에서 저장한 진행을 찾아서 저장을 멈췄다. 최신 판으로 다시 연다');
+      }
+      tellAside();
     });
   }
 
@@ -254,12 +267,14 @@ async function boot(): Promise<void> {
     if (!isOwner()) { yieldToOther(); return false; }
     replacing = true;
     try {
-      const now = Math.max(Date.now(), savedAt + 1);
+      const now = Date.now();
       const ok = await Store.replace(state, next, now, isOwner);
       if (!isOwner()) { yieldToOther(); return false; }
+      // 직전 진행의 자리에 방금 떠 둔 진행이 있으면 교체가 멈춘다. 까닭을 알린다
+      tellAside();
       if (!ok) return false;
       state = next;
-      savedAt = now;
+      keeper.replaced(now);
       last = Date.now();
       carry = 0;
       awaySince = 0;
@@ -289,7 +304,7 @@ async function boot(): Promise<void> {
       preview: (text) => importSave(text),
       adopt: (next) => replaceState(next),
       before: async () => (await Store.loadBefore())?.state ?? null,
-      savedAt: () => savedAt,
+      savedAt: () => keeper.savedAt,
     },
     {
       muted: () => sound.isMuted(),
