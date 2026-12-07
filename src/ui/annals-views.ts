@@ -16,6 +16,13 @@ export function codexArt(s: G.GameState): string[] {
   return [...new Set(files)];
 }
 
+/** 등선으로 닫힌 하계의 수집과 그 업적 */
+const LEFTOVER_ACHIEVEMENT: Record<G.MortalLeftover['kind'], string> = {
+  weapon: 'weapon-master',
+  manuals: 'manual-all',
+  tour: 'tour-ten',
+};
+
 /** 강호 화첩(도감) 탭 본문 */
 export function codexViewHtml(s: G.GameState, assetUrl: (file: string) => string): string {
   const count = G.codexCount(s);
@@ -65,7 +72,7 @@ export function codexViewHtml(s: G.GameState, assetUrl: (file: string) => string
         return `<figure class="codex-card locked">
           <div class="codex-thumb locked" aria-hidden="true"><span>？</span></div>
           <figcaption class="codex-name">미수집</figcaption>
-          <span class="codex-hint">${entry.hint}</span>
+          <span class="codex-hint">${s.ascended && entry.sealedHint ? entry.sealedHint : entry.hint}</span>
         </figure>`;
       })
       .join('');
@@ -85,6 +92,8 @@ export function achievementsViewHtml(s: G.GameState): string {
   const unclaimed = G.unclaimedAchievementCount(s);
   const equipped = G.equippedTitle(s);
   const pct = Math.round(B.ACHIEVEMENT_BONUS * 100);
+  // 등선한 뒤에는 적힌 조건대로 이룰 수 없는 업적. 어떻게 얻는지를 조건 뒤에 덧붙인다
+  const sealed = new Set(s.ascended ? G.mortalLeftovers(s).map((item) => LEFTOVER_ACHIEVEMENT[item.kind]) : []);
 
   const bar = `<div class="annals-bar ach-bar">
     <div class="annals-bar-info">
@@ -114,7 +123,7 @@ export function achievementsViewHtml(s: G.GameState): string {
           <span class="ach-seal" aria-hidden="true">${def.seal}</span>
           <div class="ach-body">
             <div class="ach-head"><b>${def.name}</b><span class="ach-title-tag" data-tier="${def.tier}">${def.title}</span></div>
-            <p class="ach-desc">${def.desc}</p>
+            <p class="ach-desc">${def.desc}${!unlocked && sealed.has(def.id) ? `. 등선한 뒤에는 ${G.RECALL_HINT}` : ''}</p>
           </div>
           <div class="ach-act">${action}</div>
         </div>`;

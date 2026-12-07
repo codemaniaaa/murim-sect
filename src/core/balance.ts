@@ -317,6 +317,8 @@ export const FORTUNE_BOOST_MULT = 1.5;
 
 /** 업적 하나를 수령할 때마다 내공·영력 생산에 더하는 비율(합연산) */
 export const ACHIEVEMENT_BONUS = 0.02;
+/** 업적 '무림대회 연승'이 바라는 연승의 수 */
+export const TOUR_FEAT_WINS = 10;
 /** 강호 화첩(도감) 수집 이정표(점수) */
 export const CODEX_TIERS = [10, 20, 30, 40, 48] as const;
 /** 강호 화첩 이정표 하나를 수령할 때마다 내공·영력 생산에 더하는 비율(합연산) */

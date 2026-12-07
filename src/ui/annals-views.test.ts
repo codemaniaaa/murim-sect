@@ -66,4 +66,32 @@ describe('강호 화첩과 업적·칭호 화면 마크업', () => {
     const files = [...G.CODEX_ENTRIES.map((entry) => entry.file), ...MOMENTS.map((moment) => moment.file)];
     for (const file of files) expect(existsSync(`public/assets/${thumbOf(file)}`), thumbOf(file)).toBe(true);
   });
+
+  it('등선으로 닫힌 수집에는 선계의 문을 열면 거둔다고 적고, 거둔 뒤에는 지운다', () => {
+    const s = G.createState();
+    s.stage = s.peak = B.STAGE_LAST;
+    s.weapon = 2;
+    s.manuals = 6;
+    s.tourBest = 7;
+    // 하계에서는 벼리면 되므로 원래의 조건만 적는다
+    expect(codexViewHtml(s, (f) => f)).toContain('대장간에서 신병을 벼린다');
+    expect(achievementsViewHtml(s)).not.toContain(G.RECALL_HINT);
+
+    s.ascended = true;
+    s.stage = s.peak = B.IMMORTAL_STAGE;
+    const codex = codexViewHtml(s, (f) => f);
+    expect(codex).toContain(G.RECALL_HINT);
+    expect(codex).not.toContain('대장간에서 신병을 벼린다');
+    const sealed = achievementsViewHtml(s);
+    expect(sealed.split(G.RECALL_HINT).length - 1).toBe(3);
+    expect(sealed).toContain(`비급 8권을 모두 해독한다. 등선한 뒤에는 ${G.RECALL_HINT}`);
+
+    // 문을 열면 이룬 것이 되어 안내가 사라지고 수령 단추가 놓인다
+    s.trueAt = 5000;
+    G.syncAchievements(s);
+    const opened = achievementsViewHtml(s);
+    expect(opened).not.toContain(G.RECALL_HINT);
+    expect(opened).toContain('data-ach-claim="weapon-master"');
+    expect(codexViewHtml(s, (f) => f)).not.toContain(G.RECALL_HINT);
+  });
 });

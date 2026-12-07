@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import * as G from '../core/game';
-import { dormantText, relicWorks } from './mortal';
+import { ascendWarning, dormantText, relicWorks } from './mortal';
 
 /** 등선한 주인공. 유물과 병기, 비급만 바꿔 가며 견준다 */
 function immortal(change: (s: G.GameState) => void = () => {}): G.GameState {
@@ -46,5 +46,38 @@ describe('등선한 뒤의 하계 효과', () => {
     // '효과'와 '없음' 사이는 줄이 넘어가지 않는 빈칸이다
     expect(dormantText('폐관실')).toBe('선계에서는 폐관실 효과\u00a0없음');
     expect(dormantText()).toBe('선계에서는 효과\u00a0없음');
+  });
+});
+
+describe('등선의 문에 적는 못다 한 수집', () => {
+  /** 등선의 문 앞에 선 하계의 주인공 */
+  function atGate(weapon: number, manuals: number, tourBest: number): G.GameState {
+    const s = G.createState();
+    s.stage = s.peak = B.STAGE_LAST;
+    s.rank = B.FOE_COUNT;
+    s.summitAt = 1000;
+    s.weapon = weapon;
+    s.manuals = manuals;
+    s.tourBest = tourBest;
+    return s;
+  }
+
+  it('다 이뤘으면 적지 않는다', () => {
+    expect(ascendWarning(G.mortalLeftovers(atGate(B.WEAPONS.length - 1, B.MANUALS.length, B.TOUR_FEAT_WINS)))).toBe('');
+  });
+
+  it('못다 한 것마다 얼마나 이뤘는지와, 어디서 거두는지를 적는다', () => {
+    const line = ascendWarning(G.mortalLeftovers(atGate(2, 6, 7)));
+    expect(line).toContain('신병(지금 명검)');
+    expect(line).toContain('비급 6/8권');
+    expect(line).toContain('무림대회 7/10연승');
+    expect(line).toContain('선계의 문을 연 뒤');
+  });
+
+  it('남은 것만 적는다', () => {
+    const line = ascendWarning(G.mortalLeftovers(atGate(B.WEAPONS.length - 1, B.MANUALS.length, 9)));
+    expect(line).toContain('무림대회 9/10연승');
+    expect(line).not.toContain('신병');
+    expect(line).not.toContain('비급');
   });
 });

@@ -37,7 +37,7 @@ import { achievementsViewHtml, codexArt, codexViewHtml } from './annals-views';
 import { realmTimelineSvg, runHistoryHtml } from './charts';
 import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
-import { dormantText, relicWorks } from './mortal';
+import { ascendWarning, dormantText, relicWorks } from './mortal';
 import { breakQiTip } from './preview';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
@@ -3368,9 +3368,11 @@ export function createUi(
         gainCap: '넘으면 얻는 영근',
         after: String(G.rootFor(s.bone)),
         ready: true,
-        // 다른 두 카드처럼 막혔을 때만 까닭을 적는다. 등선의 문은 생기는 순간부터 넘을 수 있어 적을 것이 없다.
-        // 전에는 '천하제일에 올랐다 · 플레이 … 만에. 영근은 근골의 자릿수다'가 늘 있었다. 오른 때는 강호 기록에 남고, 영근의 풀이는 숫자에 마우스를 올리면 보인다
-        line: '',
+        // 다른 두 카드처럼 알릴 것이 있을 때만 적는다. 등선의 문은 생기는 순간부터 넘을 수 있어 막힌 까닭은 없다.
+        // 전에는 '천하제일에 올랐다 · 플레이 … 만에. 영근은 근골의 자릿수다'가 늘 있었다. 오른 때는 강호 기록에 남고, 영근의 풀이는 숫자에 마우스를 올리면 보인다.
+        // 넘으면 하계에서 더 채우지 못하는 수집이 남아 있으면 그것을 적는다. 단추를 한 번 눌러 '확인'으로 바뀐 뒤에도 그대로 보인다
+        line: ascendWarning(G.mortalLeftovers(s)),
+        warn: true,
         climb: null,
       });
       const after = $('summit-after-box');

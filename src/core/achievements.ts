@@ -30,6 +30,17 @@ function sumForms(s: GameState): number {
   return B.SKILL_ORDER.reduce((sum, id) => sum + s.forms[id], 0);
 }
 
+/**
+ * 등선으로 닫힌 하계의 수집을 선계에서 거두었는가. 선계의 문을 연 뒤다.
+ * 등선하면 대장간과 새 해독, 무림대회가 닫힌다. 신병, 비급 8권, 대회 10연승 가운데 못다 한 것이 있으면
+ * 그 업적과 화첩을 얻을 길이 영영 없었다(병기 한 등급만 빠뜨려도 화첩이 47/48점에서 멈췄다).
+ * 선계의 문을 열면 그 수집의 보상만 이룬 것으로 친다. 병기의 등급, 해독한 권수, 대회의 기록은 실제 값 그대로 둔다.
+ * 저장에 따로 적지 않고 상태에서 셈한다. 업적은 이름으로 한 번만 적히고 화첩의 단계는 수로 적혀서 두 번 받을 수 없다
+ */
+export function mortalRecalled(s: GameState): boolean {
+  return s.ascended && s.trueAt > 0;
+}
+
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // 무협편 (16)
   { id: 'first-break', seal: '門', name: '입문의 첫걸음', title: '초출강호', tier: 'wood', desc: '처음으로 경지를 돌파한다', world: 'mortal', check: (s) => s.peak >= 1 || s.ascended },
@@ -40,12 +51,12 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'sect-open', seal: '宗', name: '개파조사의 길', title: '개파조사', tier: 'wood', desc: '첫 문파 제자를 들인다', world: 'mortal', check: (s) => sumDisciples(s) >= 1 },
   { id: 'sect-hundred', seal: '衆', name: '백인 문파', title: '백인문주', tier: 'silver', desc: '문파 제자 100명을 모은다', world: 'mortal', check: (s) => sumDisciples(s) >= 100 },
   { id: 'sect-five-hundred', seal: '盛', name: '오백 문도', title: '대문파주', tier: 'crimson', desc: '문파 제자 500명을 모은다', world: 'mortal', check: (s) => sumDisciples(s) >= 500 },
-  { id: 'weapon-master', seal: '鍛', name: '명검의 주인', title: '명검주인', tier: 'silver', desc: '대장간 마지막 병기(신병)를 벼린다', world: 'mortal', check: (s) => s.weapon >= B.WEAPONS.length - 1 },
+  { id: 'weapon-master', seal: '鍛', name: '명검의 주인', title: '명검주인', tier: 'silver', desc: '대장간 마지막 병기(신병)를 벼린다', world: 'mortal', check: (s) => s.weapon >= B.WEAPONS.length - 1 || mortalRecalled(s) },
   { id: 'meridian-all', seal: '脈', name: '기경팔맥 타통', title: '팔맥통달', tier: 'silver', desc: '경맥 8개를 모두 뚫는다', world: 'mortal', check: (s) => s.meridians >= B.MERIDIANS.length || s.ascended },
   { id: 'rebirth-first', seal: '骨', name: '환골탈태', title: '탈태환골', tier: 'silver', desc: '처음으로 환골탈태한다', world: 'mortal', check: (s) => s.rebirths >= 1 },
-  { id: 'manual-all', seal: '書', name: '장경각 만권', title: '만권독파', tier: 'silver', desc: '비급 8권을 모두 해독한다', world: 'mortal', check: (s) => s.manuals >= B.MANUALS.length },
+  { id: 'manual-all', seal: '書', name: '장경각 만권', title: '만권독파', tier: 'silver', desc: '비급 8권을 모두 해독한다', world: 'mortal', check: (s) => s.manuals >= B.MANUALS.length || mortalRecalled(s) },
   { id: 'relic-all', seal: '寶', name: '비동의 주인', title: '비동탐구', tier: 'silver', desc: '비동 유물 8점을 모두 찾는다', world: 'mortal', check: (s) => s.relics >= B.RELICS.length },
-  { id: 'tour-ten', seal: '武', name: '무림대회 연승', title: '무림맹주', tier: 'crimson', desc: '무림대회에서 10연승 이상 거둔다', world: 'mortal', check: (s) => s.tourBest >= 10 },
+  { id: 'tour-ten', seal: '武', name: '무림대회 연승', title: '무림맹주', tier: 'crimson', desc: '무림대회에서 10연승 이상 거둔다', world: 'mortal', check: (s) => s.tourBest >= B.TOUR_FEAT_WINS || mortalRecalled(s) },
   { id: 'rival-all', seal: '覇', name: '강호 제패', title: '강호패주', tier: 'crimson', desc: '맞수 문파 10곳을 모두 복속시킨다', world: 'mortal', check: (s) => s.rivals >= B.RIVALS.length },
   { id: 'summit', seal: '天', name: '천하제일', title: '천하제일', tier: 'crimson', desc: '천하오절을 모두 꺾는다', world: 'mortal', check: (s) => s.summitAt > 0 || s.ascended },
 

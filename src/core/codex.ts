@@ -2,6 +2,7 @@
  * 강호 화첩(도감). 게임 안에서 이미 쓰이는 수묵 일러스트를 수집 항목으로 묶는다.
  * 모든 해금 여부는 GameState에서 결정적으로 도출되므로 별도 저장 필드가 필요 없다.
  */
+import { mortalRecalled } from './achievements';
 import * as B from './balance';
 import type { GameState } from './game';
 
@@ -13,6 +14,8 @@ export interface CodexEntry {
   name: string;
   /** 잠겨 있을 때 보여 주는 해금 조건 */
   hint: string;
+  /** 등선한 뒤에 보여 주는 해금 조건. 등선으로 닫혀서 hint대로는 얻을 수 없는 것에만 둔다 */
+  sealedHint?: string;
   /** public/assets/ 아래의 파일명 */
   file: string;
   /** 선계 항목인가(등선 전에는 잠금 목록을 뒤로 보낸다) */
@@ -29,6 +32,9 @@ export const CODEX_CATEGORIES: readonly { id: CodexCategory; label: string }[] =
   { id: 'gear', label: '병기 · 유물' },
   { id: 'immortal', label: '선계 기보' },
 ];
+
+/** 등선으로 닫힌 하계의 수집을 어떻게 얻는지. 업적 화면도 같은 말을 쓴다 */
+export const RECALL_HINT = '선계의 문을 열면 거둔다';
 
 const HALL_CODEX: CodexEntry[] = [
   { id: 'hall-forge', category: 'halls', name: '대장간', hint: '일류 숙련에 오른다', file: 'hall-forge.webp', unlocked: (s) => s.peak >= B.STAGE_WEAPON },
@@ -80,8 +86,10 @@ export const CODEX_ENTRIES: readonly CodexEntry[] = [
     category: 'gear',
     name: w.name,
     hint: i === 0 ? '입문과 함께 든다' : `대장간에서 ${w.name}을 벼린다`,
+    sealedHint: RECALL_HINT,
     file: `item-weapon-${i}.webp`,
-    unlocked: (s) => s.weapon >= i,
+    // 등선한 뒤에는 벼리지 못한다. 못 벼린 등급의 그림은 선계의 문을 열면 거둔다. 병기의 등급은 그대로다
+    unlocked: (s) => s.weapon >= i || mortalRecalled(s),
   })),
   ...B.RELICS.map((r, i): CodexEntry => ({
     id: `relic-${i}`,

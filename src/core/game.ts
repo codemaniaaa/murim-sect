@@ -9,6 +9,7 @@ import {
   achievementById,
   achievementMult,
   equippedTitle,
+  mortalRecalled,
   syncAchievements,
   unclaimedAchievementCount,
   type AchievementDef,
@@ -16,6 +17,7 @@ import {
 import {
   CODEX_CATEGORIES,
   CODEX_ENTRIES,
+  RECALL_HINT,
   canClaimCodex,
   codexCount,
   codexMult,
@@ -29,6 +31,7 @@ export {
   achievementById,
   achievementMult,
   equippedTitle,
+  mortalRecalled,
   syncAchievements,
   unclaimedAchievementCount,
   type AchievementDef,
@@ -36,6 +39,7 @@ export {
 export {
   CODEX_CATEGORIES,
   CODEX_ENTRIES,
+  RECALL_HINT,
   canClaimCodex,
   codexCount,
   codexMult,
@@ -1644,6 +1648,27 @@ export function ascend(s: GameState): GameEvent[] {
   s.tourWins = 0;
   s.tourCooldown = 0;
   return [...ended, { type: 'ascend', root: s.root }];
+}
+
+/** 등선하면 하계에서 더는 채우지 못하는 수집 하나. have는 이룬 만큼, need는 다 이룬 것이다 */
+export interface MortalLeftover {
+  kind: 'weapon' | 'manuals' | 'tour';
+  have: number;
+  need: number;
+}
+
+/**
+ * 하계에 못다 한 수집. 등선하면 대장간과 새 해독, 무림대회가 닫혀서 여기 적힌 것은 하계에서 더 채우지 못한다.
+ * 등선의 문은 넘기 전에 이것을 보여 주고, 넘은 뒤의 화면은 선계의 문을 열면 거둔다고 적는다(mortalRecalled).
+ * 등선할 때 저절로 마무리되는 것은 이룬 것으로 센다. 해독하던 비급 한 권은 끝까지 가고, 열려 있던 대회는 그때까지 이긴 판으로 끝난다
+ */
+export function mortalLeftovers(s: GameState): MortalLeftover[] {
+  const all: MortalLeftover[] = [
+    { kind: 'weapon', have: s.weapon + 1, need: B.WEAPONS.length },
+    { kind: 'manuals', have: s.manuals + (s.studying ? 1 : 0), need: B.MANUALS.length },
+    { kind: 'tour', have: Math.max(s.tourBest, tourActive(s) ? s.tourWins : 0), need: B.TOUR_FEAT_WINS },
+  ];
+  return all.filter((item) => item.have < item.need);
 }
 
 /** 영근이 영력 생산에 주는 배수 */
