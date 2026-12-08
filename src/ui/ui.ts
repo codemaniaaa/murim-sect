@@ -68,7 +68,7 @@ import { realmTimelineSvg, runHistoryHtml } from './charts';
 import { fortuneLore } from './fortune-lore';
 import { attachHoldRepeat } from './hold';
 import { ascendWarning, dormantText, relicWorks } from './mortal';
-import { breakEtaText, breakQiTip } from './preview';
+import { breakQiTip } from './preview';
 import { sectLines, tributeGain } from './sectcalc';
 import { escapeHtml } from './escape';
 import { formLadder, type FormLadder } from './forms';
@@ -502,7 +502,7 @@ const TEMPLATE = `
           <button type="button" class="realm-next" data-id="realm-next"><i aria-hidden="true">新</i><span data-id="realm-next-text"></span></button>
         </div>
         <div class="realm-meters" data-id="realm-meters">
-          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val realm-val-stack"><span data-id="break-qi"></span><span class="realm-eta" data-id="break-eta" hidden></span></span></div>
+          <div class="realm-meter"><span data-id="break-qi-label">내공</span><div class="meter stroke" data-id="break-qi-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-qi"></span></div>
           <div class="realm-meter"><span>명성</span><div class="meter stroke ink" data-id="break-fame-bar"><div class="meter-fill"></div></div><span class="realm-val" data-id="break-fame"></span></div>
         </div>
         <label class="toggle" data-id="auto-break-box" hidden><input type="checkbox" data-id="auto-break" /> 자동 돌파</label>
@@ -4361,8 +4361,6 @@ export function createUi(
       meters.classList.add('maxed');
       setText($('realm-goal'), s.ascended ? '선계의 마지막 경지다' : '하계의 마지막 경지다');
       setText($('break-qi'), '');
-      setText($('break-eta'), '');
-      setHidden($('break-eta'), true);
       setTip($('break-qi-bar'), '');
       setText($('break-fame'), '');
       setStroke($('break-qi-bar'), 1);
@@ -4375,9 +4373,6 @@ export function createUi(
     meters.classList.remove('maxed');
     setText($('realm-goal'), `다음 경지: ${G.stageName(s.stage + 1)}`);
     setText($('break-qi'), `${formatNumber(Math.min(s.qi, req.qi))} / ${formatNumber(req.qi)}`);
-    const eta = breakEtaText(s.qi, req.qi, G.qiRate(s));
-    setText($('break-eta'), eta ?? '');
-    setHidden($('break-eta'), !eta);
     setTip($('break-qi-bar'), breakQiTip(s, req.qi));
     setText($('break-fame'), `${formatNumber(Math.min(s.fame, req.fame))} / ${formatNumber(req.fame)}`);
     setStroke($('break-qi-bar'), s.qi / req.qi);
