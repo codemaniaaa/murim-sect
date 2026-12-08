@@ -260,6 +260,30 @@ try {
   await evaluate("document.querySelector('[data-guide=off]').click()");
   await until(() => evaluate("document.querySelector('.guide').hidden"), '길잡이 끄기');
   await viewport(360, 640, 1);
+
+  // 큰 순간의 그림을 Esc로 걷는다. 뜬 직후에 누른 것은 받지 않으므로 걷히기 시작할 때까지 되풀이한다
+  const leaveMoment = async (where) => {
+    await until(async () => {
+      await key('Escape', 27);
+      return evaluate('!!document.querySelector(".moment.closing")');
+    }, where + ': 큰 순간 닫기');
+    await until(() => evaluate('!document.querySelector(".moment")'), where + ': 큰 순간이 걷힘');
+  };
+  // 100%의 작은 창(360×640)에서는 큰 순간의 글과 '이어 간다'가 굴리지 않고 다 보인다.
+  // 글 상자의 위 끝을 60vh에 못 박았더니 글이 27px 넘쳐, 굴리지 않으면 단추의 아래가 창에 잘렸다
+  await evaluate("byId('annals-open').click(); document.querySelector('[data-annals-tab=chronicle]').click(); document.querySelector('[data-moment=rebirth]').click()");
+  await until(() => evaluate('!!document.querySelector(".moment.ready")'), '360×640의 100%: 큰 순간');
+  await until(() => evaluate(`(() => {
+    const q = (s) => document.querySelector('.moment ' + s);
+    const cap = q('.moment-caption');
+    const last = [q('.moment-line'), q('.moment-when')].filter((el) => !el.hidden).at(-1).getBoundingClientRect();
+    const go = q('.moment-go').getBoundingClientRect();
+    return cap.scrollTop === 0 && cap.scrollHeight <= cap.clientHeight + 1 && last.bottom <= go.top + 0.5 && go.bottom <= innerHeight + 0.5 &&
+      q('.moment-go').contains(document.elementFromPoint(go.x + go.width / 2, go.y + go.height / 2));
+  })()`), "360×640의 100%: 큰 순간의 '이어 간다'가 굴리지 않으면 다 보이지 않음");
+  await leaveMoment('360×640의 100%');
+  await evaluate("byId('annals-close').click()");
+
   await setScale(2);
 
   // '다음 해금'을 Enter로 눌러 잠긴 책갈피를 펴면 포커스가 편 칸의 이름으로 간다. 단추에 남으면 Tab 한 번에 화면이 되돌아갔다.
@@ -291,6 +315,9 @@ try {
   for (const [width, height] of [[360, 640], [500, 800], [1300, 930]]) {
     const where = `${width}×${height}의 200%`;
     await viewport(width, height, 1);
+    // 좁은 창에서는 큰 순간이 떠 있는 동안 본문을 가로로 잘라 문서가 창만큼 좁아진다. 가로로 밀어 둔 자리는 걷은 뒤에 되돌아와야 한다.
+    // 문서가 창보다 넓은 360에서만 본다(470px). 끝까지 밀지 않고 조금만 민다
+    const panned = width === 360 ? await evaluate('scrollTo(60, scrollY), Math.round(scrollX)') : null;
     await evaluate("document.querySelector('[data-moment=rebirth]').click()");
     await until(() => evaluate('!!document.querySelector(".moment.ready")'), where + ': 큰 순간');
     // 글이 떠오르는 동안에는 자리가 조금씩 움직인다. 자리를 잡을 때까지 기다린다
@@ -312,11 +339,11 @@ try {
         return cap.scrollTop === 0 && name.top >= Math.max(0, cap.getBoundingClientRect().top) - 0.5;
       })()`);
     }, where + ': 큰 순간의 제목에 굴려서 닿지 못함');
-    await until(async () => {
-      await key('Escape', 27);
-      return evaluate('!!document.querySelector(".moment.closing")');
-    }, where + ': 큰 순간 닫기');
-    await until(() => evaluate('!document.querySelector(".moment")'), where + ': 큰 순간이 걷힘');
+    await leaveMoment(where);
+    if (panned !== null) {
+      assert.equal(await evaluate('Math.round(scrollX)'), panned, where + ': 큰 순간을 걷은 뒤 가로로 보던 자리가 달라짐');
+      await evaluate('scrollTo(0, scrollY)');
+    }
   }
   await evaluate("byId('annals-close').click()");
   await viewport(360, 640, 1);
@@ -355,6 +382,46 @@ try {
   assert.notEqual(await titleSpot('enter'), null, '360×640의 200%: 타이틀의 들어가기 단추가 보이는 창 밖에 있음');
   await tapTitle('enter');
   await until(() => evaluate('!!window.murim && !document.querySelector(".title")'), '200%의 타이틀에서 게임으로');
+
+  // 같은 휴대 기기 흉내의 200%에서 큰 순간을 연다. 타이틀이 걷히면 본문이 다시 배치 뷰포트를 넓히고(470×836), 큰 순간이 그것을 따라 놓여서
+  // 글을 끝까지 굴려도 '이어 간다'가 보이는 창의 아래(731~788px)에 남았다. 떠 있는 동안에는 배치 뷰포트가 보이는 창과 같아야 하고,
+  // 손가락으로 글을 끌어 단추에 닿고, 눌러서 걷을 수 있어야 한다
+  await evaluate("murim.state.annals.rebirth = 1; byId('annals-open').click(); document.querySelector('[data-annals-tab=chronicle]').click(); document.querySelector('[data-moment=rebirth]').click()");
+  await until(() => evaluate('!!document.querySelector(".moment.ready")'), '휴대 기기의 200%: 큰 순간');
+  await until(() => evaluate('innerWidth === 360 && innerHeight === 640'), '휴대 기기의 200%: 큰 순간이 떠 있는데 배치 뷰포트가 보이는 창보다 큼');
+  const goSpot = () => evaluate(`(() => {
+    const go = document.querySelector('.moment-go');
+    const r = go.getBoundingClientRect();
+    const seen = r.left >= -1 && r.top >= -1 && r.right <= visualViewport.width + 1 && r.bottom <= visualViewport.height + 1;
+    const point = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    return seen && go.contains(document.elementFromPoint(point.x, point.y)) ? point : null;
+  })()`);
+  await until(async () => {
+    // 글 상자의 아래쪽에 손가락을 대고 위로 끌었다 뗀다
+    const drag = await evaluate(`(() => {
+      const r = document.querySelector('.moment-caption').getBoundingClientRect();
+      return { x: r.x + r.width / 2, from: r.bottom - 24, to: r.top + 24 };
+    })()`);
+    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: drag.x, y: drag.from }] });
+    for (let step = 1; step <= 10; step++) {
+      await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: drag.x, y: drag.from + ((drag.to - drag.from) * step) / 10 }] });
+      await delay(16);
+    }
+    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await delay(200);
+    return goSpot();
+  }, "휴대 기기의 200%: 큰 순간의 글을 손가락으로 끌어도 '이어 간다'가 보이는 창 안에 오지 않음");
+  assert.equal(await evaluate('!!document.querySelector(".moment") && !document.querySelector(".moment.closing")'), true, '휴대 기기의 200%: 글을 끌었는데 큰 순간이 걷힘');
+  await until(async () => {
+    const point = await goSpot();
+    if (point) {
+      await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    return evaluate('!document.querySelector(".moment") || !!document.querySelector(".moment.closing")');
+  }, "휴대 기기의 200%: '이어 간다'를 손가락으로 눌러도 큰 순간이 걷히지 않음");
+  await until(() => evaluate('!document.querySelector(".moment")'), '휴대 기기의 200%: 큰 순간이 걷힘');
+  await evaluate("byId('annals-close').click()");
   await call('Emulation.setTouchEmulationEnabled', { enabled: false });
   await viewport(360, 640, 1);
   await evaluate(`byId('settings-open').click(); document.querySelector('[data-set=view]').click(); byId('ui-scale').querySelector('[data-value="0"]').click(); byId('settings-close').click()`);
@@ -473,7 +540,7 @@ try {
   await evaluate("window.dispatchEvent(new Event('pagehide'))");
   assert.equal(await evaluate("JSON.parse(localStorage.getItem('murim-sect-save')).version"), 4);
   assert.deepEqual(connection.pageErrors, []);
-  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 200%의 다음 해금 포커스와 큰 순간의 글·단추, 200%로 다시 들어온 휴대 기기의 타이틀, 작은 돌파 제목·알림 걷힘·사다리 틀 재사용, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
+  console.log('모바일 첫 강화, 타이틀·설정·강호 기록의 키보드 이동, 좁은 창의 직접 고른 배율, 200%의 다음 해금 포커스와 큰 순간의 글·단추, 200%로 다시 들어온 휴대 기기의 타이틀과 큰 순간, 작은 돌파 제목·알림 걷힘·사다리 틀 재사용, 큰 순간 다시 보기, 자동 저장·초기화·복구 검사 통과');
 } finally {
   if (connection) {
     await connection.call('Browser.close').catch(() => {});

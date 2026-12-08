@@ -130,6 +130,9 @@ export function showMoment(info: MomentInfo): MomentHandle {
   when.textContent = info.when;
   when.hidden = info.when === '';
   const opener = document.activeElement;
+  // 좁은 창에서는 이 화면이 떠 있는 동안 본문을 가로로 잘라 둔다(moment.css). 그동안 문서가 창만큼 좁아져서
+  // 가로로 밀어 둔 자리가 왼쪽 끝으로 돌아간다. 걷은 뒤에 보던 자리로 되돌리려고 적어 둔다
+  const left = window.scrollX;
   document.body.appendChild(screen);
   const unlock = lockSiblings(screen);
 
@@ -147,6 +150,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
       window.setTimeout(() => {
         document.removeEventListener('keydown', onKey, true);
         screen.remove();
+        if (window.scrollX !== left) window.scrollTo({ left, top: window.scrollY, behavior: 'instant' });
         // 다른 창이 진행을 맡은 동안에는 그 알림이 포커스를 계속 갖는다.
         if (!screen.inert) {
           unlock();
