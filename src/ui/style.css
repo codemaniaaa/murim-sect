@@ -38,8 +38,16 @@
   --seal-deep: #9e2019;
   /* 고서 금니·놋쇠 빛. 표구 모서리와 성(星) 승급 무공서에 은은하게 쓴다 */
   --gold-trim: #9c7a38;
-  /* 오침안정법 제본의 실과 판심 어미 */
-  --thread: #625443;
+  /*
+   * 오침안정법 제본의 실. 받은 그림에서 가운데 한 땀과 세로로 되풀이하는 실의 토막을 잘랐다.
+   * 빛깔은 tools/art/textures.ts가 입힌다. 하계는 먹갈색(#625443), 선계는 금니(--gold-trim)다
+   */
+  --binding-stitch: url('./textures/book-binding-stitch-mortal.webp');
+  --binding-thread: url('./textures/book-binding-thread-mortal.webp');
+  /* 선계의 냉금지에 뿌린 금박. 하계의 종이에는 없다 */
+  --fleck: none;
+  --fleck-size: 20rem;
+  /* 판심의 어미 */
   --fishtail: var(--ink);
   /* 종이 가장자리의 은은한 음영과 서책의 두 단 먹 그림자 */
   --paper-vignette: rgba(54, 42, 24, 0.055);
@@ -141,7 +149,9 @@
   --seal: #b63228;
   --seal-deep: #a12b22;
   --gold-trim: #b48a34;
-  --thread: var(--gold-trim);
+  --binding-stitch: url('./textures/book-binding-stitch-immortal.webp');
+  --binding-thread: url('./textures/book-binding-thread-immortal.webp');
+  --fleck: url('./textures/paper-fleck.webp');
   --fishtail: var(--gold-trim);
   --warn: #a03828;
   --paper-vignette: rgba(22, 54, 48, 0.065);
@@ -3718,7 +3728,8 @@ button.info[aria-expanded='true'] {
 }
 
 .ledger {
-  --binding: 0.5625rem;
+  /* 받은 실의 꼰 결이 읽히게 1.52.0의 0.5625rem에서 넓혔다 */
+  --binding: 1rem;
   padding-left: var(--binding);
   background-color: var(--paper);
   border: 2px solid var(--ink);
@@ -5168,6 +5179,7 @@ button.info[aria-expanded='true'] {
     var(--corner-tr),
     var(--corner-bl),
     var(--corner-br),
+    var(--fleck),
     var(--grain),
     linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
     var(--grain);
@@ -5176,6 +5188,7 @@ button.info[aria-expanded='true'] {
     calc(100% - 0.25rem) 0.25rem,
     0.25rem calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
+    3rem 1rem,
     0 0,
     0 0,
     7rem 11rem;
@@ -5184,11 +5197,12 @@ button.info[aria-expanded='true'] {
     1.0625rem 1.0625rem,
     1.0625rem 1.0625rem,
     1.0625rem 1.0625rem,
+    var(--fleck-size),
     var(--grain-size),
     100% 100%,
     29rem;
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat, repeat;
-  background-blend-mode: normal, normal, normal, normal, normal, normal, multiply;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat, repeat;
+  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, multiply;
 }
 
 /*
@@ -5198,28 +5212,32 @@ button.info[aria-expanded='true'] {
 @container app (max-width: 38rem) {
   .top {
     background-image:
+      var(--fleck),
       var(--grain),
       linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
       var(--grain);
-    background-position: 0 0, 0 0, 7rem 11rem;
-    background-size: var(--grain-size), 100% 100%, 29rem;
-    background-repeat: repeat, no-repeat, repeat;
-    background-blend-mode: normal, normal, multiply;
+    background-position: 3rem 1rem, 0 0, 0 0, 7rem 11rem;
+    background-size: var(--fleck-size), var(--grain-size), 100% 100%, 29rem;
+    background-repeat: repeat, repeat, no-repeat, repeat;
+    background-blend-mode: normal, normal, normal, multiply;
   }
 }
 
 /*
  * 오른쪽 서랍의 오침안정법(五針眼訂法) 제본과 책등.
- * 왼쪽 가장자리에 가로 실 다섯, 세로 실 한 줄, 반 톤 짙은 책등과 안쪽 쌍변 계선, 아래 표구 모서리, 한지 결 두 겹을 얹는다.
+ * 왼쪽 가장자리에 가로 실 다섯, 세로 실 한 줄, 반 톤 짙은 책등과 안쪽 쌍변 계선, 아래 표구 모서리, 선계의 금박, 한지 결 두 겹을 얹는다.
+ * 실은 받은 그림이다(1.53.0). 땀(105×22)을 띠 폭의 0.845배로 놓으면 그 안의 세로 실이 띠의 0.72 자리에 온다.
+ * 세로 실의 토막(19×195)은 같은 배율로 줄여 위에서 아래까지 되풀이한다. 실은 맨 위와 맨 아래의 땀을 지나 책의 머리와 발까지 간다.
+ * 그림의 크기가 달라지면 아래의 0.845, 0.177, 0.6435, 0.153, 1.569를 고친다(tools/art/textures.ts의 bookBinding이 잰 값을 찍는다)
  */
 .ledger {
   background-image:
-    linear-gradient(var(--thread), var(--thread)),
-    linear-gradient(var(--thread), var(--thread)),
-    linear-gradient(var(--thread), var(--thread)),
-    linear-gradient(var(--thread), var(--thread)),
-    linear-gradient(var(--thread), var(--thread)),
-    linear-gradient(var(--thread), var(--thread)),
+    var(--binding-stitch),
+    var(--binding-stitch),
+    var(--binding-stitch),
+    var(--binding-stitch),
+    var(--binding-stitch),
+    var(--binding-thread),
     linear-gradient(
       90deg,
       rgba(var(--ink-rgb), 0.1) 0,
@@ -5234,6 +5252,7 @@ button.info[aria-expanded='true'] {
     linear-gradient(var(--line), var(--line)),
     var(--corner-bl),
     var(--corner-br),
+    var(--fleck),
     var(--grain),
     linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
     var(--grain);
@@ -5243,7 +5262,7 @@ button.info[aria-expanded='true'] {
     0 50%,
     0 69%,
     0 88%,
-    calc(var(--binding) * 0.72) 50%,
+    calc(var(--binding) * 0.6435) 0,
     0 0,
     calc(var(--binding) + 0.1875rem) 0.1875rem,
     calc(100% - 0.1875rem) 0.1875rem,
@@ -5251,16 +5270,17 @@ button.info[aria-expanded='true'] {
     calc(var(--binding) + 0.1875rem) 0.1875rem,
     calc(var(--binding) + 0.25rem) calc(100% - 0.25rem),
     calc(100% - 0.25rem) calc(100% - 0.25rem),
+    8rem 5rem,
     0 0,
     0 0,
     7rem 11rem;
   background-size:
-    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
-    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
-    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
-    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
-    calc(var(--binding) * 0.72 + 0.09375rem) 0.09375rem,
-    0.09375rem 76%,
+    calc(var(--binding) * 0.845) calc(var(--binding) * 0.177),
+    calc(var(--binding) * 0.845) calc(var(--binding) * 0.177),
+    calc(var(--binding) * 0.845) calc(var(--binding) * 0.177),
+    calc(var(--binding) * 0.845) calc(var(--binding) * 0.177),
+    calc(var(--binding) * 0.845) calc(var(--binding) * 0.177),
+    calc(var(--binding) * 0.153) calc(var(--binding) * 1.569),
     100% 100%,
     calc(100% - var(--binding) - 0.375rem) 1px,
     1px calc(100% - 0.375rem),
@@ -5268,6 +5288,7 @@ button.info[aria-expanded='true'] {
     1px calc(100% - 0.375rem),
     1.375rem 1.375rem,
     1.375rem 1.375rem,
+    var(--fleck-size),
     var(--grain-size),
     100% 100%,
     29rem;
@@ -5277,7 +5298,7 @@ button.info[aria-expanded='true'] {
     no-repeat,
     no-repeat,
     no-repeat,
-    no-repeat,
+    repeat-y,
     no-repeat,
     no-repeat,
     no-repeat,
@@ -5286,9 +5307,11 @@ button.info[aria-expanded='true'] {
     no-repeat,
     no-repeat,
     repeat,
+    repeat,
     no-repeat,
     repeat;
   background-blend-mode:
+    normal,
     normal,
     normal,
     normal,
@@ -5309,7 +5332,7 @@ button.info[aria-expanded='true'] {
 
 @container app (max-width: 38rem) {
   .ledger {
-    --binding: 0.375rem;
+    --binding: 0.625rem;
   }
 }
 
@@ -5325,18 +5348,20 @@ button.info[aria-expanded='true'] {
     background-image:
       var(--corner-bl),
       var(--corner-br),
+      var(--fleck),
       var(--grain),
       linear-gradient(rgba(var(--paper-rgb), 0.65), rgba(var(--paper-rgb), 0.65)),
       var(--grain);
     background-position:
       0.25rem calc(100% - 0.25rem),
       calc(100% - 0.25rem) calc(100% - 0.25rem),
+      8rem 5rem,
       0 0,
       0 0,
       7rem 11rem;
-    background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, var(--grain-size), 100% 100%, 29rem;
-    background-repeat: no-repeat, no-repeat, repeat, no-repeat, repeat;
-    background-blend-mode: normal, normal, normal, normal, multiply;
+    background-size: 1.375rem 1.375rem, 1.375rem 1.375rem, var(--fleck-size), var(--grain-size), 100% 100%, 29rem;
+    background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat, repeat;
+    background-blend-mode: normal, normal, normal, normal, normal, multiply;
   }
 }
 

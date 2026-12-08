@@ -227,3 +227,29 @@ export function momentFrame(kind: MomentKind, elapsedMs: number, calm = false): 
     kalpaLit: kind === 'kalpa' ? B.KALPA_BOLTS : 0,
   };
 }
+
+/** 치솟는 획 그림(stroke-rise)의 가로를 세로로 나눈 값. tools/art/textures.ts가 낸 크기(189×960)다 */
+export const RISE_ASPECT = 189 / 960;
+/** 붓이 시작한 자리(획의 아래 끝 한가운데)가 그림 너비의 어디에 있는가 */
+export const RISE_FOOT = 0.44;
+/** 획이 끝나는 자리(위 끝)가 그림 너비의 어디에 있는가. 받은 획이 위로 가며 오른쪽으로 기운다 */
+export const RISE_TIP = 0.85;
+
+export interface RiseBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 획의 위 끝이 닿는 x. 금박이 여기서 흩날린다 */
+  tipX: number;
+}
+
+/**
+ * 등선의 치솟는 획(3-4)이 놓이는 자리. 붓이 시작한 자리를 주인공의 발밑(heroX, ground)에 맞추고 위로 length만큼 세운다.
+ * 받은 획이 기울어 있어 그림의 한가운데를 주인공에 맞추면 붓이 주인공의 왼쪽에서 시작한 것으로 보인다
+ */
+export function riseBox(heroX: number, ground: number, length: number, aspect = RISE_ASPECT): RiseBox {
+  const width = length * aspect;
+  const x = heroX - width * RISE_FOOT;
+  return { x, y: ground - length, width, height: length, tipX: x + width * RISE_TIP };
+}

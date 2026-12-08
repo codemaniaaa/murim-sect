@@ -320,3 +320,45 @@ export function stormFlashAlpha(timeSec: number, calm: boolean): number {
   if (local >= 0.22 && local < 0.42) return Math.sin(((local - 0.22) / 0.2) * Math.PI) * 0.09;
   return 0;
 }
+
+/** 띠 하나가 흘러가는 자리(왼쪽 끝의 x). 오른쪽으로 다 나가면 왼쪽 밖에서 다시 들어온다. seed는 처음 자리(0~1)다 */
+export function driftX(seed: number, width: number, speed: number, w: number, seconds: number): number {
+  const lane = w + width;
+  return ((seed * lane + seconds * speed) % lane) - width;
+}
+
+/**
+ * 선계의 구름바다에 흐르는 구름 한 덩이. art는 받은 구름 그림의 번호(fx-cloud-0~2), y는 덩이 한가운데의 높이(무대 높이의 비율),
+ * width는 픽셀, speed는 1초에 가는 픽셀, alpha는 짙기, seed는 처음 자리다. near는 가까운 층인가다
+ */
+export interface SeaCloud {
+  art: 0 | 1 | 2;
+  y: number;
+  width: number;
+  speed: number;
+  alpha: number;
+  seed: number;
+  near: boolean;
+}
+
+/** 구름 그림의 가로를 세로로 나눈 값. tools/art/textures.ts가 낸 크기(1024×122, 1024×213, 1024×134)다 */
+export const CLOUD_ASPECT = [1024 / 122, 1024 / 213, 1024 / 134] as const;
+
+/** 구름 한 덩이의 키(픽셀). 그림의 비율을 지킨다 */
+export function seaCloudHeight(c: SeaCloud): number {
+  return c.width / CLOUD_ASPECT[c.art];
+}
+
+/**
+ * 선계의 구름바다. 큰 덩이가 두 층으로 흐른다. 먼 층은 높고 느리고 옅다. 가까운 층은 낮게 깔려 빠르고 짙다.
+ * 빠르기가 달라서 두 층이 서로 어긋나며 지나가 깊이가 생긴다. 먼 층부터 그리게 앞에 적는다.
+ * 덩이의 아래는 배경의 바닥(무대 높이의 0.8)을 넘지 않는다. 넘으면 구름이 돌바닥 위에 얹힌 것으로 보인다
+ */
+export const CLOUD_SEA: readonly SeaCloud[] = [
+  { art: 2, y: 0.36, width: 520, speed: 2.9, alpha: 0.5, seed: 0.83, near: false },
+  { art: 0, y: 0.46, width: 600, speed: 2.3, alpha: 0.5, seed: 0.56, near: false },
+  { art: 1, y: 0.55, width: 420, speed: 3.4, alpha: 0.55, seed: 0.09, near: false },
+  { art: 2, y: 0.6, width: 560, speed: 7.4, alpha: 0.62, seed: 0.24, near: true },
+  { art: 1, y: 0.62, width: 460, speed: 8.8, alpha: 0.72, seed: 0.43, near: true },
+  { art: 0, y: 0.66, width: 720, speed: 10.6, alpha: 0.7, seed: 0.92, near: true },
+];

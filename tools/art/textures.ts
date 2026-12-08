@@ -7,6 +7,8 @@
  * - book-spine.webp: 무공서의 책등. 흰 바탕에서 띠만 잘라 줄인다. 빛깔은 받은 그대로 쓴다
  * - brand-logo.webp: 붓으로 쓴 제목 '무림 문파'. 글씨만 잘라 먹의 짙기를 투명도로 바꾼다
  * - menu-icons-sheet.webp: 머리 줄 메뉴의 물건 그림 셋. 몸을 한가운데에 두고 잘라 줄이고, 징 옆의 울림 줄은 따로 낸다
+ * - paper-fleck.png, book-binding.png, fx-cloud-sheet.png, stroke-rise.png: 흰 바탕의 먹 그림 넷(금박, 제본 실, 구름, 치솟는 획).
+ *   먹의 짙기를 투명도로 바꾼다. 금박과 제본 실은 모서리 장식처럼 빛깔을 입혀 스타일의 배경 층으로 내고, 구름과 획은 무대가 물들여 쓴다
  * 실행: npm run art
  */
 import { mkdirSync } from 'node:fs';
@@ -1161,6 +1163,270 @@ async function menuIcons(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- 금박, 제본 실, 구름, 치솟는 획
+
+/** 흰 바탕의 먹 그림을 읽어 먹의 짙기를 불투명도로 바꾼다. white보다 밝으면 바탕이고 INK_BLACK보다 어두우면 온전한 먹이다 */
+async function inkSheet(file: string, white = INK_WHITE): Promise<{ alpha: Uint8Array; width: number; height: number }> {
+  const { data, info } = await sharp(`${RAW}/${file}`).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const alpha = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) alpha[i] = Math.round(255 * Math.min(1, Math.max(0, (white - data[i]) / (white - INK_BLACK))));
+  return { alpha, width, height };
+}
+
+/** 참인 칸이 이어진 구간들. join보다 좁은 빈틈은 한 구간으로 본다 */
+function runs(filled: boolean[], join = 0): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let start = -1;
+  let last = -1;
+  for (let i = 0; i < filled.length; i++) {
+    if (!filled[i]) continue;
+    if (start >= 0 && i - last > join + 1) {
+      out.push([start, last]);
+      start = i;
+    }
+    if (start < 0) start = i;
+    last = i;
+  }
+  if (start >= 0) out.push([start, last]);
+  return out;
+}
+
+/** 불투명도만 있는 그림의 한 자리를 잘라 낸다. rgb를 주면 그 빛깔을 입히고 opacity만큼 옅게 한다 */
+function cutAlpha(
+  sheet: { alpha: Uint8Array; width: number },
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  rgb: readonly [number, number, number] = [0, 0, 0],
+  opacity = 1,
+): { rgba: Buffer; w: number; h: number } {
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = (y * w + x) * 4;
+      rgba[at] = rgb[0];
+      rgba[at + 1] = rgb[1];
+      rgba[at + 2] = rgb[2];
+      rgba[at + 3] = Math.round(sheet.alpha[(y0 + y) * sheet.width + x0 + x] * opacity);
+    }
+  }
+  return { rgba, w, h };
+}
+
+/** 금박 타일의 한 변(픽셀). 조각의 변이 곧아서 한지의 결(512)보다 넉넉히 둔다 */
+const FLECK_TILE = 768;
+/** 금박의 빛깔. 스타일에서 선계의 --gold-trim(#b48a34)이다. 그쪽이 바뀌면 여기도 고친다 */
+const FLECK_RGB = [180, 138, 52] as const;
+/** 금박의 짙기. 종이 위에 얹는 것이라 반을 넘기지 않는다 */
+const FLECK_OPACITY = 0.45;
+
+/**
+ * 냉금지의 금박(paper-fleck.png). 흩뿌린 조각을 먹 한 가지로 받았다. 금니 빛을 입혀 낸다. 스타일이 선계의 서랍과 위쪽 띠에 배경 한 층으로 깐다.
+ * 가림판으로 쓰면 가상 요소를 종이와 글 사이에 끼워야 해서, 모서리 장식처럼 빛깔을 입혀 둔다.
+ * 조각이 가장자리에 걸치지 않게 받아서 그대로 바둑판처럼 이어 붙는다. 걸친 조각이 있으면 이음매에서 잘려 보이므로 멈춘다
+ */
+async function paperFleck(): Promise<void> {
+  const sheet = await inkSheet('paper-fleck.png');
+  const { alpha, width, height } = sheet;
+  let covered = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = alpha[y * width + x];
+      covered += a / 255;
+      if (a > INK_SEEN && (x === 0 || y === 0 || x === width - 1 || y === height - 1)) throw new Error(`paper-fleck: 가장자리에 걸친 조각이 있다 (${x},${y})`);
+    }
+  }
+  const { rgba } = cutAlpha(sheet, 0, 0, width - 1, height - 1, FLECK_RGB, FLECK_OPACITY);
+  const out = await sharp(rgba, { raw: { width, height, channels: 4 } })
+    .resize(FLECK_TILE, FLECK_TILE, { fit: 'fill', kernel: 'lanczos3' })
+    .webp({ quality: 85, alphaQuality: 92, effort: 6 })
+    .toFile(`${CSS_OUT}/paper-fleck.webp`);
+  console.log(`paper-fleck.webp ${FLECK_TILE}×${FLECK_TILE} (원본 ${width}×${height}) ${(out.size / 1024).toFixed(1)}KB, 금박이 덮는 넓이 ${((covered / (width * height)) * 100).toFixed(2)}%`);
+}
+
+/** 세로 실의 조각을 고를 때 견주는 줄 수 */
+const BINDING_MATCH = 10;
+/** 세로 실의 조각이 이보다 짧지 않게 한다(픽셀) */
+const BINDING_MIN = 96;
+/** 땀의 매듭에서 이만큼 떨어진 데부터 세로 실로 본다(픽셀) */
+const BINDING_CLEAR = 12;
+/** 실의 빛깔. 하계는 먹갈색(1.52.0의 --thread였던 #625443), 선계는 스타일의 금니(--gold-trim, #b48a34)다. 금니가 바뀌면 여기도 고친다 */
+const BINDING_TINTS = { mortal: [98, 84, 67], immortal: [180, 138, 52] } as const;
+
+/**
+ * 서랍의 제본 실(book-binding.png). 오침안정법의 세로 실 한 줄과 가로 다섯 땀을 먹 한 가지로 받았다.
+ * 서랍의 띠는 폭이 좁고 키가 커서 그림 한 장을 늘여 쓸 수 없다. 가운데의 한 땀(book-binding-stitch)과
+ * 세로 실의 한 토막(book-binding-thread)을 따로 낸다. 땀은 스타일이 다섯 자리에 놓고 실은 세로로 되풀이한다.
+ * 두 조각을 세계의 실 빛깔로 물들여 한 벌씩 낸다(-mortal, -immortal). 서랍의 배경 층으로 쓰려는 것이다.
+ * 토막은 꼰 결이 이어지게, 처음 몇 줄과 가장 닮은 줄에서 끊는다. 받은 그림의 위아래 끝에도 가로 실이 하나씩 있어 가로 실이 모두 일곱 줄이다
+ */
+async function bookBinding(): Promise<void> {
+  const sheet = await inkSheet('book-binding.png');
+  const { alpha, width, height } = sheet;
+  const solid = (x: number, y: number): boolean => alpha[y * width + x] > INK_SEEN;
+  const columns: number[] = new Array(width).fill(0);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (solid(x, y)) columns[x]++;
+  // 세로 실: 높이의 3분의 1 넘게 먹이 있는 열
+  const threads = runs(columns.map((n) => n > height / 3));
+  if (threads.length !== 1) throw new Error(`book-binding: 세로 실이 ${threads.length}줄이다`);
+  const [tx0, tx1] = threads[0];
+  // 가로 실: 세로 실의 왼쪽에 먹이 있는 줄
+  const stitches = runs(
+    Array.from({ length: height }, (_, y) => {
+      let n = 0;
+      for (let x = 0; x < tx0 - BINDING_CLEAR; x++) if (solid(x, y)) n++;
+      return n > 3;
+    }),
+    3,
+  );
+  if (stitches.length !== 7) throw new Error(`book-binding: 가로 실이 ${stitches.length}줄이다. 위아래 끝의 둘과 다섯 땀을 기다렸다`);
+  const span = (y0: number, y1: number): [number, number] => {
+    let x0 = width;
+    let x1 = -1;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!solid(x, y)) continue;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+    }
+    return [x0, x1];
+  };
+  const write = async (name: string, x0: number, y0: number, x1: number, y1: number): Promise<string> => {
+    let note = '';
+    for (const [world, rgb] of Object.entries(BINDING_TINTS)) {
+      const { rgba, w, h } = cutAlpha(sheet, x0, y0, x1, y1, rgb);
+      const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } }).webp({ quality: 90, alphaQuality: 92, effort: 6 }).toFile(`${CSS_OUT}/${name}-${world}.webp`);
+      note = `${name}-{mortal,immortal}.webp ${w}×${h} ${(out.size / 1024).toFixed(1)}KB`;
+    }
+    return note;
+  };
+
+  // 가운데 땀. 위아래로는 매듭이 다 들어가게 조금 넉넉히, 좌우로는 먹에 꼭 맞게 자른다
+  const [sy0, sy1] = stitches[3];
+  const [sx0, sx1] = span(sy0, sy1);
+  const stitch = await write('book-binding-stitch', sx0, sy0 - 2, sx1, sy1 + 2);
+
+  // 세로 실의 토막. 가운데 땀과 그 아래 땀 사이에서 고른다
+  const from = sy1 + BINDING_CLEAR;
+  const limit = stitches[4][0] - BINDING_CLEAR - BINDING_MATCH;
+  let best = -1;
+  let bestCost = Infinity;
+  for (let to = from + BINDING_MIN; to <= limit; to++) {
+    let cost = 0;
+    for (let k = 0; k < BINDING_MATCH; k++) {
+      for (let x = tx0 - 2; x <= tx1 + 2; x++) cost += Math.abs(alpha[(from + k) * width + x] - alpha[(to + k) * width + x]);
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = to;
+    }
+  }
+  if (best < 0) throw new Error('book-binding: 땀 사이가 좁아 세로 실의 토막을 고를 수 없다');
+  const [rx0, rx1] = span(from, best - 1);
+  const thread = await write('book-binding-thread', rx0, from, rx1, best - 1);
+
+  const top = stitches[0][0];
+  const bottom = stitches[6][1];
+  const places = stitches.slice(1, 6).map(([a, b]) => ((((a + b) / 2 - top) / (bottom - top)) * 100).toFixed(1) + '%');
+  // 스타일의 .ledger가 이 비율들을 적어 둔다. 달라지면 그쪽도 고친다
+  console.log(`${stitch} (땀의 자리 ${places.join(', ')}, 세로 실의 한가운데가 땀 너비의 ${(((tx0 + tx1) / 2 - sx0 + 0.5) / (sx1 - sx0 + 1)).toFixed(3)})`);
+  console.log(`${thread} (실의 굵기 ${tx1 - tx0 + 1}px, 이음매의 어긋남 ${(bestCost / (BINDING_MATCH * (tx1 - tx0 + 5) * 255) * 100).toFixed(1)}%)`);
+}
+
+/** 구름 그림에서 이보다 밝으면 바탕으로 본다. 받은 바탕이 253이었다. 옅게 풀리는 끝을 살리려고 먹 그림(236)보다 높게 잡는다 */
+const CLOUD_WHITE = 248;
+/** 구름 한 덩이의 가로(픽셀). 무대에서 가장 넓은 안개 띠가 2048×983에서 1,000픽셀쯤이다 */
+const CLOUD_WIDTH = 1024;
+/** 구름이 있다고 보는 불투명도. 종이의 잡티보다 높다 */
+const CLOUD_SEEN = 6;
+
+/**
+ * 운해의 구름(fx-cloud-sheet.png). 구름 덩이 셋을 위에서 아래로 놓아 받았다. 위에서부터 fx-cloud-0(낮게 깔린 띠),
+ * fx-cloud-1(뭉게 솟은 덩이), fx-cloud-2(성긴 자락)이다. 기운 소용돌이처럼 먹의 농담을 그대로 불투명도로 쓴다.
+ * 번진 가장자리가 흐려서 칸으로 덩어리를 찾지 않고, 먹이 없는 가로 띠로 나눈다
+ */
+async function fxClouds(): Promise<void> {
+  const sheet = await inkSheet('fx-cloud-sheet.png', CLOUD_WHITE);
+  const { alpha, width, height } = sheet;
+  const rows = runs(
+    Array.from({ length: height }, (_, y) => {
+      for (let x = 0; x < width; x++) if (alpha[y * width + x] > CLOUD_SEEN) return true;
+      return false;
+    }),
+    24,
+  );
+  if (rows.length !== 3) throw new Error(`fx-cloud-sheet: 구름이 ${rows.length}덩이다. 셋을 기다렸다`);
+  for (let i = 0; i < rows.length; i++) {
+    let [y0, y1] = rows[i];
+    let x0 = width;
+    let x1 = -1;
+    let peak = 0;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = 0; x < width; x++) {
+        const a = alpha[y * width + x];
+        if (a <= CLOUD_SEEN) continue;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        peak = Math.max(peak, a);
+      }
+    }
+    x0 = Math.max(0, x0 - INK_PAD);
+    y0 = Math.max(0, y0 - INK_PAD);
+    x1 = Math.min(width - 1, x1 + INK_PAD);
+    y1 = Math.min(height - 1, y1 + INK_PAD);
+    const { rgba, w, h } = cutAlpha(sheet, x0, y0, x1, y1);
+    const outW = Math.min(CLOUD_WIDTH, w);
+    const outH = Math.round((outW * h) / w);
+    const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+      .resize(outW, outH, { fit: 'fill', kernel: 'lanczos3' })
+      .webp({ quality: 80, alphaQuality: 88, effort: 6 })
+      .toFile(`${OUT}/fx-cloud-${i}.webp`);
+    console.log(`fx-cloud-${i}.webp ${outW}×${outH} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB, 가장 짙은 데의 불투명도 ${((peak / 255) * 100).toFixed(0)}%`);
+  }
+}
+
+/** 치솟는 획의 세로(픽셀). 무대에서 발밑부터 위 끝까지가 2048×983에서 540픽셀쯤이고, 큰 화면에서도 남게 잡는다 */
+const RISE_HEIGHT = 960;
+
+/**
+ * 등선의 치솟는 획(stroke-rise.png). 아래에서 눌러 시작해 위로 갈라지며 빠지는 세로 한 획이다.
+ * 세운 채로 둔다. 아래가 붓이 시작한 자리라 무대가 아래에서 위로 드러낸다
+ */
+async function strokeRise(): Promise<void> {
+  const sheet = await inkSheet('stroke-rise.png');
+  const { alpha, width, height } = sheet;
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alpha[y * width + x] <= INK_SEEN) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  }
+  if (x1 < 0) throw new Error('stroke-rise: 먹 획이 없다');
+  x0 = Math.max(0, x0 - INK_PAD);
+  y0 = Math.max(0, y0 - INK_PAD);
+  x1 = Math.min(width - 1, x1 + INK_PAD);
+  y1 = Math.min(height - 1, y1 + INK_PAD);
+  const { rgba, w, h } = cutAlpha(sheet, x0, y0, x1, y1);
+  const outW = Math.round((RISE_HEIGHT * w) / h);
+  const out = await sharp(rgba, { raw: { width: w, height: h, channels: 4 } })
+    .resize(outW, RISE_HEIGHT, { fit: 'fill', kernel: 'lanczos3' })
+    .webp({ quality: 84, alphaQuality: 92, effort: 6 })
+    .toFile(`${OUT}/stroke-rise.webp`);
+  console.log(`stroke-rise.webp ${outW}×${RISE_HEIGHT} (원본 ${w}×${h}) ${(out.size / 1024).toFixed(1)}KB`);
+}
+
 async function main(): Promise<void> {
   mkdirSync(CSS_OUT, { recursive: true });
   await scene('title');
@@ -1184,6 +1450,10 @@ async function main(): Promise<void> {
   await bookSpine();
   await immortalBookSpine();
   await brandLogo();
+  await paperFleck();
+  await bookBinding();
+  await fxClouds();
+  await strokeRise();
 }
 
 void main();

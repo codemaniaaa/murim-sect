@@ -13,11 +13,14 @@ import { MOMENT_TIMING, prefersCalm, type MomentKind } from '../timing';
 import { addFloater, type Floater } from './floaters';
 import {
   atmosphereKind,
+  CLOUD_SEA,
   craneAt,
+  driftX,
   fireflyAt,
   meteorAt,
   petalAt,
   rainAt,
+  seaCloudHeight,
   SPIRIT_MOTE_COUNT,
   spiritMoteAt,
   stormFlashAlpha,
@@ -42,7 +45,7 @@ import {
   zoomPunchAt,
   type HitWeight,
 } from './juice';
-import { burstRingDelays, KALPA_BOLT_MS, kalpaBoltAt, momentFrame, momentKindOf, rebirthWashBars, type MomentFrame } from './moments';
+import { burstRingDelays, KALPA_BOLT_MS, kalpaBoltAt, momentFrame, momentKindOf, rebirthWashBars, riseBox, type MomentFrame } from './moments';
 import { AURA, auraOf, IMMORTAL_PALETTE, MORTAL_PALETTE, stagePalette, type StagePalette } from './palette';
 import sprites from './sprites.json';
 
@@ -511,7 +514,17 @@ interface Ring {
 const STROKES = ['stroke-bar', 'stroke-line', 'stroke-ring', 'stroke-slash', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-cutin', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2', 'seal-base'] as const;
 /** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
-type StrokeName = (typeof STROKES)[number];
+/** 쓸 때 받는 붓 자국. 선계의 구름과 등선의 획은 하계에서 쓰이지 않는다. 처음부터 받으면 첫 화면이 늦다 */
+const LATE_STROKES = ['fx-cloud-0', 'fx-cloud-1', 'fx-cloud-2', 'stroke-rise'] as const;
+type StrokeName = (typeof STROKES)[number] | (typeof LATE_STROKES)[number];
+/** 선계의 구름을 물들이는 빛깔. 하계의 안개와 같다 */
+const CLOUD_TINT = 'rgb(250, 248, 242)';
+/**
+ * 구름 밑에 받치는 그늘. 선계의 배경은 구름이 이미 희어서 흰 구름만 얹으면 덩이가 보이지 않는다.
+ * 같은 그림을 청묵으로 물들여 조금 아래에 옅게 먼저 깔면 붓 자국의 꼴이 읽힌다. 짙기는 구름의 몫이고 내려앉는 깊이는 키의 몫이다
+ */
+const CLOUD_SHADE = 0.26;
+const CLOUD_SHADE_DROP = 0.14;
 /** 무대 자연 입자 그림. 채색을 그대로 살려 그린다(꽃잎 둘, 대나무잎 하나, 학 두 자세) */
 const STAGE_PARTICLES = ['fx-petal-0', 'fx-petal-1', 'fx-leaf-0', 'fx-crane-0', 'fx-crane-1'] as const;
 type ParticleName = (typeof STAGE_PARTICLES)[number];
@@ -650,6 +663,7 @@ export class Stage {
   private stamps: Stamp[] = [];
   /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
   private strokes = new Map<StrokeName, HTMLImageElement>();
+  private strokeAsked = new Set<StrokeName>();
   /** 무대 자연 입자 그림(꽃잎, 대나무잎, 수묵 학) */
   private particles = new Map<ParticleName, HTMLImageElement>();
   /** 원영의 그림. 받기 전에는 도형으로 그린다 */
@@ -784,13 +798,7 @@ export class Stage {
       };
       image.src = assetUrl(info.file);
     }
-    for (const name of STROKES) {
-      const image = new Image();
-      image.onload = () => {
-        this.strokes.set(name, image);
-      };
-      image.src = assetUrl(`${name}.webp`);
-    }
+    for (const name of STROKES) this.wantStroke(name);
     for (const name of STAGE_PARTICLES) {
       const image = new Image();
       image.onload = () => {
@@ -1119,6 +1127,8 @@ export class Stage {
     // 문을 넘은 뒤에는 문이 보이지 않는다
     // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
     if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now, s.ascended, mf);
+    // 문이 열려 있으면 등선의 치솟는 획을 미리 받아 둔다. 문을 넘는 순간에 청하면 420ms의 획에 대지 못한다
+    if (G.summitReached(s) && !s.ascended) this.wantStroke('stroke-rise');
     // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
     if (s.ascended) {
       this.marches.length = 0;
@@ -1328,7 +1338,8 @@ export class Stage {
           const spread = (Math.random() - 0.5) * Math.PI * 1.1;
           const speed = 35 + Math.random() * 115;
           this.flecks.push({
-            x: heroX + (Math.random() - 0.5) * 28 * fit,
+            // 받은 획은 위로 가며 오른쪽으로 기운다. 금박은 획이 끝난 자리에서 난다
+            x: (this.strokes.has('stroke-rise') ? riseBox(heroX, ground, ground + 12).tipX : heroX) + (Math.random() - 0.5) * 28 * fit,
             y: 10 + Math.random() * 24,
             vx: Math.sin(spread) * speed,
             vy: Math.cos(spread) * speed * 0.45 + 14,
@@ -1842,13 +1853,27 @@ export class Stage {
     }
   }
 
-  /** 색을 입힌 붓 자국. 그림이 아직 오지 않았으면 null */
+  /** 붓 자국 하나를 받아 둔다. 한 번만 청한다 */
+  private wantStroke(name: StrokeName): void {
+    if (this.strokeAsked.has(name)) return;
+    this.strokeAsked.add(name);
+    const image = new Image();
+    image.onload = () => {
+      this.strokes.set(name, image);
+    };
+    image.src = assetUrl(`${name}.webp`);
+  }
+
+  /** 색을 입힌 붓 자국. 그림이 아직 오지 않았으면 null. 쓸 때 받는 것은 여기서 청한다 */
   private ink(name: StrokeName, color: string): HTMLCanvasElement | null {
     const key = `${name}|${color}`;
     const made = this.tinted.get(key);
     if (made) return made;
     const image = this.strokes.get(name);
-    if (!image) return null;
+    if (!image) {
+      this.wantStroke(name);
+      return null;
+    }
     const canvas = silhouette(image, color);
     this.tinted.set(key, canvas);
     return canvas;
@@ -2237,8 +2262,21 @@ export class Stage {
       }
       const len = ground + 12;
       const thick = 56 * fit;
-      const bar = this.ink('stroke-bar', IMMORTAL_PALETTE.ink);
-      if (mf.stroke > 0 && mf.strokeAlpha > 0.005) {
+      // 아래에서 위로 그은 획을 받았다. 아직 오지 않았으면 전처럼 굵은 가로 획을 세워 쓴다
+      const rise = this.ink('stroke-rise', IMMORTAL_PALETTE.ink);
+      const bar = rise ? null : this.ink('stroke-bar', IMMORTAL_PALETTE.ink);
+      if (rise && mf.stroke > 0 && mf.strokeAlpha > 0.005) {
+        const box = riseBox(heroX, ground, len, rise.width / rise.height);
+        const topY = ground - len * mf.stroke;
+        ctx.save();
+        ctx.beginPath();
+        // 획이 기울어 있어 가리는 틀을 그림의 너비에 맞춘다
+        ctx.rect(box.x - 2, topY, box.width + 4, len * mf.stroke + 6);
+        ctx.clip();
+        ctx.globalAlpha = 0.88 * mf.strokeAlpha;
+        ctx.drawImage(rise, box.x, box.y, box.width, box.height);
+        ctx.restore();
+      } else if (mf.stroke > 0 && mf.strokeAlpha > 0.005) {
         const topY = ground - len * mf.stroke;
         ctx.save();
         ctx.beginPath();
@@ -3072,6 +3110,7 @@ export class Stage {
   private drawMist(w: number, background: number, now: number): void {
     const ctx = this.ctx;
     const seconds = this.calm ? 0 : now / 1000;
+    if (background >= BACKGROUND_IMMORTAL && this.drawCloudSea(w, background, seconds)) return;
     for (const m of background >= 3 ? MIST_CLOUDS : MIST) {
       // 별밤에는 높은 데를 지나는 구름을 그리지 않는다. 짙은 하늘에 흰 띠로 보인다. 구름바다 위의 것만 둔다
       if (background === BACKGROUND_NIGHT && m.y < MIST_NIGHT_FROM) continue;
@@ -3085,6 +3124,33 @@ export class Stage {
       ctx.drawImage(this.mist, x, HEIGHT * m.y - m.height / 2, m.width, m.height);
     }
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * 선계의 구름바다. 받은 구름 붓 자국을 두 층으로 흘린다. 그림이 다 오기 전에는 그리지 않고 false를 돌려줘 전의 안개가 보이게 한다.
+   * 하계의 안개와 같은 규칙을 따른다. 별밤에는 높은 구름을 빼고, 왼쪽의 전각 앞에서는 보이지 않다가 서서히 드러난다
+   */
+  private drawCloudSea(w: number, background: number, seconds: number): boolean {
+    const arts = [this.ink('fx-cloud-0', CLOUD_TINT), this.ink('fx-cloud-1', CLOUD_TINT), this.ink('fx-cloud-2', CLOUD_TINT)];
+    const shades = [this.ink('fx-cloud-0', IMMORTAL_PALETTE.ink), this.ink('fx-cloud-1', IMMORTAL_PALETTE.ink), this.ink('fx-cloud-2', IMMORTAL_PALETTE.ink)];
+    if (arts.some((art) => !art) || shades.some((art) => !art)) return false;
+    const ctx = this.ctx;
+    for (const c of CLOUD_SEA) {
+      const height = seaCloudHeight(c);
+      // 별밤에는 구름바다 위로 솟는 덩이를 그리지 않는다. 짙은 하늘에 흰 띠로 보인다. 하계의 안개와 달리 덩이가 커서 위 끝으로 가른다
+      if (background === BACKGROUND_NIGHT && c.y - height / 2 / HEIGHT < MIST_NIGHT_FROM) continue;
+      const x = driftX(c.seed, c.width, c.speed, w, seconds);
+      const centre = (x + c.width / 2) / w;
+      const reveal = Math.min(1, Math.max(0, (centre - MIST_FROM) / (MIST_FULL - MIST_FROM)));
+      if (reveal <= 0) continue;
+      const top = HEIGHT * c.y - height / 2;
+      ctx.globalAlpha = c.alpha * reveal * CLOUD_SHADE;
+      ctx.drawImage(shades[c.art]!, x, top + height * CLOUD_SHADE_DROP, c.width, height);
+      ctx.globalAlpha = c.alpha * reveal;
+      ctx.drawImage(arts[c.art]!, x, top, c.width, height);
+    }
+    ctx.globalAlpha = 1;
+    return true;
   }
 
   /** 대장간 굴뚝의 연기. 작은 덩이가 차례로 올라가며 퍼지고 옅어진다 */
