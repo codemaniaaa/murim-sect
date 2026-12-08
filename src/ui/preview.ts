@@ -16,7 +16,7 @@ export function etaText(have: number, need: number, rate: number): string | null
   return `약 ${formatDuration(sec)}`;
 }
 
-/** 돌파 줄과 사다리에 상시 적는 예상 시간. 1년이 넘으면 적지 않는다(null) */
+/** 잠긴 책갈피 사다리에 적는 예상 시간. 1년이 넘으면 적지 않는다(null) */
 export function breakEtaText(have: number, need: number, rate: number): string | null {
   if (have >= need || rate <= 0 || !Number.isFinite(need)) return null;
   const sec = Math.ceil((need - have) / rate);
