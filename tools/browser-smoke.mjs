@@ -10,8 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { preview } from 'vite';
 
 // 배포 빌드를 임시 프로필에서 연다. 사용자의 진행과 브라우저 설정은 시험에 쓰지 않는다.
-async function until(check, label) {
-  for (let i = 0; i < 150; i++) {
+async function until(check, label, tries = 150) {
+  for (let i = 0; i < tries; i++) {
     const value = await check();
     if (value) return value;
     await delay(100);
@@ -79,7 +79,8 @@ const server = await preview({ logLevel: 'error', preview: { host: '127.0.0.1', 
 const chrome = process.env.CHROME_BIN ?? (process.platform === 'win32'
   ? join(process.env.ProgramFiles, 'Google/Chrome/Application/chrome.exe') : 'google-chrome');
 // --mute-audio는 스피커로 나가는 소리만 끈다. 페이지의 AudioContext와 소리 로직은 그대로 돌아서 소리의 확인은 전과 같다
-const browser = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-background-networking', '--mute-audio',
+const browser = spawn(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
+  '--disable-extensions', '--disable-background-networking', '--mute-audio',
   '--remote-debugging-port=' + port, '--user-data-dir=' + profile, blank], { stdio: 'ignore', windowsHide: true });
 let failure;
 browser.on('error', (error) => { failure = error; });
@@ -92,7 +93,7 @@ try {
     const response = await fetch('http://127.0.0.1:' + port + '/json/list').catch(() => null);
     if (!response?.ok) return null;
     return (await response.json()).find((target) => target.type === 'page' && target.url === blank);
-  }, 'Chrome 시험 탭 대기');
+  }, 'Chrome 시험 탭 대기', 300);
   connection = await connect(tab.webSocketDebuggerUrl);
   const { call, evaluate } = connection;
   const viewport = (width, height, deviceScaleFactor, mobile = false) =>
@@ -176,6 +177,8 @@ try {
   await viewport(1300, 930, 1);
   await until(() => evaluate('!document.querySelector(".guide.inline")'), '넓은 화면의 길잡이');
   await viewport(390, 844, 1, true);
+  // 넓은 창에서 모바일 폭으로 줄어든 직후에도 먹 굴림 흐림이 창 밖으로 삐져나와 뷰포트 배율이 흔들리지 않는다
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth && visualViewport.scale === 1'), true);
   await until(guideVisible, '390 화면의 길잡이와 첫 강화');
   await evaluate('murim.state.qi = 100');
   for (let level = 2; level <= 3; level++) {
