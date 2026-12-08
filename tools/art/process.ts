@@ -267,6 +267,56 @@ async function trio(name: string, prefix: string, join = SHEET_JOIN, cell = SHEE
   return { tough: cut[`${prefix}-tough`], fast: cut[`${prefix}-fast`], heavy: cut[`${prefix}-heavy`] };
 }
 
+/**
+ * 묶음으로 받은 셋 가운데 한 사람만 낱장으로 다시 받았을 때 그 자리에 끼운다.
+ * 낱장은 묶음보다 훨씬 크게 오므로, 묶음에서 잘랐을 때의 키(sheetHeight)에 맞춰 줄인다. 무대의 배율이 그 키로 정해져 있어서 화면에서의 크기가 그대로다.
+ */
+async function redrawn(raw: string, name: string, sheetHeight: number, scale: number): Promise<SpriteInfo> {
+  const { data, info } = await sharp(`${RAW}/${raw}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  let x0 = width;
+  let y0 = height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4 + 3;
+      if (data[at] <= SHEET_ALPHA_MIN) {
+        data[at] = 0;
+        continue;
+      }
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) throw new Error(`${raw}: 그림이 비어 있다`);
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+
+  // 바닥에 닿는 자리의 가로 중심
+  let sum = 0;
+  let weighted = 0;
+  for (let y = Math.round(y1 - h * 0.12); y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const a = data[(y * width + x) * 4 + 3];
+      sum += a;
+      weighted += a * (x - x0);
+    }
+  }
+
+  const outH = Math.round(sheetHeight * scale);
+  const outW = Math.round((w / h) * sheetHeight * scale);
+  const file = `${name}.webp`;
+  await sharp(data, { raw: { width, height, channels: 4 } })
+    .extract({ left: x0, top: y0, width: w, height: h })
+    .resize(outW, outH, { kernel: 'lanczos3' })
+    .webp({ quality: 90, alphaQuality: 100 })
+    .toFile(`${OUT}/${file}`);
+  return { file, width: outW, height: outH, sourceHeight: sheetHeight, anchorX: Math.round((weighted / sum / w) * 1000) / 1000 };
+}
+
 /** 경맥 카드의 그림을 줄이는 비율. 액자가 배율 1.5의 전체 화면에서도 300픽셀이 안 된다 */
 const MERIDIAN_SCALE = 0.5;
 /** 구슬과 옥패를 줄이는 비율 */
@@ -535,7 +585,11 @@ const sprites = {
   foe3: await trio('foes-3-sheet', 'foe-3'),
   // 선방의 상대도 세 단계다. 같은 야차, 요호, 귀선이 더 오래 산 모습이다. 둘째 장은 원영부터 합체까지, 셋째 장은 대승부터다
   // 꼬리와 낫이 옆 그림 가까이까지 뻗어서 가까운 조각을 잇지 않고 격자를 잘게 줘서 찾는다
-  immortalFoe2: await trio('foes-immortal-2-sheet', 'foe-immortal-2', 0, 2),
+  // 둘째 장의 야차는 낱장으로 다시 받았다. 같은 그림을 더 촘촘하게 그린 것이라 묶음에서 잘랐을 때의 키(914)에 맞춰 끼운다
+  immortalFoe2: {
+    ...(await trio('foes-immortal-2-sheet', 'foe-immortal-2', 0, 2)),
+    tough: await redrawn('foe-immortal-2-tough.webp', 'foe-immortal-2-tough', 914, 0.62),
+  },
   immortalFoe3: await trio('foes-immortal-3-sheet', 'foe-immortal-3', 0, 2),
   // 영수 백호의 두 자세를 한 장에 모아 받았다. 왼쪽이 앉은 자세, 오른쪽이 덮치는 자세다
   beast: await (async () => {
