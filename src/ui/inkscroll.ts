@@ -82,17 +82,18 @@ export function attachInkScroll(scroller: HTMLElement, host: HTMLElement, option
     const { scrollTop, scrollHeight, clientHeight, offsetTop, offsetLeft, offsetWidth } = scroller;
     const t = thumbOf(scrollTop, scrollHeight, clientHeight, insetTop + 4, 4);
     const { above, below } = edgesOf(scrollTop, scrollHeight, clientHeight);
-    const key = `${scrollTop}|${scrollHeight}|${clientHeight}|${offsetTop}|${offsetLeft}|${offsetWidth}|${insetTop}`;
+    const key = `${scrollTop}|${scrollHeight}|${clientHeight}|${offsetTop}|${offsetLeft}|${offsetWidth}|${host.clientWidth}|${insetTop}`;
     if (key !== drawn) {
       drawn = key;
-      // 굴리는 칸의 자리에 맞춰 얹는다. 칸의 테두리 안쪽에 그린다
-      const right = host.clientWidth - offsetLeft - offsetWidth;
+      // 굴리는 칸의 자리에 맞춰 얹는다. 칸의 테두리 안쪽에 그린다.
+      // 흐림의 너비를 고정 픽셀로 적으면 창이 좁아진 직후 다음 측정(250ms)까지 바깥으로 삐져나가 모바일 뷰포트가 줄어들었다 튀므로 right로 맞춘다
+      const right = Math.max(0, host.clientWidth - offsetLeft - offsetWidth);
       thumb.style.right = `${right + 3}px`;
       thumb.style.top = t ? `${offsetTop + t.top}px` : '0';
       thumb.style.height = t ? `${t.height}px` : '0';
       for (const fade of [fadeTop, fadeBottom]) {
         fade.style.left = `${offsetLeft + 2}px`;
-        fade.style.width = `${Math.max(0, offsetWidth - 4)}px`;
+        fade.style.right = `${right + 2}px`;
       }
       fadeTop.style.top = `${offsetTop + insetTop}px`;
       fadeBottom.style.top = `${offsetTop + clientHeight - fadeBottom.offsetHeight}px`;
@@ -134,6 +135,10 @@ export function attachInkScroll(scroller: HTMLElement, host: HTMLElement, option
     wake();
   });
   scroller.addEventListener('pointermove', wake, { passive: true });
+  window.addEventListener('resize', () => {
+    lastMeasure = performance.now();
+    place();
+  }, { passive: true });
 
   return {
     refresh(force = false) {
