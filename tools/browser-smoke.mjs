@@ -78,7 +78,8 @@ const profile = await mkdtemp(join(tmpdir(), 'murim-browser-'));
 const server = await preview({ logLevel: 'error', preview: { host: '127.0.0.1', port: 4173, open: false } });
 const chrome = process.env.CHROME_BIN ?? (process.platform === 'win32'
   ? join(process.env.ProgramFiles, 'Google/Chrome/Application/chrome.exe') : 'google-chrome');
-const browser = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-background-networking',
+// --mute-audio는 스피커로 나가는 소리만 끈다. 페이지의 AudioContext와 소리 로직은 그대로 돌아서 소리의 확인은 전과 같다
+const browser = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-background-networking', '--mute-audio',
   '--remote-debugging-port=' + port, '--user-data-dir=' + profile, blank], { stdio: 'ignore', windowsHide: true });
 let failure;
 browser.on('error', (error) => { failure = error; });
