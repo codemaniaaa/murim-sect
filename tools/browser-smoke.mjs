@@ -146,12 +146,31 @@ try {
   const address = server.httpServer.address();
   await call('Page.navigate', { url: 'http://127.0.0.1:' + address.port + '/' });
   await until(() => evaluate('!!document.querySelector(".title-enter")'), '타이틀');
+  // 타이틀 화면과 본문에서 Ctrl+A로 글자가 선택되지 않는지 확인한다 (modifiers 2 = Ctrl)
+  await key('a', 65, 2, 'KeyA');
+  assert.equal(await evaluate('window.getSelection().toString()'), '');
+  assert.deepEqual(
+    await evaluate('[getComputedStyle(document.body).userSelect, getComputedStyle(document.body).cursor]'),
+    ['none', 'default'],
+  );
   await evaluate('document.querySelector("[data-act=credits]").focus()');
   await key('Tab', 9);
   assert.equal(await evaluate('document.activeElement.dataset.act'), 'settings');
   await key('Tab', 9, 8);
   assert.equal(await evaluate('document.activeElement.dataset.act'), 'credits');
   await evaluate(`const opener = document.querySelector('[data-act=settings]'); opener.focus(); opener.click()`);
+  // 저장 입력 칸에서는 글자 선택과 Ctrl+A 전체 선택이 그대로 동작한다
+  await evaluate(`document.querySelector('[data-set=save]').click(); const ta = byId('save-text'); ta.value = 'test-save'; ta.focus(); ta.setSelectionRange(0, 0)`);
+  assert.deepEqual(
+    await evaluate(`(() => { const s = getComputedStyle(byId('save-text')); return [s.userSelect, s.cursor]; })()`),
+    ['text', 'text'],
+  );
+  await key('a', 65, 2, 'KeyA');
+  assert.deepEqual(
+    await evaluate(`(() => { const ta = byId('save-text'); const r = [ta.selectionStart, ta.selectionEnd]; ta.value = ''; return r; })()`),
+    [0, 9],
+  );
+  await evaluate(`document.querySelector('[data-set=view]').click()`);
   await key('Tab', 9, 8);
   assert.equal(await evaluate("byId('settings-sheet').contains(document.activeElement)"), true);
   await key('Tab', 9);

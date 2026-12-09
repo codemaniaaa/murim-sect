@@ -179,6 +179,11 @@ body {
   min-height: 100vh;
   font-size: 0.875rem;
   font-weight: 500;
+  /* 게임 화면이 웹 문서처럼 보이지 않게 글자 선택과 글자 커서를 막는다 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
   /*
    * 줄은 낱말 사이에서만 넘긴다. 한글은 그냥 두면 글자마다 줄이 바뀔 수 있어서 '신법으/로', '레/벨마다'처럼 낱말 가운데가 꺾였다.
    * 한 낱말이 칸보다 길 때만 그 안에서 꺾는다
@@ -189,6 +194,21 @@ body {
   text-wrap: pretty;
   /* 벼루의 결. 위쪽이 아주 조금 밝다 */
   background: linear-gradient(180deg, #303433 0, var(--slab) 26.25rem) no-repeat var(--slab);
+}
+
+/* 저장 내용을 붙여 넣거나 복사하는 입력 칸에서는 글자 선택과 글자 커서를 그대로 둔다 */
+textarea,
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='button']):not([type='submit']):not([type='reset']),
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  cursor: text;
+}
+
+/* 그림을 잘못 끌어다 놓을 때 반투명 잔상이 따라오지 않게 한다 */
+img {
+  -webkit-user-drag: none;
 }
 
 /* 좁은지 넓은지는 창이 아니라 이 틀의 너비로 본다. 화면을 키워도 배치가 같이 따라온다 */

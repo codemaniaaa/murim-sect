@@ -22,6 +22,7 @@ import { showEnding } from './ui/ending';
 import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
 import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
+import { guardSelection } from './ui/selection';
 import { createUi } from './ui/ui';
 
 /**
@@ -65,6 +66,8 @@ const previewEnding = params.has('ending');
 const previewMoment = momentOf(params.get('moment') ?? '')?.id ?? null;
 
 async function boot(): Promise<void> {
+  // 타이틀과 덮개 화면까지 포함해 게임 전체에서 글자 선택·Ctrl+A·그림 끌기를 막는다
+  guardSelection(document);
   const root = document.getElementById('app');
   if (!root) throw new Error('#app이 없다');
 
