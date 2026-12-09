@@ -559,7 +559,7 @@ const sprites = {
     // 선의. 등선한 뒤에 입는다. 연기부터 금단까지다
     await costume('hero-5-sheet', 'hero-5', 0),
     // 선의에 쪽빛 겉옷을 걸쳤다. 원영부터 합체까지다
-    await costume('hero-6-sheet', 'hero-6', 0),
+    await costume('hero-6-sheet', 'hero-6', 0, 2),
     // 금빛 수를 놓은 흰 겉옷과 어깨 깃. 대승부터 진선까지다
     // 앉은 자세의 옷자락과 선 자세의 옷자락 사이가 4픽셀뿐이라 격자를 절반으로 줄여 찾는다
     await costume('hero-7-sheet', 'hero-7', 0, 2),
