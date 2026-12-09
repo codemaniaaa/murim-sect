@@ -3,28 +3,28 @@
     {
       "meditate": {
         "file": "hero-1-meditate.webp",
-        "width": 383,
-        "height": 436,
-        "sourceHeight": 1089,
+        "width": 382,
+        "height": 435,
+        "sourceHeight": 1088,
         "anchorX": 0.473
       },
       "stance": {
         "file": "hero-1-stance.webp",
         "width": 395,
-        "height": 524,
-        "sourceHeight": 1310,
+        "height": 523,
+        "sourceHeight": 1307,
         "anchorX": 0.285
       },
       "attack": {
         "file": "hero-1-attack.webp",
         "width": 401,
-        "height": 583,
-        "sourceHeight": 1458,
-        "anchorX": 0.477
+        "height": 582,
+        "sourceHeight": 1455,
+        "anchorX": 0.475
       },
       "hit": {
         "file": "hero-1-hit.webp",
-        "width": 365,
+        "width": 364,
         "height": 493,
         "sourceHeight": 1233,
         "anchorX": 0.583
@@ -41,22 +41,22 @@
       "stance": {
         "file": "hero-2-stance.webp",
         "width": 377,
-        "height": 532,
-        "sourceHeight": 626,
-        "anchorX": 0.323
+        "height": 531,
+        "sourceHeight": 625,
+        "anchorX": 0.324
       },
       "attack": {
         "file": "hero-2-attack.webp",
-        "width": 393,
-        "height": 596,
-        "sourceHeight": 701,
-        "anchorX": 0.455
+        "width": 392,
+        "height": 597,
+        "sourceHeight": 702,
+        "anchorX": 0.456
       },
       "hit": {
         "file": "hero-2-hit.webp",
-        "width": 307,
-        "height": 517,
-        "sourceHeight": 608,
+        "width": 308,
+        "height": 518,
+        "sourceHeight": 609,
         "anchorX": 0.468
       }
     },
@@ -64,150 +64,150 @@
       "meditate": {
         "file": "hero-3-meditate.webp",
         "width": 299,
-        "height": 382,
-        "sourceHeight": 449,
-        "anchorX": 0.498
+        "height": 383,
+        "sourceHeight": 450,
+        "anchorX": 0.499
       },
       "stance": {
         "file": "hero-3-stance.webp",
-        "width": 382,
-        "height": 534,
-        "sourceHeight": 628,
+        "width": 383,
+        "height": 533,
+        "sourceHeight": 627,
         "anchorX": 0.351
       },
       "attack": {
         "file": "hero-3-attack.webp",
-        "width": 428,
-        "height": 593,
-        "sourceHeight": 698,
-        "anchorX": 0.451
+        "width": 429,
+        "height": 594,
+        "sourceHeight": 699,
+        "anchorX": 0.452
       },
       "hit": {
         "file": "hero-3-hit.webp",
         "width": 325,
         "height": 517,
         "sourceHeight": 608,
-        "anchorX": 0.484
+        "anchorX": 0.485
       }
     },
     {
       "meditate": {
         "file": "hero-4-meditate.webp",
-        "width": 322,
+        "width": 323,
         "height": 400,
         "sourceHeight": 471,
-        "anchorX": 0.508
+        "anchorX": 0.506
       },
       "stance": {
         "file": "hero-4-stance.webp",
-        "width": 367,
+        "width": 368,
         "height": 549,
         "sourceHeight": 646,
-        "anchorX": 0.326
+        "anchorX": 0.327
       },
       "attack": {
         "file": "hero-4-attack.webp",
         "width": 503,
         "height": 580,
         "sourceHeight": 682,
-        "anchorX": 0.47
+        "anchorX": 0.471
       },
       "hit": {
         "file": "hero-4-hit.webp",
-        "width": 318,
-        "height": 499,
-        "sourceHeight": 587,
-        "anchorX": 0.486
+        "width": 319,
+        "height": 500,
+        "sourceHeight": 588,
+        "anchorX": 0.489
       }
     },
     {
       "meditate": {
         "file": "hero-5-meditate.webp",
-        "width": 326,
+        "width": 325,
         "height": 408,
         "sourceHeight": 480,
         "anchorX": 0.501
       },
       "stance": {
         "file": "hero-5-stance.webp",
-        "width": 409,
+        "width": 410,
         "height": 562,
         "sourceHeight": 661,
         "anchorX": 0.402
       },
       "attack": {
         "file": "hero-5-attack.webp",
-        "width": 526,
+        "width": 525,
         "height": 585,
         "sourceHeight": 688,
-        "anchorX": 0.461
+        "anchorX": 0.46
       },
       "hit": {
         "file": "hero-5-hit.webp",
         "width": 339,
         "height": 502,
-        "sourceHeight": 590,
-        "anchorX": 0.52
+        "sourceHeight": 591,
+        "anchorX": 0.522
       }
     },
     {
       "meditate": {
         "file": "hero-6-meditate.webp",
         "width": 325,
-        "height": 408,
-        "sourceHeight": 480,
-        "anchorX": 0.512
+        "height": 406,
+        "sourceHeight": 478,
+        "anchorX": 0.513
       },
       "stance": {
         "file": "hero-6-stance.webp",
         "width": 388,
-        "height": 557,
-        "sourceHeight": 655,
-        "anchorX": 0.377
+        "height": 558,
+        "sourceHeight": 656,
+        "anchorX": 0.379
       },
       "attack": {
         "file": "hero-6-attack.webp",
         "width": 502,
-        "height": 575,
-        "sourceHeight": 677,
+        "height": 576,
+        "sourceHeight": 678,
         "anchorX": 0.475
       },
       "hit": {
         "file": "hero-6-hit.webp",
-        "width": 335,
-        "height": 502,
-        "sourceHeight": 591,
-        "anchorX": 0.491
+        "width": 333,
+        "height": 503,
+        "sourceHeight": 592,
+        "anchorX": 0.492
       }
     },
     {
       "meditate": {
         "file": "hero-7-meditate.webp",
-        "width": 322,
-        "height": 439,
-        "sourceHeight": 516,
-        "anchorX": 0.513
+        "width": 323,
+        "height": 443,
+        "sourceHeight": 521,
+        "anchorX": 0.512
       },
       "stance": {
         "file": "hero-7-stance.webp",
         "width": 402,
-        "height": 576,
-        "sourceHeight": 678,
-        "anchorX": 0.399
+        "height": 581,
+        "sourceHeight": 683,
+        "anchorX": 0.401
       },
       "attack": {
         "file": "hero-7-attack.webp",
         "width": 515,
-        "height": 585,
-        "sourceHeight": 688,
-        "anchorX": 0.489
+        "height": 586,
+        "sourceHeight": 689,
+        "anchorX": 0.49
       },
       "hit": {
         "file": "hero-7-hit.webp",
         "width": 366,
         "height": 518,
         "sourceHeight": 609,
-        "anchorX": 0.536
+        "anchorX": 0.538
       }
     }
   ],
@@ -215,15 +215,15 @@
     "tough": {
       "file": "foe-tough.webp",
       "width": 370,
-      "height": 537,
-      "sourceHeight": 1342,
+      "height": 536,
+      "sourceHeight": 1340,
       "anchorX": 0.485
     },
     "fast": {
       "file": "foe-fast.webp",
       "width": 400,
       "height": 412,
-      "sourceHeight": 1030,
+      "sourceHeight": 1029,
       "anchorX": 0.547
     },
     "heavy": {
@@ -238,43 +238,43 @@
     {
       "file": "foe-final-0.webp",
       "width": 214,
-      "height": 435,
-      "sourceHeight": 702,
-      "anchorX": 0.484
+      "height": 436,
+      "sourceHeight": 703,
+      "anchorX": 0.486
     },
     {
       "file": "foe-final-1.webp",
-      "width": 162,
-      "height": 505,
-      "sourceHeight": 814,
+      "width": 163,
+      "height": 504,
+      "sourceHeight": 813,
       "anchorX": 0.509
     },
     {
       "file": "foe-final-2.webp",
-      "width": 234,
+      "width": 233,
       "height": 391,
       "sourceHeight": 631,
-      "anchorX": 0.488
+      "anchorX": 0.489
     },
     {
       "file": "foe-final-3.webp",
       "width": 187,
       "height": 412,
       "sourceHeight": 665,
-      "anchorX": 0.543
+      "anchorX": 0.544
     },
     {
       "file": "foe-final-4.webp",
       "width": 175,
       "height": 432,
-      "sourceHeight": 696,
-      "anchorX": 0.508
+      "sourceHeight": 697,
+      "anchorX": 0.507
     }
   ],
   "immortalFoe": {
     "tough": {
       "file": "foe-immortal-tough.webp",
-      "width": 322,
+      "width": 323,
       "height": 530,
       "sourceHeight": 855,
       "anchorX": 0.476
@@ -284,20 +284,20 @@
       "width": 386,
       "height": 374,
       "sourceHeight": 604,
-      "anchorX": 0.382
+      "anchorX": 0.383
     },
     "heavy": {
       "file": "foe-immortal-heavy.webp",
-      "width": 325,
+      "width": 324,
       "height": 583,
-      "sourceHeight": 941,
+      "sourceHeight": 940,
       "anchorX": 0.482
     }
   },
   "foe2": {
     "tough": {
       "file": "foe-2-tough.webp",
-      "width": 300,
+      "width": 301,
       "height": 456,
       "sourceHeight": 736,
       "anchorX": 0.472
@@ -307,14 +307,14 @@
       "width": 282,
       "height": 437,
       "sourceHeight": 705,
-      "anchorX": 0.363
+      "anchorX": 0.367
     },
     "heavy": {
       "file": "foe-2-heavy.webp",
       "width": 262,
       "height": 547,
       "sourceHeight": 882,
-      "anchorX": 0.479
+      "anchorX": 0.48
     }
   },
   "foe3": {
@@ -323,21 +323,21 @@
       "width": 330,
       "height": 423,
       "sourceHeight": 682,
-      "anchorX": 0.512
+      "anchorX": 0.513
     },
     "fast": {
       "file": "foe-3-fast.webp",
-      "width": 380,
-      "height": 351,
-      "sourceHeight": 566,
+      "width": 379,
+      "height": 352,
+      "sourceHeight": 567,
       "anchorX": 0.529
     },
     "heavy": {
       "file": "foe-3-heavy.webp",
       "width": 251,
-      "height": 497,
-      "sourceHeight": 801,
-      "anchorX": 0.499
+      "height": 496,
+      "sourceHeight": 800,
+      "anchorX": 0.5
     }
   },
   "immortalFoe2": {
@@ -351,16 +351,16 @@
     "fast": {
       "file": "foe-immortal-2-fast.webp",
       "width": 402,
-      "height": 448,
-      "sourceHeight": 723,
+      "height": 449,
+      "sourceHeight": 724,
       "anchorX": 0.414
     },
     "heavy": {
       "file": "foe-immortal-2-heavy.webp",
-      "width": 315,
-      "height": 601,
-      "sourceHeight": 970,
-      "anchorX": 0.506
+      "width": 317,
+      "height": 602,
+      "sourceHeight": 971,
+      "anchorX": 0.505
     }
   },
   "immortalFoe3": {
@@ -369,20 +369,20 @@
       "width": 348,
       "height": 583,
       "sourceHeight": 941,
-      "anchorX": 0.467
+      "anchorX": 0.465
     },
     "fast": {
       "file": "foe-immortal-3-fast.webp",
       "width": 397,
       "height": 463,
       "sourceHeight": 746,
-      "anchorX": 0.436
+      "anchorX": 0.434
     },
     "heavy": {
       "file": "foe-immortal-3-heavy.webp",
-      "width": 339,
-      "height": 615,
-      "sourceHeight": 992,
+      "width": 341,
+      "height": 616,
+      "sourceHeight": 993,
       "anchorX": 0.529
     }
   },
@@ -472,7 +472,7 @@
       "file": "disciple-sit.webp",
       "width": 177,
       "height": 231,
-      "sourceHeight": 659,
+      "sourceHeight": 660,
       "anchorX": 0.489
     },
     "disciple-train": {
@@ -485,15 +485,15 @@
     "disciple-raise": {
       "file": "disciple-raise.webp",
       "width": 166,
-      "height": 343,
-      "sourceHeight": 981,
-      "anchorX": 0.486
+      "height": 344,
+      "sourceHeight": 982,
+      "anchorX": 0.487
     },
     "disciple-strike": {
       "file": "disciple-strike.webp",
-      "width": 273,
-      "height": 294,
-      "sourceHeight": 839,
+      "width": 272,
+      "height": 293,
+      "sourceHeight": 838,
       "anchorX": 0.321
     }
   },
@@ -732,22 +732,22 @@
     {
       "file": "portrait-1.webp",
       "width": 310,
-      "height": 502,
-      "sourceHeight": 717,
+      "height": 501,
+      "sourceHeight": 716,
       "anchorX": 0.455
     },
     {
       "file": "portrait-2.webp",
       "width": 273,
       "height": 489,
-      "sourceHeight": 699,
+      "sourceHeight": 698,
       "anchorX": 0.552
     },
     {
       "file": "portrait-3.webp",
       "width": 296,
       "height": 496,
-      "sourceHeight": 709,
+      "sourceHeight": 708,
       "anchorX": 0.525
     },
     {
@@ -760,22 +760,22 @@
     {
       "file": "portrait-5.webp",
       "width": 358,
-      "height": 558,
-      "sourceHeight": 797,
+      "height": 557,
+      "sourceHeight": 796,
       "anchorX": 0.525
     },
     {
       "file": "portrait-6.webp",
       "width": 367,
-      "height": 561,
-      "sourceHeight": 801,
+      "height": 560,
+      "sourceHeight": 800,
       "anchorX": 0.509
     },
     {
       "file": "portrait-7.webp",
       "width": 370,
-      "height": 588,
-      "sourceHeight": 840,
+      "height": 587,
+      "sourceHeight": 839,
       "anchorX": 0.515
     }
   ],
@@ -785,18 +785,18 @@
       "width": 112,
       "height": 268,
       "sourceHeight": 767,
-      "anchorX": 0.466
+      "anchorX": 0.467
     },
     {
       "file": "tier-2.webp",
-      "width": 112,
-      "height": 287,
-      "sourceHeight": 821,
-      "anchorX": 0.472
+      "width": 111,
+      "height": 288,
+      "sourceHeight": 822,
+      "anchorX": 0.471
     },
     {
       "file": "tier-3.webp",
-      "width": 134,
+      "width": 135,
       "height": 293,
       "sourceHeight": 837,
       "anchorX": 0.502
