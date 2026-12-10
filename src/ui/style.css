@@ -2982,7 +2982,7 @@ button.info[aria-expanded='true'] {
  * 조각은 바탕의 한지보다 밝다. 바탕과 같은 빛이면 테두리만 남아 속이 비어 보이고 눈에 잘 들어오지 않는다.
  * 누를 수 없는 것은 반대로 바탕보다 조금 어둡게 눌러 둔다. 자리는 보이되 누를 것과는 한눈에 갈린다.
  */
-.sheet > button:not(.primary):not(.ghost),
+.sheet > button:not(.primary):not(.ghost):not(.ink-more),
 .save-col > button:not(.save-link),
 .save-acts > button,
 .entry .buy {
@@ -2991,7 +2991,7 @@ button.info[aria-expanded='true'] {
   box-shadow: 0 0.125rem 0 #121110;
 }
 
-.sheet > button:not(.primary):not(.ghost):hover:not(:disabled),
+.sheet > button:not(.primary):not(.ghost):not(.ink-more):hover:not(:disabled),
 .save-col > button:not(.save-link):hover:not(:disabled),
 .save-acts > button:hover:not(:disabled),
 .entry .buy:hover:not(:disabled) {
@@ -2999,7 +2999,7 @@ button.info[aria-expanded='true'] {
   color: var(--paper);
 }
 
-.sheet > button:not(.primary):not(.ghost):active:not(:disabled),
+.sheet > button:not(.primary):not(.ghost):not(.ink-more):active:not(:disabled),
 .save-col > button:not(.save-link):active:not(:disabled),
 .save-acts > button:active:not(:disabled),
 .entry .buy:active:not(:disabled) {
@@ -3007,7 +3007,7 @@ button.info[aria-expanded='true'] {
   box-shadow: none;
 }
 
-.sheet > button:not(.primary):not(.ghost):disabled,
+.sheet > button:not(.primary):not(.ghost):not(.ink-more):disabled,
 .save-col > button:not(.save-link):disabled,
 .save-acts > button:disabled,
 .entry .buy:disabled {
@@ -8043,14 +8043,22 @@ button.act.charged.ink-pop::after {
   vertical-align: super;
 }
 
+/* 먹 굴림의 막대가 카드 테두리에 겹치지 않고 종이 여백에 놓이게 좌우로 대칭만큼 넓혀 안쪽 여백을 둔다 */
 .annals-body {
   flex: 1 1 auto;
   min-height: min(10rem, 45dvh);
   max-height: 41rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding-right: 0.125rem;
+}
+
+@media (max-width: 640px) {
+  .annals-body {
+    margin-inline: -0.625rem;
+    padding-inline: 0.625rem;
+  }
 }
 
 /*
@@ -8067,9 +8075,9 @@ button.act.charged.ink-pop::after {
     flex: none;
     min-height: 0;
     max-height: none;
+    margin-inline: 0;
+    padding-inline: 0;
     overflow-y: visible;
-    scrollbar-gutter: auto;
-    padding-right: 0;
   }
 }
 
