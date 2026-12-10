@@ -172,6 +172,8 @@ export interface GameState {
   rootGrown: number;
   /** 향화. 하계 문파가 올려 보낸다 */
   incense: number;
+  /** 정화한 오행 영맥의 수. 다음에 정화할 영맥의 번호이기도 하다 */
+  spiritVeins: number;
   /** 벼린 법보의 수. 다음에 벼릴 법보의 번호이기도 하다 */
   artifacts: number;
   /** 구운 단약의 수. 한 알에 영천수 한 병을 썼다 */
@@ -266,6 +268,7 @@ export type GameEvent =
         | 'deathGate'
         | 'autoTour'
         | 'finalFive'
+        | 'spiritVein'
         | 'artifact'
         | 'furnace'
         | 'beast'
@@ -279,6 +282,7 @@ export type GameEvent =
   | { type: 'rebirth'; gained: number; bone: number; count: number }
   | { type: 'ascend'; root: number }
   | { type: 'root'; root: number }
+  | { type: 'spiritVein'; index: number }
   | { type: 'artifact'; artifact: number }
   | { type: 'bakeStart' }
   | { type: 'pill'; count: number }
@@ -378,6 +382,7 @@ export function createState(): GameState {
     root: 0,
     rootGrown: 0,
     incense: 0,
+    spiritVeins: 0,
     artifacts: 0,
     pills: 0,
     baking: false,
@@ -603,6 +608,7 @@ export function breakthrough(s: GameState): GameEvent[] {
     events.push({ type: 'unlock', what: 'autoTour' });
   }
   if (s.stage === B.STAGE_FINAL_FIVE) events.push({ type: 'unlock', what: 'finalFive' });
+  if (s.stage === B.STAGE_SPIRIT_VEIN) events.push({ type: 'unlock', what: 'spiritVein' });
   if (s.stage === B.STAGE_ARTIFACT) events.push({ type: 'unlock', what: 'artifact' });
   if (s.stage === B.STAGE_FURNACE) {
     // 연단로는 불을 넣어 둔 채로 열린다. 영천수가 있으면 바로 굽기 시작한다
@@ -641,6 +647,7 @@ export function steadyQiRate(s: GameState): number {
       skillEffect(s.skills.mentalArt) *
       realmMult(s.stage) *
       rootMult(s) *
+      spiritVeinMult(s) *
       artifactMult(s, 'qi') *
       pillMult(s) *
       (sealed(s, 'sbone') ? 1 : sboneMult(s)) *
@@ -682,6 +689,7 @@ export function qiBreakdown(s: GameState): { base: number; factors: QiFactor[] }
   if (s.ascended) {
     add('경지', realmMult(s.stage));
     add('영근', rootMult(s));
+    add('영맥', spiritVeinMult(s));
     add('법보', artifactMult(s, 'qi'));
     add('단약', pillMult(s));
     add('선골', sealed(s, 'sbone') ? 1 : sboneMult(s));
@@ -1274,9 +1282,12 @@ export function setAutoUpgrade(s: GameState, on: boolean): void {
   if (sectUnlocked(s)) s.autoUpgrade = on;
 }
 
-/** 대리 강화. 가장 싼 무공이 충분히 싸면 올린다. 싼 것이 여럿이면 한 번에 여러 레벨을 올린다 */
+/** 대리 강화. 가장 싼 무공이 충분히 싸면 올린다. 명성에 막혀 다음 상대를 못 이길 때는 전투 무공을 더 넉넉히 올린다 */
 function autoUpgradeStep(s: GameState): GameEvent[] {
   const events: GameEvent[] = [];
+  const req = breakRequirement(s.stage);
+  const blocked =
+    req !== null && s.fame < req.fame && duelUnlocked(s) && !allFoesBeaten(s) && !canBeat(s, s.rank);
   for (let bought = 0; bought < B.AUTO_UPGRADE_MAX_LEVELS; bought++) {
     let best: SkillId | null = null;
     let bestCost = Infinity;
@@ -1284,15 +1295,17 @@ function autoUpgradeStep(s: GameState): GameEvent[] {
       const level = s.skills[id];
       if (level <= 0) continue;
       const cost = skillCost(id, level);
-      if (cost < bestCost) {
+      const limit = s.qi * (blocked && id !== 'mentalArt' ? B.AUTO_UPGRADE_COMBAT_RATIO : B.AUTO_UPGRADE_QI_RATIO);
+      if (cost <= limit && cost < bestCost) {
         bestCost = cost;
         best = id;
       }
     }
     // 영수도 공법과 함께 싼 것부터 기른다
-    const beast = s.beast > 0 && beastCost(s.beast) < bestCost;
+    const beastLimit = s.qi * (blocked ? B.AUTO_UPGRADE_COMBAT_RATIO : B.AUTO_UPGRADE_QI_RATIO);
+    const beast = s.beast > 0 && beastCost(s.beast) <= beastLimit && beastCost(s.beast) < bestCost;
     if (beast) bestCost = beastCost(s.beast);
-    if ((best === null && !beast) || bestCost > s.qi * B.AUTO_UPGRADE_QI_RATIO) break;
+    if (best === null && !beast) break;
     if (beast) events.push(...buyBeast(s, 1));
     else if (best !== null) events.push(...buySkill(s, best, 1));
   }
@@ -1621,6 +1634,7 @@ export function ascend(s: GameState): GameEvent[] {
   s.root = rootFor(s.bone);
   s.rootGrown = 0;
   s.incense = 0;
+  s.spiritVeins = 0;
   s.artifacts = 0;
   s.pills = 0;
   s.baking = false;
@@ -1719,6 +1733,37 @@ export function incensePerDisciple(s: GameState): number {
 /** 하계 문파가 1초에 올려 보내는 향화. 제자가 많을수록, 복속시킨 문파가 많을수록 많다 */
 export function incenseRate(s: GameState): number {
   return totalDisciples(s) * incensePerDisciple(s);
+}
+
+// ---------------------------------------------------------------- 오행 영맥
+
+/** 오행 영맥을 정화할 수 있게 됐는가. 연기 숙련에 오르면 열린다 */
+export function spiritVeinUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_SPIRIT_VEIN;
+}
+
+/** 다음에 정화할 영맥. 다섯 줄기를 모두 정화했으면 null */
+export function nextSpiritVein(s: GameState): B.SpiritVeinDef | null {
+  return s.spiritVeins < B.SPIRIT_VEINS.length ? B.SPIRIT_VEINS[s.spiritVeins] : null;
+}
+
+/** 정화한 오행 영맥이 영력 생산에 주는 배수 */
+export function spiritVeinMult(s: GameState): number {
+  return B.SPIRIT_VEIN_MULT ** s.spiritVeins;
+}
+
+export function canPurifySpiritVein(s: GameState): boolean {
+  const next = nextSpiritVein(s);
+  return spiritVeinUnlocked(s) && next !== null && s.qi >= next.cost;
+}
+
+/** 영력을 들여 다음 오행 영맥을 정화한다. 천겁을 넘겨도 남는다 */
+export function purifySpiritVein(s: GameState): GameEvent[] {
+  const next = nextSpiritVein(s);
+  if (!next || !canPurifySpiritVein(s)) return [];
+  s.qi -= next.cost;
+  s.spiritVeins++;
+  return [{ type: 'spiritVein', index: s.spiritVeins - 1 }];
 }
 
 // ---------------------------------------------------------------- 법보

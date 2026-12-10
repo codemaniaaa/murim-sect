@@ -108,7 +108,7 @@ describe('문파', () => {
     const s = at(B.STAGE_SECT);
     expect(s.autoUpgrade).toBe(true);
     const levels = () => B.SKILL_ORDER.map((id) => s.skills[id]).join(',');
-    // 가장 싼 무공도 가진 내공의 1%보다 비싸면 그대로 둔다
+    // 가장 싼 무공도 기준 비율보다 비싸면 그대로 둔다
     s.skills.mentalArt = 120;
     s.skills.swordArt = 120;
     s.skills.footwork = 120;
@@ -128,6 +128,23 @@ describe('문파', () => {
     s.qi = 1e30;
     G.advance(s, 3);
     expect(levels()).toBe(off);
+  });
+
+  it('명성이 모자라 다음 상대를 못 이길 때는 전투 무공을 더 넉넉한 비율까지 올린다', () => {
+    const s = at(B.STAGE_SECT);
+    s.autoDuel = false;
+    s.autoBreak = false;
+    s.fame = 0;
+    s.rank = B.BREAK_RANK_TARGET[B.STAGE_SECT] - 1;
+    // 다음 상대를 못 이기도록 전투 무공을 낮게 두고, 심법은 일반 비율(3%) 밖으로 둔다
+    s.skills = { mentalArt: 100, swordArt: 10, footwork: 10, bodyGuard: 10 };
+    expect(G.canBeat(s, s.rank)).toBe(false);
+    const combatCost = G.skillCost('swordArt', 10);
+    // 일반 비율(3%)보다는 비싸고 전투 허용 비율(20%)보다는 싼 내공을 준다
+    s.qi = combatCost / ((B.AUTO_UPGRADE_QI_RATIO + B.AUTO_UPGRADE_COMBAT_RATIO) / 2);
+    G.advance(s, 1.5);
+    expect(s.skills.swordArt + s.skills.footwork + s.skills.bodyGuard).toBeGreaterThan(30);
+    expect(s.skills.mentalArt).toBe(100);
   });
 });
 

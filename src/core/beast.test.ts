@@ -227,7 +227,7 @@ describe('분신', () => {
 });
 
 describe('영근의 값', () => {
-  it('열두 번까지는 1.6배씩, 그 뒤로는 1.15배씩 는다', () => {
+  it('열두 번까지는 초반 배수씩, 그 뒤로는 1.15배씩 는다', () => {
     const s = immortalAt(B.STAGE_BEAST);
     s.rootGrown = 11;
     const eleventh = G.rootCost(s);

@@ -101,13 +101,21 @@ describe('돌파 줄의 다음 해금', () => {
     const sMeridian = opened(B.STAGE_MERIDIAN - 1);
     expect(nextUnlock(sMeridian).tab).toBeUndefined();
 
-    // 연기 초입에서 법보(선부)는 3단계 뒤라 거짓, 연기 대성에서는 1단계 뒤라 참
+    // 연기 초입에서는 바로 다음 단계(연기 숙련)의 오행 영맥이 임박하고, 연기 숙련에서는 법보(선부)가 2단계 뒤라 거짓, 연기 대성에서는 1단계 뒤라 참
     const sImmortal = opened(B.IMMORTAL_STAGE);
     sImmortal.summitAt = 1;
     sImmortal.ascended = true;
-    const nextArt = nextUnlock(sImmortal);
+    const nextVein = nextUnlock(sImmortal);
+    expect(nextVein.name).toBe('오행 영맥');
+    expect(nextVein.tab).toBeUndefined();
+    expect(isImminent(nextVein, sImmortal.stage)).toBe(true);
+
+    const sVein = opened(B.STAGE_SPIRIT_VEIN);
+    sVein.summitAt = 1;
+    sVein.ascended = true;
+    const nextArt = nextUnlock(sVein);
     expect(nextArt.tab).toBe('immortal');
-    expect(isImminent(nextArt, sImmortal.stage)).toBe(false);
+    expect(isImminent(nextArt, sVein.stage)).toBe(false);
     expect(isImminent(nextArt, B.STAGE_ARTIFACT - 1)).toBe(true);
   });
 });
