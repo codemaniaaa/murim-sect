@@ -839,7 +839,7 @@ const TEMPLATE = `
     </aside>
   </main>
   <div class="annals-modal" data-id="annals-panel" role="dialog" aria-modal="true" aria-label="강호 기록" hidden>
-    <div class="sheet annals-panel">
+    <div class="sheet annals-panel" data-id="annals-sheet">
       <div class="annals-head">
         <h2 class="annals-title">강호 기록</h2>
         <span class="annals-title-badge" data-id="annals-title-badge" hidden></span>
@@ -1760,6 +1760,8 @@ export function createUi(
     }
   });
   const annalsPanel = $('annals-panel');
+  // 강호 기록의 굴림. 서랍·설정창과 같은 먹 굴림을 쓴다
+  const annalsScroll = attachInkScroll($('annals-body'), $('annals-sheet'), { more: true });
   let unlockAnnals: (() => void) | undefined;
   let annalsReturn: HTMLElement | null = null;
   const closeAnnals = () => {
@@ -1856,6 +1858,7 @@ export function createUi(
     annalsPanel.hidden = false;
     unlockAnnals = lockSiblings(annalsPanel);
     updateAnnals(getState());
+    annalsScroll.refresh(true);
     $('annals-close').focus();
   };
   $('annals-open').addEventListener('click', () => openAnnals($('annals-open')));
@@ -1883,6 +1886,7 @@ export function createUi(
         $('annals-body').scrollTop = 0;
         sound.turnPage();
         updateAnnals(getState());
+        annalsScroll.refresh(true);
       }
       return;
     }
@@ -3774,6 +3778,7 @@ export function createUi(
     const count = `${play[0]} ${play[1]} · 적힌 일 ${done.length}/${G.annalTotal()}`;
     setText($('annals-count'), count);
 
+    let changed = false;
     if (annalsTab === 'chronicle') {
       // 맨 위의 띠. 큰 순간 넷의 그림이다. 아직 겪지 않은 것은 어둡게 가리고 이름도 감춘다
       for (const [index, moment] of MOMENTS.entries()) {
@@ -3797,6 +3802,7 @@ export function createUi(
         annalsList = list;
         $('annals-list').innerHTML = list;
         $('annals-list').classList.toggle('few', done.length < 8);
+        changed = true;
       }
     } else if (annalsTab === 'stats') {
       const energy = qiName(s);
@@ -3816,6 +3822,7 @@ export function createUi(
       if (annalsStats !== stats) {
         annalsStats = stats;
         $('annals-stats').innerHTML = stats;
+        changed = true;
       }
       const chips = tally
         .map(([k, v]) => `<span class="annal-chip">${TALLY_ICON[k] ? `<img src="${TALLY_ICON[k]}" alt="" />` : ''}${k} <b>${v}</b></span>`)
@@ -3825,20 +3832,24 @@ export function createUi(
       if (annalsTally !== chips) {
         annalsTally = chips;
         tallyBox.innerHTML = chips;
+        changed = true;
       }
     } else if (annalsTab === 'codex') {
       const html = codexViewHtml(s, assetUrl);
       if (annalsCodex !== html) {
         annalsCodex = html;
         replaceWithFocus($('annals-codex'), html, annalsPanel.querySelector<HTMLElement>('[data-annals-tab].on') ?? $('annals-close'));
+        changed = true;
       }
     } else {
       const html = achievementsViewHtml(s);
       if (annalsAch !== html) {
         annalsAch = html;
         replaceWithFocus($('annals-ach'), html, annalsPanel.querySelector<HTMLElement>('[data-annals-tab].on') ?? $('annals-close'));
+        changed = true;
       }
     }
+    annalsScroll.refresh(changed);
   }
 
   /** 영수와 분신. 선부의 아래쪽에 놓인다 */

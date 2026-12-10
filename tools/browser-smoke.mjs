@@ -252,6 +252,24 @@ try {
   await evaluate("murim.state.annals.rebirth = 1; murim.state.rebirths = 1; murim.G.syncAchievements(murim.state); byId('annals-open').click()");
   await evaluate("document.querySelector('[data-annals-tab=achievements]').click()");
   await until(() => evaluate("!document.querySelector('[data-ach-claim-all]')?.disabled"), '받을 업적');
+  // 강호 기록 본문도 메인 서랍과 같은 먹 굴림(막대 숨김·가로 넘침 없음·원형 꺾쇠 단추)을 쓴다
+  assert.equal(await evaluate(`(() => {
+    const sheet = byId('annals-sheet');
+    const body = byId('annals-body');
+    const more = sheet.querySelector(':scope > .ink-more');
+    const ledgerMore = document.querySelector('.right > .ink-more');
+    if (!more || !ledgerMore) return false;
+    const cs = getComputedStyle(more);
+    const lcs = getComputedStyle(ledgerMore);
+    return body.classList.contains('ink-scroll') &&
+      sheet.classList.contains('ink-host') &&
+      getComputedStyle(body).scrollbarWidth === 'none' &&
+      sheet.scrollWidth <= sheet.clientWidth + 1 &&
+      body.scrollWidth <= body.clientWidth + 1 &&
+      more.classList.contains('on') &&
+      cs.borderRadius === lcs.borderRadius &&
+      cs.backgroundColor === lcs.backgroundColor;
+  })()`), true, '강호 기록의 먹 굴림 표시가 메인 서랍과 다름');
   await evaluate("byId('annals-body').scrollTop = 0; document.querySelector('[data-ach-claim-all]').focus()");
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
   await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
