@@ -219,6 +219,12 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
       continue;
     }
 
+    // 오행 영맥은 뚫는 대로 영력 생산이 영구히 늘어나므로 살 수 있으면 바로 정화한다
+    if (G.canPurifySpiritVein(s)) {
+      events.push(...G.purifySpiritVein(s));
+      continue;
+    }
+
     // 경맥은 본전을 10분 안에 뽑을 수 있으면 뚫는다. 3분 안에 모을 수 있으면 다른 데 쓰지 않고 모은다
     const meridian = G.meridianUnlocked(s) ? G.meridianCost(s) : null;
     if (meridian !== null) {
@@ -296,6 +302,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'forge') return `병기: ${B.WEAPONS[e.weapon].name}`;
   if (e.type === 'ascend') return `등선: 영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배, 향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'root') return e.root % 5 === 0 ? `영근 ${e.root} (영력 생산 ${G.rootMult(s).toFixed(1)}배)` : null;
+  if (e.type === 'spiritVein') return `오행 영맥: ${B.SPIRIT_VEINS[e.index].name} (영력 생산 ${G.spiritVeinMult(s).toFixed(2)}배)`;
   if (e.type === 'tribulation') return `천겁 ${e.count}회: 선골 +${e.gained} (합 ${e.sbone}, 영력 생산 ${G.sboneMult(s).toFixed(1)}배)`;
   if (e.type === 'sealStart') return `금제를 걸었다: ${B.SEALS[e.index].name} (${B.SEALS[e.index].rule})`;
   if (e.type === 'seal') return `금제를 넘겼다: ${B.SEALS[e.index].name} (${formatDuration(e.seconds)} 걸림, 영력 생산 ${G.sealMult(s)}배)`;
@@ -330,6 +337,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       deathGate: '해금: 생사현관과 자동 타통',
       autoTour: '해금: 자동 출전',
       finalFive: '해금: 천하오절',
+      spiritVein: '해금: 오행 영맥',
       artifact: '해금: 법보',
       furnace: '해금: 연단로',
       beast: '해금: 영수',

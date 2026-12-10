@@ -311,3 +311,67 @@ describe('등선한 뒤의 폐관과 저장', () => {
     expect(G.canAscend(back)).toBe(true);
   });
 });
+
+describe('오행 영맥', () => {
+  it('연기 숙련에 오르면 열리고 영력으로 다섯 줄기를 차례로 정화한다', () => {
+    const s = ascended();
+    s.qi = 1e20;
+    // 연기 초입에서는 아직 열리지 않는다
+    expect(G.spiritVeinUnlocked(s)).toBe(false);
+    expect(G.canPurifySpiritVein(s)).toBe(false);
+    expect(G.purifySpiritVein(s)).toEqual([]);
+
+    const req = G.breakRequirement(s.stage)!;
+    s.fame = req.fame;
+    const broke = G.breakthrough(s);
+    expect(broke).toContainEqual({ type: 'unlock', what: 'spiritVein' });
+    expect(G.spiritVeinUnlocked(s)).toBe(true);
+
+    const rateBefore = G.steadyQiRate(s);
+    for (let i = 0; i < B.SPIRIT_VEINS.length; i++) {
+      const def = B.SPIRIT_VEINS[i];
+      s.qi = def.cost - 1;
+      expect(G.canPurifySpiritVein(s)).toBe(false);
+      s.qi = def.cost;
+      expect(G.canPurifySpiritVein(s)).toBe(true);
+      expect(G.purifySpiritVein(s)).toEqual([{ type: 'spiritVein', index: i }]);
+      expect(s.qi).toBe(0);
+      expect(s.spiritVeins).toBe(i + 1);
+    }
+    expect(G.nextSpiritVein(s)).toBeNull();
+    expect(G.canPurifySpiritVein(s)).toBe(false);
+    expect(G.steadyQiRate(s)).toBeCloseTo(rateBefore * B.SPIRIT_VEIN_MULT ** B.SPIRIT_VEINS.length);
+    const factor = G.qiBreakdown(s).factors.find((f) => f.label === '영맥');
+    expect(factor?.mult).toBeCloseTo(B.SPIRIT_VEIN_MULT ** B.SPIRIT_VEINS.length);
+  });
+
+  it('정화한 오행 영맥은 천겁을 넘겨도 남고 저장을 오간다', () => {
+    const s = ascended();
+    s.fame = 1e200;
+    while (s.stage < B.STAGE_TRIBULATION) {
+      s.qi = 1e200;
+      G.breakthrough(s);
+    }
+    s.qi = 1e20;
+    G.purifySpiritVein(s);
+    G.purifySpiritVein(s);
+    expect(s.spiritVeins).toBe(2);
+
+    // 체력과 영력을 넉넉히 주어 천겁을 넘긴다
+    s.guard = true;
+    s.skills = { mentalArt: 250, swordArt: 250, footwork: 250, bodyGuard: 250 };
+    s.lifeQi = 1e22;
+    expect(G.canTribulate(s)).toBe(true);
+    G.tribulate(s);
+    expect(s.stage).toBe(B.IMMORTAL_STAGE);
+    expect(s.spiritVeins).toBe(2);
+
+    // 저장했다 읽어도 남고, 옛 저장(항목 없음)은 0으로 읽는다
+    const back = deserialize(serialize(s))!;
+    expect(back.spiritVeins).toBe(2);
+    const raw = JSON.parse(serialize(s)) as { state: Record<string, unknown> };
+    delete raw.state.spiritVeins;
+    const legacy = deserialize(JSON.stringify(raw))!;
+    expect(legacy.spiritVeins).toBe(0);
+  });
+});

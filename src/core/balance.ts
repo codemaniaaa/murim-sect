@@ -353,7 +353,9 @@ export const DISCIPLE_COST_GROWTH = 1.15;
 /** 대리 강화가 무공을 살피는 간격(초) */
 export const AUTO_UPGRADE_INTERVAL = 1;
 /** 대리 강화는 비용이 가진 내공의 이 비율 이하인 무공만 올린다 */
-export const AUTO_UPGRADE_QI_RATIO = 0.01;
+export const AUTO_UPGRADE_QI_RATIO = 0.03;
+/** 명성이 모자라 다음 상대를 못 이길 때는 전투 무공과 영수에 이 비율까지 허용한다 */
+export const AUTO_UPGRADE_COMBAT_RATIO = 0.2;
 /** 대리 강화가 한 번 살필 때 올리는 레벨의 상한. 환골탈태한 뒤에 빨리 따라잡게 해 준다 */
 export const AUTO_UPGRADE_MAX_LEVELS = 10;
 
@@ -583,6 +585,8 @@ export const IMMORTAL_REALM_NAMES = ['연기', '축기', '금단', '원영', '�
 export const IMMORTAL_STAGE = STAGE_COUNT;
 /** 선계의 마지막 소단계. 진선 대성이다. 여기서는 더 돌파하지 못한다 */
 export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 26;
+/** 연기 숙련. 오행 영맥 정화가 열린다 */
+export const STAGE_SPIRIT_VEIN = IMMORTAL_STAGE + 1;
 /** 축기 초입. 법보가 열린다 */
 export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
 /** 금단 초입. 연단로가 열린다 */
@@ -603,13 +607,14 @@ export const STAGE_TRUE = IMMORTAL_STAGE + 24;
 export const STAGE_SEAL = IMMORTAL_STAGE + 25;
 
 /** 선계에서 처음 돌파(연기 초입에서 숙련으로)하는 데 드는 영력 */
-export const IMMORTAL_BREAK_QI_BASE = 30_000_000;
+export const IMMORTAL_BREAK_QI_BASE = 4_000_000;
 /**
  * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 그 뒤로 축기부터 대승까지 경지마다 셋이다.
+ * 연기 숙련에서 오행 영맥이 열려 다섯 줄기를 정화하며 축기 초입으로 넘어가고,
+ * 축기 초입의 25배는 오행 영맥의 배수(×3.71)를 흡수해 축기 이후의 전체 리듬을 기존과 잇는 자리다.
  * 합체 대성의 4.5배는 태청결이 200레벨의 초식을 깨쳐 영력 생산이 두 배가 되는 자리라서 높다.
- * 연기에서는 공법이 1레벨부터 빠르게 올라 벽도 가파르다. 축기부터는 법보와 단약, 경지의 배수로만 빨라져서 벽이 완만하다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [8, 6, 3, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
+export const IMMORTAL_BREAK_QI_STEPS = [10, 10, 25, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
@@ -642,9 +647,9 @@ export const IMMORTAL_REFERENCE_LEVELS: {
   /** 호신 법보를 벼린 것으로 셈하는가 */
   guard?: boolean;
 }[] = [
-  { swordArt: 52, footwork: 52, bodyGuard: 52 },
+  { swordArt: 36, footwork: 36, bodyGuard: 36 },
+  { swordArt: 50, footwork: 50, bodyGuard: 50 },
   { swordArt: 62, footwork: 62, bodyGuard: 62 },
-  { swordArt: 70, footwork: 70, bodyGuard: 70 },
   { swordArt: 76, footwork: 76, bodyGuard: 76 },
   { swordArt: 84, footwork: 84, bodyGuard: 84, artifacts: 1 },
   { swordArt: 95, footwork: 95, bodyGuard: 95, artifacts: 2 },
@@ -689,16 +694,34 @@ export const IMMORTAL_FORMS: Record<SkillId, string[]> = {
 /** 영근 하나가 영력 생산에 더하는 비율 */
 export const ROOT_MULT_PER = 0.2;
 /** 향화로 영근을 처음 기르는 값과, 한 번 기를 때마다 값이 느는 비율 */
-export const ROOT_COST_BASE = 3_000;
-export const ROOT_COST_GROWTH = 1.6;
+export const ROOT_COST_BASE = 2_000;
+export const ROOT_COST_GROWTH = 1.5;
 /**
- * 이만큼 기른 뒤로는 값이 느는 비율이 낮아진다. 연기 동안에는 가파르게 올라 열두 번쯤에서 멎고,
- * 그 뒤로는 몇 시간에 한 번씩 꾸준히 기를 수 있다. 법보를 다 벼린 뒤에 향화가 갈 곳이다.
+ * 이만큼 기른 뒤로는 값이 느는 비율이 낮아진다. 연기 동안에는 꾸준히 기를 수 있고,
+ * 그 뒤로는 몇 시간에 한 번씩 기를 수 있다. 법보를 다 벼린 뒤에 향화가 갈 곳이다.
  */
 export const ROOT_COST_LATE_FROM = 12;
 export const ROOT_COST_GROWTH_LATE = 1.15;
 /** 향화. 1초에 제자 수 × (1 + 복속시킨 문파 수) ÷ 이 값만큼 올라온다 */
 export const INCENSE_DIVISOR = 100;
+
+/** 오행 영맥. 연기 숙련에 열리고 영력으로 정해진 차례대로 정화한다. 천겁을 넘겨도 남는다 */
+export interface SpiritVeinDef {
+  name: string;
+  /** 인장에 새기는 한자 */
+  glyph: string;
+  /** 정화하는 데 드는 영력 */
+  cost: number;
+}
+/** 오행 영맥 한 줄기가 영력 생산에 곱하는 배수. 다섯 줄기 모두 정화하면 약 3.71배다 */
+export const SPIRIT_VEIN_MULT = 1.3;
+export const SPIRIT_VEINS: SpiritVeinDef[] = [
+  { name: '목맥', glyph: '木', cost: 2_500_000 },
+  { name: '화맥', glyph: '火', cost: 9_000_000 },
+  { name: '토맥', glyph: '土', cost: 30_000_000 },
+  { name: '금맥', glyph: '金', cost: 100_000_000 },
+  { name: '수맥', glyph: '水', cost: 280_000_000 },
+];
 
 /** 법보가 올려 주는 것. 공격이거나 영력 생산이다 */
 export type ArtifactKind = 'atk' | 'qi';
@@ -768,7 +791,7 @@ export const KALPA_BOLT_GROWTH = 1.25;
 export const KALPA_HP_RATIO = 0.9;
 
 /** 선골. 천겁을 넘겨 얻는다. 선계에서 쌓은 영력 ÷ 이 값의 제곱근이다. 근골과 같은 식이다 */
-export const SBONE_QI_UNIT = 4e13;
+export const SBONE_QI_UNIT = 1e14;
 /** 선골 하나가 영력 생산에 더하는 비율 */
 export const SBONE_BONUS = 0.1;
 /** 천겁을 저절로 넘게 켜 두면 선골 배수가 이만큼 늘 때 넘는다 */

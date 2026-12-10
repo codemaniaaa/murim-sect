@@ -108,6 +108,13 @@ export function nextUnlock(s: G.GameState): NextUnlock {
     return { name: '천하제일', when: '서열 1위 격파', cond: `천하오절 다섯을 꺾으면 등선의 문이 열린다. ${G.stageName(B.STAGE_FINAL_FIVE)}에 올라 있어야 도전할 수 있다` };
   }
   if (!s.ascended) return { name: '등선', when: '등선의 문을 넘으면', cond: '등선의 문을 넘으면 선계에 오른다. 하계의 몸을 버리고 영근을 얻는다' };
+  if (peak < B.STAGE_SPIRIT_VEIN) {
+    return {
+      at: B.STAGE_SPIRIT_VEIN,
+      name: '오행 영맥',
+      cond: `${G.stageName(B.STAGE_SPIRIT_VEIN)}에 오르면 열린다. 영력으로 영맥 다섯 줄기를 차례로 정화해 영력 생산을 늘린다`,
+    };
+  }
   if (peak < B.STAGE_ARTIFACT) {
     return { at: B.STAGE_ARTIFACT, name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다`, tab: 'immortal' };
   }

@@ -103,6 +103,7 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   deathGate: '생사현관이 보인다. 자동 타통도 열렸다',
   autoTour: '무림대회 자동 출전이 열렸다',
   finalFive: '천하오절이 모습을 드러냈다',
+  spiritVein: '오행 영맥을 정화할 수 있게 됐다',
   tribulation: '천겁을 넘길 수 있게 됐다',
   autoKalpa: '이제 천겁을 자동으로 넘길 수 있다',
   seal: '금제 수련을 할 수 있게 됐다',
@@ -389,6 +390,13 @@ function sealSlots(): string {
   ).join('');
 }
 
+function veinSlots(): string {
+  return B.SPIRIT_VEINS.map(
+    (vein, i) =>
+      `<li class="vein-slot" data-vein-slot="${i}"><span class="vein-box" aria-hidden="true">${vein.glyph}</span><span class="vein-name">${vein.name}</span></li>`,
+  ).join('');
+}
+
 function hallCard(id: B.HallId): string {
   const def = B.HALLS[id];
   return `
@@ -591,6 +599,18 @@ const TEMPLATE = `
             <p class="card-note" data-id="root-note" hidden>향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자와 복속 문파가 많을수록 향화가 더 쌓인다. 영근 하나마다 영력 생산이 늘어난다</p>
             <div class="card-act"><button data-id="root-grow">영근 기르기</button></div>
           </div>
+          <div class="row sheet card" data-id="vein-row" hidden>
+            <div class="card-head">
+              <span class="row-title">오행 영맥</span>
+              <button class="info" data-info="vein-note" aria-label="오행 영맥이란" aria-expanded="false">i</button>
+              <span class="card-stat" data-id="vein-effect"></span>
+            </div>
+            <p class="card-note" data-id="vein-note" hidden>영력으로 영맥 다섯 줄기를 차례로 정화한다. 한 줄기마다 영력 생산이 ${B.SPIRIT_VEIN_MULT}배가 되며, 천겁을 넘겨도 남는다</p>
+            <ol class="vein-slots" data-id="vein-slots">${veinSlots()}</ol>
+            <div class="card-bar"><i data-id="vein-bar"></i></div>
+            <div class="card-line"><span data-id="vein-have"></span><span data-id="vein-cost"></span></div>
+            <div class="card-act"><button class="primary" data-id="vein-purify"></button></div>
+          </div>
           ${resetCard('kalpa', '천겁', 'tribulate', '돌아감', ['영력', '공법', '경지', '선방', '명성'], ['법보', '단약', '영수', '영근', '하계'], '<label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 자동</label>')}
           <div class="row sheet card" data-id="seal-row" hidden>
             <div class="card-head">
@@ -609,6 +629,11 @@ const TEMPLATE = `
           </div>
           <div class="done-group" data-id="done-group" hidden>
             <div class="done-label">이룬 것</div>
+            <div class="done-strip" data-id="vein-done" hidden>
+              <span class="row-title">오행 영맥</span>
+              <ol class="vein-slots mini">${veinSlots()}</ol>
+              <span class="done-text" data-id="vein-done-text"></span>
+            </div>
             <div class="done-strip" data-id="seal-done" hidden>
               <span class="row-title">금제</span>
               <ol class="seal-slots mini">${sealSlots()}</ol>
@@ -1715,6 +1740,7 @@ export function createUi(
   const growRoot = () => act(G.growRoot(getState()));
   growRootBtn.addEventListener('click', growRoot);
   attachHoldRepeat(growRootBtn, growRoot);
+  $('vein-purify').addEventListener('click', () => act(G.purifySpiritVein(getState())));
   // 줄의 설명은 접어 두고 i를 누르면 펼친다. 늘 읽을 글이 아니라서다
   for (const button of document.querySelectorAll<HTMLButtonElement>('button.info')) {
     button.addEventListener('click', () => {
@@ -2491,7 +2517,7 @@ export function createUi(
         log(`${G.stageName(e.stage)}에 올랐다. ${qiName(getState())} 생산과 공격·체력이 ${B.STAGE_MULT}배가 됐다`);
       } else if (e.type === 'unlock') {
         // 새로 열린 기능이 있는 책갈피를 펼친다
-        if (e.what === 'meridian' || e.what === 'deathGate' || e.what === 'rebirth' || e.what === 'tribulation' || e.what === 'autoKalpa' || e.what === 'seal') activeTab = 'train';
+        if (e.what === 'meridian' || e.what === 'deathGate' || e.what === 'rebirth' || e.what === 'spiritVein' || e.what === 'tribulation' || e.what === 'autoKalpa' || e.what === 'seal') activeTab = 'train';
         else if (e.what === 'duel' || e.what === 'tournament' || e.what === 'autoTour' || e.what === 'finalFive') activeTab = 'duel';
         else if (e.what === 'sect') activeTab = 'sect';
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
@@ -2659,6 +2685,23 @@ export function createUi(
             detail: `영력 생산 ${formatMultiplier(1 + B.ROOT_MULT_PER * e.root)}`,
             tone: 'accent',
             key: 'root',
+          });
+        }
+      } else if (e.type === 'spiritVein') {
+        const vein = B.SPIRIT_VEINS[e.index];
+        const doneAll = e.index + 1 >= B.SPIRIT_VEINS.length;
+        const mult = B.SPIRIT_VEIN_MULT ** (e.index + 1);
+        log(`오행 영맥 ${josa(vein.name, '을', '를')} 정화했다. 영력 생산 ${formatMultiplier(mult)}`);
+        if (doneAll && !title) {
+          title = '오행 영맥';
+          subs.push(`다섯 줄기 정화 완료 · 영력 생산 ${formatMultiplier(mult)}`);
+        } else if (!returning) {
+          toaster.push({
+            badge: vein.glyph,
+            title: `${vein.name} 정화`,
+            detail: `영력 생산 ×${B.SPIRIT_VEIN_MULT} (합 ${formatMultiplier(mult)})`,
+            tone: 'accent',
+            key: 'spirit-vein',
           });
         }
       } else if (e.type === 'artifact') {
@@ -3599,10 +3642,11 @@ export function createUi(
     reveal($('root-row'), !s.ascended);
     reveal($('root-box'), !s.ascended);
     reveal($('incense-box'), !s.ascended);
-    // 천겁, 금제, 선계의 문, 이룬 것은 아래에서 일찍 빠져나가기 전에 맞춘다.
+    // 천겁, 금제, 오행 영맥, 선계의 문, 이룬 것은 아래에서 일찍 빠져나가기 전에 맞춘다.
     // 뒤에 두었더니 끝까지 간 진행에서 처음부터 시작했을 때 숨기지 못하고 남았다
+    updateSpiritVein(s);
     updateTribulation(s, now);
-    reveal($('done-group'), $('seal-done').hidden === true && $('true-row').hidden === true);
+    reveal($('done-group'), $('vein-done').hidden === true && $('seal-done').hidden === true && $('true-row').hidden === true);
     if (!s.ascended) {
       if (activeTab !== 'train' || !G.summitReached(s)) return;
       fillReset('summit', {
@@ -3645,6 +3689,31 @@ export function createUi(
     setText($('root-have'), `향화 ${formatNumber(s.incense)}`);
     setText($('root-cost'), formatNumber(cost));
     $<HTMLButtonElement>('root-grow').disabled = !G.canGrowRoot(s);
+  }
+
+  /** 오행 영맥. 연기 숙련에 오르면 영근 아래에 놓이고, 다섯 줄기를 모두 정화하면 이룬 것으로 옮긴다 */
+  function updateSpiritVein(s: G.GameState): void {
+    const open = G.spiritVeinUnlocked(s);
+    const next = G.nextSpiritVein(s);
+    reveal($('vein-row'), !(open && next));
+    reveal($('vein-done'), !(open && !next));
+    if (!open || activeTab !== 'train') return;
+    for (const slot of document.querySelectorAll<HTMLElement>('.vein-slot')) {
+      const i = Number(slot.dataset.veinSlot);
+      const state = i < s.spiritVeins ? 'done' : i === s.spiritVeins ? 'next' : 'locked';
+      if (slot.dataset.state !== state) slot.dataset.state = state;
+    }
+    if (!next) {
+      setText($('vein-done-text'), `영력 생산 ${formatMultiplier(G.spiritVeinMult(s))}`);
+      return;
+    }
+    setText($('vein-effect'), `영력 생산 ${formatMultiplier(G.spiritVeinMult(s))}`);
+    setMeter($('vein-bar'), s.qi / next.cost);
+    setText($('vein-have'), `영력 ${formatNumber(s.qi)}`);
+    setText($('vein-cost'), `${next.name} · ${formatNumber(next.cost)}`);
+    const button = $<HTMLButtonElement>('vein-purify');
+    setText(button, `${next.name} 정화 · ×${B.SPIRIT_VEIN_MULT}`);
+    button.disabled = !G.canPurifySpiritVein(s);
   }
 
   /** 천겁과 선골, 선계의 문. 도겁에 오르면 영근 아래에 천겁의 줄이 생긴다 */
@@ -4083,6 +4152,7 @@ export function createUi(
           (G.canRebirth(s) && G.boneMultAfter(s) >= 2 * G.boneMult(s)) ||
           (G.summitReached(s) && !s.ascended) ||
           (s.ascended && G.canGrowRoot(s)) ||
+          G.canPurifySpiritVein(s) ||
           (G.canTribulate(s) && !(s.autoKalpa && G.autoKalpaUnlocked(s)) && G.sboneMultAfter(s) >= 2 * G.sboneMult(s)) ||
           G.canStartSeal(s)),
       // 직접 도전해야 하는 때에만 알린다

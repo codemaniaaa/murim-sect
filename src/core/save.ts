@@ -178,6 +178,7 @@ const TABLE_COUNTS = {
   manuals: B.MANUALS.length,
   relics: B.RELICS.length,
   rivals: B.RIVALS.length,
+  spiritVeins: B.SPIRIT_VEINS.length,
   artifacts: B.ARTIFACTS.length,
   branches: B.BRANCHES.length,
   seals: B.SEALS.length,
