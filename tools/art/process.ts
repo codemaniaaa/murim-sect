@@ -653,6 +653,8 @@ const sprites = {
   // 윗줄은 영근이 자라는 다섯 단계(같은 흙덩이에 같은 비율로 그렸다), 아랫줄은 선골과 금제의 부적이다
   // 단계끼리의 크기 차이를 그대로 쓰므로 모두 같은 배율로 줄인다. 다섯째 나무가 영근 칸의 액자를 넉넉히 채운다
   root: await sheet('spirit-root-sheet', ['root-1', 'root-2', 'root-3', 'root-4', 'root-5', 'item-sbone', 'seal-talisman'], 0.3),
+  // 오행 영맥 다섯 줄기(목·화·토·금·수). 한 줄에 다섯 구슬을 나란히 받았다. 주인공 책갈피의 오행 영맥 칸에 놓는다
+  veins: Object.values(await sheet('spirit-veins-sheet', ['vein-0', 'vein-1', 'vein-2', 'vein-3', 'vein-4'], 0.65, 1, 2)),
   // 경맥 카드. 맥을 지운 경락도, 맥 여덟의 가림판, 혈도의 구슬 셋이다
   meridian: await meridianArt(),
   // 비무 대결 띠. 윗줄은 체력 막대의 틀, 아랫줄은 초상의 둥근 테, 청동 원판, 이름패다. 틀과 테의 안쪽은 비어 있다

@@ -1027,6 +1027,43 @@
       "anchorX": 0.379
     }
   },
+  "veins": [
+    {
+      "file": "vein-0.webp",
+      "width": 134,
+      "height": 169,
+      "sourceHeight": 260,
+      "anchorX": 0.496
+    },
+    {
+      "file": "vein-1.webp",
+      "width": 135,
+      "height": 170,
+      "sourceHeight": 261,
+      "anchorX": 0.495
+    },
+    {
+      "file": "vein-2.webp",
+      "width": 134,
+      "height": 169,
+      "sourceHeight": 260,
+      "anchorX": 0.495
+    },
+    {
+      "file": "vein-3.webp",
+      "width": 135,
+      "height": 169,
+      "sourceHeight": 260,
+      "anchorX": 0.494
+    },
+    {
+      "file": "vein-4.webp",
+      "width": 134,
+      "height": 169,
+      "sourceHeight": 260,
+      "anchorX": 0.494
+    }
+  ],
   "meridian": {
     "bead-stone": {
       "file": "bead-stone.webp",

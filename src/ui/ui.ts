@@ -390,10 +390,12 @@ function sealSlots(): string {
   ).join('');
 }
 
+const VEIN_ELEMS = ['wood', 'fire', 'earth', 'metal', 'water'] as const;
+
 function veinSlots(): string {
   return B.SPIRIT_VEINS.map(
     (vein, i) =>
-      `<li class="vein-slot" data-vein-slot="${i}"><span class="vein-box" aria-hidden="true">${vein.glyph}</span><span class="vein-name">${vein.name}</span></li>`,
+      `<li class="vein-slot" data-vein-slot="${i}" data-elem="${VEIN_ELEMS[i]}"><span class="vein-box"><span class="vein-aura" aria-hidden="true"></span><img class="vein-orb" src="${assetUrl(sprites.veins[i].file)}" alt="" /><span class="seal vein-stamp" aria-hidden="true">${vein.glyph}</span></span><span class="vein-name">${vein.name}</span></li>`,
   ).join('');
 }
 
@@ -599,17 +601,21 @@ const TEMPLATE = `
             <p class="card-note" data-id="root-note" hidden>향화를 바쳐 기른다. 향화는 하계 문파가 올려 보낸다. 제자와 복속 문파가 많을수록 향화가 더 쌓인다. 영근 하나마다 영력 생산이 늘어난다</p>
             <div class="card-act"><button data-id="root-grow">영근 기르기</button></div>
           </div>
-          <div class="row sheet card" data-id="vein-row" hidden>
+          <div class="row sheet card spirit-veins" data-id="vein-row" hidden>
             <div class="card-head">
               <span class="row-title">오행 영맥</span>
               <button class="info" data-info="vein-note" aria-label="오행 영맥이란" aria-expanded="false">i</button>
-              <span class="card-stat" data-id="vein-effect"></span>
+              <span class="vein-count" data-id="vein-count"></span>
+              <span class="card-stat">영력 생산 <b class="vein-mult" data-id="vein-effect"></b></span>
             </div>
             <p class="card-note" data-id="vein-note" hidden>영력으로 영맥 다섯 줄기를 차례로 정화한다. 한 줄기마다 영력 생산이 ${B.SPIRIT_VEIN_MULT}배가 되며, 천겁을 넘겨도 남는다</p>
-            <ol class="vein-slots" data-id="vein-slots">${veinSlots()}</ol>
-            <div class="card-bar"><i data-id="vein-bar"></i></div>
+            <div class="vein-array" data-id="vein-array">
+              <div class="vein-conduit" aria-hidden="true"><i class="vein-conduit-fill" data-id="vein-conduit-fill"></i></div>
+              <ol class="vein-slots" data-id="vein-slots">${veinSlots()}</ol>
+            </div>
+            <div class="card-bar vein-bar"><i data-id="vein-bar"></i></div>
             <div class="card-line"><span data-id="vein-have"></span><span data-id="vein-cost"></span></div>
-            <div class="card-act"><button class="primary" data-id="vein-purify"></button></div>
+            <div class="card-act"><button class="vein-btn" data-id="vein-purify"></button></div>
           </div>
           ${resetCard('kalpa', '천겁', 'tribulate', '돌아감', ['영력', '공법', '경지', '선방', '명성'], ['법보', '단약', '영수', '영근', '하계'], '<label class="toggle" data-id="auto-kalpa-box" hidden><input type="checkbox" data-id="auto-kalpa" /> 자동</label>')}
           <div class="row sheet card" data-id="seal-row" hidden>
@@ -1463,6 +1469,7 @@ export function createUi(
     booted = false;
     bootedTabs.clear();
     veinsShown = -1;
+    spiritVeinsShown = -1;
     cancelMoment();
     lockedDrawn = '';
     prevRes.clear();
@@ -3698,22 +3705,37 @@ export function createUi(
     reveal($('vein-row'), !(open && next));
     reveal($('vein-done'), !(open && !next));
     if (!open || activeTab !== 'train') return;
+    const total = B.SPIRIT_VEINS.length;
+    const purified = booted && spiritVeinsShown >= 0 && s.spiritVeins > spiritVeinsShown;
     for (const slot of document.querySelectorAll<HTMLElement>('.vein-slot')) {
       const i = Number(slot.dataset.veinSlot);
       const state = i < s.spiritVeins ? 'done' : i === s.spiritVeins ? 'next' : 'locked';
-      if (slot.dataset.state !== state) slot.dataset.state = state;
+      if (slot.dataset.state !== state) {
+        slot.dataset.state = state;
+        if (state === 'done' && purified) playOnce(slot, 'purified', 950);
+      }
     }
+    spiritVeinsShown = s.spiritVeins;
     if (!next) {
       setText($('vein-done-text'), `영력 생산 ${formatMultiplier(G.spiritVeinMult(s))}`);
       return;
     }
-    setText($('vein-effect'), `영력 생산 ${formatMultiplier(G.spiritVeinMult(s))}`);
+    const ready = G.canPurifySpiritVein(s);
+    const row = $('vein-row');
+    row.dataset.elem = VEIN_ELEMS[s.spiritVeins] ?? 'wood';
+    row.classList.toggle('ready', ready);
+    // 목→화→토→금→수 다섯 줄기를 잇는 영맥 도관. 정화한 줄기 사이로 오행 빛이 차오른다
+    const conduitPct = total > 1 ? Math.min(100, (s.spiritVeins / (total - 1)) * 100) : 0;
+    $('vein-conduit-fill').style.width = `${conduitPct}%`;
+    setText($('vein-count'), `${s.spiritVeins}/${total}`);
+    setText($('vein-effect'), formatMultiplier(G.spiritVeinMult(s)));
     setMeter($('vein-bar'), s.qi / next.cost);
     setText($('vein-have'), `영력 ${formatNumber(s.qi)}`);
     setText($('vein-cost'), `${next.name} · ${formatNumber(next.cost)}`);
     const button = $<HTMLButtonElement>('vein-purify');
-    setText(button, `${next.name} 정화 · ×${B.SPIRIT_VEIN_MULT}`);
-    button.disabled = !G.canPurifySpiritVein(s);
+    setText(button, `${next.name} 정화 · 영력 ×${B.SPIRIT_VEIN_MULT}`);
+    button.disabled = !ready;
+    button.classList.toggle('ready', ready);
   }
 
   /** 천겁과 선골, 선계의 문. 도겁에 오르면 영근 아래에 천겁의 줄이 생긴다 */
@@ -4334,6 +4356,8 @@ export function createUi(
 
   /** 경락도에서 지금 빛나는 맥의 수. 늘어나는 순간을 알아 그 맥이 단전에서 번져 나가게 한다 */
   let veinsShown = -1;
+  /** 오행 영맥에서 지금 정화된 줄기의 수. 새로 정화하는 순간에만 인장과 빛이 번진다 */
+  let spiritVeinsShown = -1;
 
   /**
    * 경맥. 왼쪽 경락도에서는 뚫은 맥이 단전에서 뻗어 나가 빛나고, 단전의 빛이 조금씩 자란다.
