@@ -42,6 +42,9 @@ describe('책갈피에 미리 받을 그림', () => {
     s.ascended = true;
     s.root = 25;
     expect(drawerArt(s)).toEqual(['root-2.webp', 'root-3.webp']);
+    s.peak = B.STAGE_SPIRIT_VEIN;
+    expect(drawerArt(s)).toContain('vein-0.webp');
+    expect(drawerArt(s)).toContain('vein-4.webp');
     s.peak = B.STAGE_TRIBULATION;
     expect(drawerArt(s)).toContain(RESET_ART.kalpa);
   });

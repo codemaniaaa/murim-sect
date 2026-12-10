@@ -30,6 +30,9 @@ export function drawerArt(s: G.GameState): string[] {
     const stage = rootStage(s.root);
     files.push(rootFile(stage));
     if (stage < ROOT_STAGES) files.push(rootFile(stage + 1));
+    if (G.spiritVeinUnlocked(s)) {
+      for (const vein of sprites.veins) files.push(vein.file);
+    }
   }
   return files;
 }
