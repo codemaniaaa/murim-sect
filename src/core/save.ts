@@ -180,6 +180,7 @@ const TABLE_COUNTS = {
   rivals: B.RIVALS.length,
   spiritVeins: B.SPIRIT_VEINS.length,
   artifacts: B.ARTIFACTS.length,
+  artifactRefines: B.ARTIFACTS.length,
   branches: B.BRANCHES.length,
   seals: B.SEALS.length,
 } as const;
@@ -242,6 +243,8 @@ function settle(state: GameState): boolean {
   for (const key of AMOUNTS) numbers[key] = Math.max(0, numbers[key]);
   for (const key of OPEN_COUNTS) numbers[key] = count(numbers[key]);
   for (const [key, max] of Object.entries(TABLE_COUNTS)) numbers[key] = count(numbers[key], max);
+  // 연마한 법보의 수는 벼린 법보의 수를 넘지 못한다
+  state.artifactRefines = Math.min(state.artifactRefines, state.artifacts);
   // 아홉째 자리인 생사현관은 생사경에 올라 본 뒤에만 뚫린다
   state.meridians = count(state.meridians, meridianLimit(state));
   state.fortuneSpot = Math.min(1, Math.max(0, state.fortuneSpot));

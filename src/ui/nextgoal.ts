@@ -118,6 +118,13 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   if (peak < B.STAGE_ARTIFACT) {
     return { at: B.STAGE_ARTIFACT, name: '법보', cond: `${G.stageName(B.STAGE_ARTIFACT)}에 오르면 열린다. 향화를 바쳐 법보를 벼린다. 공격과 영력 생산이 는다`, tab: 'immortal' };
   }
+  if (peak < B.STAGE_ARTIFACT_REFINE) {
+    return {
+      at: B.STAGE_ARTIFACT_REFINE,
+      name: '법보 연마',
+      cond: `${G.stageName(B.STAGE_ARTIFACT_REFINE)}에 오르면 열린다. 벼린 법보에 영력을 불어넣어 영력 생산을 늘린다`,
+    };
+  }
   if (peak < B.STAGE_FURNACE) {
     return { at: B.STAGE_FURNACE, name: '연단로', cond: `${G.stageName(B.STAGE_FURNACE)}에 오르면 열린다. 하계의 비동에서 길어 온 영천수로 단약을 굽는다` };
   }

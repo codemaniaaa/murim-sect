@@ -225,6 +225,12 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
       continue;
     }
 
+    // 법보 연마는 영력 생산이 영구히 늘어나므로 벼린 법보가 있고 영력이 모이면 바로 연마한다
+    if (G.canRefineArtifact(s)) {
+      events.push(...G.refineArtifact(s));
+      continue;
+    }
+
     // 경맥은 본전을 10분 안에 뽑을 수 있으면 뚫는다. 3분 안에 모을 수 있으면 다른 데 쓰지 않고 모은다
     const meridian = G.meridianUnlocked(s) ? G.meridianCost(s) : null;
     if (meridian !== null) {
@@ -310,6 +316,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'branch') return `분파: ${B.BRANCHES[e.branch].name} (향화 초당 ${G.incenseRate(s).toFixed(0)}, 전력 ${formatNumber(G.sectPower(s))})`;
   if (e.type === 'guard') return `호신 법보: ${B.GUARD.name} (천겁 ${G.kalpaForecast(s).withstood}/${B.KALPA_BOLTS}줄기)`;
   if (e.type === 'artifact') return `법보: ${B.ARTIFACTS[e.artifact].name} (향화 초당 ${G.incenseRate(s).toFixed(1)})`;
+  if (e.type === 'artifactRefine') return `법보 연마: ${B.ARTIFACTS[e.artifact].name} (영력 생산 ${G.artifactRefineMult(s).toFixed(2)}배)`;
   if (e.type === 'pill') return e.count === 1 || e.count % 10 === 0 ? `단약 ${e.count}알 (영력 생산 ${G.pillMult(s).toFixed(2)}배, 남은 영천수 ${G.springStock(s)}병)` : null;
   if (e.type === 'meridian') return s.rebirths === 0 ? `경맥: ${B.MERIDIANS[e.index]}` : null;
   if (e.type === 'tierUnlock') return `제자 계층: ${B.DISCIPLE_TIERS[e.tier].name}`;
@@ -339,6 +346,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       finalFive: '해금: 천하오절',
       spiritVein: '해금: 오행 영맥',
       artifact: '해금: 법보',
+      artifactRefine: '해금: 법보 연마',
       furnace: '해금: 연단로',
       beast: '해금: 영수',
       avatar: '해금: 분신',
