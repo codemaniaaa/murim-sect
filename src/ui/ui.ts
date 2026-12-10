@@ -108,6 +108,7 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   autoKalpa: '이제 천겁을 자동으로 넘길 수 있다',
   seal: '금제 수련을 할 수 있게 됐다',
   artifact: '법보를 벼릴 수 있게 됐다',
+  artifactRefine: '벼린 법보를 연마할 수 있게 됐다',
   furnace: '연단로에 불이 들어왔다',
   beast: `영수 ${B.BEAST_NAME}가 곁에 왔다`,
   avatar: '분신이 하계 문파를 맡았다',
@@ -352,6 +353,7 @@ const TALLY_ICON: Record<string, string> = {
   '길어 온 영천수': itemUrl('item-spring'),
   '복속한 문파': assetUrl(sprites.banners[0].file),
   '법보(호심경 포함)': itemUrl('item-artifact-0'),
+  '법보 연마': itemUrl('item-artifact-1'),
   단약: itemUrl('item-pill'),
   '하계 분파': assetUrl(sprites.gates[0].file),
   금제: assetUrl(sprites.root['seal-talisman'].file),
@@ -812,6 +814,15 @@ const TEMPLATE = `
             <div class="card-milestone"><span data-id="artifact-note"></span></div>
             <button class="buy" data-id="artifact-forge"></button>
           </div>
+          <div class="entry" data-id="artifact-refine-entry" hidden>
+            <div class="card-head">${item('item-artifact-0', 'artifact-refine-item')}<span class="card-name" data-id="artifact-refine-name"></span><span class="card-level" data-id="artifact-refine-count"></span></div>
+            <div class="card-effect" data-id="artifact-refine-effect"></div>
+            <div class="card-milestone">
+              <div class="meter small" data-id="artifact-refine-meter"><div class="meter-fill" data-id="artifact-refine-bar"></div></div>
+              <span data-id="artifact-refine-note"></span>
+            </div>
+            <button class="buy refine-btn" data-id="artifact-refine"></button>
+          </div>
           <div class="entry" data-id="furnace-entry" hidden>
             <div class="card-head">${item('item-furnace')}<span class="card-name">연단로</span><span class="card-level" data-id="furnace-count"></span></div>
             <div class="card-effect" data-id="furnace-effect"></div>
@@ -851,7 +862,7 @@ const TEMPLATE = `
           </div>
           <div class="vault board five">
             <div class="vault-title">법보<span class="vault-count" data-id="artifact-shelf-count"></span></div>
-            ${B.ARTIFACTS.map((_, i) => `<div class="relic" data-artifact="${i}">${item(`item-artifact-${i}` as ItemKey)}<span class="relic-name"></span><span class="relic-effect"></span></div>`).join('')}
+            ${B.ARTIFACTS.map((_, i) => `<div class="relic" data-artifact="${i}">${item(`item-artifact-${i}` as ItemKey)}<span class="refine-stamp" aria-hidden="true">鍊</span><span class="relic-name"></span><span class="relic-effect"></span></div>`).join('')}
           </div>
         </div>
         <div class="tab-panel" data-panel="log" hidden>
@@ -1961,6 +1972,7 @@ export function createUi(
     if (e.target === e.currentTarget) closeAnnals();
   });
   $('artifact-forge').addEventListener('click', () => act(G.forgeArtifact(getState())));
+  $('artifact-refine').addEventListener('click', () => act(G.refineArtifact(getState())));
   $('bake').addEventListener('click', () => act(G.startBake(getState())));
   $<HTMLInputElement>('auto-bake').addEventListener('change', (e) => {
     G.setAutoBake(getState(), (e.target as HTMLInputElement).checked);
@@ -2530,7 +2542,7 @@ export function createUi(
         else if (e.what === 'weapon' || e.what === 'halls' || e.what === 'escort' || e.what === 'library' || e.what === 'seclusion') activeTab = 'halls';
         else if (e.what === 'cave') activeTab = 'cave';
         else if (e.what === 'war' || e.what === 'autoWar' || e.what === 'branch') activeTab = 'war';
-        else if (e.what === 'artifact' || e.what === 'furnace' || e.what === 'beast' || e.what === 'avatar' || e.what === 'kalpa') activeTab = 'immortal';
+        else if (e.what === 'artifact' || e.what === 'artifactRefine' || e.what === 'furnace' || e.what === 'beast' || e.what === 'avatar' || e.what === 'kalpa') activeTab = 'immortal';
         subs.push(UNLOCK_TEXT[e.what]);
         log(UNLOCK_TEXT[e.what]);
         if (!title && e.what === 'duel') title = '검법';
@@ -2719,6 +2731,24 @@ export function createUi(
         }
         subs.push(`법보 · ${artifactEffect(artifact)}`);
         log(`향화를 바쳐 ${josa(artifact.name, '을', '를')} 벼렸다. ${artifactEffect(artifact)}`);
+      } else if (e.type === 'artifactRefine') {
+        const artifact = B.ARTIFACTS[e.artifact];
+        const mult = B.ARTIFACT_REFINE_MULT ** (e.artifact + 1);
+        const doneAll = e.artifact + 1 >= B.ARTIFACTS.length;
+        log(`영력을 불어넣어 ${josa(artifact.name, '을', '를')} 연마했다. 영력 생산 ×${B.ARTIFACT_REFINE_MULT} (합 ${formatMultiplier(mult)})`);
+        if (doneAll && !title) {
+          title = '법보 연마 대성';
+          picture = { title, item: `item-artifact-${e.artifact}` as ItemKey };
+          subs.push(`법보 다섯 점 연마 완료 · 영력 생산 ${formatMultiplier(mult)}`);
+        } else if (!returning) {
+          toaster.push({
+            badge: '鍊',
+            title: `${artifact.name} 연마`,
+            detail: `영력 생산 ×${B.ARTIFACT_REFINE_MULT} (합 ${formatMultiplier(mult)})`,
+            tone: 'accent',
+            key: 'artifact-refine',
+          });
+        }
       } else if (e.type === 'pill') {
         // 단약은 한 시간마다 나온다. 첫 알만 크게 알린다
         if (e.count === 1 && !title) {
@@ -4016,7 +4046,15 @@ export function createUi(
     if (!G.artifactUnlocked(s)) return;
     setText($('artifact-count'), `법보 ${s.artifacts}/${B.ARTIFACTS.length}점`);
     updateShelf('[data-artifact]', 'artifact', s.artifacts, B.ARTIFACTS.map((artifact) => [artifact.name, artifactEffect(artifact)]));
-    setText($('artifact-shelf-count'), `${s.artifacts}/${B.ARTIFACTS.length}`);
+    for (const cell of root.querySelectorAll<HTMLElement>('[data-artifact]')) {
+      const index = Number(cell.dataset.artifact);
+      const refined = index < s.artifactRefines ? '1' : '0';
+      if (cell.dataset.refined !== refined) {
+        if (panelBooted(cell) && cell.dataset.refined === '0' && refined === '1') playOnce(cell, 'refined', 900);
+        cell.dataset.refined = refined;
+      }
+    }
+    setText($('artifact-shelf-count'), s.artifactRefines > 0 ? `${s.artifacts}/${B.ARTIFACTS.length} · 연마 ${s.artifactRefines}` : `${s.artifacts}/${B.ARTIFACTS.length}`);
     const next = G.nextArtifact(s);
     const forge = $<HTMLButtonElement>('artifact-forge');
     if (next) {
@@ -4041,6 +4079,54 @@ export function createUi(
       setText($('artifact-note'), '');
     }
     setHidden(forge, !next);
+
+    const refineOpen = G.artifactRefineUnlocked(s);
+    reveal($('artifact-refine-entry'), !refineOpen);
+    if (refineOpen) {
+      const nextRefine = G.nextArtifactRefine(s);
+      const refineBtn = $<HTMLButtonElement>('artifact-refine');
+      const sealedArt = G.sealed(s, 'artifact');
+      if (nextRefine) {
+        setText($('artifact-refine-name'), `${nextRefine.artifact.name} 연마`);
+        setText($('artifact-refine-count'), `연마 ${s.artifactRefines}/${B.ARTIFACTS.length}점`);
+        setItem($<HTMLImageElement>('artifact-refine-item'), `item-artifact-${nextRefine.index}` as ItemKey);
+        setText(
+          $('artifact-refine-effect'),
+          sealedArt
+            ? '금제로 봉해져 있다 · 연마는 이어진다'
+            : s.artifactRefines > 0
+              ? `영력 생산 ×${B.ARTIFACT_REFINE_MULT} · 합 ${formatMultiplier(G.artifactRefineMult(s))}`
+              : `영력 생산 ×${B.ARTIFACT_REFINE_MULT}`,
+        );
+        const hasArt = nextRefine.index < s.artifacts;
+        const short = nextRefine.cost - s.qi;
+        const rate = G.qiRate(s);
+        const charging = hasArt && short > 0;
+        setHidden($('artifact-refine-meter'), !charging);
+        if (!hasArt) {
+          setText($('artifact-refine-note'), `먼저 ${josa(nextRefine.artifact.name, '을', '를')} 벼려야 연마할 수 있다`);
+        } else if (charging) {
+          setMeter($('artifact-refine-bar'), s.qi / nextRefine.cost);
+          setText($('artifact-refine-note'), rate > 0 ? `영력까지 ${formatDuration(Math.ceil(short / rate))}` : '영력을 모은다');
+        } else {
+          setText($('artifact-refine-note'), '영력을 불어넣어 연마한다');
+        }
+        const can = G.canRefineArtifact(s);
+        setText(refineBtn, `연마 · 영력 ${formatNumber(nextRefine.cost)}`);
+        refineBtn.disabled = !can;
+        refineBtn.classList.toggle('ready', can);
+      } else {
+        setText($('artifact-refine-name'), '법보 연마');
+        setText($('artifact-refine-count'), `${B.ARTIFACTS.length}점을 모두 연마했다`);
+        setText(
+          $('artifact-refine-effect'),
+          sealedArt ? '금제로 봉해져 있다' : `영력 생산 ${formatMultiplier(G.artifactRefineMult(s))}`,
+        );
+        setHidden($('artifact-refine-meter'), true);
+        setText($('artifact-refine-note'), '');
+      }
+      setHidden(refineBtn, !nextRefine);
+    }
 
     const open = G.furnaceUnlocked(s);
     reveal($('furnace-entry'), !open);

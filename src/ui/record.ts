@@ -28,6 +28,7 @@ export function tallyLines(s: G.GameState): [string, string][] {
   if (G.warUnlocked(s)) tally.push(['복속한 문파', `${s.rivals}/${B.RIVALS.length}곳`]);
   if (G.spiritVeinUnlocked(s)) tally.push(['오행 영맥', `${s.spiritVeins}/${B.SPIRIT_VEINS.length}줄기`]);
   if (G.artifactUnlocked(s)) tally.push(['법보(호심경 포함)', `${s.artifacts + (s.guard ? 1 : 0)}/${B.ARTIFACTS.length + 1}점`]);
+  if (G.artifactRefineUnlocked(s)) tally.push(['법보 연마', `${s.artifactRefines}/${B.ARTIFACTS.length}점`]);
   if (G.furnaceUnlocked(s)) tally.push(['단약', `${formatNumber(s.pills)}알`]);
   if (G.branchUnlocked(s)) tally.push(['하계 분파', `${s.branches}/${B.BRANCHES.length}곳`]);
   if (s.kalpas > 0) tally.push(['천겁', `${formatNumber(s.kalpas)}번`]);

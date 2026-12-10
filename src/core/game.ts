@@ -176,6 +176,8 @@ export interface GameState {
   spiritVeins: number;
   /** 벼린 법보의 수. 다음에 벼릴 법보의 번호이기도 하다 */
   artifacts: number;
+  /** 연마한 법보의 수. 벼린 법보를 차례로 영력으로 연마한다 */
+  artifactRefines: number;
   /** 구운 단약의 수. 한 알에 영천수 한 병을 썼다 */
   pills: number;
   /** 연단로에 단약을 굽고 있는가 */
@@ -270,6 +272,7 @@ export type GameEvent =
         | 'finalFive'
         | 'spiritVein'
         | 'artifact'
+        | 'artifactRefine'
         | 'furnace'
         | 'beast'
         | 'avatar'
@@ -284,6 +287,7 @@ export type GameEvent =
   | { type: 'root'; root: number }
   | { type: 'spiritVein'; index: number }
   | { type: 'artifact'; artifact: number }
+  | { type: 'artifactRefine'; artifact: number }
   | { type: 'bakeStart' }
   | { type: 'pill'; count: number }
   | { type: 'beast'; level: number; milestone: boolean }
@@ -384,6 +388,7 @@ export function createState(): GameState {
     incense: 0,
     spiritVeins: 0,
     artifacts: 0,
+    artifactRefines: 0,
     pills: 0,
     baking: false,
     bakeLeft: 0,
@@ -610,6 +615,7 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (s.stage === B.STAGE_FINAL_FIVE) events.push({ type: 'unlock', what: 'finalFive' });
   if (s.stage === B.STAGE_SPIRIT_VEIN) events.push({ type: 'unlock', what: 'spiritVein' });
   if (s.stage === B.STAGE_ARTIFACT) events.push({ type: 'unlock', what: 'artifact' });
+  if (s.stage === B.STAGE_ARTIFACT_REFINE) events.push({ type: 'unlock', what: 'artifactRefine' });
   if (s.stage === B.STAGE_FURNACE) {
     // 연단로는 불을 넣어 둔 채로 열린다. 영천수가 있으면 바로 굽기 시작한다
     s.autoBake = true;
@@ -649,6 +655,7 @@ export function steadyQiRate(s: GameState): number {
       rootMult(s) *
       spiritVeinMult(s) *
       artifactMult(s, 'qi') *
+      artifactRefineMult(s) *
       pillMult(s) *
       (sealed(s, 'sbone') ? 1 : sboneMult(s)) *
       sealMult(s) *
@@ -691,6 +698,7 @@ export function qiBreakdown(s: GameState): { base: number; factors: QiFactor[] }
     add('영근', rootMult(s));
     add('영맥', spiritVeinMult(s));
     add('법보', artifactMult(s, 'qi'));
+    add('법보 연마', artifactRefineMult(s));
     add('단약', pillMult(s));
     add('선골', sealed(s, 'sbone') ? 1 : sboneMult(s));
     add('금제', sealMult(s));
@@ -1636,6 +1644,7 @@ export function ascend(s: GameState): GameEvent[] {
   s.incense = 0;
   s.spiritVeins = 0;
   s.artifacts = 0;
+  s.artifactRefines = 0;
   s.pills = 0;
   s.baking = false;
   s.bakeLeft = 0;
@@ -1800,6 +1809,43 @@ export function forgeArtifact(s: GameState): GameEvent[] {
   s.incense -= next.cost;
   s.artifacts++;
   return [{ type: 'artifact', artifact: s.artifacts - 1 }];
+}
+
+// ---------------------------------------------------------------- 법보 연마
+
+/** 법보 연마를 할 수 있게 됐는가. 축기 숙련에 오르면 열린다 */
+export function artifactRefineUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_ARTIFACT_REFINE;
+}
+
+/** 다음에 연마할 법보와 영력 값. 다섯 점을 모두 연마했으면 null */
+export function nextArtifactRefine(s: GameState): { index: number; artifact: B.ArtifactDef; cost: number } | null {
+  if (s.artifactRefines >= B.ARTIFACTS.length) return null;
+  return {
+    index: s.artifactRefines,
+    artifact: B.ARTIFACTS[s.artifactRefines],
+    cost: B.ARTIFACT_REFINE_COSTS[s.artifactRefines],
+  };
+}
+
+/** 연마한 법보가 영력 생산에 주는 배수. 봉보 금제가 걸려 있으면 법보와 함께 효력이 멎는다 */
+export function artifactRefineMult(s: GameState): number {
+  if (sealed(s, 'artifact')) return 1;
+  return B.ARTIFACT_REFINE_MULT ** s.artifactRefines;
+}
+
+export function canRefineArtifact(s: GameState): boolean {
+  const next = nextArtifactRefine(s);
+  return artifactRefineUnlocked(s) && next !== null && s.artifactRefines < s.artifacts && s.qi >= next.cost;
+}
+
+/** 영력을 들여 다음 벼린 법보를 연마한다. 천겁을 넘겨도 남는다 */
+export function refineArtifact(s: GameState): GameEvent[] {
+  const next = nextArtifactRefine(s);
+  if (!next || !canRefineArtifact(s)) return [];
+  s.qi -= next.cost;
+  s.artifactRefines++;
+  return [{ type: 'artifactRefine', artifact: next.index }];
 }
 
 // ---------------------------------------------------------------- 연단로

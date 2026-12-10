@@ -589,6 +589,8 @@ export const IMMORTAL_STAGE_END = IMMORTAL_STAGE + 26;
 export const STAGE_SPIRIT_VEIN = IMMORTAL_STAGE + 1;
 /** 축기 초입. 법보가 열린다 */
 export const STAGE_ARTIFACT = IMMORTAL_STAGE + 3;
+/** 축기 숙련. 법보 연마가 열린다 */
+export const STAGE_ARTIFACT_REFINE = IMMORTAL_STAGE + 4;
 /** 금단 초입. 연단로가 열린다 */
 export const STAGE_FURNACE = IMMORTAL_STAGE + 6;
 /** 원영 초입. 영수가 곁에 온다 */
@@ -611,10 +613,10 @@ export const IMMORTAL_BREAK_QI_BASE = 4_000_000;
 /**
  * 그 뒤로 소단계마다 영력이 늘어나는 비율. 연기의 둘, 그 뒤로 축기부터 대승까지 경지마다 셋이다.
  * 연기 숙련에서 오행 영맥이 열려 다섯 줄기를 정화하며 축기 초입으로 넘어가고,
- * 축기 초입의 25배는 오행 영맥의 배수(×3.71)를 흡수해 축기 이후의 전체 리듬을 기존과 잇는 자리다.
+ * 축기 구간은 법보와 축기 숙련의 법보 연마(×3.05)로 돌파하며 금단 초입의 벽이 그 배수를 흡수해 이후 리듬을 잇는다.
  * 합체 대성의 4.5배는 태청결이 200레벨의 초식을 깨쳐 영력 생산이 두 배가 되는 자리라서 높다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [10, 10, 25, 3, 3.5, 3.5, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
+export const IMMORTAL_BREAK_QI_STEPS = [10, 10, 8.5, 4, 4, 19, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
@@ -736,15 +738,18 @@ export interface ArtifactDef {
 export const ARTIFACT_MULT = 2;
 /**
  * 법보. 축기에 열리고 정해진 차례로 하나씩 벼린다. 공격과 영력 생산이 번갈아 온다.
- * 값은 향화다. 능동 봇이 축기 초입에 첫 점을, 금단 대성에 닿을 즈음 마지막 점을 벼리게 맞췄다.
+ * 값은 향화다. 능동 봇이 축기 초입에 첫 점을, 금단 숙련~대성에 닿을 즈음 마지막 점을 벼리게 맞췄다.
  */
 export const ARTIFACTS: ArtifactDef[] = [
-  { name: '청홍검', kind: 'atk', mult: ARTIFACT_MULT, cost: 250_000 },
-  { name: '취령주', kind: 'qi', mult: ARTIFACT_MULT, cost: 400_000 },
-  { name: '파사인', kind: 'atk', mult: ARTIFACT_MULT, cost: 700_000 },
-  { name: '혼원번', kind: 'qi', mult: ARTIFACT_MULT, cost: 1_200_000 },
-  { name: '건곤권', kind: 'atk', mult: ARTIFACT_MULT, cost: 2_000_000 },
+  { name: '청홍검', kind: 'atk', mult: ARTIFACT_MULT, cost: 70_000 },
+  { name: '취령주', kind: 'qi', mult: ARTIFACT_MULT, cost: 140_000 },
+  { name: '파사인', kind: 'atk', mult: ARTIFACT_MULT, cost: 280_000 },
+  { name: '혼원번', kind: 'qi', mult: ARTIFACT_MULT, cost: 550_000 },
+  { name: '건곤권', kind: 'atk', mult: ARTIFACT_MULT, cost: 1_000_000 },
 ];
+/** 법보 연마. 축기 숙련에 열리고 벼린 법보에 영력을 불어넣어 차례로 연마한다. 한 점마다 영력 생산이 1.25배가 되며 천겁을 넘겨도 남는다 */
+export const ARTIFACT_REFINE_MULT = 1.25;
+export const ARTIFACT_REFINE_COSTS = [2_500_000_000, 8_000_000_000, 30_000_000_000, 110_000_000_000, 450_000_000_000];
 
 /** 연단로에서 단약 한 알을 굽는 데 걸리는 시간(초). 영천수 한 병이 든다 */
 export const PILL_SECONDS = 3_600;
@@ -791,7 +796,7 @@ export const KALPA_BOLT_GROWTH = 1.25;
 export const KALPA_HP_RATIO = 0.9;
 
 /** 선골. 천겁을 넘겨 얻는다. 선계에서 쌓은 영력 ÷ 이 값의 제곱근이다. 근골과 같은 식이다 */
-export const SBONE_QI_UNIT = 1e14;
+export const SBONE_QI_UNIT = 3e14;
 /** 선골 하나가 영력 생산에 더하는 비율 */
 export const SBONE_BONUS = 0.1;
 /** 천겁을 저절로 넘게 켜 두면 선골 배수가 이만큼 늘 때 넘는다 */

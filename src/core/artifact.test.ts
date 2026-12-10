@@ -295,7 +295,84 @@ describe('2부의 저장', () => {
     s.baking = true;
     G.ascend(s);
     expect(s.artifacts).toBe(0);
+    expect(s.artifactRefines).toBe(0);
     expect(s.pills).toBe(0);
     expect(s.baking).toBe(false);
+  });
+});
+
+describe('법보 연마', () => {
+  it('축기 숙련에 오르면 열린다', () => {
+    const s = immortalAt(B.STAGE_ARTIFACT);
+    expect(G.artifactRefineUnlocked(s)).toBe(false);
+    s.artifacts = 1;
+    s.qi = 1e20;
+    expect(G.canRefineArtifact(s)).toBe(false);
+    s.fame = 1e200;
+    const events = G.breakthrough(s);
+    expect(events).toContainEqual({ type: 'unlock', what: 'artifactRefine' });
+    expect(G.stageName(s.stage)).toBe('축기 숙련');
+    expect(G.artifactRefineUnlocked(s)).toBe(true);
+  });
+
+  it('벼리지 않은 법보는 영력이 충분해도 연마하지 못한다', () => {
+    const s = immortalAt(B.STAGE_ARTIFACT_REFINE);
+    s.qi = 1e30;
+    expect(s.artifacts).toBe(0);
+    expect(G.canRefineArtifact(s)).toBe(false);
+    expect(G.refineArtifact(s)).toEqual([]);
+    s.artifacts = 1;
+    expect(G.canRefineArtifact(s)).toBe(true);
+    expect(G.refineArtifact(s)).toEqual([{ type: 'artifactRefine', artifact: 0 }]);
+    expect(s.artifactRefines).toBe(1);
+    // 두 번째 법보를 아직 벼리지 않았으므로 더 연마하지 못한다
+    expect(G.canRefineArtifact(s)).toBe(false);
+  });
+
+  it('연마할 때마다 영력 생산에 배수가 곱해지고 셈에도 적힌다', () => {
+    const s = immortalAt(B.STAGE_ARTIFACT_REFINE);
+    s.artifacts = B.ARTIFACTS.length;
+    const base = G.steadyQiRate(s);
+    s.qi = 1e30;
+    for (let i = 0; i < B.ARTIFACTS.length; i++) {
+      expect(G.refineArtifact(s)).toEqual([{ type: 'artifactRefine', artifact: i }]);
+      expect(G.artifactRefineMult(s)).toBeCloseTo(B.ARTIFACT_REFINE_MULT ** (i + 1));
+      expect(G.steadyQiRate(s)).toBeCloseTo(base * B.ARTIFACT_REFINE_MULT ** (i + 1));
+    }
+    expect(G.nextArtifactRefine(s)).toBeNull();
+    expect(G.canRefineArtifact(s)).toBe(false);
+    const factor = G.qiBreakdown(s).factors.find((f) => f.label === '법보 연마');
+    expect(factor?.mult).toBeCloseTo(B.ARTIFACT_REFINE_MULT ** B.ARTIFACTS.length);
+  });
+
+  it('천겁을 넘겨도 남고, 봉보 금제가 걸려 있으면 효력이 멎는다', () => {
+    const s = immortalAt(B.STAGE_TRIBULATION);
+    s.artifacts = 3;
+    s.artifactRefines = 3;
+    s.guard = true;
+    s.lifeQi = 1e20;
+    s.skills = { mentalArt: 220, swordArt: 220, footwork: 220, bodyGuard: 220 };
+    expect(G.tribulate(s).some((e) => e.type === 'tribulation')).toBe(true);
+    expect(s.artifactRefines).toBe(3);
+    expect(G.artifactRefineMult(s)).toBeCloseTo(B.ARTIFACT_REFINE_MULT ** 3);
+    // 봉보(1번 금제) 상태에서는 법보와 함께 연마 효력도 멎는다
+    s.seals = 1;
+    s.sealing = true;
+    expect(G.sealed(s, 'artifact')).toBe(true);
+    expect(G.artifactRefineMult(s)).toBe(1);
+  });
+
+  it('저장을 오가고 벼린 법보보다 큰 연마 수는 저장 복원 시 바로잡힌다', () => {
+    const s = immortalAt(B.STAGE_ARTIFACT_REFINE);
+    s.artifacts = 2;
+    s.artifactRefines = 2;
+    const back = deserialize(serialize(s))!;
+    expect(back.artifactRefines).toBe(2);
+
+    const raw = JSON.parse(serialize(s));
+    raw.state.artifacts = 1;
+    raw.state.artifactRefines = 4;
+    const clamped = deserialize(JSON.stringify(raw))!;
+    expect(clamped.artifactRefines).toBe(1);
   });
 });

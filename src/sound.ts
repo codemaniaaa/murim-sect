@@ -465,6 +465,7 @@ export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch
       break;
     case 'meridian':
     case 'spiritVein':
+    case 'artifactRefine':
       out.push({ patch: 'note', need: 1 });
       break;
     case 'conquest':

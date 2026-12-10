@@ -117,5 +117,19 @@ describe('돌파 줄의 다음 해금', () => {
     expect(nextArt.tab).toBe('immortal');
     expect(isImminent(nextArt, sVein.stage)).toBe(false);
     expect(isImminent(nextArt, B.STAGE_ARTIFACT - 1)).toBe(true);
+
+    // 축기 초입에서는 바로 다음 단계(축기 숙련)의 법보 연마가 임박하고, 축기 숙련에서는 연단로가 2단계 뒤다
+    const sArt = opened(B.STAGE_ARTIFACT);
+    sArt.summitAt = 1;
+    sArt.ascended = true;
+    const nextRefine = nextUnlock(sArt);
+    expect(nextRefine.name).toBe('법보 연마');
+    expect(isImminent(nextRefine, sArt.stage)).toBe(true);
+
+    const sRefine = opened(B.STAGE_ARTIFACT_REFINE);
+    sRefine.summitAt = 1;
+    sRefine.ascended = true;
+    expect(nextUnlock(sRefine).name).toBe('연단로');
+    expect(isImminent(nextUnlock(sRefine), sRefine.stage)).toBe(false);
   });
 });
