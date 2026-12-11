@@ -231,6 +231,12 @@ function act(s: G.GameState, opt: BotOptions, stats: Stats): G.GameEvent[] {
       continue;
     }
 
+    // 인뢰 세례는 영력 생산이 영구히 늘어나므로 버틸 체력과 영력이 차면 바로 받는다
+    if (G.canLightningTemper(s)) {
+      events.push(...G.temperLightning(s));
+      continue;
+    }
+
     // 경맥은 본전을 10분 안에 뽑을 수 있으면 뚫는다. 3분 안에 모을 수 있으면 다른 데 쓰지 않고 모은다
     const meridian = G.meridianUnlocked(s) ? G.meridianCost(s) : null;
     if (meridian !== null) {
@@ -315,6 +321,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
   if (e.type === 'trueSummit') return `선계의 문: 선방 1위를 꺾었다 (천겁 ${s.kalpas}회, 선골 ${s.sbone})`;
   if (e.type === 'branch') return `분파: ${B.BRANCHES[e.branch].name} (향화 초당 ${G.incenseRate(s).toFixed(0)}, 전력 ${formatNumber(G.sectPower(s))})`;
   if (e.type === 'guard') return `호신 법보: ${B.GUARD.name} (천겁 ${G.kalpaForecast(s).withstood}/${B.KALPA_BOLTS}줄기)`;
+  if (e.type === 'lightningTemper') return `인뢰 세례: ${B.LIGHTNING_TEMPERS[e.index].name} (영력 생산 ${G.lightningTemperMult(s).toFixed(2)}배)`;
   if (e.type === 'artifact') return `법보: ${B.ARTIFACTS[e.artifact].name} (향화 초당 ${G.incenseRate(s).toFixed(1)})`;
   if (e.type === 'artifactRefine') return `법보 연마: ${B.ARTIFACTS[e.artifact].name} (영력 생산 ${G.artifactRefineMult(s).toFixed(2)}배)`;
   if (e.type === 'pill') return e.count === 1 || e.count % 10 === 0 ? `단약 ${e.count}알 (영력 생산 ${G.pillMult(s).toFixed(2)}배, 남은 영천수 ${G.springStock(s)}병)` : null;
@@ -355,6 +362,7 @@ function describe(e: G.GameEvent, s: G.GameState, firstTime: boolean): string | 
       autoKalpa: '해금: 천겁 자동',
       seal: '해금: 금제 수련',
       kalpa: '해금: 천겁 준비와 호신 법보',
+      lightningTemper: '해금: 인뢰 세례',
     }[e.what];
   }
   return null;

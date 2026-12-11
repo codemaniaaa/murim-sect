@@ -601,6 +601,8 @@ export const STAGE_AVATAR = IMMORTAL_STAGE + 12;
 export const STAGE_BRANCH = IMMORTAL_STAGE + 15;
 /** 대승 초입. 천겁이 보이고 호신 법보를 벼릴 수 있다 */
 export const STAGE_KALPA = IMMORTAL_STAGE + 18;
+/** 대승 숙련. 인뢰 세례가 열린다 */
+export const STAGE_LIGHTNING_TEMPER = IMMORTAL_STAGE + 19;
 /** 도겁 초입. 천겁을 넘는 경지다. 천겁의 세기를 이 소단계의 기준 성장에 맞춘다 */
 export const STAGE_TRIBULATION = IMMORTAL_STAGE + 21;
 /** 진선 초입. 천겁을 저절로 넘게 켜 둘 수 있다 */
@@ -615,8 +617,9 @@ export const IMMORTAL_BREAK_QI_BASE = 4_000_000;
  * 연기 숙련에서 오행 영맥이 열려 다섯 줄기를 정화하며 축기 초입으로 넘어가고,
  * 축기 구간은 법보와 축기 숙련의 법보 연마(×3.05)로 돌파하며 금단 초입의 벽이 그 배수를 흡수해 이후 리듬을 잇는다.
  * 합체 대성의 4.5배는 태청결이 200레벨의 초식을 깨쳐 영력 생산이 두 배가 되는 자리라서 높다.
+ * 대승 구간은 호심경과 대승 숙련의 인뢰 세례(×3.05)로 돌파하며 도겁 초입의 벽이 그 배수를 흡수해 이후 리듬을 잇는다.
  */
-export const IMMORTAL_BREAK_QI_STEPS = [10, 10, 8.5, 4, 4, 19, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 2.4, 2.4, 2.4, 20, 5, 5, 4, 4];
+export const IMMORTAL_BREAK_QI_STEPS = [10, 10, 8.5, 4, 4, 19, 3.5, 3, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.6, 4.5, 2.4, 1.05, 2.2, 2.6, 140, 5, 5, 4, 4];
 
 /**
  * 선방. 선계의 서열이다. 백팔 위에서 시작한다. 상대의 번호는 강호 서열의 백 명에 이어서 센다.
@@ -785,8 +788,30 @@ export const BRANCHES: BranchDef[] = BRANCH_NAMES.map((name, i) => ({
   work: Math.round(BRANCH_WORK_BASE * BRANCH_WORK_GROWTH ** i),
 }));
 
-/** 호신 법보. 대승에 오르면 벼릴 수 있다. 체력을 곱하고, 천겁을 버티는 데 쓴다 */
-export const GUARD = { name: '호심경', mult: 2, cost: 20_000_000 };
+/** 호신 법보. 대승에 오르면 벼릴 수 있다. 체력을 곱하고, 천겁과 인뢰 세례를 버티는 데 쓴다 */
+export const GUARD = { name: '호심경', mult: 2, cost: 2_500_000 };
+
+/**
+ * 인뢰 세례. 대승 숙련에 열리고 체력이 버티는 천겁 번개를 영력을 들여 차례로 끌어내려 단련한다.
+ * 다섯 단계이며 한 단계마다 영력 생산이 1.25배(모두 마치면 약 3.05배)가 되고 천겁을 넘겨도 남는다.
+ */
+export interface LightningTemperDef {
+  name: string;
+  /** 인장에 새기는 한자 */
+  glyph: string;
+  /** 체력이 버텨야 하는 천겁 번개의 줄기 수 */
+  bolts: number;
+  /** 끌어내리는 데 드는 영력 */
+  cost: number;
+}
+export const LIGHTNING_TEMPER_MULT = 1.25;
+export const LIGHTNING_TEMPERS: LightningTemperDef[] = [
+  { name: '초뢰 세례', glyph: '初', bolts: 2, cost: 15_000_000_000_000_000 },
+  { name: '삼뢰 세례', glyph: '三', bolts: 4, cost: 40_000_000_000_000_000 },
+  { name: '오뢰 세례', glyph: '五', bolts: 6, cost: 95_000_000_000_000_000 },
+  { name: '칠뢰 세례', glyph: '七', bolts: 7, cost: 210_000_000_000_000_000 },
+  { name: '구뢰 세례', glyph: '九', bolts: 9, cost: 400_000_000_000_000_000 },
+];
 
 /** 천겁. 번개 아홉 줄기가 차례로 떨어진다. 뒤의 줄기일수록 세다 */
 export const KALPA_BOLTS = 9;
@@ -796,7 +821,7 @@ export const KALPA_BOLT_GROWTH = 1.25;
 export const KALPA_HP_RATIO = 0.9;
 
 /** 선골. 천겁을 넘겨 얻는다. 선계에서 쌓은 영력 ÷ 이 값의 제곱근이다. 근골과 같은 식이다 */
-export const SBONE_QI_UNIT = 3e14;
+export const SBONE_QI_UNIT = 8e14;
 /** 선골 하나가 영력 생산에 더하는 비율 */
 export const SBONE_BONUS = 0.1;
 /** 천겁을 저절로 넘게 켜 두면 선골 배수가 이만큼 늘 때 넘는다 */

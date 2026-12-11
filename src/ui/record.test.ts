@@ -32,8 +32,10 @@ describe('지나온 길과 지금까지의 셈', () => {
     s.ascended = true;
     s.stage = s.peak = B.STAGE_SEAL;
     s.artifactRefines = 2;
+    s.lightningTempers = 3;
     s.seals = 2;
     expect(tallyLines(s)).toContainEqual(['법보 연마', `2/${B.ARTIFACTS.length}점`]);
+    expect(tallyLines(s)).toContainEqual(['인뢰 세례', `3/${B.LIGHTNING_TEMPERS.length}단계`]);
     expect(tallyLines(s)).toContainEqual(['금제', `2/${B.SEALS.length}개`]);
   });
 

@@ -31,6 +31,7 @@ export function tallyLines(s: G.GameState): [string, string][] {
   if (G.artifactRefineUnlocked(s)) tally.push(['법보 연마', `${s.artifactRefines}/${B.ARTIFACTS.length}점`]);
   if (G.furnaceUnlocked(s)) tally.push(['단약', `${formatNumber(s.pills)}알`]);
   if (G.branchUnlocked(s)) tally.push(['하계 분파', `${s.branches}/${B.BRANCHES.length}곳`]);
+  if (G.lightningTemperUnlocked(s)) tally.push(['인뢰 세례', `${s.lightningTempers}/${B.LIGHTNING_TEMPERS.length}단계`]);
   if (s.kalpas > 0) tally.push(['천겁', `${formatNumber(s.kalpas)}번`]);
   if (G.sealUnlocked(s)) tally.push(['금제', `${s.seals}/${B.SEALS.length}개`]);
   return tally;

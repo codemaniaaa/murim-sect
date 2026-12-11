@@ -114,6 +114,7 @@ const UNLOCK_TEXT: Record<Extract<G.GameEvent, { type: 'unlock' }>['what'], stri
   avatar: '분신이 하계 문파를 맡았다',
   branch: '하계에 분파를 세울 수 있게 됐다',
   kalpa: '천겁에 대비해 호심경을 벼릴 수 있다',
+  lightningTemper: '천겁 번개를 끌어내려 인뢰 세례를 받을 수 있게 됐다',
 };
 
 function setText(node: HTMLElement, text: string): void {
@@ -859,6 +860,25 @@ const TEMPLATE = `
             <div class="card-effect" data-id="guard-effect"></div>
             <div class="card-milestone"><span data-id="kalpa-note"></span></div>
             <button class="buy" data-id="guard-forge"></button>
+          </div>
+          <div class="entry" data-id="lightning-temper-entry" hidden>
+            <div class="card-head">
+              <span class="temper-seal" aria-hidden="true">雷</span>
+              <span class="card-name" data-id="lightning-temper-name">인뢰 세례</span>
+              <span class="card-level" data-id="lightning-temper-count"></span>
+            </div>
+            <div class="card-effect" data-id="lightning-temper-effect"></div>
+            <ol class="temper-steps" data-id="lightning-temper-steps">
+              ${B.LIGHTNING_TEMPERS.map(
+                (step, i) =>
+                  `<li class="temper-step" data-temper="${i}" title="${step.name} · 번개 ${step.bolts}줄기 · 영력 생산 ×${B.LIGHTNING_TEMPER_MULT}"><span class="temper-glyph">${step.glyph}</span><span class="temper-bolts">${step.bolts}줄기</span></li>`,
+              ).join('')}
+            </ol>
+            <div class="card-milestone">
+              <div class="meter small" data-id="lightning-temper-meter"><div class="meter-fill" data-id="lightning-temper-bar"></div></div>
+              <span data-id="lightning-temper-note"></span>
+            </div>
+            <button class="buy temper-btn" data-id="lightning-temper"></button>
           </div>
           <div class="vault board five">
             <div class="vault-title">법보<span class="vault-count" data-id="artifact-shelf-count"></span></div>
@@ -1979,6 +1999,7 @@ export function createUi(
   });
   $('branch-build').addEventListener('click', () => act(G.startBranch(getState())));
   $('guard-forge').addEventListener('click', () => act(G.forgeGuard(getState())));
+  $('lightning-temper').addEventListener('click', () => act(G.temperLightning(getState())));
   const beastBuyBtn = $<HTMLButtonElement>('beast-buy');
   const buyBeast = () => {
     const s = getState();
@@ -2779,6 +2800,23 @@ export function createUi(
         }
         subs.push(`호신 법보 · 체력 ×${B.GUARD.mult}`);
         log(`향화를 바쳐 ${josa(B.GUARD.name, '을', '를')} 벼렸다. 체력이 ${B.GUARD.mult}배가 됐다`);
+      } else if (e.type === 'lightningTemper') {
+        const step = B.LIGHTNING_TEMPERS[e.index];
+        const mult = B.LIGHTNING_TEMPER_MULT ** (e.index + 1);
+        const doneAll = e.index + 1 >= B.LIGHTNING_TEMPERS.length;
+        log(`천겁 번개를 끌어내려 ${josa(step.name, '을', '를')} 마쳤다. 영력 생산 ×${B.LIGHTNING_TEMPER_MULT} (합 ${formatMultiplier(mult)})`);
+        if (doneAll && !title) {
+          title = '인뢰 세례 대성';
+          subs.push(`다섯 단계 세례 완료 · 영력 생산 ${formatMultiplier(mult)}`);
+        } else if (!returning) {
+          toaster.push({
+            badge: '雷',
+            title: step.name,
+            detail: `영력 생산 ×${B.LIGHTNING_TEMPER_MULT} (합 ${formatMultiplier(mult)})`,
+            tone: 'gold',
+            key: 'lightning-temper',
+          });
+        }
       } else if (e.type === 'beast') {
         // 대리 강화가 올리는 레벨은 적지 않는다. 공격이 두 배가 되는 레벨만 적는다
         if (e.milestone) {
@@ -4023,6 +4061,58 @@ export function createUi(
       forge.disabled = !G.canForgeGuard(s);
     }
 
+    const temperOpen = G.lightningTemperUnlocked(s);
+    reveal($('lightning-temper-entry'), !temperOpen);
+    if (temperOpen) {
+      const nextTemper = G.nextLightningTemper(s);
+      const temperBtn = $<HTMLButtonElement>('lightning-temper');
+      const forecast = G.kalpaForecast(s);
+      const can = G.canLightningTemper(s);
+      for (const node of $('lightning-temper-steps').querySelectorAll<HTMLElement>('.temper-step')) {
+        const idx = Number(node.dataset.temper);
+        node.dataset.state =
+          idx < s.lightningTempers ? 'done' : idx === s.lightningTempers ? (can ? 'ready' : 'next') : 'locked';
+      }
+      if (nextTemper) {
+        setText($('lightning-temper-name'), nextTemper.name);
+        setText($('lightning-temper-count'), `세례 ${s.lightningTempers}/${B.LIGHTNING_TEMPERS.length}단계`);
+        setText(
+          $('lightning-temper-effect'),
+          s.lightningTempers > 0
+            ? `영력 생산 ×${B.LIGHTNING_TEMPER_MULT} · 합 ${formatMultiplier(G.lightningTemperMult(s))}`
+            : `영력 생산 ×${B.LIGHTNING_TEMPER_MULT}`,
+        );
+        const hpOk = forecast.withstood >= nextTemper.bolts;
+        const short = nextTemper.cost - s.qi;
+        const rate = G.qiRate(s);
+        const charging = hpOk && short > 0;
+        setHidden($('lightning-temper-meter'), !charging);
+        if (!hpOk) {
+          setText(
+            $('lightning-temper-note'),
+            s.guard
+              ? `번개 ${nextTemper.bolts}줄기를 버텨야 한다 (지금 ${forecast.withstood}/${B.KALPA_BOLTS}줄기)`
+              : `호심경을 벼리거나 금신결을 올려 ${nextTemper.bolts}줄기를 버텨야 한다 (지금 ${forecast.withstood}/${B.KALPA_BOLTS}줄기)`,
+          );
+        } else if (charging) {
+          setMeter($('lightning-temper-bar'), s.qi / nextTemper.cost);
+          setText($('lightning-temper-note'), rate > 0 ? `영력까지 ${formatDuration(Math.ceil(short / rate))}` : '영력을 모은다');
+        } else {
+          setText($('lightning-temper-note'), `천겁 번개 ${nextTemper.bolts}줄기를 끌어내려 단련한다`);
+        }
+        setText(temperBtn, `인뢰 · 영력 ${formatNumber(nextTemper.cost)}`);
+        temperBtn.disabled = !can;
+        temperBtn.classList.toggle('ready', can);
+      } else {
+        setText($('lightning-temper-name'), '인뢰 세례');
+        setText($('lightning-temper-count'), `${B.LIGHTNING_TEMPERS.length}단계를 모두 마쳤다`);
+        setText($('lightning-temper-effect'), `영력 생산 ${formatMultiplier(G.lightningTemperMult(s))}`);
+        setHidden($('lightning-temper-meter'), true);
+        setText($('lightning-temper-note'), '');
+      }
+      setHidden(temperBtn, !nextTemper);
+    }
+
     const avatar = G.avatarUnlocked(s);
     reveal($('avatar-entry'), !avatar);
     if (!avatar) return;
@@ -4275,7 +4365,9 @@ export function createUi(
       // 이어 굽기를 켜 두면 연단로는 손이 가지 않는다
       immortal:
         G.canForgeArtifact(s) ||
+        G.canRefineArtifact(s) ||
         G.canForgeGuard(s) ||
+        G.canLightningTemper(s) ||
         (G.canBake(s) && !s.autoBake) ||
         // 대리 강화를 켜 두면 영수는 손이 가지 않는다
         (G.beastUnlocked(s) && !s.autoUpgrade && G.affordableBeast(s, 1).count > 0),
