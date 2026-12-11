@@ -131,5 +131,19 @@ describe('돌파 줄의 다음 해금', () => {
     sRefine.ascended = true;
     expect(nextUnlock(sRefine).name).toBe('연단로');
     expect(isImminent(nextUnlock(sRefine), sRefine.stage)).toBe(false);
+
+    // 대승 초입에서는 바로 다음 단계(대승 숙련)의 인뢰 세례가 임박하고, 대승 숙련에서는 천겁이 2단계 뒤다
+    const sKalpa = opened(B.STAGE_KALPA);
+    sKalpa.summitAt = 1;
+    sKalpa.ascended = true;
+    const nextTemper = nextUnlock(sKalpa);
+    expect(nextTemper.name).toBe('인뢰 세례');
+    expect(isImminent(nextTemper, sKalpa.stage)).toBe(true);
+
+    const sTemper = opened(B.STAGE_LIGHTNING_TEMPER);
+    sTemper.summitAt = 1;
+    sTemper.ascended = true;
+    expect(nextUnlock(sTemper).name).toBe('천겁');
+    expect(isImminent(nextUnlock(sTemper), sTemper.stage)).toBe(false);
   });
 });

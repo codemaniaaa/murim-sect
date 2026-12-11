@@ -140,6 +140,13 @@ export function nextUnlock(s: G.GameState): NextUnlock {
   if (peak < B.STAGE_KALPA) {
     return { at: B.STAGE_KALPA, name: '천겁 준비', cond: `${G.stageName(B.STAGE_KALPA)}에 오르면 천겁에 대비해 호심경을 벼릴 수 있다` };
   }
+  if (peak < B.STAGE_LIGHTNING_TEMPER) {
+    return {
+      at: B.STAGE_LIGHTNING_TEMPER,
+      name: '인뢰 세례',
+      cond: `${G.stageName(B.STAGE_LIGHTNING_TEMPER)}에 오르면 열린다. 천겁 번개를 영력으로 끌어내려 단련해 영력 생산을 늘린다`,
+    };
+  }
   if (peak < B.STAGE_TRIBULATION) {
     return { at: B.STAGE_TRIBULATION, name: '천겁', cond: `${G.stageName(B.STAGE_TRIBULATION)}에 오르면 넘길 수 있다. 선골을 얻고 연기 초입에서 다시 오른다` };
   }

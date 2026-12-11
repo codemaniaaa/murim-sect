@@ -1003,6 +1003,16 @@ export class Stage {
         this.fortuneTaken = now;
       } else if (e.type === 'forge' || e.type === 'artifact' || e.type === 'guard') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
+      } else if (e.type === 'lightningTemper') {
+        // 인뢰 세례: 천겁 번개를 끌어내려 단련한다. 단계가 오를수록 떨어지는 줄기가 늘어난다(1~3줄기)
+        this.rings.push({ born: now, reach: 150, life: 720, aura: true });
+        if (!this.calm) {
+          const count = Math.min(3, Math.ceil((e.index + 1) / 2));
+          for (let j = 0; j < count; j++) {
+            this.bolts.push({ born: now + j * 140, seed: (e.index * 3 + j) * 5.71 + 2.3, index: -1, struck: false });
+          }
+          this.triggerShake(now, SHAKE_FINISHER_MS, SHAKE_FINISHER_PX);
+        }
       } else if (e.type === 'duelStart') {
         // 다음 비무가 시작되면 앞 비무 막타의 바닥 자국이 마른다
         if (this.groundMark && this.groundMark.dryAt === 0) this.groundMark.dryAt = now;
@@ -1479,13 +1489,15 @@ export class Stage {
       if (age < 0) continue;
       if (!bolt.struck) {
         bolt.struck = true;
-        // 번개가 떨어진 바닥에 그을린 자국(splat-burst, 0.18)이 겹쳐 쌓인다
-        this.kalpaScorches.push({
-          x: heroX + Math.sin(bolt.seed * 4.1) * 30 * fit,
-          y: ground - 4 * fit,
-          size: (76 + (bolt.index % 3) * 14) * fit,
-          angle: bolt.seed,
-        });
+        // 번개가 떨어진 바닥에 그을린 자국(splat-burst, 0.18)이 겹쳐 쌓인다(천겁 전용)
+        if (bolt.index >= 0) {
+          this.kalpaScorches.push({
+            x: heroX + Math.sin(bolt.seed * 4.1) * 30 * fit,
+            y: ground - 4 * fit,
+            size: (76 + (bolt.index % 3) * 14) * fit,
+            angle: bolt.seed,
+          });
+        }
         // 히트스톱과 줌은 아홉째 줄기에만 준다(55ms, 1.036. 절초와 같다)
         if (bolt.index === B.KALPA_BOLTS - 1 && !this.calm) {
           this.hitstopNow = now;

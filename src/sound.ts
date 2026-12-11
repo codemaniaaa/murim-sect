@@ -419,6 +419,7 @@ export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch
       out.push({ patch: 'bigGong', need: 1 });
       break;
     case 'tribulation':
+    case 'lightningTemper':
       // 번개가 떨어진다. 징이 아니라 벼락이다
       out.push({ patch: 'thunder', need: 1 });
       break;

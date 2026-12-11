@@ -14,8 +14,9 @@ describe('사건마다 나는 소리', () => {
     expect(patches({ type: 'summit', time: 0 })).toEqual(['bigGong']);
   });
 
-  it('천겁은 벼락이다', () => {
+  it('천겁과 인뢰 세례는 벼락이다', () => {
     expect(patches({ type: 'tribulation', gained: 1, sbone: 1, count: 1 })).toEqual(['thunder']);
+    expect(patches({ type: 'lightningTemper', index: 0 })).toEqual(['thunder']);
   });
 
   it('등선할 때와 선계의 문이 열릴 때는 차오르는 울림이다', () => {

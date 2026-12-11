@@ -200,6 +200,8 @@ export interface GameState {
   buildProgress: number;
   /** 호신 법보를 벼렸는가 */
   guard: boolean;
+  /** 마친 인뢰 세례의 단계 수. 다음에 받을 세례의 번호이기도 하다 */
+  lightningTempers: number;
   /** 선골. 천겁을 넘겨 얻고 영력 생산을 늘린다 */
   sbone: number;
   /** 천겁을 넘긴 횟수 */
@@ -278,6 +280,7 @@ export type GameEvent =
         | 'avatar'
         | 'branch'
         | 'kalpa'
+        | 'lightningTemper'
         | 'tribulation'
         | 'autoKalpa'
         | 'seal';
@@ -294,6 +297,7 @@ export type GameEvent =
   | { type: 'branchStart'; branch: number }
   | { type: 'branch'; branch: number }
   | { type: 'guard' }
+  | { type: 'lightningTemper'; index: number }
   | { type: 'tribulation'; gained: number; sbone: number; count: number }
   | { type: 'trueSummit'; time: number }
   | { type: 'studyStart'; manual: number }
@@ -400,6 +404,7 @@ export function createState(): GameState {
     building: false,
     buildProgress: 0,
     guard: false,
+    lightningTempers: 0,
     sbone: 0,
     kalpas: 0,
     autoKalpa: false,
@@ -631,6 +636,7 @@ export function breakthrough(s: GameState): GameEvent[] {
   }
   if (s.stage === B.STAGE_BRANCH) events.push({ type: 'unlock', what: 'branch' });
   if (s.stage === B.STAGE_KALPA) events.push({ type: 'unlock', what: 'kalpa' });
+  if (s.stage === B.STAGE_LIGHTNING_TEMPER) events.push({ type: 'unlock', what: 'lightningTemper' });
   if (s.stage === B.STAGE_TRIBULATION) events.push({ type: 'unlock', what: 'tribulation' });
   // 천겁을 저절로 넘는 것은 꺼진 채로 열린다. 진선의 벽을 넘으려는 때에 연기로 돌아가면 곤란하다
   if (s.stage === B.STAGE_TRUE) events.push({ type: 'unlock', what: 'autoKalpa' });
@@ -657,6 +663,7 @@ export function steadyQiRate(s: GameState): number {
       artifactMult(s, 'qi') *
       artifactRefineMult(s) *
       pillMult(s) *
+      lightningTemperMult(s) *
       (sealed(s, 'sbone') ? 1 : sboneMult(s)) *
       sealMult(s) *
       achievementMult(s) *
@@ -700,6 +707,7 @@ export function qiBreakdown(s: GameState): { base: number; factors: QiFactor[] }
     add('법보', artifactMult(s, 'qi'));
     add('법보 연마', artifactRefineMult(s));
     add('단약', pillMult(s));
+    add('인뢰 세례', lightningTemperMult(s));
     add('선골', sealed(s, 'sbone') ? 1 : sboneMult(s));
     add('금제', sealMult(s));
   } else {
@@ -1656,6 +1664,7 @@ export function ascend(s: GameState): GameEvent[] {
   s.building = false;
   s.buildProgress = 0;
   s.guard = false;
+  s.lightningTempers = 0;
   s.sbone = 0;
   s.kalpas = 0;
   s.autoKalpa = false;
@@ -2096,6 +2105,38 @@ export function forgeGuard(s: GameState): GameEvent[] {
   s.incense -= B.GUARD.cost;
   s.guard = true;
   return [{ type: 'guard' }];
+}
+
+// ---------------------------------------------------------------- 인뢰 세례
+
+/** 인뢰 세례를 받을 수 있게 됐는가. 대승 숙련에 오르면 열린다 */
+export function lightningTemperUnlocked(s: GameState): boolean {
+  return s.ascended && s.peak >= B.STAGE_LIGHTNING_TEMPER;
+}
+
+/** 다음에 받을 인뢰 세례. 다섯 단계를 모두 마쳤으면 null */
+export function nextLightningTemper(s: GameState): B.LightningTemperDef | null {
+  return s.lightningTempers < B.LIGHTNING_TEMPERS.length ? B.LIGHTNING_TEMPERS[s.lightningTempers] : null;
+}
+
+/** 마친 인뢰 세례가 영력 생산에 주는 배수 */
+export function lightningTemperMult(s: GameState): number {
+  return B.LIGHTNING_TEMPER_MULT ** s.lightningTempers;
+}
+
+/** 다음 인뢰 세례를 받을 수 있는가. 체력이 요구 줄기를 버티고 영력이 차야 한다 */
+export function canLightningTemper(s: GameState): boolean {
+  const next = nextLightningTemper(s);
+  return lightningTemperUnlocked(s) && next !== null && kalpaForecast(s).withstood >= next.bolts && s.qi >= next.cost;
+}
+
+/** 영력을 들여 천겁 번개를 끌어내려 단련한다. 천겁을 넘겨도 남는다 */
+export function temperLightning(s: GameState): GameEvent[] {
+  const next = nextLightningTemper(s);
+  if (!next || !canLightningTemper(s)) return [];
+  s.qi -= next.cost;
+  s.lightningTempers++;
+  return [{ type: 'lightningTemper', index: s.lightningTempers - 1 }];
 }
 
 /**

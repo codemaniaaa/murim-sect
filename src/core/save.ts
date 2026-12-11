@@ -182,6 +182,7 @@ const TABLE_COUNTS = {
   artifacts: B.ARTIFACTS.length,
   artifactRefines: B.ARTIFACTS.length,
   branches: B.BRANCHES.length,
+  lightningTempers: B.LIGHTNING_TEMPERS.length,
   seals: B.SEALS.length,
 } as const;
 /** 끝이 없는 횟수와 레벨 */

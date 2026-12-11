@@ -4757,6 +4757,107 @@ button.info[aria-expanded='true'] {
   min-width: 3.5rem;
 }
 
+/* 인뢰 세례. 대승 숙련에 열리고 천겁 번개 다섯 단계를 차례로 끌어내려 단련한다 */
+.temper-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  border-radius: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--gold-trim) 72%, var(--line-deep));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--gold-trim) 26%, var(--paper)), color-mix(in srgb, var(--accent) 16%, var(--paper)));
+  color: var(--ink);
+  font-family: var(--font-hanja);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.temper-steps {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0.375rem 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+[data-id='lightning-temper-entry'] .card-milestone {
+  grid-column: 1 / -1;
+}
+
+.temper-step {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  padding: 0.3125rem 0.25rem 0.25rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--chip) 55%, transparent);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.temper-glyph {
+  font-family: var(--font-hanja);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-soft);
+}
+
+.temper-bolts {
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  color: var(--ink-soft);
+}
+
+.temper-step[data-state='done'] {
+  border-color: color-mix(in srgb, var(--gold-trim) 78%, var(--line-deep));
+  background: color-mix(in srgb, var(--gold-trim) 20%, var(--paper));
+}
+
+.temper-step[data-state='done'] .temper-glyph,
+.temper-step[data-state='done'] .temper-bolts {
+  color: var(--ink);
+}
+
+.temper-step[data-state='ready'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+  box-shadow: 0 0 0.375rem color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.temper-step[data-state='ready'] .temper-glyph,
+.temper-step[data-state='ready'] .temper-bolts {
+  color: var(--accent);
+}
+
+.temper-step[data-state='next'] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--gold-trim) 72%, var(--line-deep));
+}
+
+.temper-step[data-state='locked'] {
+  opacity: 0.55;
+}
+
+.temper-btn.ready {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  box-shadow: 0 0.125rem 0.4375rem color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.temper-btn.ready:hover {
+  filter: brightness(1.07);
+}
+
+[data-id='lightning-temper-meter'] {
+  min-width: 3.5rem;
+}
+
 .vault.board .relic[data-state='open'] {
   border-style: solid;
   border-width: 0.3125rem;

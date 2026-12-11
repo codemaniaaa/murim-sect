@@ -224,3 +224,75 @@ describe('4부의 저장', () => {
     expect(G.foeStage(B.IMMORTAL_FOE + 83)).toBe(B.STAGE_KALPA + 2);
   });
 });
+
+describe('인뢰 세례', () => {
+  it('대승 숙련에 오르면 열린다', () => {
+    const s = immortalAt(B.STAGE_LIGHTNING_TEMPER - 1);
+    expect(G.lightningTemperUnlocked(s)).toBe(false);
+    expect(G.canLightningTemper(s)).toBe(false);
+    s.qi = 1e200;
+    s.fame = 1e200;
+    const events = G.breakthrough(s);
+    expect(events).toContainEqual({ type: 'unlock', what: 'lightningTemper' });
+    expect(G.stageName(s.stage)).toBe('대승 숙련');
+    expect(G.lightningTemperUnlocked(s)).toBe(true);
+  });
+
+  it('요구 줄기를 버틸 체력과 영력이 모두 차야 받을 수 있다', () => {
+    const s = immortalAt(B.STAGE_LIGHTNING_TEMPER);
+    // 1레벨 금신결로는 1줄기도 버티지 못한다
+    s.qi = B.LIGHTNING_TEMPERS[0].cost * 10;
+    expect(G.kalpaForecast(s).withstood).toBeLessThan(B.LIGHTNING_TEMPERS[0].bolts);
+    expect(G.canLightningTemper(s)).toBe(false);
+    expect(G.temperLightning(s)).toEqual([]);
+
+    // 대승 숙련 기준 체력(208레벨)이면 1~2단계를, 호심경을 벼리면 3단계까지 버틴다
+    s.skills.bodyGuard = 208;
+    expect(G.kalpaForecast(s).withstood).toBeGreaterThanOrEqual(B.LIGHTNING_TEMPERS[0].bolts);
+    s.qi = B.LIGHTNING_TEMPERS[0].cost * 0.99;
+    expect(G.canLightningTemper(s)).toBe(false);
+    s.qi = B.LIGHTNING_TEMPERS[0].cost;
+    expect(G.canLightningTemper(s)).toBe(true);
+    expect(G.temperLightning(s)).toEqual([{ type: 'lightningTemper', index: 0 }]);
+    expect(s.lightningTempers).toBe(1);
+    expect(s.qi).toBe(0);
+    expect(G.lightningTemperMult(s)).toBeCloseTo(B.LIGHTNING_TEMPER_MULT);
+  });
+
+  it('다섯 단계를 차례로 마치면 영력 생산이 누적 배수만큼 오르고, 천겁을 넘겨도 남는다', () => {
+    const s = immortalAt(B.STAGE_TRIBULATION);
+    s.skills = { mentalArt: 250, swordArt: 215, footwork: 215, bodyGuard: 215 };
+    s.guard = true;
+    const baseRate = G.steadyQiRate(s);
+    for (let i = 0; i < B.LIGHTNING_TEMPERS.length; i++) {
+      const step = B.LIGHTNING_TEMPERS[i];
+      s.qi = step.cost;
+      expect(G.temperLightning(s)).toEqual([{ type: 'lightningTemper', index: i }]);
+      expect(G.lightningTemperMult(s)).toBeCloseTo(B.LIGHTNING_TEMPER_MULT ** (i + 1));
+    }
+    expect(G.nextLightningTemper(s)).toBeNull();
+    expect(G.canLightningTemper(s)).toBe(false);
+    expect(G.steadyQiRate(s)).toBeCloseTo(baseRate * B.LIGHTNING_TEMPER_MULT ** B.LIGHTNING_TEMPERS.length);
+    expect(G.qiBreakdown(s).factors.find((f) => f.label === '인뢰 세례')?.mult).toBeCloseTo(G.lightningTemperMult(s));
+
+    // 천겁을 넘겨도 남는다
+    s.lifeQi = B.SBONE_QI_UNIT * 100;
+    expect(G.tribulate(s).some((e) => e.type === 'tribulation')).toBe(true);
+    expect(s.lightningTempers).toBe(B.LIGHTNING_TEMPERS.length);
+    expect(G.lightningTemperMult(s)).toBeCloseTo(B.LIGHTNING_TEMPER_MULT ** B.LIGHTNING_TEMPERS.length);
+  });
+
+  it('저장을 오가고 이전 저장에서는 0으로 읽히며 범위를 넘지 않는다', () => {
+    const s = immortalAt(B.STAGE_LIGHTNING_TEMPER);
+    s.lightningTempers = 3;
+    const back = deserialize(serialize(s))!;
+    expect(back.lightningTempers).toBe(3);
+
+    const raw = JSON.parse(serialize(s));
+    delete raw.state.lightningTempers;
+    expect(deserialize(JSON.stringify(raw))!.lightningTempers).toBe(0);
+
+    raw.state.lightningTempers = 99;
+    expect(deserialize(JSON.stringify(raw))!.lightningTempers).toBe(B.LIGHTNING_TEMPERS.length);
+  });
+});
