@@ -82,7 +82,7 @@ docs/         기획·디자인·기술 문서. 이 문서들이 원본이다
 사용자가 ChatGPT(그림)와 ElevenLabs(소리)로 만들어 건넨다.
 
 1. 프롬프트를 `docs/design/art-guide.md`나 `sound-guide.md`에 다음 묶음으로 적는다. 파일 이름, 첨부할 기준 그림, 받은 뒤 볼 것, 잘 안 나올 때 더할 문장을 함께 적는다.
-2. 받은 원본을 `art/raw/`나 `audio/raw/`에 그대로 둔다.
+2. 받은 원본을 `art/raw/`나 `audio/raw/`에 그대로 둔다. 새 그림 원본은 Git에서 제외한다. [원화 보관과 복원](docs/tech/art-archive.md)에 따라 새 이름을 쓰고, 버전이 정해지면 `npm run art:archive -- status`로 검토한 뒤 `npm run art:archive -- pack`으로 묶는다. JSON 목록을 게임용 그림과 함께 남기고 ZIP은 별도 백업한다. GitHub Releases 게시는 사용자가 공개를 요청했을 때만 한다.
 3. 가공 스크립트(`tools/art/process.ts`, `tools/sfx/*.ts`)에 더하고 `npm run art`나 `npm run sfx`를 돌린다.
 4. 받은 결과와 맞춘 것을 같은 묶음의 '결과'에 적는다.
 
