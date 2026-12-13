@@ -1,0 +1,880 @@
+[
+  {
+    "minutes": 5,
+    "visitsPerDay": 2,
+    "ratio": 1.5,
+    "actEvery": 30,
+    "firstSeconds": {
+      "duel": 43200,
+      "win": 43213,
+      "breakthrough": 43290
+    },
+    "visits": {
+      "sect": 4,
+      "rebirth": 6,
+      "ascend": 23,
+      "gate": 38,
+      "seals": 42
+    },
+    "atGate": {
+      "peak": 50,
+      "achievements": 25,
+      "pictures": 48,
+      "seals": 0,
+      "goals": [
+        {
+          "id": "seals",
+          "label": "금제",
+          "detail": "봉수 · 5개 남음"
+        },
+        {
+          "id": "achievements",
+          "label": "업적 · 칭호",
+          "detail": "1개 남음"
+        }
+      ],
+      "time": 1596285
+    },
+    "beforeGateVisit": {
+      "rebirths": 17,
+      "breaks": {
+        "manual": 209,
+        "auto": 148,
+        "away": 60,
+        "revisited": 370,
+        "manualRevisited": 190
+      },
+      "firstWeekBreaks": {
+        "manual": 147,
+        "auto": 0,
+        "away": 0,
+        "revisited": 130,
+        "manualRevisited": 130
+      },
+      "hintsByVisit": [
+        "start",
+        "buy-swordArt",
+        "buy-swordArt",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "none",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath"
+      ],
+      "noNewMark": [
+        8
+      ],
+      "doubleBone": [
+        [
+          8,
+          "break"
+        ],
+        [
+          9,
+          "break"
+        ],
+        [
+          10,
+          "break"
+        ],
+        [
+          11,
+          "break"
+        ],
+        [
+          12,
+          "break"
+        ],
+        [
+          13,
+          "break"
+        ],
+        [
+          15,
+          "break"
+        ],
+        [
+          16,
+          "break"
+        ],
+        [
+          17,
+          "break"
+        ],
+        [
+          18,
+          "break"
+        ],
+        [
+          19,
+          "breath"
+        ],
+        [
+          20,
+          "breath"
+        ],
+        [
+          21,
+          "breath"
+        ],
+        [
+          22,
+          "breath"
+        ],
+        [
+          23,
+          "none"
+        ]
+      ],
+      "doubleSpirit": [
+        [
+          34,
+          "breath"
+        ],
+        [
+          35,
+          "breath"
+        ],
+        [
+          36,
+          "breath"
+        ],
+        [
+          37,
+          "breath"
+        ]
+      ],
+      "ascend": [
+        [
+          23,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "minutes": 15,
+    "visitsPerDay": 2,
+    "ratio": 1.5,
+    "actEvery": 30,
+    "firstSeconds": {
+      "duel": 390,
+      "win": 403,
+      "breakthrough": 570
+    },
+    "visits": {
+      "sect": 2,
+      "rebirth": 3,
+      "ascend": 20,
+      "gate": 35,
+      "seals": 36
+    },
+    "atGate": {
+      "peak": 50,
+      "achievements": 25,
+      "pictures": 48,
+      "seals": 3,
+      "goals": [
+        {
+          "id": "seals",
+          "label": "금제",
+          "detail": "봉근 · 2개 남음"
+        },
+        {
+          "id": "achievements",
+          "label": "업적 · 칭호",
+          "detail": "1개 남음"
+        }
+      ],
+      "time": 1428490
+    },
+    "beforeGateVisit": {
+      "rebirths": 21,
+      "breaks": {
+        "manual": 246,
+        "auto": 215,
+        "away": 66,
+        "revisited": 479,
+        "manualRevisited": 227
+      },
+      "firstWeekBreaks": {
+        "manual": 238,
+        "auto": 0,
+        "away": 0,
+        "revisited": 220,
+        "manualRevisited": 220
+      },
+      "hintsByVisit": [
+        "start",
+        "buy-swordArt",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "none",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath"
+      ],
+      "noNewMark": [
+        7,
+        31
+      ],
+      "doubleBone": [
+        [
+          5,
+          "break"
+        ],
+        [
+          6,
+          "breath"
+        ],
+        [
+          7,
+          "break"
+        ],
+        [
+          8,
+          "break"
+        ],
+        [
+          9,
+          "break"
+        ],
+        [
+          10,
+          "break"
+        ],
+        [
+          11,
+          "break"
+        ],
+        [
+          12,
+          "breath"
+        ],
+        [
+          13,
+          "break"
+        ],
+        [
+          14,
+          "break"
+        ],
+        [
+          15,
+          "break"
+        ],
+        [
+          16,
+          "breath"
+        ],
+        [
+          17,
+          "breath"
+        ],
+        [
+          18,
+          "breath"
+        ],
+        [
+          19,
+          "breath"
+        ],
+        [
+          20,
+          "none"
+        ]
+      ],
+      "doubleSpirit": [
+        [
+          30,
+          "breath"
+        ],
+        [
+          31,
+          "breath"
+        ],
+        [
+          32,
+          "breath"
+        ],
+        [
+          33,
+          "breath"
+        ],
+        [
+          34,
+          "breath"
+        ]
+      ],
+      "ascend": [
+        [
+          20,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "minutes": 30,
+    "visitsPerDay": 1,
+    "ratio": 1.5,
+    "actEvery": 30,
+    "firstSeconds": {
+      "duel": 390,
+      "win": 403,
+      "breakthrough": 570
+    },
+    "visits": {
+      "sect": 2,
+      "rebirth": 3,
+      "ascend": 16,
+      "gate": 25,
+      "seals": 25
+    },
+    "atGate": {
+      "peak": 50,
+      "achievements": 26,
+      "pictures": 48,
+      "seals": 5,
+      "goals": [
+        {
+          "id": "achievements",
+          "label": "업적 · 칭호",
+          "detail": "보상 2개 확인"
+        }
+      ],
+      "time": 1991350
+    },
+    "beforeGateVisit": {
+      "rebirths": 24,
+      "breaks": {
+        "manual": 278,
+        "auto": 254,
+        "away": 35,
+        "revisited": 519,
+        "manualRevisited": 259
+      },
+      "firstWeekBreaks": {
+        "manual": 199,
+        "auto": 0,
+        "away": 0,
+        "revisited": 184,
+        "manualRevisited": 184
+      },
+      "hintsByVisit": [
+        "start",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "breath",
+        "breath",
+        "none",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath"
+      ],
+      "noNewMark": [
+        6
+      ],
+      "doubleBone": [
+        [
+          4,
+          "break"
+        ],
+        [
+          7,
+          "break"
+        ],
+        [
+          8,
+          "break"
+        ],
+        [
+          9,
+          "break"
+        ],
+        [
+          10,
+          "break"
+        ],
+        [
+          11,
+          "break"
+        ],
+        [
+          12,
+          "break"
+        ],
+        [
+          13,
+          "breath"
+        ],
+        [
+          14,
+          "breath"
+        ],
+        [
+          15,
+          "breath"
+        ],
+        [
+          16,
+          "none"
+        ]
+      ],
+      "doubleSpirit": [
+        [
+          22,
+          "breath"
+        ],
+        [
+          23,
+          "breath"
+        ],
+        [
+          24,
+          "breath"
+        ]
+      ],
+      "ascend": [
+        [
+          16,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "minutes": 15,
+    "visitsPerDay": 2,
+    "ratio": 2,
+    "actEvery": 30,
+    "firstSeconds": {
+      "duel": 390,
+      "win": 403,
+      "breakthrough": 570
+    },
+    "visits": {
+      "sect": 2,
+      "rebirth": 3,
+      "ascend": 19,
+      "gate": 34,
+      "seals": 35
+    },
+    "atGate": {
+      "peak": 50,
+      "achievements": 25,
+      "pictures": 48,
+      "seals": 3,
+      "goals": [
+        {
+          "id": "seals",
+          "label": "금제",
+          "detail": "봉근 · 2개 남음"
+        },
+        {
+          "id": "achievements",
+          "label": "업적 · 칭호",
+          "detail": "1개 남음"
+        }
+      ],
+      "time": 1385638
+    },
+    "beforeGateVisit": {
+      "rebirths": 18,
+      "breaks": {
+        "manual": 218,
+        "auto": 205,
+        "away": 54,
+        "revisited": 429,
+        "manualRevisited": 199
+      },
+      "firstWeekBreaks": {
+        "manual": 211,
+        "auto": 18,
+        "away": 0,
+        "revisited": 210,
+        "manualRevisited": 192
+      },
+      "hintsByVisit": [
+        "start",
+        "buy-swordArt",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "none",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath"
+      ],
+      "noNewMark": [
+        30
+      ],
+      "doubleBone": [
+        [
+          5,
+          "break"
+        ],
+        [
+          6,
+          "break"
+        ],
+        [
+          7,
+          "break"
+        ],
+        [
+          8,
+          "break"
+        ],
+        [
+          9,
+          "break"
+        ],
+        [
+          10,
+          "break"
+        ],
+        [
+          11,
+          "break"
+        ],
+        [
+          12,
+          "break"
+        ],
+        [
+          13,
+          "break"
+        ],
+        [
+          14,
+          "break"
+        ],
+        [
+          15,
+          "breath"
+        ],
+        [
+          16,
+          "breath"
+        ],
+        [
+          17,
+          "breath"
+        ],
+        [
+          18,
+          "breath"
+        ],
+        [
+          19,
+          "none"
+        ]
+      ],
+      "doubleSpirit": [
+        [
+          29,
+          "breath"
+        ],
+        [
+          30,
+          "breath"
+        ],
+        [
+          31,
+          "breath"
+        ],
+        [
+          32,
+          "breath"
+        ],
+        [
+          33,
+          "breath"
+        ]
+      ],
+      "ascend": [
+        [
+          19,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "minutes": 15,
+    "visitsPerDay": 2,
+    "ratio": 3,
+    "actEvery": 30,
+    "firstSeconds": {
+      "duel": 390,
+      "win": 403,
+      "breakthrough": 570
+    },
+    "visits": {
+      "sect": 2,
+      "rebirth": 3,
+      "ascend": 19,
+      "gate": 34,
+      "seals": 35
+    },
+    "atGate": {
+      "peak": 50,
+      "achievements": 25,
+      "pictures": 48,
+      "seals": 3,
+      "goals": [
+        {
+          "id": "seals",
+          "label": "금제",
+          "detail": "봉근 · 2개 남음"
+        },
+        {
+          "id": "achievements",
+          "label": "업적 · 칭호",
+          "detail": "1개 남음"
+        }
+      ],
+      "time": 1385638
+    },
+    "beforeGateVisit": {
+      "rebirths": 15,
+      "breaks": {
+        "manual": 174,
+        "auto": 205,
+        "away": 55,
+        "revisited": 386,
+        "manualRevisited": 155
+      },
+      "firstWeekBreaks": {
+        "manual": 167,
+        "auto": 18,
+        "away": 0,
+        "revisited": 166,
+        "manualRevisited": 148
+      },
+      "hintsByVisit": [
+        "start",
+        "buy-swordArt",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "break",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "break",
+        "break",
+        "break",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "none",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath",
+        "breath"
+      ],
+      "noNewMark": [
+        30
+      ],
+      "doubleBone": [
+        [
+          5,
+          "break"
+        ],
+        [
+          6,
+          "breath"
+        ],
+        [
+          7,
+          "break"
+        ],
+        [
+          8,
+          "break"
+        ],
+        [
+          9,
+          "break"
+        ],
+        [
+          10,
+          "break"
+        ],
+        [
+          11,
+          "breath"
+        ],
+        [
+          12,
+          "break"
+        ],
+        [
+          13,
+          "break"
+        ],
+        [
+          14,
+          "break"
+        ],
+        [
+          15,
+          "breath"
+        ],
+        [
+          16,
+          "breath"
+        ],
+        [
+          17,
+          "breath"
+        ],
+        [
+          18,
+          "breath"
+        ],
+        [
+          19,
+          "none"
+        ]
+      ],
+      "doubleSpirit": [
+        [
+          29,
+          "breath"
+        ],
+        [
+          30,
+          "breath"
+        ],
+        [
+          31,
+          "breath"
+        ],
+        [
+          32,
+          "breath"
+        ],
+        [
+          33,
+          "breath"
+        ]
+      ],
+      "ascend": [
+        [
+          19,
+          "none"
+        ]
+      ]
+    }
+  }
+]

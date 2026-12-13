@@ -4,11 +4,12 @@
  * 여러 그림을 한 장에 모아 받은 것은 떨어져 있는 덩어리를 찾아 하나씩 잘라 낸다.
  * 실행: npm run art
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
 const RAW = 'art/raw';
 const OUT = 'public/assets';
+const rewardsOnly = process.argv.includes('--rewards-only');
 /** 인물 원본을 줄이는 비율. 화면에 그리는 크기의 세 배쯤 되게 남긴다 */
 const HERO_SCALE = 0.4;
 /** 배경을 줄였을 때의 가로 크기 */
@@ -111,9 +112,16 @@ const SHEET_ALPHA_MIN = 28;
  * 순서는 윗줄 왼쪽부터 오른쪽으로, 그다음 아랫줄이다.
  * 그림끼리 몇 픽셀까지 붙어 있으면 격자(cell)를 잘게 줘서 한 덩어리로 묶이지 않게 한다.
  */
-async function sheet(name: string, names: string[], scale: number, join = SHEET_JOIN, cell = SHEET_CELL): Promise<Record<string, SpriteInfo>> {
+async function sheet(name: string, names: string[], scale: number, join = SHEET_JOIN, cell = SHEET_CELL, columns?: number): Promise<Record<string, SpriteInfo>> {
   const { data, info } = await sharp(`${RAW}/${name}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
+  // 선방 원화 일부는 투명한 자리에도 엷은 안개가 남는다. 인물의 경계는 선형으로 살린다.
+  const haze = new Map([['opponent-4', 175], ['opponent-5', 205], ['opponent-6', 102]]).get(name);
+  if (haze) {
+    for (let i = 3; i < data.length; i += 4) {
+      data[i] = Math.max(0, Math.min(255, Math.round((data[i] - haze) * 255 / (244 - haze))));
+    }
+  }
   const gw = Math.ceil(width / cell);
   const gh = Math.ceil(height / cell);
 
@@ -178,7 +186,7 @@ async function sheet(name: string, names: string[], scale: number, join = SHEET_
   const rows: Blob[][] = [];
   for (const blob of big) {
     const row = rows[rows.length - 1];
-    if (row && middle(blob) - middle(row[0]) < gh / 4) row.push(blob);
+    if (row && (columns ? row.length < columns : middle(blob) - middle(row[0]) < gh / 4)) row.push(blob);
     else rows.push([blob]);
   }
   const ordered = rows.flatMap((row) => row.sort((a, b) => a.x0 - b.x0));
@@ -213,6 +221,15 @@ async function sheet(name: string, names: string[], scale: number, join = SHEET_
     }
     const tw = x1 - x0 + 1;
     const th = y1 - y0 + 1;
+
+    // 비고의 작은 아이콘과 같은 위치를 원본 크기로 떼어 내 보상 연출에 쓴다.
+    if (/^item-(relic-\d+|artifact-\d+|spring)$/.test(names[i])) {
+      await sharp(cut, { raw: { width: w, height: h, channels: 4 } })
+        .extract({ left: x0, top: y0, width: tw, height: th })
+        .webp({ quality: 92, alphaQuality: 100 })
+        .toFile(`${OUT}/reward-${names[i]}.webp`);
+    }
+    if (rewardsOnly) continue;
 
     // 바닥에 닿는 자리의 가로 중심
     let sum = 0;
@@ -543,8 +560,218 @@ const ARTIFACT_NAMES = [
 const SECT_ITEM_NAMES = ['item-token', 'item-drum', 'item-gate'];
 
 mkdirSync(OUT, { recursive: true });
+if (rewardsOnly) {
+  await sheet('items-sheet', ITEM_NAMES, 1);
+  await sheet('artifacts-sheet', ARTIFACT_NAMES, 1);
+  process.exit(0);
+}
+const manifest = 'src/stage/sprites.json';
+async function atelierArt() {
+  const row = async (source: string, key: string, start = 1) => {
+    const files = [0, 1, 2].map(i => `atelier-${key}-${i + start}`);
+    const frames = Object.values(await sheet(`atelier-${source}`, files, 0.66, 0, 2));
+    if (frames.length !== 3 || frames.some(f => f.width < 160 || f.height < 160 || !Number.isFinite(f.anchorX))) {
+      throw Error(`atelier-${source} 그림 사이의 틈 확인 필요`);
+    }
+    return frames;
+  };
+  return {
+    jewels: [...await row('jewels-1', 'jewel'), ...await row('jewels-2', 'jewel', 4)],
+    fires: await row('fires', 'fire'),
+    elixirs: await row('elixirs', 'elixir'),
+  };
+}
+if (process.argv.includes('--atelier-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.atelier = await atelierArt();
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+async function grottoArt() {
+  const frames = async (source: string, key: string, count: number, start: number, scale: number) => {
+    const files = Array.from({ length: count }, (_, i) => `grotto-${key}-${i + start}`);
+    const row = Object.values(await sheet(`grotto-${source}`, files, scale, 0, 2));
+    if (row.length !== count || row.some(f => f.height < 80 || f.width < 55 || !Number.isFinite(f.anchorX))) {
+      throw Error(`grotto-${source} 그림 사이의 틈 확인 필요`);
+    }
+    return row;
+  };
+  return {
+    scout: await frames('scout-clear', 'scout', 4, 1, 0.4),
+    porter: await frames('porter-sheet', 'porter', 4, 1, 0.38),
+    coffer: await frames('coffer-sheet', 'coffer', 3, 1, 0.6),
+    treasures: [
+      ...await frames('relics-1', 'treasure', 3, 1, 0.6),
+      ...await frames('relics-2', 'treasure', 3, 4, 0.6),
+      ...await frames('relics-3', 'treasure', 3, 7, 0.6),
+    ],
+  };
+}
+if (process.argv.includes('--grotto-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.grotto = await grottoArt();
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+async function campaignArt() {
+  const row = async (source: string, key: string, n: number, start: number, scale: number) => {
+    const names = Array.from({ length: n }, (_, i) => `campaign-${key}-${i + start}`);
+    const frames = Object.values(await sheet(`campaign-${source}`, names, scale, 0, 2));
+    const max = Math.max(...frames.map(f => f.height));
+    if (frames.length !== n || frames.some(f => f.height < max * 0.85 || !Number.isFinite(f.anchorX))) {
+      throw Error(`campaign-${source} 분리선 확인 필요`);
+    }
+    return frames;
+  };
+  const flags = [...await row('colors-1', 'flag', 5, 1, 0.42), ...await row('colors-2', 'flag', 5, 6, 0.42)];
+  // 천마교의 금실 술은 깃대와 길이가 같아 아랫변에서 깃대를 따로 짚는다.
+  flags[9].anchorX = 0.1;
+  return {
+    flags,
+    leader: await row('leader-sheet', 'leader', 4, 1, 0.48),
+    rival: await row('rival-sheet', 'rival', 4, 1, 0.32),
+  };
+}
+if (process.argv.includes('--campaign-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.campaign = await campaignArt();
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+async function yardArt() {
+  const yard: Record<string, SpriteInfo[]> = {};
+  for (const key of ['training', 'escort', 'seclusion', 'sweep', 'walk', 'practice', 'read']) {
+    const hall = ['training', 'escort', 'seclusion'].includes(key);
+    const names = Array.from({ length: hall ? 3 : 4 }, (_, i) => `yard-${key}-${i + 1}`);
+    const frames = Object.values(await sheet(`yard-${key}-sheet`, names, hall ? 0.8 : 0.38, 0, 2));
+    const max = Math.max(...frames.map(f => f.height));
+    if (frames.some(f => !Number.isFinite(f.anchorX) || f.height < max * (hall ? 0.36 : 0.6))) throw Error(`yard-${key} 자세와 분리선 확인 필요`);
+    yard[key] = frames;
+  }
+  return yard;
+}
+if (process.argv.includes('--yard-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.yard = await yardArt();
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+async function growthArt() {
+  // 일류·생사경·진선. 화첩이 참조하는 일곱 벌 뒤에 같은 번호의 초상과 함께 붙인다.
+  const growth = [
+    await costume('hero-8-sheet', 'hero-8', 0, 2),
+    await costume('hero-9-sheet', 'hero-9', 0, 2),
+    await costume('hero-10-sheet', 'hero-10', 0, 2),
+  ];
+  const faces = Object.values(await sheet('portraits-growth-sheet', ['portrait-8', 'portrait-9', 'portrait-10'], 0.7, 0, 2));
+  return { growth, faces };
+}
+if (process.argv.includes('--growth-only')) {
+  const { growth, faces } = await growthArt();
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.heroes.splice(7, growth.length, ...growth);
+  data.portraits.splice(7, faces.length, ...faces);
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+
+// 세 동작은 별도 목록에 둔다. 수련 중 옷을 갈아입을 때에는 이 그림을 받지 않는다.
+async function heroMotions() {
+  const robes = [[1, 2, 8], [3, 11, 4], [12, 9], [5, 13, 14], [6, 15, 16], [7, 17, 10]];
+  const moves = [];
+  for (const [index, row] of robes.entries()) {
+    const names = row.flatMap(id => ['strike', 'evade', 'counter'].map(pose => `motion-${id}-${pose}`));
+    const frames = Object.values(await sheet(`hero-motion-${index + 1}`, names, 0.88, 0, 2));
+    for (const [r, id] of row.entries()) {
+      const [strike, evade, counter] = frames.slice(r * 3, r * 3 + 3);
+      if ([strike, evade, counter].some(f => f.height < 210 || !Number.isFinite(f.anchorX))) {
+        throw Error(`주인공 ${id}번 옷의 분리 결과를 확인한다.`);
+      }
+      moves[id - 1] = { strike, evade, counter };
+    }
+  }
+  return moves;
+}
+
+if (process.argv.includes('--motion-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.heroMotions = await heroMotions();
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+
+const actionIds = ['king', 'star', 'emperor', 'lord', 'sage', 'yaksha'];
+
+/** 상대의 옷마다 한 줄이다. 선방의 야차와 결전지의 태고 야차는 대기 그림만 공유한다. */
+async function opponentArt() {
+  const sheets = [
+    ['tough', '2-fast', 'heavy', 'challenger-19'],
+    ['2-tough', 'fast', '2-heavy', 'challenger-23'],
+    ['3-tough', '3-fast', '3-heavy', 'challenger-26'],
+    ['immortal-tough', 'immortal-fast', 'immortal-heavy', 'challenger-27'],
+    ['immortal-2-tough', 'immortal-2-fast', 'immortal-2-heavy', 'challenger-31'],
+    ['immortal-3-tough', 'immortal-3-fast', 'immortal-3-heavy', 'challenger-34'],
+    ['challenger-1', 'challenger-2', 'challenger-3', 'challenger-4'],
+    ['challenger-5', 'challenger-6', 'challenger-7', 'challenger-8'],
+    ['challenger-9', 'challenger-10', 'challenger-11', 'challenger-12'],
+    ['challenger-13', 'challenger-14', 'challenger-15', 'challenger-16'],
+    ['challenger-17', 'challenger-18', 'challenger-20', 'challenger-21'],
+    ['challenger-22', 'challenger-24', 'challenger-25', 'challenger-28'],
+    ['challenger-29', 'challenger-30', 'challenger-32', 'challenger-33'],
+  ];
+  const opponentActions: Record<string, { attack: SpriteInfo; hit: SpriteInfo; bow: SpriteInfo }> = {};
+  for (const [i, row] of sheets.entries()) {
+    const names = row.flatMap(id => ['attack', 'hit', 'bow'].map(action => `opponent-${id}-${action}`));
+    const images = Object.values(await sheet(`opponent-${i + 1}`, names, 1, 0, 2, 3));
+    for (const [j, id] of row.entries()) {
+      const [attack, hit, bow] = images.slice(j * 3, j * 3 + 3);
+      if ([attack, hit, bow].some(f => f.height < 125 || f.width > 520 || !Number.isFinite(f.anchorX))) {
+        throw Error(`상대 원화 ${i + 1}의 ${id} 분리 결과를 확인한다.`);
+      }
+      opponentActions[`foe-${id}.webp`] = { attack, hit, bow };
+    }
+  }
+  const names = actionIds.map(id => `opponent-${id}-hit`);
+  const hits = Object.values(await sheet('opponent-14', names, 0.75, 0, 2, 3));
+  const rivalHits = Object.fromEntries(actionIds.map((id, i) => [id, hits[i]]));
+  return { opponentActions, rivalHits };
+}
+
+if (process.argv.includes('--opponents-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  Object.assign(data, await opponentArt());
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+
+const rivalActions: Record<string, { attack: SpriteInfo; bow: SpriteInfo }> = {};
+for (const id of actionIds) {
+  const prefix = `rival-action-${id}`;
+  const [attack, bow] = Object.values(await sheet(prefix, [`${prefix}-attack`, `${prefix}-bow`], 0.62, 0, 2));
+  if (attack.width < attack.height * 0.78 || bow.height < attack.height * 0.5) throw Error(prefix);
+  rivalActions[id] = { attack, bow };
+}
+// 같은 옷을 쓰던 일곱 경지. 기존 복장과 초상의 번호는 보존한다.
+const robes = [];
+for (let n = 11; n <= 17; n++) {
+  const frames = await costume(`hero-${n}-sheet`, `hero-${n}`, 0, 2);
+  if (Object.values(frames).some(f => f.sourceHeight < frames.stance.sourceHeight * 0.5)) throw Error(`hero-${n}`);
+  robes.push(frames);
+}
+const portraits = [
+  ...Object.values(await sheet('portraits-river-sheet', ['portrait-11', 'portrait-12', 'portrait-13', 'portrait-14'], 0.7, 0, 2)),
+  ...Object.values(await sheet('portraits-cloud-sheet', ['portrait-15', 'portrait-16', 'portrait-17'], 0.7, 0, 2)),
+];
+if (process.argv.includes('--realms-only')) {
+  const data = JSON.parse(readFileSync(manifest, 'utf8'));
+  data.heroes.splice(10, robes.length, ...robes);
+  data.portraits.splice(10, portraits.length, ...portraits);
+  data.rivalActions = rivalActions;
+  writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+  process.exit(0);
+}
+const { growth, faces } = await growthArt();
 const sprites = {
-  // 주인공의 복장. 삼류, 이류와 일류, 절정과 초절정, 화경부터 생사경, 그리고 선계의 세 벌(선의, 쪽빛 겉옷, 진선의 옷)의 차례다
   heroes: [
     {
       meditate: await figure('hero-1-meditate', true),
@@ -556,13 +783,15 @@ const sprites = {
     await costume('hero-3-sheet', 'hero-3'),
     // 넓은 소매와 긴 검 때문에 자세 사이가 15픽셀까지 좁다. 가까운 조각을 잇지 않는다
     await costume('hero-4-sheet', 'hero-4', 0),
-    // 선의. 등선한 뒤에 입는다. 연기부터 금단까지다
+    // 연기
     await costume('hero-5-sheet', 'hero-5', 0),
-    // 선의에 쪽빛 겉옷을 걸쳤다. 원영부터 합체까지다
+    // 원영
     await costume('hero-6-sheet', 'hero-6', 0, 2),
-    // 금빛 수를 놓은 흰 겉옷과 어깨 깃. 대승부터 진선까지다
+    // 대승
     // 앉은 자세의 옷자락과 선 자세의 옷자락 사이가 4픽셀뿐이라 격자를 절반으로 줄여 찾는다
     await costume('hero-7-sheet', 'hero-7', 0, 2),
+    ...growth,
+    ...robes,
   ],
   foe: {
     tough: await figure('foe-tough', false),
@@ -615,7 +844,7 @@ const sprites = {
   // 문파가 자라는 차례대로의 배경. 다섯째는 등선한 뒤의 선계, 여섯째는 대승에 오른 뒤의 천겁이 다가오는 하늘이다
   // 일곱째부터는 선계의 다른 하늘이다. 별밤(금단과 원영), 금빛 서광(화신과 합체), 겁운이 걷힌 하늘(진선). 누각과 바닥은 다섯째와 같은 자리다
   backgrounds: [
-    await background('bg-1'),
+    await background('bg-1-dawn'),
     await background('bg-2'),
     await background('bg-3'),
     await background('bg-4'),
@@ -635,11 +864,13 @@ const sprites = {
     // 다른 물건보다 크게(2,000픽셀 너비에 셋) 받았다. 칸 앞에 2rem도 안 되게 놓이므로 넉넉히 줄인다
     ...(await sheet('sect-items-sheet', SECT_ITEM_NAMES, 0.15)),
   },
-  // 주인공의 상반신 초상. 주인공 책갈피 맨 위의 띠에 얹는다. 복장의 차례(1~7)대로 강호 넷, 선계 셋을 두 장에 나눠 받았다
+  // 주인공의 상반신 초상. 화첩의 일곱 벌 다음에 일류·생사경·진선을 덧붙인다.
   // 띠는 배율 1.5의 전체 화면에서도 300픽셀이 안 되지만, 띠보다 크게 얹고 화면이 촘촘해서(배율 125%) 원본의 0.7배로 줄인다
   portraits: [
     ...Object.values(await sheet('portraits-mortal-sheet', ['portrait-1', 'portrait-2', 'portrait-3', 'portrait-4'], 0.7)),
     ...Object.values(await sheet('portraits-immortal-sheet', ['portrait-5', 'portrait-6', 'portrait-7'], 0.7)),
+    ...faces,
+    ...portraits,
   ],
   // 제자의 네 계층. 왼쪽부터 삼대 제자, 이대 제자, 일대 제자, 장로를 한 장에 받았다. 문파 책갈피의 제자 칸 왼쪽 액자에 세운다
   // 액자에서는 무릎 위만 보여서 원본의 0.35배로도 넉넉하다
@@ -662,6 +893,13 @@ const sprites = {
   hud: await sheet('duel-hud-sheet', ['hud-bar', 'hud-ring', 'hud-dial', 'hud-plate'], 0.5),
   // 원영. 주인공의 머리 위에 작게 앉는다. 무대에서 키 30픽셀 남짓이라 많이 줄인다
   nascent: await sheet('nascent', ['nascent'], 0.16),
+  rivalActions,
+  yard: await yardArt(),
+  campaign: await campaignArt(),
+  grotto: await grottoArt(),
+  atelier: await atelierArt(),
+  heroMotions: await heroMotions(),
+  ...await opponentArt(),
 };
-writeFileSync('src/stage/sprites.json', `${JSON.stringify(sprites, null, 2)}\n`);
+writeFileSync(manifest, `${JSON.stringify(sprites, null, 2)}\n`);
 console.log(sprites);

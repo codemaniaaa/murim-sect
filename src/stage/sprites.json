@@ -209,6 +209,306 @@
         "sourceHeight": 609,
         "anchorX": 0.538
       }
+    },
+    {
+      "meditate": {
+        "file": "hero-8-meditate.webp",
+        "width": 297,
+        "height": 382,
+        "sourceHeight": 449,
+        "anchorX": 0.498
+      },
+      "stance": {
+        "file": "hero-8-stance.webp",
+        "width": 381,
+        "height": 533,
+        "sourceHeight": 627,
+        "anchorX": 0.358
+      },
+      "attack": {
+        "file": "hero-8-attack.webp",
+        "width": 430,
+        "height": 589,
+        "sourceHeight": 693,
+        "anchorX": 0.461
+      },
+      "hit": {
+        "file": "hero-8-hit.webp",
+        "width": 325,
+        "height": 517,
+        "sourceHeight": 608,
+        "anchorX": 0.489
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-9-meditate.webp",
+        "width": 322,
+        "height": 402,
+        "sourceHeight": 473,
+        "anchorX": 0.505
+      },
+      "stance": {
+        "file": "hero-9-stance.webp",
+        "width": 367,
+        "height": 551,
+        "sourceHeight": 648,
+        "anchorX": 0.319
+      },
+      "attack": {
+        "file": "hero-9-attack.webp",
+        "width": 502,
+        "height": 580,
+        "sourceHeight": 682,
+        "anchorX": 0.461
+      },
+      "hit": {
+        "file": "hero-9-hit.webp",
+        "width": 317,
+        "height": 500,
+        "sourceHeight": 588,
+        "anchorX": 0.484
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-10-meditate.webp",
+        "width": 320,
+        "height": 447,
+        "sourceHeight": 526,
+        "anchorX": 0.512
+      },
+      "stance": {
+        "file": "hero-10-stance.webp",
+        "width": 397,
+        "height": 578,
+        "sourceHeight": 680,
+        "anchorX": 0.393
+      },
+      "attack": {
+        "file": "hero-10-attack.webp",
+        "width": 509,
+        "height": 585,
+        "sourceHeight": 688,
+        "anchorX": 0.505
+      },
+      "hit": {
+        "file": "hero-10-hit.webp",
+        "width": 370,
+        "height": 522,
+        "sourceHeight": 614,
+        "anchorX": 0.556
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-11-meditate.webp",
+        "width": 316,
+        "height": 390,
+        "sourceHeight": 459,
+        "anchorX": 0.51
+      },
+      "stance": {
+        "file": "hero-11-stance.webp",
+        "width": 350,
+        "height": 527,
+        "sourceHeight": 620,
+        "anchorX": 0.337
+      },
+      "attack": {
+        "file": "hero-11-attack.webp",
+        "width": 464,
+        "height": 555,
+        "sourceHeight": 653,
+        "anchorX": 0.493
+      },
+      "hit": {
+        "file": "hero-11-hit.webp",
+        "width": 303,
+        "height": 479,
+        "sourceHeight": 564,
+        "anchorX": 0.453
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-12-meditate.webp",
+        "width": 313,
+        "height": 388,
+        "sourceHeight": 457,
+        "anchorX": 0.5
+      },
+      "stance": {
+        "file": "hero-12-stance.webp",
+        "width": 360,
+        "height": 534,
+        "sourceHeight": 628,
+        "anchorX": 0.315
+      },
+      "attack": {
+        "file": "hero-12-attack.webp",
+        "width": 478,
+        "height": 566,
+        "sourceHeight": 666,
+        "anchorX": 0.497
+      },
+      "hit": {
+        "file": "hero-12-hit.webp",
+        "width": 315,
+        "height": 485,
+        "sourceHeight": 570,
+        "anchorX": 0.478
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-13-meditate.webp",
+        "width": 313,
+        "height": 394,
+        "sourceHeight": 463,
+        "anchorX": 0.506
+      },
+      "stance": {
+        "file": "hero-13-stance.webp",
+        "width": 345,
+        "height": 531,
+        "sourceHeight": 625,
+        "anchorX": 0.337
+      },
+      "attack": {
+        "file": "hero-13-attack.webp",
+        "width": 465,
+        "height": 555,
+        "sourceHeight": 653,
+        "anchorX": 0.495
+      },
+      "hit": {
+        "file": "hero-13-hit.webp",
+        "width": 313,
+        "height": 486,
+        "sourceHeight": 572,
+        "anchorX": 0.473
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-14-meditate.webp",
+        "width": 318,
+        "height": 405,
+        "sourceHeight": 476,
+        "anchorX": 0.509
+      },
+      "stance": {
+        "file": "hero-14-stance.webp",
+        "width": 354,
+        "height": 550,
+        "sourceHeight": 647,
+        "anchorX": 0.335
+      },
+      "attack": {
+        "file": "hero-14-attack.webp",
+        "width": 502,
+        "height": 570,
+        "sourceHeight": 670,
+        "anchorX": 0.518
+      },
+      "hit": {
+        "file": "hero-14-hit.webp",
+        "width": 311,
+        "height": 500,
+        "sourceHeight": 588,
+        "anchorX": 0.478
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-15-meditate.webp",
+        "width": 314,
+        "height": 439,
+        "sourceHeight": 516,
+        "anchorX": 0.521
+      },
+      "stance": {
+        "file": "hero-15-stance.webp",
+        "width": 381,
+        "height": 568,
+        "sourceHeight": 668,
+        "anchorX": 0.388
+      },
+      "attack": {
+        "file": "hero-15-attack.webp",
+        "width": 496,
+        "height": 573,
+        "sourceHeight": 674,
+        "anchorX": 0.551
+      },
+      "hit": {
+        "file": "hero-15-hit.webp",
+        "width": 361,
+        "height": 515,
+        "sourceHeight": 606,
+        "anchorX": 0.574
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-16-meditate.webp",
+        "width": 338,
+        "height": 464,
+        "sourceHeight": 546,
+        "anchorX": 0.512
+      },
+      "stance": {
+        "file": "hero-16-stance.webp",
+        "width": 403,
+        "height": 598,
+        "sourceHeight": 704,
+        "anchorX": 0.422
+      },
+      "attack": {
+        "file": "hero-16-attack.webp",
+        "width": 495,
+        "height": 595,
+        "sourceHeight": 700,
+        "anchorX": 0.545
+      },
+      "hit": {
+        "file": "hero-16-hit.webp",
+        "width": 386,
+        "height": 539,
+        "sourceHeight": 634,
+        "anchorX": 0.552
+      }
+    },
+    {
+      "meditate": {
+        "file": "hero-17-meditate.webp",
+        "width": 313,
+        "height": 427,
+        "sourceHeight": 502,
+        "anchorX": 0.499
+      },
+      "stance": {
+        "file": "hero-17-stance.webp",
+        "width": 369,
+        "height": 549,
+        "sourceHeight": 646,
+        "anchorX": 0.403
+      },
+      "attack": {
+        "file": "hero-17-attack.webp",
+        "width": 490,
+        "height": 556,
+        "sourceHeight": 654,
+        "anchorX": 0.494
+      },
+      "hit": {
+        "file": "hero-17-hit.webp",
+        "width": 362,
+        "height": 502,
+        "sourceHeight": 590,
+        "anchorX": 0.566
+      }
     }
   ],
   "foe": {
@@ -499,9 +799,9 @@
   },
   "backgrounds": [
     {
-      "file": "bg-1.jpg",
+      "file": "bg-1-dawn.jpg",
       "width": 1920,
-      "height": 823
+      "height": 640
     },
     {
       "file": "bg-2.jpg",
@@ -777,6 +1077,76 @@
       "height": 587,
       "sourceHeight": 839,
       "anchorX": 0.515
+    },
+    {
+      "file": "portrait-8.webp",
+      "width": 337,
+      "height": 554,
+      "sourceHeight": 792,
+      "anchorX": 0.502
+    },
+    {
+      "file": "portrait-9.webp",
+      "width": 365,
+      "height": 555,
+      "sourceHeight": 793,
+      "anchorX": 0.497
+    },
+    {
+      "file": "portrait-10.webp",
+      "width": 372,
+      "height": 579,
+      "sourceHeight": 827,
+      "anchorX": 0.506
+    },
+    {
+      "file": "portrait-11.webp",
+      "width": 325,
+      "height": 529,
+      "sourceHeight": 756,
+      "anchorX": 0.508
+    },
+    {
+      "file": "portrait-12.webp",
+      "width": 326,
+      "height": 528,
+      "sourceHeight": 754,
+      "anchorX": 0.506
+    },
+    {
+      "file": "portrait-13.webp",
+      "width": 328,
+      "height": 528,
+      "sourceHeight": 754,
+      "anchorX": 0.514
+    },
+    {
+      "file": "portrait-14.webp",
+      "width": 325,
+      "height": 528,
+      "sourceHeight": 754,
+      "anchorX": 0.504
+    },
+    {
+      "file": "portrait-15.webp",
+      "width": 385,
+      "height": 603,
+      "sourceHeight": 862,
+      "anchorX": 0.51
+    },
+    {
+      "file": "portrait-16.webp",
+      "width": 389,
+      "height": 610,
+      "sourceHeight": 872,
+      "anchorX": 0.505
+    },
+    {
+      "file": "portrait-17.webp",
+      "width": 394,
+      "height": 608,
+      "sourceHeight": 869,
+      "anchorX": 0.511
     }
   ],
   "tiers": [
@@ -1187,6 +1557,2306 @@
       "height": 182,
       "sourceHeight": 1135,
       "anchorX": 0.5
+    }
+  },
+  "rivalActions": {
+    "king": {
+      "attack": {
+        "file": "rival-action-king-attack.webp",
+        "width": 526,
+        "height": 490,
+        "sourceHeight": 791,
+        "anchorX": 0.514
+      },
+      "bow": {
+        "file": "rival-action-king-bow.webp",
+        "width": 424,
+        "height": 410,
+        "sourceHeight": 662,
+        "anchorX": 0.494
+      }
+    },
+    "star": {
+      "attack": {
+        "file": "rival-action-star-attack.webp",
+        "width": 538,
+        "height": 410,
+        "sourceHeight": 662,
+        "anchorX": 0.4
+      },
+      "bow": {
+        "file": "rival-action-star-bow.webp",
+        "width": 492,
+        "height": 336,
+        "sourceHeight": 542,
+        "anchorX": 0.353
+      }
+    },
+    "emperor": {
+      "attack": {
+        "file": "rival-action-emperor-attack.webp",
+        "width": 568,
+        "height": 523,
+        "sourceHeight": 844,
+        "anchorX": 0.529
+      },
+      "bow": {
+        "file": "rival-action-emperor-bow.webp",
+        "width": 376,
+        "height": 434,
+        "sourceHeight": 700,
+        "anchorX": 0.466
+      }
+    },
+    "lord": {
+      "attack": {
+        "file": "rival-action-lord-attack.webp",
+        "width": 502,
+        "height": 521,
+        "sourceHeight": 840,
+        "anchorX": 0.561
+      },
+      "bow": {
+        "file": "rival-action-lord-bow.webp",
+        "width": 441,
+        "height": 340,
+        "sourceHeight": 548,
+        "anchorX": 0.478
+      }
+    },
+    "sage": {
+      "attack": {
+        "file": "rival-action-sage-attack.webp",
+        "width": 615,
+        "height": 464,
+        "sourceHeight": 748,
+        "anchorX": 0.359
+      },
+      "bow": {
+        "file": "rival-action-sage-bow.webp",
+        "width": 439,
+        "height": 357,
+        "sourceHeight": 576,
+        "anchorX": 0.454
+      }
+    },
+    "yaksha": {
+      "attack": {
+        "file": "rival-action-yaksha-attack.webp",
+        "width": 538,
+        "height": 428,
+        "sourceHeight": 690,
+        "anchorX": 0.505
+      },
+      "bow": {
+        "file": "rival-action-yaksha-bow.webp",
+        "width": 533,
+        "height": 343,
+        "sourceHeight": 554,
+        "anchorX": 0.478
+      }
+    }
+  },
+  "yard": {
+    "training": [
+      {
+        "file": "yard-training-1.webp",
+        "width": 490,
+        "height": 286,
+        "sourceHeight": 358,
+        "anchorX": 0.502
+      },
+      {
+        "file": "yard-training-2.webp",
+        "width": 550,
+        "height": 434,
+        "sourceHeight": 542,
+        "anchorX": 0.503
+      },
+      {
+        "file": "yard-training-3.webp",
+        "width": 629,
+        "height": 557,
+        "sourceHeight": 696,
+        "anchorX": 0.502
+      }
+    ],
+    "escort": [
+      {
+        "file": "yard-escort-1.webp",
+        "width": 394,
+        "height": 326,
+        "sourceHeight": 408,
+        "anchorX": 0.514
+      },
+      {
+        "file": "yard-escort-2.webp",
+        "width": 534,
+        "height": 446,
+        "sourceHeight": 558,
+        "anchorX": 0.504
+      },
+      {
+        "file": "yard-escort-3.webp",
+        "width": 628,
+        "height": 562,
+        "sourceHeight": 703,
+        "anchorX": 0.496
+      }
+    ],
+    "seclusion": [
+      {
+        "file": "yard-seclusion-1.webp",
+        "width": 422,
+        "height": 330,
+        "sourceHeight": 412,
+        "anchorX": 0.5
+      },
+      {
+        "file": "yard-seclusion-2.webp",
+        "width": 518,
+        "height": 402,
+        "sourceHeight": 502,
+        "anchorX": 0.501
+      },
+      {
+        "file": "yard-seclusion-3.webp",
+        "width": 618,
+        "height": 571,
+        "sourceHeight": 714,
+        "anchorX": 0.499
+      }
+    ],
+    "sweep": [
+      {
+        "file": "yard-sweep-1.webp",
+        "width": 216,
+        "height": 230,
+        "sourceHeight": 604,
+        "anchorX": 0.536
+      },
+      {
+        "file": "yard-sweep-2.webp",
+        "width": 131,
+        "height": 212,
+        "sourceHeight": 558,
+        "anchorX": 0.525
+      },
+      {
+        "file": "yard-sweep-3.webp",
+        "width": 125,
+        "height": 232,
+        "sourceHeight": 611,
+        "anchorX": 0.531
+      },
+      {
+        "file": "yard-sweep-4.webp",
+        "width": 95,
+        "height": 240,
+        "sourceHeight": 631,
+        "anchorX": 0.553
+      }
+    ],
+    "walk": [
+      {
+        "file": "yard-walk-1.webp",
+        "width": 174,
+        "height": 250,
+        "sourceHeight": 658,
+        "anchorX": 0.5
+      },
+      {
+        "file": "yard-walk-2.webp",
+        "width": 113,
+        "height": 251,
+        "sourceHeight": 660,
+        "anchorX": 0.542
+      },
+      {
+        "file": "yard-walk-3.webp",
+        "width": 173,
+        "height": 249,
+        "sourceHeight": 654,
+        "anchorX": 0.521
+      },
+      {
+        "file": "yard-walk-4.webp",
+        "width": 105,
+        "height": 249,
+        "sourceHeight": 654,
+        "anchorX": 0.53
+      }
+    ],
+    "practice": [
+      {
+        "file": "yard-practice-1.webp",
+        "width": 106,
+        "height": 258,
+        "sourceHeight": 679,
+        "anchorX": 0.492
+      },
+      {
+        "file": "yard-practice-2.webp",
+        "width": 181,
+        "height": 258,
+        "sourceHeight": 680,
+        "anchorX": 0.441
+      },
+      {
+        "file": "yard-practice-3.webp",
+        "width": 175,
+        "height": 239,
+        "sourceHeight": 628,
+        "anchorX": 0.48
+      },
+      {
+        "file": "yard-practice-4.webp",
+        "width": 103,
+        "height": 258,
+        "sourceHeight": 680,
+        "anchorX": 0.484
+      }
+    ],
+    "read": [
+      {
+        "file": "yard-read-1.webp",
+        "width": 189,
+        "height": 242,
+        "sourceHeight": 636,
+        "anchorX": 0.49
+      },
+      {
+        "file": "yard-read-2.webp",
+        "width": 188,
+        "height": 242,
+        "sourceHeight": 638,
+        "anchorX": 0.49
+      },
+      {
+        "file": "yard-read-3.webp",
+        "width": 189,
+        "height": 242,
+        "sourceHeight": 638,
+        "anchorX": 0.49
+      },
+      {
+        "file": "yard-read-4.webp",
+        "width": 188,
+        "height": 242,
+        "sourceHeight": 636,
+        "anchorX": 0.49
+      }
+    ]
+  },
+  "campaign": {
+    "flags": [
+      {
+        "file": "campaign-flag-1.webp",
+        "width": 136,
+        "height": 275,
+        "sourceHeight": 655,
+        "anchorX": 0.089
+      },
+      {
+        "file": "campaign-flag-2.webp",
+        "width": 136,
+        "height": 276,
+        "sourceHeight": 656,
+        "anchorX": 0.082
+      },
+      {
+        "file": "campaign-flag-3.webp",
+        "width": 136,
+        "height": 275,
+        "sourceHeight": 655,
+        "anchorX": 0.079
+      },
+      {
+        "file": "campaign-flag-4.webp",
+        "width": 136,
+        "height": 275,
+        "sourceHeight": 654,
+        "anchorX": 0.077
+      },
+      {
+        "file": "campaign-flag-5.webp",
+        "width": 136,
+        "height": 275,
+        "sourceHeight": 655,
+        "anchorX": 0.083
+      },
+      {
+        "file": "campaign-flag-6.webp",
+        "width": 144,
+        "height": 275,
+        "sourceHeight": 654,
+        "anchorX": 0.096
+      },
+      {
+        "file": "campaign-flag-7.webp",
+        "width": 142,
+        "height": 276,
+        "sourceHeight": 656,
+        "anchorX": 0.092
+      },
+      {
+        "file": "campaign-flag-8.webp",
+        "width": 140,
+        "height": 275,
+        "sourceHeight": 655,
+        "anchorX": 0.093
+      },
+      {
+        "file": "campaign-flag-9.webp",
+        "width": 141,
+        "height": 275,
+        "sourceHeight": 654,
+        "anchorX": 0.086
+      },
+      {
+        "file": "campaign-flag-10.webp",
+        "width": 147,
+        "height": 276,
+        "sourceHeight": 656,
+        "anchorX": 0.1
+      }
+    ],
+    "leader": [
+      {
+        "file": "campaign-leader-1.webp",
+        "width": 225,
+        "height": 325,
+        "sourceHeight": 678,
+        "anchorX": 0.576
+      },
+      {
+        "file": "campaign-leader-2.webp",
+        "width": 196,
+        "height": 324,
+        "sourceHeight": 676,
+        "anchorX": 0.548
+      },
+      {
+        "file": "campaign-leader-3.webp",
+        "width": 213,
+        "height": 324,
+        "sourceHeight": 676,
+        "anchorX": 0.607
+      },
+      {
+        "file": "campaign-leader-4.webp",
+        "width": 197,
+        "height": 324,
+        "sourceHeight": 676,
+        "anchorX": 0.641
+      }
+    ],
+    "rival": [
+      {
+        "file": "campaign-rival-1.webp",
+        "width": 170,
+        "height": 222,
+        "sourceHeight": 694,
+        "anchorX": 0.537
+      },
+      {
+        "file": "campaign-rival-2.webp",
+        "width": 120,
+        "height": 223,
+        "sourceHeight": 697,
+        "anchorX": 0.381
+      },
+      {
+        "file": "campaign-rival-3.webp",
+        "width": 154,
+        "height": 222,
+        "sourceHeight": 694,
+        "anchorX": 0.527
+      },
+      {
+        "file": "campaign-rival-4.webp",
+        "width": 118,
+        "height": 222,
+        "sourceHeight": 694,
+        "anchorX": 0.369
+      }
+    ]
+  },
+  "grotto": {
+    "scout": [
+      {
+        "file": "grotto-scout-1.webp",
+        "width": 200,
+        "height": 273,
+        "sourceHeight": 683,
+        "anchorX": 0.518
+      },
+      {
+        "file": "grotto-scout-2.webp",
+        "width": 157,
+        "height": 273,
+        "sourceHeight": 682,
+        "anchorX": 0.509
+      },
+      {
+        "file": "grotto-scout-3.webp",
+        "width": 192,
+        "height": 273,
+        "sourceHeight": 683,
+        "anchorX": 0.498
+      },
+      {
+        "file": "grotto-scout-4.webp",
+        "width": 161,
+        "height": 273,
+        "sourceHeight": 682,
+        "anchorX": 0.503
+      }
+    ],
+    "porter": [
+      {
+        "file": "grotto-porter-1.webp",
+        "width": 187,
+        "height": 261,
+        "sourceHeight": 686,
+        "anchorX": 0.527
+      },
+      {
+        "file": "grotto-porter-2.webp",
+        "width": 134,
+        "height": 262,
+        "sourceHeight": 690,
+        "anchorX": 0.502
+      },
+      {
+        "file": "grotto-porter-3.webp",
+        "width": 195,
+        "height": 261,
+        "sourceHeight": 686,
+        "anchorX": 0.531
+      },
+      {
+        "file": "grotto-porter-4.webp",
+        "width": 112,
+        "height": 261,
+        "sourceHeight": 688,
+        "anchorX": 0.554
+      }
+    ],
+    "coffer": [
+      {
+        "file": "grotto-coffer-1.webp",
+        "width": 366,
+        "height": 227,
+        "sourceHeight": 378,
+        "anchorX": 0.499
+      },
+      {
+        "file": "grotto-coffer-2.webp",
+        "width": 373,
+        "height": 254,
+        "sourceHeight": 423,
+        "anchorX": 0.497
+      },
+      {
+        "file": "grotto-coffer-3.webp",
+        "width": 367,
+        "height": 340,
+        "sourceHeight": 566,
+        "anchorX": 0.498
+      }
+    ],
+    "treasures": [
+      {
+        "file": "grotto-treasure-1.webp",
+        "width": 263,
+        "height": 356,
+        "sourceHeight": 593,
+        "anchorX": 0.497
+      },
+      {
+        "file": "grotto-treasure-2.webp",
+        "width": 429,
+        "height": 240,
+        "sourceHeight": 400,
+        "anchorX": 0.5
+      },
+      {
+        "file": "grotto-treasure-3.webp",
+        "width": 388,
+        "height": 377,
+        "sourceHeight": 628,
+        "anchorX": 0.503
+      },
+      {
+        "file": "grotto-treasure-4.webp",
+        "width": 406,
+        "height": 300,
+        "sourceHeight": 500,
+        "anchorX": 0.347
+      },
+      {
+        "file": "grotto-treasure-5.webp",
+        "width": 386,
+        "height": 356,
+        "sourceHeight": 594,
+        "anchorX": 0.261
+      },
+      {
+        "file": "grotto-treasure-6.webp",
+        "width": 358,
+        "height": 390,
+        "sourceHeight": 650,
+        "anchorX": 0.495
+      },
+      {
+        "file": "grotto-treasure-7.webp",
+        "width": 217,
+        "height": 409,
+        "sourceHeight": 682,
+        "anchorX": 0.529
+      },
+      {
+        "file": "grotto-treasure-8.webp",
+        "width": 383,
+        "height": 397,
+        "sourceHeight": 662,
+        "anchorX": 0.299
+      },
+      {
+        "file": "grotto-treasure-9.webp",
+        "width": 242,
+        "height": 412,
+        "sourceHeight": 686,
+        "anchorX": 0.498
+      }
+    ]
+  },
+  "atelier": {
+    "jewels": [
+      {
+        "file": "atelier-jewel-1.webp",
+        "width": 403,
+        "height": 442,
+        "sourceHeight": 669,
+        "anchorX": 0.083
+      },
+      {
+        "file": "atelier-jewel-2.webp",
+        "width": 348,
+        "height": 404,
+        "sourceHeight": 612,
+        "anchorX": 0.495
+      },
+      {
+        "file": "atelier-jewel-3.webp",
+        "width": 408,
+        "height": 432,
+        "sourceHeight": 655,
+        "anchorX": 0.491
+      },
+      {
+        "file": "atelier-jewel-4.webp",
+        "width": 383,
+        "height": 451,
+        "sourceHeight": 683,
+        "anchorX": 0.111
+      },
+      {
+        "file": "atelier-jewel-5.webp",
+        "width": 417,
+        "height": 274,
+        "sourceHeight": 415,
+        "anchorX": 0.498
+      },
+      {
+        "file": "atelier-jewel-6.webp",
+        "width": 356,
+        "height": 439,
+        "sourceHeight": 665,
+        "anchorX": 0.5
+      }
+    ],
+    "fires": [
+      {
+        "file": "atelier-fire-1.webp",
+        "width": 444,
+        "height": 442,
+        "sourceHeight": 670,
+        "anchorX": 0.5
+      },
+      {
+        "file": "atelier-fire-2.webp",
+        "width": 444,
+        "height": 442,
+        "sourceHeight": 670,
+        "anchorX": 0.5
+      },
+      {
+        "file": "atelier-fire-3.webp",
+        "width": 444,
+        "height": 348,
+        "sourceHeight": 528,
+        "anchorX": 0.5
+      }
+    ],
+    "elixirs": [
+      {
+        "file": "atelier-elixir-1.webp",
+        "width": 376,
+        "height": 376,
+        "sourceHeight": 570,
+        "anchorX": 0.497
+      },
+      {
+        "file": "atelier-elixir-2.webp",
+        "width": 284,
+        "height": 288,
+        "sourceHeight": 437,
+        "anchorX": 0.498
+      },
+      {
+        "file": "atelier-elixir-3.webp",
+        "width": 414,
+        "height": 428,
+        "sourceHeight": 648,
+        "anchorX": 0.429
+      }
+    ]
+  },
+  "heroMotions": [
+    {
+      "strike": {
+        "file": "motion-1-strike.webp",
+        "width": 363,
+        "height": 308,
+        "sourceHeight": 350,
+        "anchorX": 0.447
+      },
+      "evade": {
+        "file": "motion-1-evade.webp",
+        "width": 288,
+        "height": 323,
+        "sourceHeight": 367,
+        "anchorX": 0.502
+      },
+      "counter": {
+        "file": "motion-1-counter.webp",
+        "width": 375,
+        "height": 279,
+        "sourceHeight": 317,
+        "anchorX": 0.492
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-2-strike.webp",
+        "width": 365,
+        "height": 324,
+        "sourceHeight": 368,
+        "anchorX": 0.467
+      },
+      "evade": {
+        "file": "motion-2-evade.webp",
+        "width": 290,
+        "height": 332,
+        "sourceHeight": 377,
+        "anchorX": 0.505
+      },
+      "counter": {
+        "file": "motion-2-counter.webp",
+        "width": 377,
+        "height": 293,
+        "sourceHeight": 333,
+        "anchorX": 0.447
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-3-strike.webp",
+        "width": 308,
+        "height": 308,
+        "sourceHeight": 350,
+        "anchorX": 0.491
+      },
+      "evade": {
+        "file": "motion-3-evade.webp",
+        "width": 258,
+        "height": 308,
+        "sourceHeight": 350,
+        "anchorX": 0.518
+      },
+      "counter": {
+        "file": "motion-3-counter.webp",
+        "width": 398,
+        "height": 273,
+        "sourceHeight": 310,
+        "anchorX": 0.448
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-4-strike.webp",
+        "width": 308,
+        "height": 327,
+        "sourceHeight": 372,
+        "anchorX": 0.47
+      },
+      "evade": {
+        "file": "motion-4-evade.webp",
+        "width": 255,
+        "height": 317,
+        "sourceHeight": 360,
+        "anchorX": 0.535
+      },
+      "counter": {
+        "file": "motion-4-counter.webp",
+        "width": 398,
+        "height": 280,
+        "sourceHeight": 318,
+        "anchorX": 0.442
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-5-strike.webp",
+        "width": 347,
+        "height": 290,
+        "sourceHeight": 329,
+        "anchorX": 0.421
+      },
+      "evade": {
+        "file": "motion-5-evade.webp",
+        "width": 298,
+        "height": 282,
+        "sourceHeight": 321,
+        "anchorX": 0.508
+      },
+      "counter": {
+        "file": "motion-5-counter.webp",
+        "width": 349,
+        "height": 256,
+        "sourceHeight": 291,
+        "anchorX": 0.384
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-6-strike.webp",
+        "width": 310,
+        "height": 312,
+        "sourceHeight": 355,
+        "anchorX": 0.514
+      },
+      "evade": {
+        "file": "motion-6-evade.webp",
+        "width": 317,
+        "height": 298,
+        "sourceHeight": 339,
+        "anchorX": 0.521
+      },
+      "counter": {
+        "file": "motion-6-counter.webp",
+        "width": 368,
+        "height": 273,
+        "sourceHeight": 310,
+        "anchorX": 0.449
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-7-strike.webp",
+        "width": 277,
+        "height": 322,
+        "sourceHeight": 366,
+        "anchorX": 0.5
+      },
+      "evade": {
+        "file": "motion-7-evade.webp",
+        "width": 296,
+        "height": 303,
+        "sourceHeight": 344,
+        "anchorX": 0.526
+      },
+      "counter": {
+        "file": "motion-7-counter.webp",
+        "width": 362,
+        "height": 281,
+        "sourceHeight": 319,
+        "anchorX": 0.4
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-8-strike.webp",
+        "width": 366,
+        "height": 330,
+        "sourceHeight": 375,
+        "anchorX": 0.415
+      },
+      "evade": {
+        "file": "motion-8-evade.webp",
+        "width": 305,
+        "height": 339,
+        "sourceHeight": 385,
+        "anchorX": 0.442
+      },
+      "counter": {
+        "file": "motion-8-counter.webp",
+        "width": 377,
+        "height": 301,
+        "sourceHeight": 342,
+        "anchorX": 0.423
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-9-strike.webp",
+        "width": 268,
+        "height": 395,
+        "sourceHeight": 449,
+        "anchorX": 0.46
+      },
+      "evade": {
+        "file": "motion-9-evade.webp",
+        "width": 317,
+        "height": 363,
+        "sourceHeight": 413,
+        "anchorX": 0.522
+      },
+      "counter": {
+        "file": "motion-9-counter.webp",
+        "width": 463,
+        "height": 336,
+        "sourceHeight": 382,
+        "anchorX": 0.412
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-10-strike.webp",
+        "width": 287,
+        "height": 333,
+        "sourceHeight": 378,
+        "anchorX": 0.503
+      },
+      "evade": {
+        "file": "motion-10-evade.webp",
+        "width": 303,
+        "height": 319,
+        "sourceHeight": 362,
+        "anchorX": 0.537
+      },
+      "counter": {
+        "file": "motion-10-counter.webp",
+        "width": 365,
+        "height": 294,
+        "sourceHeight": 334,
+        "anchorX": 0.415
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-11-strike.webp",
+        "width": 311,
+        "height": 312,
+        "sourceHeight": 355,
+        "anchorX": 0.465
+      },
+      "evade": {
+        "file": "motion-11-evade.webp",
+        "width": 258,
+        "height": 312,
+        "sourceHeight": 354,
+        "anchorX": 0.533
+      },
+      "counter": {
+        "file": "motion-11-counter.webp",
+        "width": 398,
+        "height": 276,
+        "sourceHeight": 314,
+        "anchorX": 0.443
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-12-strike.webp",
+        "width": 270,
+        "height": 391,
+        "sourceHeight": 444,
+        "anchorX": 0.459
+      },
+      "evade": {
+        "file": "motion-12-evade.webp",
+        "width": 317,
+        "height": 359,
+        "sourceHeight": 408,
+        "anchorX": 0.52
+      },
+      "counter": {
+        "file": "motion-12-counter.webp",
+        "width": 463,
+        "height": 332,
+        "sourceHeight": 377,
+        "anchorX": 0.412
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-13-strike.webp",
+        "width": 341,
+        "height": 293,
+        "sourceHeight": 333,
+        "anchorX": 0.428
+      },
+      "evade": {
+        "file": "motion-13-evade.webp",
+        "width": 292,
+        "height": 289,
+        "sourceHeight": 328,
+        "anchorX": 0.494
+      },
+      "counter": {
+        "file": "motion-13-counter.webp",
+        "width": 356,
+        "height": 263,
+        "sourceHeight": 299,
+        "anchorX": 0.412
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-14-strike.webp",
+        "width": 341,
+        "height": 304,
+        "sourceHeight": 346,
+        "anchorX": 0.402
+      },
+      "evade": {
+        "file": "motion-14-evade.webp",
+        "width": 290,
+        "height": 301,
+        "sourceHeight": 342,
+        "anchorX": 0.48
+      },
+      "counter": {
+        "file": "motion-14-counter.webp",
+        "width": 363,
+        "height": 278,
+        "sourceHeight": 316,
+        "anchorX": 0.432
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-15-strike.webp",
+        "width": 312,
+        "height": 333,
+        "sourceHeight": 378,
+        "anchorX": 0.511
+      },
+      "evade": {
+        "file": "motion-15-evade.webp",
+        "width": 317,
+        "height": 317,
+        "sourceHeight": 360,
+        "anchorX": 0.518
+      },
+      "counter": {
+        "file": "motion-15-counter.webp",
+        "width": 384,
+        "height": 301,
+        "sourceHeight": 342,
+        "anchorX": 0.47
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-16-strike.webp",
+        "width": 308,
+        "height": 338,
+        "sourceHeight": 384,
+        "anchorX": 0.508
+      },
+      "evade": {
+        "file": "motion-16-evade.webp",
+        "width": 334,
+        "height": 334,
+        "sourceHeight": 380,
+        "anchorX": 0.531
+      },
+      "counter": {
+        "file": "motion-16-counter.webp",
+        "width": 388,
+        "height": 306,
+        "sourceHeight": 348,
+        "anchorX": 0.452
+      }
+    },
+    {
+      "strike": {
+        "file": "motion-17-strike.webp",
+        "width": 285,
+        "height": 333,
+        "sourceHeight": 378,
+        "anchorX": 0.513
+      },
+      "evade": {
+        "file": "motion-17-evade.webp",
+        "width": 304,
+        "height": 317,
+        "sourceHeight": 360,
+        "anchorX": 0.55
+      },
+      "counter": {
+        "file": "motion-17-counter.webp",
+        "width": 370,
+        "height": 291,
+        "sourceHeight": 331,
+        "anchorX": 0.418
+      }
+    }
+  ],
+  "opponentActions": {
+    "foe-tough.webp": {
+      "attack": {
+        "file": "opponent-tough-attack.webp",
+        "width": 378,
+        "height": 290,
+        "sourceHeight": 290,
+        "anchorX": 0.465
+      },
+      "hit": {
+        "file": "opponent-tough-hit.webp",
+        "width": 278,
+        "height": 329,
+        "sourceHeight": 329,
+        "anchorX": 0.577
+      },
+      "bow": {
+        "file": "opponent-tough-bow.webp",
+        "width": 272,
+        "height": 238,
+        "sourceHeight": 238,
+        "anchorX": 0.48
+      }
+    },
+    "foe-2-fast.webp": {
+      "attack": {
+        "file": "opponent-2-fast-attack.webp",
+        "width": 416,
+        "height": 300,
+        "sourceHeight": 300,
+        "anchorX": 0.436
+      },
+      "hit": {
+        "file": "opponent-2-fast-hit.webp",
+        "width": 258,
+        "height": 336,
+        "sourceHeight": 336,
+        "anchorX": 0.479
+      },
+      "bow": {
+        "file": "opponent-2-fast-bow.webp",
+        "width": 302,
+        "height": 270,
+        "sourceHeight": 270,
+        "anchorX": 0.507
+      }
+    },
+    "foe-heavy.webp": {
+      "attack": {
+        "file": "opponent-heavy-attack.webp",
+        "width": 424,
+        "height": 299,
+        "sourceHeight": 299,
+        "anchorX": 0.451
+      },
+      "hit": {
+        "file": "opponent-heavy-hit.webp",
+        "width": 260,
+        "height": 324,
+        "sourceHeight": 324,
+        "anchorX": 0.571
+      },
+      "bow": {
+        "file": "opponent-heavy-bow.webp",
+        "width": 350,
+        "height": 249,
+        "sourceHeight": 249,
+        "anchorX": 0.533
+      }
+    },
+    "foe-challenger-19.webp": {
+      "attack": {
+        "file": "opponent-challenger-19-attack.webp",
+        "width": 386,
+        "height": 332,
+        "sourceHeight": 332,
+        "anchorX": 0.502
+      },
+      "hit": {
+        "file": "opponent-challenger-19-hit.webp",
+        "width": 303,
+        "height": 339,
+        "sourceHeight": 339,
+        "anchorX": 0.519
+      },
+      "bow": {
+        "file": "opponent-challenger-19-bow.webp",
+        "width": 316,
+        "height": 280,
+        "sourceHeight": 280,
+        "anchorX": 0.514
+      }
+    },
+    "foe-2-tough.webp": {
+      "attack": {
+        "file": "opponent-2-tough-attack.webp",
+        "width": 316,
+        "height": 260,
+        "sourceHeight": 260,
+        "anchorX": 0.437
+      },
+      "hit": {
+        "file": "opponent-2-tough-hit.webp",
+        "width": 224,
+        "height": 282,
+        "sourceHeight": 282,
+        "anchorX": 0.519
+      },
+      "bow": {
+        "file": "opponent-2-tough-bow.webp",
+        "width": 218,
+        "height": 219,
+        "sourceHeight": 219,
+        "anchorX": 0.478
+      }
+    },
+    "foe-fast.webp": {
+      "attack": {
+        "file": "opponent-fast-attack.webp",
+        "width": 344,
+        "height": 273,
+        "sourceHeight": 273,
+        "anchorX": 0.475
+      },
+      "hit": {
+        "file": "opponent-fast-hit.webp",
+        "width": 233,
+        "height": 292,
+        "sourceHeight": 292,
+        "anchorX": 0.535
+      },
+      "bow": {
+        "file": "opponent-fast-bow.webp",
+        "width": 216,
+        "height": 219,
+        "sourceHeight": 219,
+        "anchorX": 0.474
+      }
+    },
+    "foe-2-heavy.webp": {
+      "attack": {
+        "file": "opponent-2-heavy-attack.webp",
+        "width": 374,
+        "height": 258,
+        "sourceHeight": 258,
+        "anchorX": 0.431
+      },
+      "hit": {
+        "file": "opponent-2-heavy-hit.webp",
+        "width": 242,
+        "height": 297,
+        "sourceHeight": 297,
+        "anchorX": 0.536
+      },
+      "bow": {
+        "file": "opponent-2-heavy-bow.webp",
+        "width": 259,
+        "height": 244,
+        "sourceHeight": 244,
+        "anchorX": 0.514
+      }
+    },
+    "foe-challenger-23.webp": {
+      "attack": {
+        "file": "opponent-challenger-23-attack.webp",
+        "width": 356,
+        "height": 293,
+        "sourceHeight": 293,
+        "anchorX": 0.428
+      },
+      "hit": {
+        "file": "opponent-challenger-23-hit.webp",
+        "width": 251,
+        "height": 318,
+        "sourceHeight": 318,
+        "anchorX": 0.529
+      },
+      "bow": {
+        "file": "opponent-challenger-23-bow.webp",
+        "width": 280,
+        "height": 239,
+        "sourceHeight": 239,
+        "anchorX": 0.491
+      }
+    },
+    "foe-3-tough.webp": {
+      "attack": {
+        "file": "opponent-3-tough-attack.webp",
+        "width": 337,
+        "height": 259,
+        "sourceHeight": 259,
+        "anchorX": 0.524
+      },
+      "hit": {
+        "file": "opponent-3-tough-hit.webp",
+        "width": 228,
+        "height": 290,
+        "sourceHeight": 290,
+        "anchorX": 0.487
+      },
+      "bow": {
+        "file": "opponent-3-tough-bow.webp",
+        "width": 232,
+        "height": 217,
+        "sourceHeight": 217,
+        "anchorX": 0.461
+      }
+    },
+    "foe-3-fast.webp": {
+      "attack": {
+        "file": "opponent-3-fast-attack.webp",
+        "width": 371,
+        "height": 265,
+        "sourceHeight": 265,
+        "anchorX": 0.456
+      },
+      "hit": {
+        "file": "opponent-3-fast-hit.webp",
+        "width": 223,
+        "height": 287,
+        "sourceHeight": 287,
+        "anchorX": 0.561
+      },
+      "bow": {
+        "file": "opponent-3-fast-bow.webp",
+        "width": 233,
+        "height": 223,
+        "sourceHeight": 223,
+        "anchorX": 0.447
+      }
+    },
+    "foe-3-heavy.webp": {
+      "attack": {
+        "file": "opponent-3-heavy-attack.webp",
+        "width": 404,
+        "height": 277,
+        "sourceHeight": 277,
+        "anchorX": 0.405
+      },
+      "hit": {
+        "file": "opponent-3-heavy-hit.webp",
+        "width": 232,
+        "height": 300,
+        "sourceHeight": 300,
+        "anchorX": 0.514
+      },
+      "bow": {
+        "file": "opponent-3-heavy-bow.webp",
+        "width": 232,
+        "height": 238,
+        "sourceHeight": 238,
+        "anchorX": 0.473
+      }
+    },
+    "foe-challenger-26.webp": {
+      "attack": {
+        "file": "opponent-challenger-26-attack.webp",
+        "width": 418,
+        "height": 298,
+        "sourceHeight": 298,
+        "anchorX": 0.407
+      },
+      "hit": {
+        "file": "opponent-challenger-26-hit.webp",
+        "width": 255,
+        "height": 310,
+        "sourceHeight": 310,
+        "anchorX": 0.527
+      },
+      "bow": {
+        "file": "opponent-challenger-26-bow.webp",
+        "width": 283,
+        "height": 255,
+        "sourceHeight": 255,
+        "anchorX": 0.503
+      }
+    },
+    "foe-immortal-tough.webp": {
+      "attack": {
+        "file": "opponent-immortal-tough-attack.webp",
+        "width": 371,
+        "height": 260,
+        "sourceHeight": 260,
+        "anchorX": 0.422
+      },
+      "hit": {
+        "file": "opponent-immortal-tough-hit.webp",
+        "width": 242,
+        "height": 279,
+        "sourceHeight": 279,
+        "anchorX": 0.517
+      },
+      "bow": {
+        "file": "opponent-immortal-tough-bow.webp",
+        "width": 262,
+        "height": 223,
+        "sourceHeight": 223,
+        "anchorX": 0.471
+      }
+    },
+    "foe-immortal-fast.webp": {
+      "attack": {
+        "file": "opponent-immortal-fast-attack.webp",
+        "width": 360,
+        "height": 244,
+        "sourceHeight": 244,
+        "anchorX": 0.387
+      },
+      "hit": {
+        "file": "opponent-immortal-fast-hit.webp",
+        "width": 239,
+        "height": 272,
+        "sourceHeight": 272,
+        "anchorX": 0.602
+      },
+      "bow": {
+        "file": "opponent-immortal-fast-bow.webp",
+        "width": 252,
+        "height": 197,
+        "sourceHeight": 197,
+        "anchorX": 0.492
+      }
+    },
+    "foe-immortal-heavy.webp": {
+      "attack": {
+        "file": "opponent-immortal-heavy-attack.webp",
+        "width": 391,
+        "height": 244,
+        "sourceHeight": 244,
+        "anchorX": 0.359
+      },
+      "hit": {
+        "file": "opponent-immortal-heavy-hit.webp",
+        "width": 233,
+        "height": 319,
+        "sourceHeight": 319,
+        "anchorX": 0.535
+      },
+      "bow": {
+        "file": "opponent-immortal-heavy-bow.webp",
+        "width": 262,
+        "height": 284,
+        "sourceHeight": 284,
+        "anchorX": 0.453
+      }
+    },
+    "foe-challenger-27.webp": {
+      "attack": {
+        "file": "opponent-challenger-27-attack.webp",
+        "width": 362,
+        "height": 295,
+        "sourceHeight": 295,
+        "anchorX": 0.382
+      },
+      "hit": {
+        "file": "opponent-challenger-27-hit.webp",
+        "width": 263,
+        "height": 314,
+        "sourceHeight": 314,
+        "anchorX": 0.555
+      },
+      "bow": {
+        "file": "opponent-challenger-27-bow.webp",
+        "width": 280,
+        "height": 243,
+        "sourceHeight": 243,
+        "anchorX": 0.515
+      }
+    },
+    "foe-immortal-2-tough.webp": {
+      "attack": {
+        "file": "opponent-immortal-2-tough-attack.webp",
+        "width": 304,
+        "height": 256,
+        "sourceHeight": 256,
+        "anchorX": 0.433
+      },
+      "hit": {
+        "file": "opponent-immortal-2-tough-hit.webp",
+        "width": 232,
+        "height": 265,
+        "sourceHeight": 265,
+        "anchorX": 0.525
+      },
+      "bow": {
+        "file": "opponent-immortal-2-tough-bow.webp",
+        "width": 212,
+        "height": 199,
+        "sourceHeight": 199,
+        "anchorX": 0.453
+      }
+    },
+    "foe-immortal-2-fast.webp": {
+      "attack": {
+        "file": "opponent-immortal-2-fast-attack.webp",
+        "width": 366,
+        "height": 272,
+        "sourceHeight": 272,
+        "anchorX": 0.391
+      },
+      "hit": {
+        "file": "opponent-immortal-2-fast-hit.webp",
+        "width": 232,
+        "height": 270,
+        "sourceHeight": 270,
+        "anchorX": 0.621
+      },
+      "bow": {
+        "file": "opponent-immortal-2-fast-bow.webp",
+        "width": 250,
+        "height": 216,
+        "sourceHeight": 216,
+        "anchorX": 0.538
+      }
+    },
+    "foe-immortal-2-heavy.webp": {
+      "attack": {
+        "file": "opponent-immortal-2-heavy-attack.webp",
+        "width": 356,
+        "height": 260,
+        "sourceHeight": 260,
+        "anchorX": 0.373
+      },
+      "hit": {
+        "file": "opponent-immortal-2-heavy-hit.webp",
+        "width": 220,
+        "height": 307,
+        "sourceHeight": 307,
+        "anchorX": 0.534
+      },
+      "bow": {
+        "file": "opponent-immortal-2-heavy-bow.webp",
+        "width": 306,
+        "height": 214,
+        "sourceHeight": 214,
+        "anchorX": 0.483
+      }
+    },
+    "foe-challenger-31.webp": {
+      "attack": {
+        "file": "opponent-challenger-31-attack.webp",
+        "width": 338,
+        "height": 285,
+        "sourceHeight": 285,
+        "anchorX": 0.458
+      },
+      "hit": {
+        "file": "opponent-challenger-31-hit.webp",
+        "width": 250,
+        "height": 282,
+        "sourceHeight": 282,
+        "anchorX": 0.601
+      },
+      "bow": {
+        "file": "opponent-challenger-31-bow.webp",
+        "width": 252,
+        "height": 226,
+        "sourceHeight": 226,
+        "anchorX": 0.494
+      }
+    },
+    "foe-immortal-3-tough.webp": {
+      "attack": {
+        "file": "opponent-immortal-3-tough-attack.webp",
+        "width": 369,
+        "height": 250,
+        "sourceHeight": 250,
+        "anchorX": 0.424
+      },
+      "hit": {
+        "file": "opponent-immortal-3-tough-hit.webp",
+        "width": 236,
+        "height": 272,
+        "sourceHeight": 272,
+        "anchorX": 0.556
+      },
+      "bow": {
+        "file": "opponent-immortal-3-tough-bow.webp",
+        "width": 284,
+        "height": 179,
+        "sourceHeight": 179,
+        "anchorX": 0.476
+      }
+    },
+    "foe-immortal-3-fast.webp": {
+      "attack": {
+        "file": "opponent-immortal-3-fast-attack.webp",
+        "width": 376,
+        "height": 256,
+        "sourceHeight": 256,
+        "anchorX": 0.454
+      },
+      "hit": {
+        "file": "opponent-immortal-3-fast-hit.webp",
+        "width": 242,
+        "height": 252,
+        "sourceHeight": 252,
+        "anchorX": 0.634
+      },
+      "bow": {
+        "file": "opponent-immortal-3-fast-bow.webp",
+        "width": 307,
+        "height": 188,
+        "sourceHeight": 188,
+        "anchorX": 0.468
+      }
+    },
+    "foe-immortal-3-heavy.webp": {
+      "attack": {
+        "file": "opponent-immortal-3-heavy-attack.webp",
+        "width": 386,
+        "height": 256,
+        "sourceHeight": 256,
+        "anchorX": 0.364
+      },
+      "hit": {
+        "file": "opponent-immortal-3-heavy-hit.webp",
+        "width": 222,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.505
+      },
+      "bow": {
+        "file": "opponent-immortal-3-heavy-bow.webp",
+        "width": 331,
+        "height": 199,
+        "sourceHeight": 199,
+        "anchorX": 0.396
+      }
+    },
+    "foe-challenger-34.webp": {
+      "attack": {
+        "file": "opponent-challenger-34-attack.webp",
+        "width": 366,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.426
+      },
+      "hit": {
+        "file": "opponent-challenger-34-hit.webp",
+        "width": 264,
+        "height": 299,
+        "sourceHeight": 299,
+        "anchorX": 0.488
+      },
+      "bow": {
+        "file": "opponent-challenger-34-bow.webp",
+        "width": 295,
+        "height": 211,
+        "sourceHeight": 211,
+        "anchorX": 0.471
+      }
+    },
+    "foe-challenger-1.webp": {
+      "attack": {
+        "file": "opponent-challenger-1-attack.webp",
+        "width": 340,
+        "height": 268,
+        "sourceHeight": 268,
+        "anchorX": 0.345
+      },
+      "hit": {
+        "file": "opponent-challenger-1-hit.webp",
+        "width": 230,
+        "height": 286,
+        "sourceHeight": 286,
+        "anchorX": 0.501
+      },
+      "bow": {
+        "file": "opponent-challenger-1-bow.webp",
+        "width": 254,
+        "height": 226,
+        "sourceHeight": 226,
+        "anchorX": 0.479
+      }
+    },
+    "foe-challenger-2.webp": {
+      "attack": {
+        "file": "opponent-challenger-2-attack.webp",
+        "width": 326,
+        "height": 280,
+        "sourceHeight": 280,
+        "anchorX": 0.383
+      },
+      "hit": {
+        "file": "opponent-challenger-2-hit.webp",
+        "width": 249,
+        "height": 294,
+        "sourceHeight": 294,
+        "anchorX": 0.518
+      },
+      "bow": {
+        "file": "opponent-challenger-2-bow.webp",
+        "width": 230,
+        "height": 236,
+        "sourceHeight": 236,
+        "anchorX": 0.482
+      }
+    },
+    "foe-challenger-3.webp": {
+      "attack": {
+        "file": "opponent-challenger-3-attack.webp",
+        "width": 364,
+        "height": 290,
+        "sourceHeight": 290,
+        "anchorX": 0.345
+      },
+      "hit": {
+        "file": "opponent-challenger-3-hit.webp",
+        "width": 252,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.556
+      },
+      "bow": {
+        "file": "opponent-challenger-3-bow.webp",
+        "width": 282,
+        "height": 238,
+        "sourceHeight": 238,
+        "anchorX": 0.477
+      }
+    },
+    "foe-challenger-4.webp": {
+      "attack": {
+        "file": "opponent-challenger-4-attack.webp",
+        "width": 334,
+        "height": 300,
+        "sourceHeight": 300,
+        "anchorX": 0.377
+      },
+      "hit": {
+        "file": "opponent-challenger-4-hit.webp",
+        "width": 280,
+        "height": 314,
+        "sourceHeight": 314,
+        "anchorX": 0.576
+      },
+      "bow": {
+        "file": "opponent-challenger-4-bow.webp",
+        "width": 278,
+        "height": 244,
+        "sourceHeight": 244,
+        "anchorX": 0.496
+      }
+    },
+    "foe-challenger-5.webp": {
+      "attack": {
+        "file": "opponent-challenger-5-attack.webp",
+        "width": 350,
+        "height": 278,
+        "sourceHeight": 278,
+        "anchorX": 0.357
+      },
+      "hit": {
+        "file": "opponent-challenger-5-hit.webp",
+        "width": 260,
+        "height": 276,
+        "sourceHeight": 276,
+        "anchorX": 0.56
+      },
+      "bow": {
+        "file": "opponent-challenger-5-bow.webp",
+        "width": 284,
+        "height": 210,
+        "sourceHeight": 210,
+        "anchorX": 0.503
+      }
+    },
+    "foe-challenger-6.webp": {
+      "attack": {
+        "file": "opponent-challenger-6-attack.webp",
+        "width": 340,
+        "height": 284,
+        "sourceHeight": 284,
+        "anchorX": 0.437
+      },
+      "hit": {
+        "file": "opponent-challenger-6-hit.webp",
+        "width": 240,
+        "height": 312,
+        "sourceHeight": 312,
+        "anchorX": 0.524
+      },
+      "bow": {
+        "file": "opponent-challenger-6-bow.webp",
+        "width": 287,
+        "height": 234,
+        "sourceHeight": 234,
+        "anchorX": 0.532
+      }
+    },
+    "foe-challenger-7.webp": {
+      "attack": {
+        "file": "opponent-challenger-7-attack.webp",
+        "width": 363,
+        "height": 280,
+        "sourceHeight": 280,
+        "anchorX": 0.477
+      },
+      "hit": {
+        "file": "opponent-challenger-7-hit.webp",
+        "width": 264,
+        "height": 299,
+        "sourceHeight": 299,
+        "anchorX": 0.537
+      },
+      "bow": {
+        "file": "opponent-challenger-7-bow.webp",
+        "width": 320,
+        "height": 222,
+        "sourceHeight": 222,
+        "anchorX": 0.511
+      }
+    },
+    "foe-challenger-8.webp": {
+      "attack": {
+        "file": "opponent-challenger-8-attack.webp",
+        "width": 366,
+        "height": 286,
+        "sourceHeight": 286,
+        "anchorX": 0.433
+      },
+      "hit": {
+        "file": "opponent-challenger-8-hit.webp",
+        "width": 252,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.557
+      },
+      "bow": {
+        "file": "opponent-challenger-8-bow.webp",
+        "width": 275,
+        "height": 218,
+        "sourceHeight": 218,
+        "anchorX": 0.473
+      }
+    },
+    "foe-challenger-9.webp": {
+      "attack": {
+        "file": "opponent-challenger-9-attack.webp",
+        "width": 368,
+        "height": 237,
+        "sourceHeight": 237,
+        "anchorX": 0.388
+      },
+      "hit": {
+        "file": "opponent-challenger-9-hit.webp",
+        "width": 228,
+        "height": 262,
+        "sourceHeight": 262,
+        "anchorX": 0.612
+      },
+      "bow": {
+        "file": "opponent-challenger-9-bow.webp",
+        "width": 252,
+        "height": 248,
+        "sourceHeight": 248,
+        "anchorX": 0.45
+      }
+    },
+    "foe-challenger-10.webp": {
+      "attack": {
+        "file": "opponent-challenger-10-attack.webp",
+        "width": 356,
+        "height": 287,
+        "sourceHeight": 287,
+        "anchorX": 0.408
+      },
+      "hit": {
+        "file": "opponent-challenger-10-hit.webp",
+        "width": 268,
+        "height": 294,
+        "sourceHeight": 294,
+        "anchorX": 0.578
+      },
+      "bow": {
+        "file": "opponent-challenger-10-bow.webp",
+        "width": 259,
+        "height": 242,
+        "sourceHeight": 242,
+        "anchorX": 0.53
+      }
+    },
+    "foe-challenger-11.webp": {
+      "attack": {
+        "file": "opponent-challenger-11-attack.webp",
+        "width": 374,
+        "height": 285,
+        "sourceHeight": 285,
+        "anchorX": 0.441
+      },
+      "hit": {
+        "file": "opponent-challenger-11-hit.webp",
+        "width": 260,
+        "height": 287,
+        "sourceHeight": 287,
+        "anchorX": 0.603
+      },
+      "bow": {
+        "file": "opponent-challenger-11-bow.webp",
+        "width": 306,
+        "height": 210,
+        "sourceHeight": 210,
+        "anchorX": 0.476
+      }
+    },
+    "foe-challenger-12.webp": {
+      "attack": {
+        "file": "opponent-challenger-12-attack.webp",
+        "width": 366,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.417
+      },
+      "hit": {
+        "file": "opponent-challenger-12-hit.webp",
+        "width": 244,
+        "height": 320,
+        "sourceHeight": 320,
+        "anchorX": 0.541
+      },
+      "bow": {
+        "file": "opponent-challenger-12-bow.webp",
+        "width": 280,
+        "height": 268,
+        "sourceHeight": 268,
+        "anchorX": 0.465
+      }
+    },
+    "foe-challenger-13.webp": {
+      "attack": {
+        "file": "opponent-challenger-13-attack.webp",
+        "width": 329,
+        "height": 240,
+        "sourceHeight": 240,
+        "anchorX": 0.467
+      },
+      "hit": {
+        "file": "opponent-challenger-13-hit.webp",
+        "width": 191,
+        "height": 265,
+        "sourceHeight": 265,
+        "anchorX": 0.465
+      },
+      "bow": {
+        "file": "opponent-challenger-13-bow.webp",
+        "width": 240,
+        "height": 184,
+        "sourceHeight": 184,
+        "anchorX": 0.459
+      }
+    },
+    "foe-challenger-14.webp": {
+      "attack": {
+        "file": "opponent-challenger-14-attack.webp",
+        "width": 348,
+        "height": 268,
+        "sourceHeight": 268,
+        "anchorX": 0.46
+      },
+      "hit": {
+        "file": "opponent-challenger-14-hit.webp",
+        "width": 220,
+        "height": 274,
+        "sourceHeight": 274,
+        "anchorX": 0.546
+      },
+      "bow": {
+        "file": "opponent-challenger-14-bow.webp",
+        "width": 256,
+        "height": 242,
+        "sourceHeight": 242,
+        "anchorX": 0.481
+      }
+    },
+    "foe-challenger-15.webp": {
+      "attack": {
+        "file": "opponent-challenger-15-attack.webp",
+        "width": 386,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.444
+      },
+      "hit": {
+        "file": "opponent-challenger-15-hit.webp",
+        "width": 246,
+        "height": 301,
+        "sourceHeight": 301,
+        "anchorX": 0.538
+      },
+      "bow": {
+        "file": "opponent-challenger-15-bow.webp",
+        "width": 290,
+        "height": 231,
+        "sourceHeight": 231,
+        "anchorX": 0.471
+      }
+    },
+    "foe-challenger-16.webp": {
+      "attack": {
+        "file": "opponent-challenger-16-attack.webp",
+        "width": 363,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.443
+      },
+      "hit": {
+        "file": "opponent-challenger-16-hit.webp",
+        "width": 254,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.549
+      },
+      "bow": {
+        "file": "opponent-challenger-16-bow.webp",
+        "width": 278,
+        "height": 238,
+        "sourceHeight": 238,
+        "anchorX": 0.461
+      }
+    },
+    "foe-challenger-17.webp": {
+      "attack": {
+        "file": "opponent-challenger-17-attack.webp",
+        "width": 342,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.395
+      },
+      "hit": {
+        "file": "opponent-challenger-17-hit.webp",
+        "width": 268,
+        "height": 290,
+        "sourceHeight": 290,
+        "anchorX": 0.571
+      },
+      "bow": {
+        "file": "opponent-challenger-17-bow.webp",
+        "width": 266,
+        "height": 230,
+        "sourceHeight": 230,
+        "anchorX": 0.493
+      }
+    },
+    "foe-challenger-18.webp": {
+      "attack": {
+        "file": "opponent-challenger-18-attack.webp",
+        "width": 356,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.393
+      },
+      "hit": {
+        "file": "opponent-challenger-18-hit.webp",
+        "width": 241,
+        "height": 312,
+        "sourceHeight": 312,
+        "anchorX": 0.49
+      },
+      "bow": {
+        "file": "opponent-challenger-18-bow.webp",
+        "width": 262,
+        "height": 286,
+        "sourceHeight": 286,
+        "anchorX": 0.48
+      }
+    },
+    "foe-challenger-20.webp": {
+      "attack": {
+        "file": "opponent-challenger-20-attack.webp",
+        "width": 347,
+        "height": 282,
+        "sourceHeight": 282,
+        "anchorX": 0.462
+      },
+      "hit": {
+        "file": "opponent-challenger-20-hit.webp",
+        "width": 248,
+        "height": 304,
+        "sourceHeight": 304,
+        "anchorX": 0.555
+      },
+      "bow": {
+        "file": "opponent-challenger-20-bow.webp",
+        "width": 254,
+        "height": 219,
+        "sourceHeight": 219,
+        "anchorX": 0.479
+      }
+    },
+    "foe-challenger-21.webp": {
+      "attack": {
+        "file": "opponent-challenger-21-attack.webp",
+        "width": 362,
+        "height": 308,
+        "sourceHeight": 308,
+        "anchorX": 0.46
+      },
+      "hit": {
+        "file": "opponent-challenger-21-hit.webp",
+        "width": 252,
+        "height": 325,
+        "sourceHeight": 325,
+        "anchorX": 0.566
+      },
+      "bow": {
+        "file": "opponent-challenger-21-bow.webp",
+        "width": 279,
+        "height": 234,
+        "sourceHeight": 234,
+        "anchorX": 0.508
+      }
+    },
+    "foe-challenger-22.webp": {
+      "attack": {
+        "file": "opponent-challenger-22-attack.webp",
+        "width": 318,
+        "height": 237,
+        "sourceHeight": 237,
+        "anchorX": 0.494
+      },
+      "hit": {
+        "file": "opponent-challenger-22-hit.webp",
+        "width": 244,
+        "height": 269,
+        "sourceHeight": 269,
+        "anchorX": 0.566
+      },
+      "bow": {
+        "file": "opponent-challenger-22-bow.webp",
+        "width": 250,
+        "height": 187,
+        "sourceHeight": 187,
+        "anchorX": 0.455
+      }
+    },
+    "foe-challenger-24.webp": {
+      "attack": {
+        "file": "opponent-challenger-24-attack.webp",
+        "width": 324,
+        "height": 270,
+        "sourceHeight": 270,
+        "anchorX": 0.54
+      },
+      "hit": {
+        "file": "opponent-challenger-24-hit.webp",
+        "width": 258,
+        "height": 280,
+        "sourceHeight": 280,
+        "anchorX": 0.578
+      },
+      "bow": {
+        "file": "opponent-challenger-24-bow.webp",
+        "width": 268,
+        "height": 212,
+        "sourceHeight": 212,
+        "anchorX": 0.468
+      }
+    },
+    "foe-challenger-25.webp": {
+      "attack": {
+        "file": "opponent-challenger-25-attack.webp",
+        "width": 376,
+        "height": 272,
+        "sourceHeight": 272,
+        "anchorX": 0.437
+      },
+      "hit": {
+        "file": "opponent-challenger-25-hit.webp",
+        "width": 256,
+        "height": 288,
+        "sourceHeight": 288,
+        "anchorX": 0.587
+      },
+      "bow": {
+        "file": "opponent-challenger-25-bow.webp",
+        "width": 276,
+        "height": 218,
+        "sourceHeight": 218,
+        "anchorX": 0.464
+      }
+    },
+    "foe-challenger-28.webp": {
+      "attack": {
+        "file": "opponent-challenger-28-attack.webp",
+        "width": 352,
+        "height": 296,
+        "sourceHeight": 296,
+        "anchorX": 0.495
+      },
+      "hit": {
+        "file": "opponent-challenger-28-hit.webp",
+        "width": 288,
+        "height": 321,
+        "sourceHeight": 321,
+        "anchorX": 0.556
+      },
+      "bow": {
+        "file": "opponent-challenger-28-bow.webp",
+        "width": 312,
+        "height": 232,
+        "sourceHeight": 232,
+        "anchorX": 0.482
+      }
+    },
+    "foe-challenger-29.webp": {
+      "attack": {
+        "file": "opponent-challenger-29-attack.webp",
+        "width": 369,
+        "height": 272,
+        "sourceHeight": 272,
+        "anchorX": 0.454
+      },
+      "hit": {
+        "file": "opponent-challenger-29-hit.webp",
+        "width": 248,
+        "height": 301,
+        "sourceHeight": 301,
+        "anchorX": 0.504
+      },
+      "bow": {
+        "file": "opponent-challenger-29-bow.webp",
+        "width": 251,
+        "height": 218,
+        "sourceHeight": 218,
+        "anchorX": 0.494
+      }
+    },
+    "foe-challenger-30.webp": {
+      "attack": {
+        "file": "opponent-challenger-30-attack.webp",
+        "width": 380,
+        "height": 291,
+        "sourceHeight": 291,
+        "anchorX": 0.444
+      },
+      "hit": {
+        "file": "opponent-challenger-30-hit.webp",
+        "width": 248,
+        "height": 311,
+        "sourceHeight": 311,
+        "anchorX": 0.509
+      },
+      "bow": {
+        "file": "opponent-challenger-30-bow.webp",
+        "width": 264,
+        "height": 236,
+        "sourceHeight": 236,
+        "anchorX": 0.515
+      }
+    },
+    "foe-challenger-32.webp": {
+      "attack": {
+        "file": "opponent-challenger-32-attack.webp",
+        "width": 387,
+        "height": 300,
+        "sourceHeight": 300,
+        "anchorX": 0.447
+      },
+      "hit": {
+        "file": "opponent-challenger-32-hit.webp",
+        "width": 248,
+        "height": 316,
+        "sourceHeight": 316,
+        "anchorX": 0.522
+      },
+      "bow": {
+        "file": "opponent-challenger-32-bow.webp",
+        "width": 266,
+        "height": 239,
+        "sourceHeight": 239,
+        "anchorX": 0.524
+      }
+    },
+    "foe-challenger-33.webp": {
+      "attack": {
+        "file": "opponent-challenger-33-attack.webp",
+        "width": 380,
+        "height": 302,
+        "sourceHeight": 302,
+        "anchorX": 0.446
+      },
+      "hit": {
+        "file": "opponent-challenger-33-hit.webp",
+        "width": 256,
+        "height": 320,
+        "sourceHeight": 320,
+        "anchorX": 0.51
+      },
+      "bow": {
+        "file": "opponent-challenger-33-bow.webp",
+        "width": 277,
+        "height": 240,
+        "sourceHeight": 240,
+        "anchorX": 0.509
+      }
+    }
+  },
+  "rivalHits": {
+    "king": {
+      "file": "opponent-king-hit.webp",
+      "width": 320,
+      "height": 336,
+      "sourceHeight": 448,
+      "anchorX": 0.547
+    },
+    "star": {
+      "file": "opponent-star-hit.webp",
+      "width": 311,
+      "height": 362,
+      "sourceHeight": 482,
+      "anchorX": 0.573
+    },
+    "emperor": {
+      "file": "opponent-emperor-hit.webp",
+      "width": 336,
+      "height": 333,
+      "sourceHeight": 444,
+      "anchorX": 0.58
+    },
+    "lord": {
+      "file": "opponent-lord-hit.webp",
+      "width": 345,
+      "height": 347,
+      "sourceHeight": 462,
+      "anchorX": 0.54
+    },
+    "sage": {
+      "file": "opponent-sage-hit.webp",
+      "width": 338,
+      "height": 356,
+      "sourceHeight": 474,
+      "anchorX": 0.532
+    },
+    "yaksha": {
+      "file": "opponent-yaksha-hit.webp",
+      "width": 363,
+      "height": 354,
+      "sourceHeight": 472,
+      "anchorX": 0.583
     }
   }
 }

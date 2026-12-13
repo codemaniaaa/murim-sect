@@ -97,6 +97,64 @@ describe('localStorage만 있는 브라우저', () => {
   });
 });
 
+describe('손상된 진행의 명시적 복구', () => {
+  it('IndexedDB가 없으면 손상 원문을 먼저 보관하고 다시 읽을 때까지 잠근다', async () => {
+    rows.set(key, '{');
+    expect(await Store.load()).toEqual({ problem: 'invalid' });
+    expect(await Store.recoverDamaged(at(120), 2000, () => true)).toBe(true);
+    expect(JSON.parse(rows.get('murim-sect-damaged')!)).toEqual({ local: '{', main: null, backup: null });
+    expect(await Store.save(at(0))).toBe('held');
+    expect(await Store.load()).toMatchObject({ state: { time: 120 } });
+  });
+
+  it('정상·빈 저장소, 읽기 실패, 미래 판에서는 수동 복구로도 쓰지 않는다', async () => {
+    withIdb();
+    for (const original of [null, serialize(at(100)), JSON.stringify({ app: 'murim-sect', version: 4 }), 'unreadable']) {
+      if (original) rows.set(key, original);
+      idb.failGet = original === 'unreadable' ? 'UnknownError' : null;
+      await Store.load();
+      expect(await Store.recoverDamaged(at(120), 2000, () => true)).toBe(false);
+      expect(rows.get(key) ?? null).toBe(original);
+      expect(idb.rows.size).toBe(0);
+    }
+  });
+
+  it('세 원본과 직전 진행을 보존한다. 보관 도중 실패하면 둘 다 쓰지 않는다', async () => {
+    withIdb();
+    rows.set(key, 'a');
+    idb.rows.set('main', 'b');
+    idb.rows.set('backup', 'c');
+    idb.rows.set('before', serialize(at(90), 500));
+    expect(await Store.load()).toEqual({ problem: 'invalid' });
+    idb.failWrite = true;
+    expect(await Store.recoverDamaged(at(120), 2000, () => true)).toBe(false);
+    expect(idb.rows.get('main')).toBe('b');
+    expect(idb.rows.has('damaged')).toBe(false);
+    idb.failWrite = false;
+    expect(await Store.recoverDamaged(at(120), 2000, () => true)).toBe(true);
+    expect(JSON.parse(idb.rows.get('damaged')!)).toEqual({ local: 'a', main: 'b', backup: 'c' });
+    expect(timeOf(idb.rows.get('backup'))).toBe(120);
+    expect(await Store.load()).toMatchObject({ state: { time: 120 }, savedAt: 2000 });
+    expect(await Store.loadBefore()).toMatchObject({ state: { time: 90 } });
+  });
+
+  it.each(['main', 'backup', 'damaged', 'local', 'owner'])('확인 중 %s 변경을 감지하면 그 자리를 덮지 않는다', async (slot) => {
+    withIdb();
+    rows.set(key, 'a');
+    idb.rows.set('main', 'b');
+    expect(await Store.load()).toEqual({ problem: 'invalid' });
+    let own = true;
+    const writing = Store.recoverDamaged(at(120), 2000, () => own);
+    if (slot === 'local') rows.set(key, serialize(at(999)));
+    else if (slot === 'owner') own = false;
+    else idb.rows.set(slot, serialize(at(999)));
+    const snapshot = Array.from(idb.rows);
+    expect(await writing).toBe(false);
+    expect(Array.from(idb.rows)).toEqual(snapshot);
+    expect(timeOf(rows.get(key) === 'a' ? undefined : rows.get(key))).toBe(slot === 'local' ? 999 : undefined);
+  });
+});
+
 describe('저장소별 읽기 판정', () => {
   beforeEach(withIdb);
 
@@ -188,6 +246,33 @@ describe('저장소별 읽기 판정', () => {
     idb.rows.set('backup', JSON.stringify({ app: 'murim-sect', version: 4 }));
     expect(await Store.load()).toEqual({ problem: 'version' });
     expect(await Store.save(createState(), 6_000)).toBe('held');
+  });
+
+  it('주 사본이 모두 멀쩡해도 더 높은 판의 예비본을 덮지 않는다', async () => {
+    const same = serialize(at(120), 1_000, 5);
+    rows.set(key, same);
+    idb.rows.set('main', same);
+    const newer = JSON.stringify({ app: 'murim-sect', version: 4 });
+    idb.rows.set('backup', newer);
+    expect(await Store.load()).toEqual({ problem: 'version' });
+    expect(await Store.replace(previous, next, 1_000_000, () => true)).toBe(false);
+    expect(await Store.save(at(130), 1_000_000)).toBe('held');
+    expect(rows.get(key)).toBe(same);
+    expect(idb.rows.get('backup')).toBe(newer);
+  });
+
+  it('연 뒤에 바뀐 예비본은 교체 트랜잭션 안에서도 확인한다', async () => {
+    const same = serialize(at(120), 1_000, 5);
+    rows.set(key, same);
+    idb.rows.set('main', same);
+    await Store.load();
+    const newer = JSON.stringify({ app: 'murim-sect', version: 4 });
+    idb.rows.set('backup', newer);
+    expect(await Store.replace(previous, next, 1_000_000, () => true)).toBe(false);
+    expect(idb.rows.get('backup')).toBe(newer);
+    expect(idb.rows.get('main')).toBe(same);
+    expect(rows.get(key)).toBe(same);
+    expect(idb.rows.has('before')).toBe(false);
   });
 });
 

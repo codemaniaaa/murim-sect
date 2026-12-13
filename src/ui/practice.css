@@ -1,0 +1,191 @@
+/* 처음 익히는 심법과 다음에 열릴 책. 길잡이를 접어도 강화 위치와 부족분을 볼 수 있다. */
+.actions .practice-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  align-items: center;
+  column-gap: 0.625rem;
+  padding: 0.3125rem 0.625rem;
+  min-height: 2.75rem;
+  background: #0d1c2c99;
+  border: 1px solid #bc9b657a;
+  border-radius: 0.25rem;
+  box-shadow: none;
+  color: #ffdf9e;
+  font: 700 0.9375rem/1.2 var(--font-print);
+}
+.practice-link span {
+  color: #f7efd9;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.practice-link::after {
+  content: '';
+  grid-area: 1 / 2 / 3 / 3;
+  width: 0.375rem;
+  height: 0.375rem;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 1px 1px 0 0;
+}
+.actions .practice-link:hover:not(:disabled) {
+  background: #20374a;
+  color: #fff2d3;
+  border-color: #caab79;
+}
+@container column (min-width: 25rem) {
+  .practice-link span { grid-area: 1 / 2; }
+  .practice-link::after { grid-area: 1 / 3; }
+}
+@container column (min-width: 18rem) and (max-width: 25rem) {
+  .actions:has(.practice-link:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+  .actions:has(.practice-link:not([hidden])) .act { padding-right: 0.375rem; }
+  .actions .practice-link { padding-inline: 0.375rem; }
+}
+
+/* 두 단일 때만 오른쪽 장부의 남는 종이에 산수를 놓는다. 내용이 길어지면 그림부터 걷힌다. */
+@container app (width > 58rem) {
+  .ledger:has(> .train-panel:not([hidden]) [data-id='meridian-row'][hidden]),
+  .ledger:has(> [data-panel='duel']:not([hidden])) {
+    display: grid;
+    grid-template-rows: max-content max-content minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger:has(> [data-panel='duel']:not([hidden])) {
+    --ledger-landscape: var(--rank-landscape, none);
+  }
+  .ledger:has(> .train-panel:not([hidden]) [data-id='meridian-row'][hidden])::after,
+  .ledger:has(> [data-panel='duel']:not([hidden]))::after {
+    content: '';
+    background: var(--ledger-landscape, var(--practice-valley, none)) bottom center / 100% auto no-repeat;
+    mask-image: linear-gradient(transparent, #000 36%);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+}
+
+/* 그 뒤의 두 권은 이름도 숨긴다. 원화가 열리기 전에는 기존 도장을 남긴다. */
+.book.locked-book:not(.next) { min-height: 6rem; }
+.has-manual-bound .book.locked-book:not(.next) {
+  background: #1a283d var(--manual-bound) center 38% / cover no-repeat;
+  border: 1px solid #152034;
+  box-shadow: inset 0 0 0 0.1875rem #10192db5, inset 0 0 0 0.25rem #b393607d;
+}
+.has-manual-bound .locked-book-lock { opacity: 0; }
+.book.locked-book.next {
+  border: 1px solid #8a6a3e;
+  background: var(--grain) 0 0 / var(--grain-size), linear-gradient(#f2e9d2, #efddba);
+}
+.locked-book.next .locked-book-body {
+  padding: 0;
+  align-content: stretch;
+  align-items: stretch;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.manual-preview {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  width: 100%;
+  min-height: 8.125rem;
+  gap: 0.375rem;
+  padding: 3rem 0.5rem 0.75rem;
+  text-align: center;
+  line-height: 1.25;
+  color: #64421b;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  box-shadow: inset 0 0 0 0.125rem #f9eed6, inset 0 0 0 0.1875rem #86683565;
+}
+.manual-sketch {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: 62%;
+  object-fit: cover;
+  object-position: 88% 50%;
+  filter: sepia(0.52) saturate(0.8);
+  mask-image: linear-gradient(#000 25%, transparent 100%);
+  mix-blend-mode: multiply;
+}
+.manual-role {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.5rem;
+  border-radius: 0.125rem;
+  padding: 0.125rem 0.3125rem;
+  color: #fff6e4;
+  background: #523e2ee8;
+}
+@container column (max-width: 21rem) {
+  .book.locked-book:not(.next) { min-height: 5rem; }
+  .has-manual-bound .book.locked-book:not(.next) {
+    background: linear-gradient(#101c35a8, #101c35a8), var(--manual-bound) center top / 100% auto no-repeat, #12213e;
+  }
+  .has-manual-bound .locked-book:not(.next) .locked-book-body {
+    background: var(--manual-bound) center / auto 100% no-repeat;
+    mask-image: linear-gradient(90deg, transparent calc(50% - 2.5rem), #000 calc(50% - 1.25rem) calc(50% + 1.25rem), transparent calc(50% + 2.5rem));
+  }
+  .manual-preview { padding-inline: 0.25rem; }
+}
+
+/* 개방 낙관은 낮은 화면에서도 구매 단추를 가리지 않게 표지 안에 둔다. */
+.manual-open { display: none; }
+.unbound:not(.trained) .manual-open {
+  display: block;
+  position: absolute;
+  right: 0.375rem;
+  bottom: 0.3125rem;
+  transform: rotate(-6deg);
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid #fff3cd;
+  outline: 1px solid #962f20;
+  background: #962f20;
+  color: #fff8e0;
+  font: 700 0.875rem/1.25 var(--font-print);
+  box-shadow: 0 2px 5px #38190480;
+}
+.book.unbound { box-shadow: 0 0 0 1px #f5c675, 0 0 0.875rem #ffcb6c7d; }
+@container book (max-width: 8rem) {
+  .unbound .manual-open { right: 0.0625rem; padding-inline: 0.125rem; font-size: 0.8125rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .book.unbound.appear { animation: open-manual 460ms ease-out; }
+  html:not(.calm) .unbound .manual-open { animation: ink-manual 300ms 160ms ease-out backwards; }
+  html:not(.calm) .unbound .book-body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 30%, #ffea9d99 45%, #fff7d9 50%, transparent 65%);
+    background-size: 280% 100%;
+    animation: shine-page 630ms ease-out both;
+  }
+}
+@keyframes open-manual {
+  from { opacity: 0.75; transform: translateY(0.25rem); }
+}
+@keyframes ink-manual {
+  from { opacity: 0; transform: rotate(-14deg) scale(1.45); }
+  75% { transform: rotate(-6deg) scale(0.94); }
+}
+
+/* 무공과 무대의 간격은 작은 노트북에서 유지하고 키가 큰 창에서는 표지의 그림을 더 보여 준다. */
+@media (min-height: 55rem) {
+  @container column (min-width: 40rem) and (max-width: 64rem) {
+    .skills .book .card-head { min-height: 4.75rem; }
+    .book .book-body { gap: 0.5625rem; }
+    .manual-preview { padding-bottom: 1rem; }
+  }
+}

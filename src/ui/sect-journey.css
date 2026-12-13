@@ -1,0 +1,446 @@
+/* 산문에서 만나는 소하와 연대기 속의 소하가 같은 옷과 풍경을 쓴다. */
+.sect-voice,
+.sect-book {
+  color: var(--ink);
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  border: 1px solid var(--line-deep);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sect-voice {
+  position: absolute;
+  bottom: 0.875rem;
+  right: 0.875rem;
+  z-index: 7;
+  width: min(23rem, calc(100% - 1.75rem));
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  box-shadow: 0 0.25rem 0.625rem #1715124d, inset 0 0.1875rem var(--seal);
+}
+
+.sect-voice.below-stage {
+  position: static;
+  width: auto;
+}
+
+.sect-portrait {
+  position: relative;
+  min-height: 5.5rem;
+  background: var(--story-land) 20% center / cover;
+  overflow: hidden;
+}
+
+.sect-portrait::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--story-person) center 27% / cover no-repeat;
+}
+
+.sect-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent 78%, var(--paper));
+}
+
+.sect-voice button {
+  color: inherit;
+  background: transparent;
+  border: none;
+  padding: 0.4375rem;
+  min-width: 0;
+}
+
+.sect-voice button:hover:not(:disabled) {
+  color: var(--seal);
+  background: rgba(var(--ink-rgb), 0.05);
+}
+
+.voice-open {
+  display: grid;
+  gap: 0.125rem;
+  text-align: left;
+  white-space: normal;
+}
+
+.voice-open small, .story-rail b {
+  color: var(--seal);
+  font: 700 0.8125rem var(--font-print);
+}
+
+.voice-open strong, .story-copy b {
+  font-family: var(--font-print);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.voice-open span, .story-copy small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.sect-voice .voice-close {
+  align-self: start;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 1.25rem;
+}
+
+.story-rail, .sect-read, .cave-supply {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+}
+
+.story-rail {
+  border-bottom: 1px solid var(--line);
+}
+
+.story-rail b {
+  margin-right: auto;
+  letter-spacing: 0.0625em;
+}
+
+.story-rail button,
+.cave-supply button,
+.life-stay {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  border-color: var(--line-deep);
+}
+
+.story-rail button[aria-pressed='true'] {
+  background: var(--seal);
+  border-color: var(--seal);
+  color: #fff9ea;
+}
+
+.story-page {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+}
+
+.story-page .sect-portrait {
+  min-height: 8.75rem;
+}
+
+.story-page .sect-portrait::before {
+  margin-inline: auto;
+  width: min(100%, 8.5rem);
+  mask-image: linear-gradient(to right, transparent, black 17% 83%, transparent);
+}
+
+.story-copy {
+  align-self: center;
+  padding: 0.875rem;
+}
+
+.story-copy b {
+  font-size: 1.0625rem;
+}
+
+.story-copy p {
+  margin: 0.375rem 0;
+}
+
+.sect-read {
+  width: 100%;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  border-inline: 0;
+  border-color: var(--line-deep);
+  margin-block: 0.375rem;
+}
+
+.life-report, .cave-supply {
+  padding: 0.5rem 0.625rem;
+  background: rgba(var(--ink-rgb), 0.045);
+  border-left: 0.1875rem solid var(--seal);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.life-report span, .cave-supply span, .run-climb {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.life-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.625rem;
+  min-height: 2.75rem;
+  white-space: normal;
+  text-align: left;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.055);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.life-next span { min-width: 0; }
+.life-next small { display: block; font-size: inherit; font-variant-numeric: tabular-nums; }
+.life-next strong { color: var(--accent); margin-left: auto; }
+.life-next strong::after { content: ' ›'; }
+
+/* 환골탈태 뒤 실제로 다시 오르는 동안만 무대 밑에 길을 그린다. */
+.realm-tools { display: contents; }
+.climb {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  min-height: 4.25rem;
+  padding: 0.5rem 1rem;
+  background: #202633;
+  color: #fff3d5;
+  border: 1px solid #b99556;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0.25rem #060b16;
+}
+
+.climb:focus,
+.left [data-id='realm-row']:focus {
+  outline: 0.125rem solid #d9af63;
+  outline-offset: 0.125rem;
+}
+
+.climb img, .climb::before {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 56%;
+  z-index: -2;
+}
+
+.climb::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(95deg, #0d1728f2, #14243dc9 34%, #171b2833 54%, #111e32d9 72%, #151d2ef5);
+  box-shadow: inset 0 0 0 0.1875rem #131b27aa, inset 0 0 0 0.25rem #d3b57866;
+}
+
+.climb-track { flex: 0 1 24rem; min-width: 0; }
+.climb-heading, .climb-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
+}
+.climb-heading { flex-wrap: wrap; }
+.climb-heading strong { font: 700 1rem var(--font-print); }
+.climb-heading small { font-size: 0.8125rem; color: #ffdfaa; }
+.climb-path {
+  height: 0.25rem;
+  background: #070e19c0;
+  box-shadow: 0 0 0 1px #ead4a25e;
+  margin: 0.5625rem 0.25rem 0.1875rem;
+}
+.climb-path i {
+  display: block;
+  height: 100%;
+  position: relative;
+  background: linear-gradient(to right, #c48231, #ffe09a);
+}
+.climb-path i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(50%, -50%) rotate(45deg);
+  background: #fff1bf;
+  box-shadow: 0 0 0 1px #a06720, 0 0 0.5rem #ffb846;
+}
+.climb-offer {
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: right;
+  white-space: pre-line;
+}
+.climb-offer button {
+  flex: none;
+  background: linear-gradient(#ffefca, #e0ba78);
+  border: 1px solid #ffe3a5;
+  box-shadow: inset 0 0 0 2px #865b28;
+  font: 700 0.9375rem var(--font-print);
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  color: #302310;
+}
+.climb-offer button:hover:not(:disabled) { background: #fff4d2; }
+.climb-offer button:focus-visible { outline-color: white; }
+/* 낮은 노트북에서는 돌파 두 가지를 나란히 놓아 무공서의 강화 비용까지 보인다. */
+@media (max-height: 51rem) {
+  @container column (min-width: 46rem) {
+    .realm-tools:has(.climb:not([hidden])) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 19.5rem;
+      gap: 0.5rem;
+    }
+    .realm-tools:has(.climb:not([hidden])) .sheet {
+      gap: 0.4375rem;
+      padding-inline: 0.75rem;
+    }
+    .realm-tools:has(.climb:not([hidden])) .realm-meters { flex-basis: 8rem; }
+    .realm-tools:has(.climb:not([hidden])) .primary { padding-inline: 0.625rem; }
+    .climb {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      min-height: 3.875rem;
+      gap: 0.125rem 0.3125rem;
+      padding: 0.375rem 0.625rem;
+    }
+    .climb::before { background: linear-gradient(95deg, #0d1728f5, #122139ca 65%, #171b2877); }
+    .climb-track { grid-area: 1 / 1; }
+    .climb-heading strong { font-size: 0.875rem; }
+    .climb-heading small { display: none; }
+    .climb-path { margin: 0.3125rem 0.25rem 0.125rem; height: 0.1875rem; }
+    .climb-offer { display: contents; }
+    .climb-offer span { grid-area: 2 / 1; text-align: left; white-space: normal; }
+    .climb-offer button { grid-area: 1 / 2 / 3 / 3; padding-inline: 0.4375rem; }
+  }
+}
+@container column (max-width: 43rem) {
+  .climb { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0.625rem 0.8125rem; }
+  .climb::before { background: linear-gradient(115deg, #101b2cf5, #131f36b8 65%, #121a2fc2); }
+  .climb-offer { text-align: left; min-height: 2.75rem; flex-wrap: wrap; }
+  .climb-offer button { margin-left: auto; max-width: 100%; white-space: normal; }
+}
+
+.run-climb {
+  font-size: 0.8125rem;
+  color: var(--accent);
+}
+
+.reset-foot .card-act {
+  max-width: 100%;
+  gap: 0.375rem;
+}
+
+/* 확인을 기다리는 동안에도 결정 단추가 다른 줄로 뛰지 않는다. */
+[data-id='rebirth-row'] .card-act {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+[data-id='rebirth-row'] .primary {
+  min-width: 7rem;
+}
+
+.cave-supply > div {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.cave-supply button:last-child {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .sect-voice {
+    animation: story-arrive 360ms ease-out both;
+  }
+}
+
+@keyframes story-arrive {
+  from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@container column (max-width: 17rem) {
+  .sect-voice {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sect-voice .sect-portrait { display: none; }
+}
+
+@container annals (max-width: 32rem) {
+  .story-rail b { flex: 1 1 100%; }
+  .story-rail button { flex: 1 1 auto; min-height: 2.75rem; }
+  .story-copy { padding: 0.625rem; }
+}
+
+@container annals (max-width: 23rem) {
+  .story-page { grid-template-columns: minmax(0, 1fr); }
+  .story-page .sect-portrait { min-height: 5rem; background-position: center 65%; }
+  .story-page .sect-portrait::after { background: linear-gradient(transparent 80%, var(--paper)); }
+  .story-page .sect-portrait::before { width: 5rem; }
+}
+
+@container app (max-width: 40rem) {
+  .cave-supply button, .sect-read, .life-stay, .entry .buy { min-height: 2.75rem; }
+}
+
+@container app (max-width: 23rem) {
+  .entry.tier, [data-id='cave-entry'], [data-id='furnace-entry'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .entry:is(.tier, [data-id='cave-entry'], [data-id='furnace-entry']) .buy {
+    grid-column: 1;
+    grid-row: auto;
+    white-space: normal;
+    min-width: 0;
+    margin-top: 0.375rem;
+  }
+}
+
+/* 360px에서 200%로 키우면 제자 그림과 단추를 같은 줄에 둘 수 없다. */
+@container app (max-width: 16rem) {
+  .res {
+    max-width: 100%;
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .res-sub, .res b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+  }
+  .right > .ledger {
+    width: 100%;
+    min-width: 0;
+  }
+  .recruit-amount { flex-wrap: wrap; }
+  .recruit-amount button { padding-inline: 0.25rem; }
+  .entry.tier {
+    padding-left: 0;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.3125rem;
+  }
+  .entry.tier .tier-figure {
+    position: relative;
+    inset: auto;
+    transform: none;
+    grid-column: 1;
+    grid-row: 1;
+    width: 2.75rem;
+    height: 3.75rem;
+  }
+  .entry.tier .card-head { grid-column: 2; }
+  .entry.tier .card-effect, .entry.tier .card-milestone, .entry.tier .buy { grid-column: 1 / -1; }
+  .reset-foot .life-stay { order: 2; }
+  .reset-foot .card-act { justify-content: center; }
+  [data-id='rebirth-row'] .primary {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0.375rem;
+  }
+}

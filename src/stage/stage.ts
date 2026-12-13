@@ -4,13 +4,35 @@
  * 그림을 아직 읽지 못했거나 읽지 못하는 환경에서는 도형만으로 그린다.
  */
 import type { AmbienceName } from '../ambience-names';
+import { awakenings } from '../awakening';
 import * as B from '../core/balance';
 import type { FoeKind } from '../core/balance';
 import { formatNumber } from '../core/format';
 import * as G from '../core/game';
 import { fortuneLeft, fortuneTop } from '../fortune';
 import { MOMENT_TIMING, prefersCalm, type MomentKind } from '../timing';
-import { addFloater, type Floater } from './floaters';
+import { FIRST_VICTORY_BEAT_MS, FORTUNE_BEAT_MS, VICTORY_BEAT_MS } from '../resonance';
+import { drawGlints } from './resonance';
+import { addFloater, hitPosition, type Floater } from './floaters';
+import { arenaFile, arenaFor, drawArena, LAST_STAND, lastStand, rivalSizes, showdownFile } from './arena';
+import { drawShowdown, openingFrame } from './showdown';
+import { arrivingMaster, challengerIndex, challengerSprites, drawArrival, drawMasterName } from './challengers';
+import { drawMasterPortrait, drawWind, entranceFile, masterLayout, windFrame } from './entrance';
+import { drawRealmAura, drawRealmBurst } from './realm-aura';
+import { drawBreathField, drawPalmLight, meditationArt, meditationFrame, nextBreath } from './meditation';
+import { formation, panoramaAt } from './prosperity';
+import { drawResidents, hallForm, hallSprite } from './yard';
+import { sceneImage } from './scene-image';
+import { approach, formOf, forms, paintSteward, paintTiger, tigerFile, tigerStep } from './bond';
+import { drawTrial } from './storm';
+import { openedGate } from './gate';
+import { gateFiles, mirrorFile, trialFiles, trialFrame } from './zenith';
+import { drawMarcher } from './campaign';
+import { drawPass, DuelMotion, type HeroMove, type OpponentMove } from './duel-motion';
+import { drawTechnique, techniqueFor, type DuelInk, type Technique } from './technique';
+import { aftershockFrame, drawAftershock, type Strike } from './aftershock';
+import { drawFormTrail, drawImpact, impactFrame, type Impact } from './combat-art';
+import { bandScale, drawFormBanner, finishCutin, type FormCard } from './form-cutin';
 import {
   atmosphereKind,
   CLOUD_SEA,
@@ -33,12 +55,15 @@ import {
   breatheScale,
   CUTIN_MS,
   cutinFrame,
+  finishFrame,
+  formSpeed,
   HITSTOP_ULT_MS,
   HITSTOP_WIN_MS,
   hitWeight,
   SHAKE_FINISHER_MS,
   SHAKE_FINISHER_PX,
   shakeAt,
+  ULT_CONTACT_MS,
   ultFormTitle,
   ZOOM_ULT_MS,
   ZOOM_WIN_MS,
@@ -60,25 +85,19 @@ const COSTUME_UNIT = sprites.heroes.map((hero) => 165 / hero.stance.sourceHeight
  * 앉은 자세를 그리는 배율. 첫 복장은 좌선 그림만 크게 그려져 있어서 줄인다.
  * 그 뒤의 복장은 네 자세를 한 장에 받아서 크기가 맞는다.
  */
-const MEDITATE_SCALE = [0.68, 0.96, 0.96, 0.96, 0.96, 0.96, 0.96];
+const MEDITATE_SCALE = sprites.heroes.map((_, i) => i === 0 ? 0.68 : 0.96);
 
 /** 선계의 경지 번호. 연기가 0, 진선이 8이다 */
 function immortalRealm(stage: number): number {
   return Math.floor((stage - B.IMMORTAL_STAGE) / B.SUBSTAGE_NAMES.length);
 }
 
-/**
- * 지금 경지에 입는 복장. 삼류는 누더기, 이류와 일류는 덧옷, 절정과 초절정은 장포, 화경부터는 흰 도포다.
- * 선계에서는 세 벌이다. 연기부터 금단까지는 선의, 원영부터 합체까지는 쪽빛 겉옷, 대승부터는 금빛 수를 놓은 진선의 옷이다.
- * 천겁을 넘겨 연기로 돌아가면 선의로 돌아간다. 환골탈태하면 누더기로 돌아가는 것과 같다.
- */
+// 화첩에 쓰인 번호를 유지하면서 경지마다 한 벌씩 배정한다.
+const DRESS_BY_REALM = [0, 1, 7, 2, 10, 3, 11, 8, 4, 12, 13, 5, 14, 15, 6, 16, 9];
+
+/** 환골탈태와 천겁 뒤에도 현재 경지에 맞춰 입는다. */
 export function costumeFor(stage: number): number {
-  if (stage >= B.IMMORTAL_STAGE) {
-    const realm = immortalRealm(stage);
-    return realm <= 2 ? 4 : realm <= 5 ? 5 : 6;
-  }
-  const realm = Math.floor(stage / B.SUBSTAGE_NAMES.length);
-  return realm === 0 ? 0 : realm <= 2 ? 1 : realm <= 4 ? 2 : 3;
+  return DRESS_BY_REALM[Math.floor(stage / B.SUBSTAGE_NAMES.length)];
 }
 
 /** 선계의 배경 번호. 누각과 바닥은 다섯 장이 같은 자리다 */
@@ -88,26 +107,22 @@ const BACKGROUND_NIGHT = 6;
 const BACKGROUND_GLORY = 7;
 const BACKGROUND_CLEARED = 8;
 
-/** 선계의 배경인가. 다섯 장 모두 왼쪽의 누각이 넓다 */
-function immortalBackground(index: number): boolean {
-  return index >= BACKGROUND_IMMORTAL;
+/** 같은 산자락에서 무대 폭에 맞는 구도를 한 장만 받는다. 안개, 환경음, 수집 진척은 그대로다. */
+export function stagePainting(index: number, width: number): string {
+  return index === 0 && width < 520 ? 'bg-1-narrow.webp' : sprites.backgrounds[index].file;
 }
+const immortalPaintings = new Set(sprites.backgrounds.slice(BACKGROUND_IMMORTAL).map(bg => bg.file));
 
 /**
  * 무대를 그리는 배율. 화면의 배율(뿌리의 글자 크기)에 무대를 키운 만큼(--stage-zoom)을 곱한다.
  * 무대를 키우는 값은 화면 크기를 고르는 곳(src/ui/scale.ts)이 남는 키를 보고 뿌리에 적는다.
  */
-function drawScale(): number {
+function drawScale(width: number): number {
   const root = document.documentElement;
   const ui = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   const zoom = Number(root.style.getPropertyValue('--stage-zoom')) || 1;
-  return ui * zoom;
-}
-
-/** 지금 무대에 깔린 배경 그림의 주소. 화면 뒤에 흐리게 깔아 무대 밖도 같은 곳으로 보이게 한다 */
-export function backdropUrl(s: Pick<G.GameState, 'ascended' | 'stage' | 'peak'>): string | null {
-  const info = sprites.backgrounds[backgroundFor(s)];
-  return info ? assetUrl(info.file) : null;
+  // 글자를 크게 봐도 최소 320칸의 무대에 서 있는 두 인물과 초식이 함께 보여야 한다.
+  return Math.min(ui * zoom, width / 320);
 }
 
 /**
@@ -152,7 +167,7 @@ const WARN = '#a8432f';
 /** 대결 띠에서 상대의 체력. 검은 옻칠 틀 안에서 먹색은 보이지 않아 짙은 주홍으로 칠한다 */
 const FOE_BAR = '#a33a26';
 /** 겨루기가 시작될 때 상대가 짙어지며 들어서는 시간(초) */
-const FOE_ENTER_SECONDS = 0.35;
+const FOE_ENTER_SECONDS = 0.16;
 /** 맞은 상대에 스치는 붉은 기의 시간(밀리초)과 처음의 짙기 */
 const FOE_FLASH_MS = 140;
 const FOE_FLASH_ALPHA = 0.18;
@@ -180,6 +195,24 @@ export interface FoeLook {
   info: SpriteInfo;
   unit: number;
   shadow: number;
+}
+
+type FoeArt = { image: HTMLImageElement; struck?: HTMLCanvasElement };
+const opponentActions: Partial<Record<string, Record<OpponentMove, SpriteInfo>>> = sprites.opponentActions;
+
+/** 대기 그림의 키를 따른다. 앞손은 두 발이 가장 가까워지는 순간에도 주인공의 등 뒤로 넘어가지 않는다. */
+export function opponentPose(look: FoeLook, action: OpponentMove, rival?: keyof typeof sprites.rivalActions): FoeLook | undefined {
+  if (rival && action !== 'hit') {
+    const info = sprites.rivalActions[rival][action];
+    return { ...look, info, unit: rivalSizes[rival][action] / info.sourceHeight };
+  }
+  const info = rival ? sprites.rivalHits[rival] : opponentActions[look.info.file]?.[action];
+  if (!info) return;
+  const tall = look.info.sourceHeight * look.unit;
+  const scale = action === 'bow' ? 0.64 : action === 'attack' ? 0.88 : 0.98;
+  const reach = info.width * (1 - info.anchorX) / info.height;
+  const height = Math.min(tall * scale, 198, 125 / reach);
+  return { ...look, info, unit: height / info.sourceHeight };
 }
 
 /** 발밑 그림자의 너비는 체형마다 다르다 */
@@ -224,7 +257,7 @@ const IMMORTAL_SHEETS = [
  * 그 상대를 어느 그림으로 그리는가. 체형이 열을, 상대가 속한 경지가 단계를 정한다.
  * 무림대회(tour)에서는 번호가 판의 차례다. 서열의 백 명이 다 나온 뒤의 은거 고수는 강호의 맨 위 단계로 그린다.
  */
-export function foeLook(foe: number, tour = false): FoeLook {
+export function originalFoe(foe: number, tour = false): FoeLook {
   const kind = G.foeKind(foe);
   if (tour && foe >= B.FOE_COUNT) return MORTAL_FOES[kind][2];
   if (G.isFinalFoe(foe)) return { info: sprites.finalFoes[foe - B.LADDER_FOE_COUNT], unit: FINAL_UNIT, shadow: FINAL_SHADOW };
@@ -235,11 +268,22 @@ export function foeLook(foe: number, tour = false): FoeLook {
   return MORTAL_FOES[kind][G.foeTier(foe)];
 }
 
-/** 새 그림을 받는 동안 대신 그리는 것. 같은 체형의 처음 그림이다 */
-function foeStandIn(foe: number, tour: boolean): FoeLook {
+const newHeights = [
+  { tough: 158, fast: 135, heavy: 177 },
+  { tough: 164, fast: 143, heavy: 187 },
+  { tough: 171, fast: 153, heavy: 192 },
+];
+const heavenHeights = { tough: 192, fast: 150, heavy: 202 };
+
+export function foeLook(foe: number, tour = false): FoeLook {
+  if (tour && foe >= B.FOE_COUNT) return originalFoe(foe, true);
+  const index = challengerIndex(foe);
+  if (index === undefined) return originalFoe(foe, tour);
+  const info = challengerSprites[index];
   const kind = G.foeKind(foe);
-  if (!tour && G.immortalFoe(foe)) return { info: sprites.immortalFoe[kind], unit: IMMORTAL_SHEETS[0].unit, shadow: IMMORTAL_FOE_SHADOW[kind] };
-  return mortalLook(sprites.foe[kind], UNIT, kind);
+  const heaven = G.immortalFoe(foe);
+  const height = heaven ? heavenHeights[kind] : newHeights[G.foeTier(foe)][kind];
+  return { info, unit: height / info.sourceHeight, shadow: (heaven ? IMMORTAL_FOE_SHADOW : FOE_SHADOW)[kind] };
 }
 
 /**
@@ -264,20 +308,19 @@ const FURNACE_STEAM = 44;
 const FURNACE_STEAM_PUFFS = 16;
 
 /**
- * 영수 백호. 주인공의 오른쪽 앞 발치에 앉아 있다가, 주인공이 두 번 칠 때 한 번씩 상대 쪽으로 덮친다.
+ * 영수 백호. 평소에는 앞발치에 앉고 비무에서는 뒤에서 두 수에 한 번씩 뛴다.
  * 앉은 키가 주인공의 허리쯤 오게 맞춘다. side는 주인공에게서 떨어진 거리, drop은 발밑 선보다 앞으로 나온 만큼이다.
  */
-const BEAST_UNIT = 80 / sprites.beast.sit.sourceHeight;
-const BEAST_SPOT = { side: 60, drop: 7 };
+const BEAST_SPOT = { side: 60, guard: -86, drop: 7 };
 /** 덮칠 때 나아가는 거리와 떠오르는 높이(픽셀) */
-const BEAST_LEAP = { reach: 58, lift: 16 };
+const BEAST_LEAP = { reach: 24, lift: 16 };
 
 /**
  * 원영이 떠 있는 자리. 머리 위다. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)이고 자세마다 다르다.
  * 체력 막대 아래에 들어가게 낮게 잡았다.
  */
-const NASCENT_HEIGHT: Record<Pose, number> = { meditate: 128, stance: 180, attack: 160, hit: 174 };
-const NASCENT_SHIFT: Record<Pose, number> = { meditate: 0, stance: -3, attack: 12, hit: -14 };
+const NASCENT_HEIGHT: Record<Pose | HeroMove, number> = { meditate: 128, stance: 180, attack: 160, hit: 174, strike: 167, evade: 161, counter: 146 };
+const NASCENT_SHIFT: Record<Pose | HeroMove, number> = { meditate: 0, stance: -3, attack: 12, hit: -14, strike: 0, evade: -32, counter: 33 };
 /**
  * 법상. 합체에 오르면 주인공의 뒤에 커다란 몸이 옅게 뜬다. 주인공의 선 자세를 키워서 그린다.
  * scale은 주인공에 대한 배율이고 drop은 발밑 선보다 내려간 만큼이다. 무대 위쪽에 닿지 않는 크기다.
@@ -288,8 +331,8 @@ const DHARMA = { scale: 1.58, drop: 16, alpha: 0.3, back: 44 };
 const AVATAR_SPOT = { back: 152, drop: 5, scale: 0.78, alpha: 0.44 };
 
 /** 금단의 빛이 비치는 단전의 자리. 발밑에서 잰 높이와 발의 중심에서 벗어난 거리(픽셀)다. 자세마다 다르다 */
-const CORE_HEIGHT: Record<Pose, number> = { meditate: 36, stance: 74, attack: 62, hit: 72 };
-const CORE_SHIFT: Record<Pose, number> = { meditate: 0, stance: 5, attack: 4, hit: -3 };
+const CORE_HEIGHT: Record<Pose | HeroMove, number> = { meditate: 36, stance: 74, attack: 62, hit: 72, strike: 65, evade: 62, counter: 51 };
+const CORE_SHIFT: Record<Pose | HeroMove, number> = { meditate: 0, stance: 5, attack: 4, hit: -3, strike: 0, evade: -4, counter: 11 };
 
 /**
  * 선계의 배경에서 수련대의 바닥이 끝나고 구름이 시작되는 높이. 배경 그림의 높이에 대한 비율이다.
@@ -318,24 +361,20 @@ const GATE_TRUE = { height: 122, light: 0.5 };
 const GATE_FADE_MS = 3200;
 
 type HallKey = keyof typeof sprites.hall;
-type ItemKey = keyof typeof sprites.item;
-const ARTIFACT_ITEMS: ItemKey[] = ['item-artifact-0', 'item-artifact-1', 'item-artifact-2', 'item-artifact-3', 'item-artifact-4'];
 /** 호신 법보. 법보들의 맨 위, 머리 뒤쪽에 뜬다 */
-const GUARD_ITEM: ItemKey = 'item-artifact-5';
 const GUARD_SPOT = { angle: 112, reach: 104, height: 23 };
-const STAGE_ITEMS: ItemKey[] = [...ARTIFACT_ITEMS, GUARD_ITEM, 'item-furnace'];
 type DiscipleKey = keyof typeof sprites.disciple;
 
 /**
  * 전각이 서는 자리. x는 무대 너비에 대한 비율, lift는 발밑 선에서 뒤로 물러난 만큼의 높이,
  * height는 화면에 그리는 높이다. 뒤에 있을수록 작고 높이 놓인다.
  */
-const HALL_SPOTS: { key: HallKey; x: number; lift: number; height: number; open: (s: G.GameState) => boolean }[] = [
+const HALL_SPOTS: { key: HallKey; id?: B.HallId; x: number; lift: number; height: number; open: (s: G.GameState) => boolean }[] = [
   { key: 'hall-pharmacy', x: 0.485, lift: 22, height: 56, open: (s) => s.peak >= B.STAGE_HALLS },
-  { key: 'hall-training', x: 0.58, lift: 22, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
+  { key: 'hall-training', id: 'trainingGround', x: 0.58, lift: 22, height: 58, open: (s) => G.hallUnlocked(s, 'trainingGround') },
   { key: 'hall-library', x: 0.775, lift: 25, height: 92, open: (s) => G.libraryUnlocked(s) },
-  { key: 'hall-escort', x: 0.678, lift: 23, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
-  { key: 'hall-seclusion', x: 0.862, lift: 23, height: 54, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
+  { key: 'hall-escort', id: 'escortAgency', x: 0.678, lift: 23, height: 72, open: (s) => G.hallUnlocked(s, 'escortAgency') },
+  { key: 'hall-seclusion', id: 'seclusionRoom', x: 0.862, lift: 23, height: 54, open: (s) => G.hallUnlocked(s, 'seclusionRoom') },
   // 비고는 전각들과 떨어져 왼쪽 끝, 축대 아래의 바위틈에 놓는다. 오른쪽에는 설 자리가 없다
   { key: 'hall-vault', x: 0.052, lift: 12, height: 38, open: (s) => G.caveUnlocked(s) },
   // 대장간은 가장 앞쪽에 크게 선다
@@ -387,7 +426,8 @@ function muted(image: HTMLImageElement): HTMLCanvasElement {
   const scale = CROWD_ART / image.naturalHeight;
   canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
   canvas.height = CROWD_ART;
-  const ctx = canvas.getContext('2d');
+  // 이 임시 판은 바로 아래에서 픽셀을 읽는다. 첫 무대의 GPU 그리기를 기다리지 않도록 읽기용으로 만든다.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return canvas;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -493,8 +533,6 @@ const HALL_RISE_MS = 1200;
 const FORM_GAP_MS = 1150;
 /** 폐관실에서 걸어 나와 제자리에 서기까지의 시간(밀리초) */
 const RETURN_MS = 1900;
-/** 이 경지(현경)부터는 좌선할 때 몸이 뜬다 */
-const HOVER_REALM = 6;
 /** 이 경지(생사경)에서는 기운이 화면 전체를 덮는다 */
 const VEIL_REALM = 7;
 /** 절초의 붓 자국이 무대에 남는 시간 */
@@ -511,12 +549,12 @@ interface Ring {
 }
 
 /** 받은 붓 자국. 먹의 짙기만 담긴 그림이라 쓸 때 색을 입힌다 */
-const STROKES = ['stroke-bar', 'stroke-line', 'stroke-ring', 'stroke-slash', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-cutin', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2', 'seal-base'] as const;
+const STROKES = ['stroke-bar', 'stroke-line', 'stroke-ring', 'stroke-slash', 'slash-arc-0', 'slash-arc-1', 'aura-swirl', 'splat-burst', 'splat-streak', 'fx-ult', 'fx-bolt-0', 'fx-bolt-1', 'fx-mote-0', 'fx-mote-1', 'fx-mote-2', 'seal-base'] as const;
 /** 기운 방울. 주인공 둘레를 도는 기운과 경맥의 점이다. 점마다 셋 가운데 하나를 쓴다 */
 const MOTES = ['fx-mote-0', 'fx-mote-1', 'fx-mote-2'] as const;
 /** 쓸 때 받는 붓 자국. 선계의 구름과 등선의 획은 하계에서 쓰이지 않는다. 처음부터 받으면 첫 화면이 늦다 */
-const LATE_STROKES = ['fx-cloud-0', 'fx-cloud-1', 'fx-cloud-2', 'stroke-rise'] as const;
-type StrokeName = (typeof STROKES)[number] | (typeof LATE_STROKES)[number];
+const LATE_STROKES = ['fx-cloud-0', 'fx-cloud-1', 'fx-cloud-2', 'stroke-rise', 'duel-dust'] as const;
+type StrokeName = (typeof STROKES)[number] | (typeof LATE_STROKES)[number] | DuelInk;
 /** 선계의 구름을 물들이는 빛깔. 하계의 안개와 같다 */
 const CLOUD_TINT = 'rgb(250, 248, 242)';
 /**
@@ -621,9 +659,9 @@ function assetUrl(file: string): string {
   return `${import.meta.env.BASE_URL}assets/${file}`;
 }
 
-/** 타이틀 화면에 가득 까는 그림. 진행과 상관없이 한 장이다 */
-export function titleArtUrl(): string {
-  return assetUrl('title.jpg');
+/** 표지의 구도는 화면 비율에, 산문은 저장된 세계에 맞춘다. */
+export function titleArtUrl(ascended: boolean, tall = false): string {
+  return assetUrl(`title-${ascended ? 'heaven' : 'jianghu'}${tall ? '-tall' : ''}.webp`);
 }
 
 /** 끝맺음 장면에 가득 까는 그림. 열린 선계의 문 앞에 주인공이 서 있다 */
@@ -663,6 +701,7 @@ export class Stage {
   private stamps: Stamp[] = [];
   /** 받은 붓 자국과, 거기에 색을 입혀 둔 것 */
   private strokes = new Map<StrokeName, HTMLImageElement>();
+  private readonly duelInk = this.ink.bind(this);
   private strokeAsked = new Set<StrokeName>();
   /** 무대 자연 입자 그림(꽃잎, 대나무잎, 수묵 학) */
   private particles = new Map<ParticleName, HTMLImageElement>();
@@ -677,7 +716,7 @@ export class Stage {
   /** 막대가 줄어든 뒤 한 박자 늦게 따라오는 자국. 겨루는 상대가 바뀌면 처음부터 */
   private trail = { key: '', hero: 1, foe: 1, at: 0 };
   /** 무대 왼쪽 위의 경지 낙관의 오른쪽 끝(무대의 길이). 대결 띠가 그 오른쪽에 선다 */
-  private reserved = { left: 0, at: -Infinity };
+  private reserved = { left: 0, at: -Infinity, dueling: false };
   private tinted = new Map<string, HTMLCanvasElement>();
   private scene: Scene | null = null;
   private shake: { born: number; duration: number; power: number } | null = null;
@@ -685,10 +724,12 @@ export class Stage {
   private immortal = false;
   /** 비무 막타 뒤 바닥에 옅게 남는 자국. 한 번에 하나만 남긴다 */
   private groundMark: GroundMark | null = null;
-  /** 현재 비무에서 막타 연출이 이미 실행됐는가 */
-  private duelFinished = false;
-  /** 직전 프레임의 비무 경과 시간. 새 비무(자동·대회 포함) 시작을 감지해 앞 막타 자국을 말린다 */
-  private lastDuelElapsed = Infinity;
+  /** 판정 뒤에는 코어에서 상대가 사라진다. 마지막 자세에 필요한 정보만 잠깐 둔다. */
+  private finish: { foe: number; born: number; reason: G.DuelOutcome; first: boolean } | null = null;
+  private readonly motion = new DuelMotion();
+  private arenaSince: number | null = null;
+  private opening: { foe: number; born: number } | null = null;
+  private entrance: { foe: number; born: number; file: string; image: HTMLImageElement | null } | null = null;
   /** 등선 세로 획의 끝에서 흩날리는 금박 조각들 */
   private flecks: GoldFleck[] = [];
   /** 천겁 번개가 떨어진 바닥의 그을린 자국들 */
@@ -699,11 +740,17 @@ export class Stage {
   /** 절초·승리 순간 무대가 살짝 당겨졌다 풀리는 연출 */
   private zoomPunch: { born: number; ms: number; peak: number; cx: number; cy: number; vignette: boolean } | null = null;
   /** 절초 발동 시 무대 위쪽을 가로지르는 먹물 컷인 띠 */
-  private ultCutin: { born: number; label: string; aura: string } | null = null;
-  /** 검이 닿는 순간마다 부른다. 소리를 내는 쪽이 건다 */
-  onHit: (() => void) | null = null;
+  private ultCutin: FormCard | null = null;
+  private impact: Impact | null = null;
+  private strike: Strike | null = null;
+  private entered = false;
+  private formArt: { immortal: boolean; image: HTMLImageElement } | null = null;
+  /** 닿거나 피하는 한 프레임에서만 소리를 낸다. */
+  onHit: ((cue: Technique | 'counter' | 'evade' | 'repeat', heavy: boolean) => void) | null = null;
   /** 기연을 잡은 때. 그 자리에서 금빛 기운이 주인공에게 흘러든다 */
   private fortuneTaken = -1;
+  private rareGlow: { born: number; spot: number } | null = null;
+  private victoryGlow = -Infinity;
   private sparks: { fromX: number; fromY: number; born: number; life: number; bend: number; r: number }[] = [];
   /** 띄우려고 줄 세워 둔 초식의 이름 */
   private forms: { text: string; at: number }[] = [];
@@ -712,10 +759,9 @@ export class Stage {
   private returning: { born: number } | null = null;
   /** 방금 쓴 절초. 무대에 큰 붓 자국 하나를 긋는다 */
   private ult: { born: number; damage: number; struck: boolean } | null = null;
-  private lastHeroBeat = -1;
-  private lastFoeBeat = -1;
   private lastPulse = 0;
   private lastDraw = 0;
+  private breathCycles = 0;
   /** 화면 크기의 배율. 무대도 화면과 같은 비율로 커진다 */
   private scale = 1;
   private clientWidth = 0;
@@ -726,22 +772,26 @@ export class Stage {
 
   /** 주인공의 그림. 파일 이름이 열쇠다 */
   private readonly hero = new Map<string, HTMLImageElement>();
-  private readonly backgrounds: (HTMLImageElement | null)[] = sprites.backgrounds.map(() => null);
-  /** 받기 시작한 배경 */
-  private readonly backgroundAsked = new Set<number>();
-  private backgroundIndex = -1;
-  private backgroundBefore = -1;
+  /** 파일별로 보관해 화면을 돌렸을 때도 같은 그림을 두 번 받지 않는다. 받는 중이면 null이다. */
+  private readonly backgrounds = new Map<string, HTMLImageElement | null>();
+  private backgroundFile = '';
+  private backgroundBefore = '';
   private backgroundSince = 0;
-  /** 지금 그리는 복장의 번호 */
-  private costume = -1;
-  /** 상대의 그림. 파일 이름이 열쇠다. 스물세 장이라 쓸 때 받는다. 받는 중이면 null이다 */
-  private readonly foeArt = new Map<string, { image: HTMLImageElement; struck: HTMLCanvasElement } | null>();
+  /** 돌파 순간에는 이미 오른 경지와 보이는 차림이 다르다. */
+  private dressedRealm = -1;
+  private get costume(): number {
+    return DRESS_BY_REALM[this.dressedRealm] ?? -1;
+  }
+  private preparedCostume = -1;
+  /** 상대의 그림. 파일 이름이 열쇠다. 받는 중이면 null이다 */
+  private readonly foeArt = new Map<string, FoeArt>();
   /** 영수의 두 자세 */
-  private readonly beasts = new Map<'sit' | 'pounce', HTMLImageElement>();
-  /** 무대에 그리는 물건. 법보 다섯 점과 연단로다. 파일 이름이 열쇠다 */
-  private readonly treasures = new Map<string, HTMLImageElement>();
+  private tigerForm = -1;
+  private tigerAt = 0;
   private gate: HTMLImageElement | null = null;
   private gateTrue: HTMLImageElement | null = null;
+  private trialPrepared = false;
+  private gatePrepared = false;
   /** 등선의 문이 드러나기 시작한 때. 이미 천하제일인 채로 켰으면 처음부터 다 보인다 */
   private gateBorn = -Infinity;
   /** 천겁의 번개. born은 떨어지는 때, seed는 꺾이는 모양을 정하는 값이다 */
@@ -750,6 +800,7 @@ export class Stage {
   private readonly props = new Map<string, HTMLImageElement>();
   /** 앞마당에 세울 제자의 그림. 작게 줄이고 빛깔을 가라앉힌 것이다 */
   private readonly crowd = new Map<DiscipleKey, HTMLCanvasElement>();
+  private crowdPending = false;
   private readonly mist = mistArt('250, 248, 242');
   /** 굴뚝의 연기. 안개와 같은 덩이를 먹빛으로 그린 것이다 */
   private readonly smoke = mistArt('58, 54, 50');
@@ -757,9 +808,6 @@ export class Stage {
   private readonly incense = mistArt('128, 120, 124');
   /** 문파 대전의 행렬. 나가는 것과 돌아오는 것이 차례로 지나간다. born은 걷기 시작한 때이고 아직이면 음수다 */
   private readonly marches: { out: boolean; born: number }[] = [];
-  /** 맞수 문파의 깃발. 차례가 열쇠다. 문파 대전이 열린 뒤에 받는다 */
-  private readonly banners = new Map<number, HTMLImageElement>();
-  private bannersAsked = false;
   /** 깃발이 선 때. 출정하면 오른쪽 끝에 깃발이 올라온다 */
   private bannerBorn = -Infinity;
   /** 쓰러지는 깃발. 복속시키면 그때 기운 각도에서 땅으로 넘어가며 옅어진다 */
@@ -775,29 +823,19 @@ export class Stage {
     this.ctx = ctx;
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /** 첫 배경과 주인공은 첫 그리기에서 받는다. 입문 전에는 뒤에 쓸 소품과 글꼴을 받지 않는다. */
+  warm(): void {
+    this.entered = true;
     this.loadArt();
     // 캔버스는 글꼴을 스스로 불러오지 않는다. 무대에 쓰는 글자를 미리 불러 둔다
     void document.fonts?.load(`64px ${BRUSH_FONT}`, `승패절초성·絶0123456789${Object.values(B.FORMS).flat().join('')}${Object.values(B.IMMORTAL_FORMS).flat().join('')}`);
     void document.fonts?.load(`600 11px ${LABEL_FONT}`, `서열위초번째판은거고수선방다시겨루는중0123456789${Object.values(B.FOE_TITLES).flat().join('')}${B.FINAL_FOE_TITLES.join('')}${Object.values(B.IMMORTAL_FOE_TITLES).join('')}${B.IMMORTAL_FOE_AGES.join('')}${B.REALM_NAMES.join('')}${B.IMMORTAL_REALM_NAMES.join('')}${B.SUBSTAGE_NAMES.join('')}`);
-    void document.fonts?.load(`700 15px ${PRINT_FONT}`, '0123456789.,만억조경해');
+    void document.fonts?.load(`700 15px ${PRINT_FONT}`, '강타피해絶0123456789.,만억조경해');
   }
 
   private loadArt(): void {
-    for (const key of ['sit', 'pounce'] as const) {
-      const image = new Image();
-      image.onload = () => {
-        this.beasts.set(key, image);
-      };
-      image.src = assetUrl(sprites.beast[key].file);
-    }
-    for (const key of STAGE_ITEMS) {
-      const info = sprites.item[key];
-      const image = new Image();
-      image.onload = () => {
-        this.treasures.set(info.file, image);
-      };
-      image.src = assetUrl(info.file);
-    }
     for (const name of STROKES) this.wantStroke(name);
     for (const name of STAGE_PARTICLES) {
       const image = new Image();
@@ -842,6 +880,12 @@ export class Stage {
       };
       image.src = assetUrl(info.file);
     }
+    // 제자 그림은 하계의 문파가 열릴 때만 필요하다. 입문 직후와 선계에서는 가공하지 않는다.
+    this.crowdPending = true;
+  }
+
+  private loadCrowd(): void {
+    this.crowdPending = false;
     for (const key of Object.keys(sprites.disciple) as DiscipleKey[]) {
       const image = new Image();
       image.onload = () => {
@@ -855,31 +899,32 @@ export class Stage {
    * 배경은 쓸 때 받는다. 아홉 장을 처음에 다 받으면 첫 화면이 늦다.
    * 받는 동안에는 전의 배경이 그대로 보이다가, 다 받으면 겹쳐 넘어간다.
    */
-  private wantBackground(index: number): void {
-    if (this.backgroundAsked.has(index) || !sprites.backgrounds[index]) return;
-    this.backgroundAsked.add(index);
+  private wantBackground(file: string): void {
+    if (this.backgrounds.has(file)) return;
+    this.backgrounds.set(file, null);
     const image = new Image();
     image.onload = () => {
-      this.backgrounds[index] = image;
+      this.backgrounds.set(file, image);
     };
-    image.src = assetUrl(sprites.backgrounds[index].file);
+    image.src = assetUrl(file);
   }
 
   /** 상대의 그림을 받아 둔다. 받았으면 그것을, 아직이면 null을 돌려준다 */
-  private wantFoe(info: SpriteInfo): { image: HTMLImageElement; struck: HTMLCanvasElement } | null {
+  private wantFoe(info: SpriteInfo): FoeArt | null {
     const have = this.foeArt.get(info.file);
-    if (have !== undefined) return have;
-    this.foeArt.set(info.file, null);
+    if (have) return have.image.complete && have.image.naturalWidth > 0 ? have : null;
+    // 장시간 자동 비무에서도 대기·공격·피격·인사 세 사람 분량만 남긴다.
+    if (this.foeArt.size >= 12) this.foeArt.delete(this.foeArt.keys().next().value!);
     const image = new Image();
-    image.onload = () => {
-      this.foeArt.set(info.file, { image, struck: silhouette(image, WARN) });
-    };
-    image.onerror = () => window.setTimeout(() => this.foeArt.delete(info.file), 5000);
+    this.foeArt.set(info.file, { image });
+    image.onerror = () => window.setTimeout(() => {
+      if (this.foeArt.get(info.file)?.image === image) this.foeArt.delete(info.file);
+    }, 5000);
     image.src = assetUrl(info.file);
     return null;
   }
 
-  private wantHero(info: SpriteInfo): HTMLImageElement | null {
+  private wantHero(info: Pick<SpriteInfo, 'file'>): HTMLImageElement | null {
     const have = this.hero.get(info.file);
     if (have) return have.complete && have.naturalWidth > 0 ? have : null;
     const image = new Image();
@@ -891,16 +936,32 @@ export class Stage {
     return null;
   }
 
+  /** 돌파를 준비할 때 다음 옷을 읽어 둔다. 새 자세가 늦으면 직전 옷으로 동작을 잇는다. */
+  private dressFor(realm: number, pose: Pose, gathering: boolean): void {
+    const next = DRESS_BY_REALM[realm];
+    if (this.preparedCostume !== next) {
+      this.preparedCostume = next;
+      const keep = new Set(Object.values(sprites.heroes[this.costume] ?? {}).map(frame => frame.file));
+      if (this.dressedRealm >= 0) keep.add(meditationArt[this.dressedRealm].file);
+      for (const file of this.hero.keys()) if (!keep.has(file)) this.hero.delete(file);
+      for (const frame of Object.values(sprites.heroes[next])) this.wantHero(frame);
+    }
+    if (this.dressedRealm === realm) return;
+    const ready = this.entered && pose === 'meditate' && this.wantHero(meditationArt[realm]);
+    if (this.dressedRealm >= 0 && (gathering || (!ready && !this.wantHero(sprites.heroes[next][pose])))) return;
+    this.dressedRealm = realm;
+  }
+
   /**
    * 그리는 코드는 배율 1일 때의 길이로 적는다.
    * 화면을 키우면 캔버스의 변환에 배율을 곱해 무대 전체가 같은 비율로 커진다.
    */
   private resize(): void {
     const ratio = window.devicePixelRatio || 1;
-    this.scale = drawScale();
     this.clientWidth = this.canvas.clientWidth || 600;
+    this.scale = drawScale(this.clientWidth);
     this.reserved.at = -Infinity;
-    this.width = Math.max(320, this.clientWidth / this.scale);
+    this.width = this.clientWidth / this.scale;
     this.canvas.width = Math.round(this.clientWidth * ratio);
     this.canvas.height = Math.round(HEIGHT * this.scale * ratio);
     this.canvas.style.height = `${HEIGHT * this.scale}px`;
@@ -935,15 +996,36 @@ export class Stage {
     this.shake = { born: now, duration, power };
   }
 
+  clearFinish(): void {
+    this.victoryGlow = -Infinity;
+    this.impact = null;
+    this.strike = null;
+    this.ult = null;
+    this.ultCutin = null;
+    this.opening = null;
+    this.entrance = null;
+    this.canvas.classList.remove('show-form', 'showdown');
+    if (!this.finish) return;
+    this.finish = null;
+    this.hitstopUntil = 0;
+    this.zoomPunch = null;
+    this.shake = null;
+  }
+
   onEvents(events: G.GameEvent[], now: number): void {
+    const learned = awakenings(events);
     for (const e of events) {
       const moment = momentKindOf(e);
       if (moment) {
+        // 연속 돌파가 숙련·대성에서 끝나도 같은 묶음에서 건넌 초입의 연출을 이어 간다.
+        if (moment === 'minor' && this.scene?.born === now && this.scene.kind === 'major') continue;
         if (e.type === 'ascend') this.immortal = true;
         // 몸을 새로 짓거나 세계가 바뀌면 앞 비무의 결과와 피해 숫자·컷인·바닥 자국을 걷는다
         if (e.type === 'rebirth' || e.type === 'ascend' || e.type === 'tribulation') {
+          this.clearFinish();
           this.floaters = [];
-          this.ultCutin = null;
+          this.forms = [];
+          this.formAt = 0;
           this.zoomPunch = null;
           this.hitstopUntil = 0;
           this.groundMark = null;
@@ -983,6 +1065,9 @@ export class Stage {
                       ? ['hall-vault']
                       : [];
         for (const key of risen) this.hallBorn.set(key, now);
+      } else if (e.type === 'hall' && hallForm(e.level) !== hallForm(e.level - 1)) {
+        const spot = HALL_SPOTS.find(spot => spot.id === e.hall);
+        if (spot) this.hallBorn.set(spot.key, now);
       } else if (e.type === 'warStart' || e.type === 'conquest') {
         // 출정하면 행렬이 깃발을 들고 나가고, 복속시키면 돌아온다. 몰려서 일어나면 마지막 둘만 보인다
         if (!this.calm) {
@@ -1001,6 +1086,7 @@ export class Stage {
         for (let i = 0; i < 2; i++) this.rings.push({ born: now + i * 160, reach: 170, life: 800, aura: true });
       } else if (e.type === 'fortune' && e.phase === 'taken') {
         this.fortuneTaken = now;
+        this.rareGlow = e.rare && !this.calm ? { born: now, spot: 0 } : null;
       } else if (e.type === 'forge' || e.type === 'artifact' || e.type === 'guard') {
         this.rings.push({ born: now, reach: 110, life: 600, aura: true });
       } else if (e.type === 'lightningTemper') {
@@ -1016,39 +1102,46 @@ export class Stage {
       } else if (e.type === 'duelStart') {
         // 다음 비무가 시작되면 앞 비무 막타의 바닥 자국이 마른다
         if (this.groundMark && this.groundMark.dryAt === 0) this.groundMark.dryAt = now;
-        this.duelFinished = false;
-      } else if (e.type === 'duelEnd') {
-        const pal = this.palette();
-        const x = this.width * 0.56;
-        if (e.won) {
-          if (!this.duelFinished) {
-            this.duelFinished = true;
-            const fit = Math.max(0.6, Math.min(1, this.width / 620));
-            const foeX = this.width * (fit < 1 ? 0.76 : 0.72);
-            const ground = Math.round(HEIGHT * GROUND_RATIO);
-            this.groundMark = { x: foeX, y: ground - 5 * fit, size: 118 * fit, angle: (Math.random() - 0.5) * 0.6, dryAt: 0 };
-            this.splash(foeX, ground - 92 * fit, 1, 'finisher', fit, now);
-            this.triggerShake(now, SHAKE_FINISHER_MS, SHAKE_FINISHER_PX);
-          }
-          if (!e.repeat) {
-            this.floaters = addFloater(this.floaters, { text: '승', x, y: 130, born: now, color: pal.ink, size: 72, kind: 'result' });
-            if (!this.calm) {
-              this.hitstopNow = now;
-              this.hitstopUntil = Math.max(this.hitstopUntil, now + HITSTOP_WIN_MS);
-              this.zoomPunch = { born: now, ms: ZOOM_WIN_MS, peak: 1.024, cx: x, cy: HEIGHT * GROUND_RATIO - 95, vignette: false };
-            }
-          }
-        } else {
-          this.floaters = addFloater(this.floaters, { text: '패', x, y: 130, born: now, color: WARN, size: 72, kind: 'result' });
+        this.clearFinish();
+        if (!this.calm && arenaFor(e.foe, e.repeat)) this.opening = { foe: e.foe, born: now };
+        if (this.entered && !this.calm && !e.repeat) {
+          const file = entranceFile(e.foe);
+          if (file) this.entrance = { foe: e.foe, born: now, file, image: sceneImage(file) };
         }
+      } else if (e.type === 'duelEnd') {
+        this.entrance = null;
+        this.strike = null;
+        if (this.ultCutin) this.ultCutin.duration = finishCutin(now - this.ultCutin.born);
+        if (e.repeat) continue;
+        this.floaters = this.floaters.filter((f) => f.kind !== 'hit');
+        if (this.calm) continue;
+        const first = !!e.firstVictory;
+        this.finish = { foe: e.foe, born: now, reason: e.reason, first };
+        if (!e.won) continue;
+        this.victoryGlow = now + (first ? FIRST_VICTORY_BEAT_MS : VICTORY_BEAT_MS);
+        const fit = Math.max(0.6, Math.min(1, this.width / 620));
+        const foeX = this.width * (fit < 1 ? 0.76 : 0.72);
+        const ground = Math.round(HEIGHT * GROUND_RATIO);
+        this.groundMark = { x: foeX, y: ground - 5 * fit, size: 118 * fit, angle: (Math.random() - 0.5) * 0.6, dryAt: 0 };
+        this.splash(foeX, ground - 92 * fit, 1, 'finisher', fit, now);
+        if (this.entered) this.strike = { born: now, weight: 'finisher', to: foeX / this.width };
+        this.triggerShake(now, SHAKE_FINISHER_MS, SHAKE_FINISHER_PX);
+        this.hitstopNow = now;
+        this.hitstopUntil = Math.max(this.hitstopUntil, now + (first ? 96 : HITSTOP_WIN_MS));
+        this.zoomPunch = {
+          born: now, ms: first ? 460 : ZOOM_WIN_MS, peak: first ? 1.055 : 1.024,
+          cx: this.width * 0.56, cy: ground - 95, vignette: first,
+        };
       } else if (e.type === 'ultimate') {
         this.ult = { born: now, damage: e.damage, struck: false };
+        this.floaters = this.floaters.filter(f => f.kind !== 'hit');
       } else if (e.type === 'tourStart') {
+        this.clearFinish();
         this.rings.push({ born: now, reach: 150, life: 700, aura: true });
       } else if (e.type === 'milestone') {
-        this.rings.push({ born: now });
-        // 처음 깨친 초식은 이름이 붓글씨로 뜬다. 한꺼번에 여럿이면 차례로 띄운다
-        if (e.first) {
+        if (this.rings.at(-1)?.born !== now) this.rings.push({ born: now });
+        // 한 권에서 여러 단계를 넘으면 마지막 이름만 남긴다.
+        if (learned.get(e.skill)?.last === e) {
           this.formAt = Math.max(now, this.formAt + FORM_GAP_MS);
           this.forms.push({ text: e.form, at: this.formAt });
         }
@@ -1059,7 +1152,7 @@ export class Stage {
   }
 
   draw(s: G.GameState, now: number): void {
-    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(drawScale() - this.scale) > 0.001) {
+    if (Math.abs((this.canvas.clientWidth || this.clientWidth) - this.clientWidth) > 1 || Math.abs(drawScale(this.clientWidth) - this.scale) > 0.001) {
       this.resize();
     }
     const ctx = this.ctx;
@@ -1069,12 +1162,52 @@ export class Stage {
     const dt = Math.min(0.05, Math.max(0, (now - this.lastDraw) / 1000));
     this.lastDraw = now;
     this.immortal = s.ascended;
+    if (this.entered && s.ascended) {
+      if (!this.trialPrepared && G.tribulationUnlocked(s)) {
+        this.trialPrepared = true;
+        trialFiles.forEach(file => sceneImage(file));
+        if (s.guard) sceneImage(mirrorFile);
+      }
+      if (!this.gatePrepared && (s.rank >= B.IMMORTAL_FOE + B.IMMORTAL_RANK_BOTTOM - 1 || G.trueSummitReached(s))) {
+        this.gatePrepared = true;
+        gateFiles.forEach(file => sceneImage(file));
+      }
+    }
+    // 표지를 걷고 절초를 배운 뒤에만 이 세계의 그림을 준비한다.
+    if (this.entered && !this.calm && G.ultUnlocked(s) && this.formArt?.immortal !== s.ascended) {
+      const image = new Image();
+      image.src = assetUrl(s.ascended ? 'cutin-dragon.webp' : 'cutin-phoenix.webp');
+      this.formArt = { immortal: s.ascended, image };
+    }
+    if (this.calm) this.impact = null;
     const pal = stagePalette(s.ascended);
+    if (s.duel && this.finish) this.clearFinish();
+    // 피해는 이미 판정됐다. 대결 띠와 재사용 대기시간은 두고 무대의 공방만 늦춘다.
+    if (this.ult && this.ult.born !== this.ultCutin?.born) {
+      // 그림이 늦게 도착해도 읽던 이름과 피해량이 도중에 옆으로 튀지 않는다.
+      const image = this.formArt?.image;
+      this.ultCutin = {
+        born: this.ult.born, label: ultFormTitle(s), damage: formatNumber(this.ult.damage),
+        quiet: this.calm || !!s.duel?.repeat, duration: s.duel ? CUTIN_MS : finishCutin(0),
+        image: image?.complete && image.naturalWidth > 0 ? image : undefined,
+      };
+      this.canvas.classList.add('show-form');
+    }
+    if (this.ultCutin && this.calm) this.ultCutin.quiet = true;
+    const card = this.ultCutin;
+    const cutin = card && cutinFrame(now - card.born, card.duration, card.quiet);
+    if (card && !cutin && now >= card.born) {
+      this.ultCutin = null;
+      this.canvas.classList.remove('show-form');
+    }
+    if (!s.duel || this.ultCutin?.quiet || (this.ult && now - this.ult.born >= ULT_STROKE_MS)) this.ult = null;
+    const ultAge = this.ult ? Math.max(0, now - this.ult.born) : -1;
+    const ending = this.finish && finishFrame(now - this.finish.born, this.finish.reason, this.finish.first, this.calm, !!arenaFor(this.finish.foe));
+    if (!ending) this.finish = null;
     // 히트스톱 동안에는 전투 동작과 먹물 방울만 잠깐 멈춰 타격의 무게를 살린다
     const frozen = !this.calm && now < this.hitstopUntil;
     const combatNow = frozen ? this.hitstopNow : now;
-    const combatT = combatNow / 1000;
-    const combatDt = frozen ? 0 : dt;
+    const combatDt = frozen ? 0 : dt * formSpeed(ultAge);
 
     // 결정적 순간의 진행. timing.ts의 시간표와 calm 규칙을 momentFrame이 한곳에서 계산한다
     let mf: MomentFrame | null = null;
@@ -1095,8 +1228,19 @@ export class Stage {
     const foeX = w * (fit < 1 ? 0.76 : 0.72);
     const duel = s.duel;
     const hero = G.heroStats(s);
+    const foeStats = duel && G.duelFoeStats(duel);
+    const motion = this.motion.advance(duel, combatDt, hero.spd, foeStats?.spd ?? 0, foeX - heroX, fit, this.calm,
+      this.entered && !this.ult);
     const breath = G.breathActive(s);
     const realm = Math.min(AURA.length - 1, Math.floor(s.stage / B.SUBSTAGE_NAMES.length));
+    // 반복전은 가벼운 궤적만 쓴다. 표지와 수련 중에는 비무용 그림을 받지 않는다.
+    const technique = this.entered && duel && !duel.repeat && !this.calm ? techniqueFor(realm) : null;
+    if (technique) {
+      this.wantStroke(`duel-ink-${technique}`);
+      this.wantStroke('duel-ink-burst');
+      this.wantStroke('duel-dust');
+    }
+    if (this.calm || motion?.started || (this.strike?.weight !== 'finisher' && (!technique || this.ult))) this.strike = null;
 
     // 터지는 순간과 세게 맞은 순간에는 감쇠하는 붓 떨림이 돌고, 절초·승리·천겁 아홉째에는 살짝 당겨졌다 풀린다
     ctx.save();
@@ -1131,23 +1275,68 @@ export class Stage {
       }
     }
 
-    const bg = backgroundFor(s);
-    this.drawBackground(w, ground, bg, now, pal);
-    this.drawSkyAtmosphere(w, bg, t, s.ascended, breath, heroX, ground - 72 * fit, pal);
-    // 문을 넘은 뒤에는 문이 보이지 않는다
-    // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
-    if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now, s.ascended, mf);
-    // 문이 열려 있으면 등선의 치솟는 획을 미리 받아 둔다. 문을 넘는 순간에 청하면 420ms의 획에 대지 못한다
-    if (G.summitReached(s) && !s.ascended) this.wantStroke('stroke-rise');
-    // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
-    if (s.ascended) {
-      this.marches.length = 0;
-      this.drawIncense(w, s, now);
-      if (G.furnaceUnlocked(s)) this.drawFurnace(w, s, now, pal);
+    // 대면할 상대의 한 장만 준비한다. 결전지 로드 중이나 실패 시에는 평소 무대가 남는다.
+    const arena = duel ? arenaFor(duel.foe, duel.repeat, duel.tour) : this.finish ? arenaFor(this.finish.foe) : undefined;
+    // 다음 상대의 한 장만 준비한다. 비무첩을 열지 않고 도전해도 첫 박자에 쓸 수 있다.
+    if (this.entered && !this.calm && !duel && G.duelUnlocked(s) && !G.allFoesBeaten(s)) {
+      const file = entranceFile(s.rank);
+      if (file) sceneImage(file);
     }
-    this.drawMist(w, bg, now);
-    if (!s.ascended) this.drawSect(w, ground, s, now, pal);
-    this.drawForegroundAtmosphere(w, bg, t, s.ascended, pal);
+    const next = arena ?? (!duel && G.duelUnlocked(s) && !G.allFoesBeaten(s) ? arenaFor(s.rank) : undefined);
+    if (this.entered && next) {
+      this.wantBackground(arenaFile(next));
+      if (!this.calm) {
+        this.wantBackground(showdownFile(next));
+        const actions = sprites.rivalActions[next.id];
+        this.wantFoe(actions.attack);
+        this.wantFoe(actions.bow);
+      }
+    }
+    // 복귀 중이던 비무에는 등장 장면을 재생하지 않는다. 늦게 도착한 그림은 다음 판에서 쓴다.
+    const intro = this.opening;
+    const faces = intro && arena && this.backgrounds.get(showdownFile(arena));
+    const heroArt = card ? card.image : this.formArt?.image;
+    // 같은 프레임의 도전 입력은 requestAnimationFrame의 시각보다 몇 ms 늦을 수 있다.
+    // 아직 첫 획도 못 그린 대면을 끝난 장면으로 지우지 않는다.
+    const introAge = intro ? Math.max(0, now - intro.born) : -1;
+    const frame = intro && arena && !this.calm && !card?.quiet &&
+      (duel?.foe === intro.foe || (cutin && this.finish?.foe === intro.foe))
+      ? openingFrame(introAge, card ? Math.max(0, now - card.born) : undefined, card?.duration) : null;
+    const clash = faces && heroArt?.naturalWidth ? frame : null;
+    if (intro && (!frame || (!clash && (introAge > 320 || card)))) this.opening = null;
+    if (intro) this.canvas.classList.toggle('showdown', !!clash);
+    const finalStand = !!arena && !!duel && !!foeStats && lastStand(duel.foeHp, foeStats.hp);
+    const plate = arena && this.backgrounds.get(arenaFile(arena));
+    if (!plate || motion?.started) this.arenaSince = null;
+    if (plate && motion && this.arenaSince === null) this.arenaSince = now;
+    const age = this.arenaSince === null ? 0 : (now - this.arenaSince) / 1000;
+    const opacity = (this.calm ? 1 : Math.min(1, age / 0.28)) * (ending?.alpha ?? 1);
+    if (!plate || opacity < 1) {
+      const bg = backgroundFor(s);
+      this.drawBackground(w, ground, bg, now, pal);
+      this.drawSkyAtmosphere(w, bg, t, s.ascended, breath, heroX, ground - 72 * fit, pal);
+      // 문을 넘은 뒤에는 문이 보이지 않는다
+      // 선방 1위를 꺾으면 같은 자리에 선계의 문이 열린다
+      if ((G.summitReached(s) && !s.ascended) || G.trueSummitReached(s)) this.drawGate(w, now, s.ascended, mf);
+      // 문이 열려 있으면 등선의 치솟는 획을 미리 받아 둔다. 문을 넘는 순간에 청하면 420ms의 획에 대지 못한다
+      if (G.summitReached(s) && !s.ascended) this.wantStroke('stroke-rise');
+      // 선계에는 하계의 전각과 제자가 없다. 문파가 올리는 향화의 연기만 구름 너머에서 올라온다
+      if (s.ascended) {
+        this.marches.length = 0;
+        this.drawIncense(w, s, now);
+        if (G.furnaceUnlocked(s)) this.drawFurnace(w, s, now, pal);
+      }
+      this.drawMist(w, bg, now);
+      if (!s.ascended) this.drawSect(w, ground, s, now, pal);
+      this.drawForegroundAtmosphere(w, bg, t, s.ascended, pal);
+    }
+    if (plate && arena && opacity > 0) {
+      if (this.canvas.dataset.arena !== arena.id) this.canvas.dataset.arena = arena.id;
+      drawArena(ctx, plate, arena, w, HEIGHT, ground, foeX, fit, opacity,
+        t, age, finalStand, this.calm);
+    } else if (this.canvas.dataset.arena) {
+      delete this.canvas.dataset.arena;
+    }
 
     // 기운이 모이는 동안 둘레가 어두워져서 기운이 도드라진다 (천겁은 먹구름 덮임으로 따로 그린다)
     if (mf && mf.kind !== 'kalpa' && mf.dim > 0.005) {
@@ -1159,69 +1348,82 @@ export class Stage {
     this.drawGroundMarks(ground, heroX, fit, now, mf, pal);
 
     // 공격 동작. 실제 피해는 틱마다 이어지고, 동작은 보기 좋은 빠르기로만 보여 준다
+    // 시작 사건에서만 입장한다. 저장에서 이어 받은 비무나 절초가 끝난 뒤에 다시 나타나지 않는다.
+    const entryAge = this.entrance ? Math.max(0, (now - this.entrance.born) / 1000) : Infinity;
+    if (!duel || duel.foe !== this.entrance?.foe || this.calm || this.ult || card || entryAge >= 1.05) this.entrance = null;
+    const entry = this.entrance;
+    if (entry && !entry.image && entryAge < .32) entry.image = sceneImage(entry.file);
+    const wind = entry && duel ? windFrame(duel, entryAge, this.calm) : undefined;
+    const arrival = entry && duel ? arrivingMaster(duel, entryAge, this.calm) : undefined;
+    const banner = arrival && entry?.image ? masterLayout(w, fit, entryAge) : null;
     let pose: Pose = 'meditate';
     let heroShift = 0;
     let foeShift = 0;
     let foeStruck = false;
     let swing = -1;
     let slashTurn = 0;
-    if (duel) {
-      if (duel.elapsed < this.lastDuelElapsed) {
+    if (duel && motion) {
+      if (motion.started) {
         if (this.groundMark && this.groundMark.dryAt === 0) this.groundMark.dryAt = now;
-        this.duelFinished = false;
+        this.foeFlash = this.heroFlash = -Infinity;
+        this.floaters = this.floaters.filter(f => f.kind !== 'hit');
+        this.impact = null;
       }
-      this.lastDuelElapsed = duel.elapsed;
-      const heroBeat = Math.min(hero.spd, 2);
-      const foeBeat = Math.min(G.duelFoeStats(duel).spd, 1.8);
-      const hp = (combatT * heroBeat) % 1;
-      const fp = (combatT * foeBeat + 0.5) % 1;
-      if (hp >= 0.08 && hp < 0.34) swing = (hp - 0.08) / 0.26;
-      slashTurn = Math.floor(combatT * heroBeat) % 2;
-
-      // 검이 닿는 순간마다 강약(평타·강타·막타)에 맞춰 먹물이 튀고 그 한 번의 피해가 뜬다
-      const heroBeatIndex = Math.floor(combatT * heroBeat);
-      if (hp >= 0.2 && heroBeatIndex !== this.lastHeroBeat) {
-        this.lastHeroBeat = heroBeatIndex;
-        this.onHit?.();
-        // 검이 닿는 그 순간에만 붉은 기가 잠깐 스친다
+      heroShift = motion.heroShift;
+      foeShift = motion.foeShift - (wind?.slide ?? 0) * fit;
+      swing = motion.hero.swing;
+      slashTurn = Math.abs(motion.hero.index % 2);
+      if (motion.hero.hit && !this.ult) {
         this.foeFlash = now;
-        const hitDmg = (hero.atk * hero.spd) / heroBeat;
-        const foeStats = G.duelFoeStats(duel);
-        const formBurst = G.milestoneCount(s.skills.swordArt) > 0 && heroBeatIndex % 4 === 3;
-        const weight = hitWeight({ damage: hitDmg, foeHp: duel.foeHp, foeMaxHp: foeStats.hp, formBurst });
-        const slashColor = s.weapon > 0 ? `rgb(${auraOf(realm)})` : pal.ink;
-        this.splash(foeX, ground - 92 * fit, 1, weight, fit, now, { heroX, ground, slashTurn, color: slashColor });
-        if (weight === 'finisher') {
-          this.duelFinished = true;
-          this.groundMark = { x: foeX, y: ground - 5 * fit, size: 118 * fit, angle: (Math.random() - 0.5) * 0.6, dryAt: 0 };
-          this.triggerShake(now, SHAKE_FINISHER_MS, SHAKE_FINISHER_PX);
+        const hitDmg = (hero.atk * hero.spd) / motion.hero.beat;
+        const formBurst = G.milestoneCount(s.skills.swordArt) > 0 && motion.hero.index % 4 === 3;
+        const weight = duel.repeat ? 'light' : hitWeight({ damage: hitDmg, foeHp: duel.foeHp, formBurst });
+        if (this.entered) {
+          const cue = duel.repeat ? 'repeat' : motion.move === 'counter' ? 'counter' : techniqueFor(realm);
+          this.onHit?.(cue, weight === 'heavy');
         }
-        this.floaters = addFloater(this.floaters, {
+        if (!this.calm && weight === 'heavy') {
+          this.hitstopNow = now;
+          this.hitstopUntil = Math.max(this.hitstopUntil, now + 42);
+          this.triggerShake(now, 120, 1.6);
+        }
+        this.splash(foeX - foeShift, ground - 92 * fit, 1, weight, fit, now);
+        if (technique) {
+          this.strike = {
+            born: now, weight, from: (heroX + heroShift) / w, to: (foeX - foeShift) / w,
+            turn: slashTurn ? 1 : -1, style: technique, counter: motion.move === 'counter',
+          };
+        }
+        const heavy = weight === 'heavy';
+        if (!cutin && !clash) this.floaters = addFloater(this.floaters, {
           text: formatNumber(hitDmg),
-          x: foeX + (Math.random() - 0.5) * 36 * fit,
-          y: ground - 150 * fit,
+          ...hitPosition(w, foeX - foeShift, ground, fit, heavy),
           born: now,
           color: pal.ink,
-          size: 15,
+          size: heavy ? 17 : 15,
           kind: 'hit',
+          heavy,
         });
       }
-      const foeBeatIndex = Math.floor(combatT * foeBeat + 0.5);
-      if (fp >= 0.12 && foeBeatIndex !== this.lastFoeBeat) {
-        this.lastFoeBeat = foeBeatIndex;
-        this.splash(heroX, ground - 86 * fit, -1, 'light', fit, now);
-      }
-      const attacking = hp < 0.34;
-      const struck = !attacking && fp < 0.22;
-      pose = attacking ? 'attack' : struck ? 'hit' : 'stance';
-      heroShift = attacking ? Math.sin((hp / 0.34) * Math.PI) * 12 : struck ? -6 : 0;
-      foeShift = fp < 0.25 ? Math.sin((fp / 0.25) * Math.PI) * 16 : 0;
-      if (struck) this.heroFlash = now;
-      // 전에는 검을 휘두르는 동안 매 프레임 붉은 기를 새로 걸어서, 비무하는 시간의 40%쯤 상대가 통째로 붉게 덮여 있었다(사용자가 짚었다).
-      // 이제 검이 닿는 순간에만 걸고 짧게 옅어진다. 맞은 자리는 먹물 자국이 보여 준다
+      if (this.ult) swing = -1;
+      pose = this.ult ? (ultAge < 330 ? 'attack' : 'stance')
+        : swing >= 0 ? 'attack' : motion.foe.recoil > 0 ? 'hit' : 'stance';
       foeStruck = now - this.foeFlash < FOE_FLASH_MS;
     } else {
-      this.lastDuelElapsed = Infinity;
+      if (ending) {
+        pose = ending.pose;
+        heroShift = ending.heroShift * fit;
+        foeShift = -ending.recoil * fit;
+        swing = ending.swing;
+        slashTurn = 1;
+      }
+    }
+
+    // 잔상과 지면의 파편은 두 인물, 피해 숫자, 비무첩보다 뒤에 그린다.
+    if (this.strike) {
+      const frame = aftershockFrame(now - this.strike.born, this.strike.weight);
+      if (frame) drawAftershock(ctx, this.strike, frame, w, ground, fit, s.ascended, this.duelInk, this.strokes.get('duel-dust'));
+      else this.strike = null;
     }
 
     // 생사경에서는 기운이 화면 전체를 덮는다. 숨 쉬듯 짙어졌다 옅어진다
@@ -1256,14 +1458,23 @@ export class Stage {
       }
     }
 
-    // 현경부터는 좌선할 때 몸이 허공에 뜬다
-    const hover = realm >= HOVER_REALM && pose === 'meditate' ? (18 + (this.calm ? 0 : Math.sin(t * 1.3) * 4)) * fit : 0;
+    // 돌파 때는 옛 차림으로 기운을 모은다. 새 옷을 꺼낼 때까지 손끝과 부양 높이도 옛 자세에 맞춘다.
+    const gathering = !this.calm && mf && mf.phase === 'gather' && mf.kind !== 'kalpa';
+    this.dressFor(realm, pose, !!gathering);
+    const seated = this.entered && pose === 'meditate';
+    const dressedRealm = this.dressedRealm;
+    const seat = meditationArt[dressedRealm];
+    const seatedImage = seated ? this.wantHero(seat) : null;
+    this.breathCycles = nextBreath(this.breathCycles, dt, breath, this.calm);
+    const practice = seated ? meditationFrame(dressedRealm, this.breathCycles, breath, this.calm) : null;
+    const hover = (practice?.lift ?? 0) * fit;
 
     // 주인공의 기운
-    const auraY = ground - hover - (pose === 'meditate' ? 46 : 78) * fit;
-    const pulse = 0.5 + 0.5 * Math.sin(t * (breath ? 6 : 1.6));
+    const auraX = heroX + heroShift + walkX;
+    const auraY = ground - hover - walkLift - (pose === 'meditate' ? 46 : 78) * fit;
+    const auraTime = this.calm ? 0 : t;
+    const pulse = practice?.inhale ?? 0.5 + 0.5 * Math.sin(auraTime * (breath ? 6 : 1.6));
     // 돌파 장면에서는 기운이 작게 뭉쳤다가 터지면서 크게 번진다
-    const gathering = !this.calm && mf && mf.phase === 'gather' && mf.kind !== 'kalpa';
     const squeeze = mf && !this.calm ? (gathering ? 1 - 0.5 * gather : 1 + 0.6 * Math.max(0, 1 - Math.max(0, afterGather) / 500)) : 1;
     const radius = (62 + Math.min(s.stage, 7) * 5 + pulse * (breath ? 9 : 4)) * fit * squeeze;
     const strength = Math.min(0.95, 0.2 + Math.min(s.stage, 8) * 0.035 + (breath ? 0.12 : 0) + (gathering ? 0.5 * gather : 0));
@@ -1272,17 +1483,17 @@ export class Stage {
     // 크기를 달리한 두 겹을 다른 빠르기로 돌려 한 장을 돌리는 티가 나지 않게 한다.
     // 아래에는 지금까지의 둥근 빛을 옅게 깔아 소용돌이의 빈틈이 하얗게 뚫려 보이지 않게 한다
     const swirl = this.ink('aura-swirl', `rgb(${auraOf(realm)})`);
-    const glow = ctx.createRadialGradient(heroX, auraY, radius * 0.15, heroX, auraY, radius);
+    const glow = ctx.createRadialGradient(auraX, auraY, radius * 0.15, auraX, auraY, radius);
     const under = swirl ? AURA_UNDER : 1;
     glow.addColorStop(0, `rgba(${auraOf(realm)}, ${strength * under})`);
     glow.addColorStop(0.7, `rgba(${auraOf(realm)}, ${strength * 0.45 * under})`);
     glow.addColorStop(1, `rgba(${auraOf(realm)}, 0)`);
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(heroX, auraY, radius, 0, Math.PI * 2);
+    ctx.arc(auraX, auraY, radius, 0, Math.PI * 2);
     ctx.fill();
     if (swirl) {
-      const turn = this.calm ? 0 : t * (breath ? 0.9 : 0.22);
+      const turn = practice?.turn ?? auraTime * (breath ? 0.9 : 0.22);
       const layers: [number, number, number][] = [
         [AURA_SWIRL_REACH, -turn, AURA_SWIRL_ALPHA],
         [AURA_SWIRL_REACH * 0.62, -turn * 1.7 + 2.1, AURA_SWIRL_ALPHA * 0.8],
@@ -1290,7 +1501,7 @@ export class Stage {
       for (const [reach, angle, alpha] of layers) {
         const size = radius * reach * 2;
         ctx.save();
-        ctx.translate(heroX, auraY);
+        ctx.translate(auraX, auraY);
         ctx.rotate(angle);
         ctx.globalAlpha = Math.min(1, strength * alpha);
         ctx.drawImage(swirl, -size / 2, -size / 2, size, size);
@@ -1299,11 +1510,17 @@ export class Stage {
       ctx.globalAlpha = 1;
     }
 
+    if (walk >= 1 && !gathering) {
+      const victory = ending?.victory ?? 0;
+      const size = practice ? practice.haloRadius * fit : Math.min(radius, 98 * fit) * (0.9 + victory * 0.19);
+      const center = practice ? ground - hover - practice.haloHeight * fit : auraY - (pose === 'meditate' ? 25 : 5) * fit;
+      drawRealmAura(ctx, realm, auraX, center, size, auraTime, !!duel, victory);
+    }
     // 뚫은 경맥은 기운의 둘레를 도는 점으로 보인다
     // 받은 기운 방울을 기운의 색으로 물들여 쓴다. 전에는 동그라미 점이었다
     for (let i = 0; i < s.meridians; i++) {
-      const angle = t * 0.8 + (i / B.MERIDIANS.length) * Math.PI * 2;
-      const mx = heroX + Math.cos(angle) * radius * 0.82;
+      const angle = auraTime * 0.8 + (i / B.MERIDIANS.length) * Math.PI * 2;
+      const mx = auraX + Math.cos(angle) * radius * 0.82;
       const my = auraY + Math.sin(angle) * radius * 0.82;
       const drop = this.ink(MOTES[i % MOTES.length], `rgb(${auraOf(realm)})`);
       if (drop) {
@@ -1317,7 +1534,8 @@ export class Stage {
       }
     }
 
-    this.drawMotes(heroX, auraY, radius * 0.8, t, s, pal);
+    this.drawMotes(auraX, auraY, radius * 0.8, practice ? this.breathCycles * 5 : auraTime, s, pal);
+    if (!this.calm && mf?.kind === 'major') drawRealmBurst(ctx, realm, heroX, auraY, fit, mf);
 
     // 사방의 기운이 주인공에게 빨려 든다
     if (gathering) {
@@ -1362,37 +1580,77 @@ export class Stage {
       }
     }
 
-    // 기운이 터질 때 복장을 바꾼다. 같은 복장의 첫 공격·피격 자세도 바로 그릴 수 있게 한다.
-    const costume = gathering && this.costume >= 0 ? this.costume : costumeFor(s.stage);
-    if (costume !== this.costume) {
-      this.costume = costume;
-      this.hero.clear();
-      for (const frame of Object.values(sprites.heroes[costume])) this.wantHero(frame);
+    let info = sprites.heroes[this.costume][pose];
+    let image = this.wantHero(info);
+    let unit = COSTUME_UNIT[this.costume];
+    if (seatedImage) {
+      image = seatedImage;
+      info = { file: seat.file, width: image.naturalWidth, height: image.naturalHeight, sourceHeight: seat.height, anchorX: .5 };
+      unit = 1;
     }
-    const info = sprites.heroes[this.costume][pose];
-    const image = this.wantHero(info);
+    let move: HeroMove | undefined;
+    // 같은 옷의 세 자세만 준비한다. 다음 옷을 읽는 동안은 기존 동작을 유지한다.
+    if (technique && motion && this.costume === costumeFor(s.stage)) {
+      const poses = sprites.heroMotions[this.costume];
+      this.wantHero(poses.strike);
+      this.wantHero(poses.evade);
+      this.wantHero(poses.counter);
+      const action = motion.move;
+      // 검기는 기존의 들어 올리는 자세에서 뻗는 자세로 넘어간다.
+      const raising = action === 'strike' && technique === 'sword' && motion.hero.phase < 0.13;
+      if (action && !raising) {
+        const frame = this.wantHero(poses[action]);
+        if (frame) {
+          move = action;
+          info = poses[action];
+          image = frame;
+          // 같은 줄의 세 동작은 같은 비율로 그려서, 몸을 낮출 때 키도 함께 낮아진다.
+          unit = 149 / poses.strike.sourceHeight;
+        }
+      }
+    }
+    if (this.canvas.dataset.heroMove !== move) {
+      if (move) this.canvas.dataset.heroMove = move;
+      else delete this.canvas.dataset.heroMove;
+    }
+    if (motion?.foe.hit && move === 'evade') this.onHit?.('evade', false);
+    if (motion?.foe.hit && move !== 'evade' && !this.ult) {
+      this.heroFlash = now;
+      this.splash(heroX + heroShift, ground - 86 * fit, -1, 'light', fit, now);
+    }
+    if (!image && (pose === 'hit' || pose === 'attack')) {
+      info = sprites.heroes[this.costume].stance;
+      image = this.wantHero(info);
+    }
     // 발밑의 옅은 그림자. 인물이 바닥에 붙어 보이게 한다
-    if (image || duel) {
+    if (image || duel || ending) {
       ctx.fillStyle = `rgba(${pal.inkRgb}, 0.16)`;
       ctx.beginPath();
       // 떠 있을 때는 그림자가 작고 옅다
       const lifted = hover > 0 ? 0.72 : 1;
       if (walk >= 1) {
-        ctx.ellipse(heroX + heroShift, ground + 2, (pose === 'meditate' ? 50 : 44) * fit * lifted, 7 * fit * lifted, 0, 0, Math.PI * 2);
+        ctx.ellipse(heroX + heroShift, ground + 2, (move === 'counter' ? 69 : move ? 57 : pose === 'meditate' ? 50 : 44) * fit * lifted, 7 * fit * lifted, 0, 0, Math.PI * 2);
         ctx.fill();
       }
-      if (duel) {
+      const opponent = duel ?? this.finish;
+      if (opponent) {
+        ctx.globalAlpha = ending?.alpha ?? 1;
         ctx.beginPath();
-        ctx.ellipse(foeX - foeShift, ground + 2, foeLook(duel.foe, duel.tour).shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
+        ctx.ellipse(foeX - foeShift, ground + 2, foeLook(opponent.foe, duel?.tour).shadow * fit, 7 * fit, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
       }
     }
+
+    // 등장 문양은 두 사람 뒤에 깐다. 파고드는 주먹까지 가리지 않게 한다.
+    if (wind && entry) drawWind(ctx, wind, foeX, ground, fit, entry.image);
+    if (arrival) drawArrival(ctx, arrival, foeX - foeShift, ground, fit, entryAge, this.ink('stroke-ring', '#ffda83'));
 
     // 주인공
     if (image) {
       // 멀리 있을 때는 작고 옅다. 그림은 오른쪽을 보고 있어서 걸어 나올 때는 뒤집는다
       const near = walk >= 1 ? 1 : 0.42 + 0.58 * walk;
-      const size = (pose === 'meditate' ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
+      const size = (pose === 'meditate' && !seatedImage ? MEDITATE_SCALE[this.costume] : 1) * fit * near;
       // 합체에 오르면 등 뒤에 법상이 뜬다. 가장 먼저 그려서 모든 것의 뒤에 선다
       if (s.ascended && s.stage >= B.STAGE_BRANCH && walk >= 1) {
         const form = sprites.heroes[this.costume].stance;
@@ -1402,7 +1660,11 @@ export class Stage {
           this.drawSprite(giant, form, heroX - DHARMA.back * fit, ground + DHARMA.drop * fit, DHARMA.scale * fit, false, DHARMA.alpha * breathe, COSTUME_UNIT[this.costume]);
         }
       }
-      // 화신에 오르면 분신이 계단 아래에 앉아 하계의 문파를 굴린다. 같은 몸이 옅게 하나 더 보인다
+      if (practice && !mf) {
+        const leaf = this.particles.get(dressedRealm < 2 ? 'fx-leaf-0' : dressedRealm % 2 ? 'fx-petal-0' : 'fx-petal-1');
+        drawBreathField(ctx, practice, auraX, ground + 1, fit, leaf);
+      }
+      // 분신이 하계를 맡으면 장부를 읽고, 쉬는 동안에는 원래 모습으로 좌선한다.
       if (s.ascended && s.peak >= B.STAGE_AVATAR) {
         const seat = sprites.heroes[this.costume].meditate;
         const double = this.wantHero(seat);
@@ -1416,23 +1678,32 @@ export class Stage {
           ctx.fillStyle = halo;
           ctx.fillRect(ax - reach, ay - 44 * fit - reach, reach * 2, reach * 2);
           const breathe = this.calm ? 1 : 0.9 + 0.1 * Math.sin(now / 1500);
-          this.drawSprite(double, seat, ax, ay, MEDITATE_SCALE[this.costume] * AVATAR_SPOT.scale * fit, false, AVATAR_SPOT.alpha * breathe, COSTUME_UNIT[this.costume]);
+          ctx.save();
+          ctx.globalAlpha *= 0.82;
+          const managing = this.entered && s.autoSect && paintSteward(ctx, 1, ax, ay, 125 * fit, this.calm ? 0 : now);
+          ctx.restore();
+          if (!managing) this.drawSprite(double, seat, ax, ay, MEDITATE_SCALE[this.costume] * AVATAR_SPOT.scale * fit, false, AVATAR_SPOT.alpha * breathe, COSTUME_UNIT[this.costume]);
         }
       }
       // 벼린 법보는 등 뒤에 떠 있다. 몸보다 먼저 그려서 옷자락 뒤로 간다
-      if (s.ascended && s.artifacts > 0 && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, G.sealed(s, 'artifact'), fit, now);
-      const heroBreathe = pose === 'meditate' || pose === 'stance' ? breatheScale(combatNow, 1700, 0.013, 0, this.calm) : 1;
-      this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), COSTUME_UNIT[this.costume], heroBreathe);
+      if (s.ascended && (s.artifacts > 0 || s.guard) && walk >= 1) this.drawArtifacts(heroX + heroShift, ground - hover, pose === 'meditate', s.artifacts, s.guard, G.sealed(s, 'artifact'), fit, now);
+      const shown = move ?? pose;
+      const heroBreathe = !seatedImage && (shown === 'meditate' || shown === 'stance') ? breatheScale(combatNow, 1700, 0.013, 0, this.calm) : 1;
+      this.drawSprite(image, info, heroX + heroShift + walkX, ground - hover - walkLift, size, walk < 1 && walkX > 4, Math.min(1, 0.25 + walk * 1.5), unit, heroBreathe);
+      if (practice && !mf && seatedImage) {
+        drawPalmLight(ctx, practice, auraX, ground - hover + 2, seat.height * size, seat.height * size * info.width / info.height);
+      }
       // 원영에 오르면 머리 위에 작은 원영이 앉아 있다
       if (s.stage >= B.STAGE_BEAST && walk >= 1) {
         const bob = this.calm ? 0 : Math.sin(now / 1300) * 1.2 * fit;
-        this.drawNascent(heroX + heroShift + NASCENT_SHIFT[pose] * fit, ground - hover - NASCENT_HEIGHT[pose] * fit + bob, fit);
+        const above = seatedImage ? seat.height + 20 : NASCENT_HEIGHT[shown];
+        this.drawNascent(heroX + heroShift + NASCENT_SHIFT[shown] * fit, ground - hover - above * fit + bob, fit);
       }
       // 금단에 오르면 단전에 금빛 단이 비친다. 숨 쉬듯 밝아졌다 가라앉는다
       if (s.stage >= B.STAGE_FURNACE && walk >= 1) {
-        const cx = heroX + heroShift + CORE_SHIFT[pose] * fit;
-        const cy = ground - hover - CORE_HEIGHT[pose] * fit;
-        const breathe = this.calm ? 0.75 : 0.75 + 0.25 * Math.sin(now / 900);
+        const cx = heroX + heroShift + CORE_SHIFT[shown] * fit;
+        const cy = ground - hover - CORE_HEIGHT[shown] * fit;
+        const breathe = practice ? .5 + .5 * pulse : this.calm ? 0.75 : 0.75 + 0.25 * Math.sin(now / 900);
         const reach = 15 * fit;
         const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach);
         glow.addColorStop(0, `rgba(255, 236, 170, ${0.95 * breathe})`);
@@ -1444,7 +1715,7 @@ export class Stage {
     } else {
       this.drawFigure(heroX + heroShift, ground, {
         color: `rgb(${auraOf(realm)})`,
-        seated: !duel,
+        seated: !duel && !ending,
         facing: 1,
         sword: G.duelUnlocked(s),
         weapon: s.weapon,
@@ -1453,31 +1724,34 @@ export class Stage {
       }, pal);
     }
 
-    // 영수. 주인공보다 앞에 앉아 있어서 나중에 그린다
-    if (G.beastUnlocked(s) && walk >= 1) {
-      const bx = heroX + BEAST_SPOT.side * fit;
-      const by = ground + BEAST_SPOT.drop * fit;
-      // 주인공이 두 번 칠 때 한 번, 같은 박자에 덮친다
-      const beat = duel ? t * Math.min(hero.spd, 2) : 0;
-      const phase = beat % 1;
-      // 금제로 봉한 영수는 앉아만 있다
-      const leaping = !!duel && Math.floor(beat) % 2 === 1 && phase < 0.42 && !this.calm && !G.sealed(s, 'beast');
-      ctx.fillStyle = `rgba(${pal.inkRgb}, 0.14)`;
-      ctx.beginPath();
-      if (leaping) {
-        const p = Math.sin((phase / 0.42) * Math.PI);
-        const pounce = this.beasts.get('pounce');
-        ctx.ellipse(bx + BEAST_LEAP.reach * 0.5 * p * fit, by + 1, 30 * fit, 5 * fit, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (pounce) this.drawSprite(pounce, sprites.beast.pounce, bx - 26 * fit + BEAST_LEAP.reach * p * fit, by - BEAST_LEAP.lift * p * fit, fit, false, 1, BEAST_UNIT);
-      } else {
-        const sit = this.beasts.get('sit');
-        ctx.ellipse(bx, by + 1, 22 * fit, 5 * fit, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (sit) this.drawSprite(sit, sprites.beast.sit, bx, by, fit, false, 1, BEAST_UNIT, breatheScale(now, 1250, 0.018, 0.7, this.calm));
+    // 영수는 한 걸음 뒤에서 따라와 발치에 앉는다. 금제 중에는 수련을 해도 뛰지 않는다.
+    if (this.entered && G.beastUnlocked(s)) {
+      const form = formOf(s.beast);
+      if (form !== this.tigerForm) {
+        this.tigerForm = form;
+        this.tigerAt = now;
+        for (let i = 0; i < 6; i++) sceneImage(tigerFile(form, i));
       }
+      const sealed = G.sealed(s, 'beast');
+      const arrival = this.calm || sealed || duel ? 1 : approach(now - this.tigerAt);
+      const returning = walk < 1 && !this.calm && !sealed;
+      const follow = returning ? Math.abs(walkX) + (1 - walk) * 95 * fit : (1 - arrival) * 176 * fit;
+      const beat = duel ? combatNow / 1000 * Math.min(hero.spd, 2) : 0;
+      const { pose: step, leap } = tigerStep(follow > 1 ? follow / (80 * fit) : 0, this.calm, sealed, beat);
+      const motion = sealed ? 'sealed' : step === 1 ? 'leap' : step ? 'walk' : 'sit';
+      const mark = `${form + 1}-${motion}`;
+      if (this.canvas.dataset.tiger !== mark) this.canvas.dataset.tiger = mark;
+      // 비무 중에는 뒷발을 따라 뛴다. 낮게 내미는 주먹과 상대 사이를 비워 둔다.
+      const side = duel || ending ? BEAST_SPOT.guard + BEAST_LEAP.reach * leap : BEAST_SPOT.side + form * 8;
+      const bx = heroX + side * fit
+        + (returning && walkX > 0 ? follow : -follow) + (sealed ? 0 : heroShift * 0.24);
+      const by = ground + BEAST_SPOT.drop * fit - (returning ? walkLift : 0);
+      paintTiger(ctx, form, bx, by, forms[form].size * fit * (returning ? 0.45 + walk * 0.55 : 1),
+        step, leap * BEAST_LEAP.lift * fit, returning && walkX > 0, sealed);
+    } else if (this.tigerForm >= 0) {
+      this.tigerForm = -1;
+      delete this.canvas.dataset.tiger;
     }
-
     // 천겁의 먹구름과 번개. 하늘에서 주인공의 머리 위로 꺾이며 떨어지고, 바닥에 그을린 자국을 남긴다
     if (mf && mf.kind === 'kalpa' && mf.dim > 0.005) {
       ctx.fillStyle = `rgba(26, 30, 44, ${0.58 * mf.dim})`;
@@ -1558,7 +1832,7 @@ export class Stage {
     // 검기. 검끝이 지나간 궤적이 받은 반달형 붓 자국으로 남는다. 내려베기와 올려베기가 한 번씩 번갈아 나오고,
     // 둘 다 상대 쪽으로 부푼다. 호의 중심에서 부채꼴로 잘라 시작점에서 끝점까지 쓸어 가며 드러내서 검이 실제로 지나가는 것처럼 보인다.
     // 병기가 좋을수록 크고 짙고, 목검은 먹색이다. 전에는 곧은 사선 붓 자국(stroke-slash)을 네모로 잘라 드러내서 그어 놓은 것처럼 보였다
-    if (swing >= 0) {
+    if (swing >= 0 && !this.calm && move !== 'counter' && (!technique || technique === 'sword')) {
       const color = s.weapon > 0 ? `rgb(${auraOf(realm)})` : pal.ink;
       const arc = SLASH_ARCS[slashTurn];
       const brush = this.ink(arc.name, color);
@@ -1592,31 +1866,75 @@ export class Stage {
     // 상대는 겨루는 동안에만 선다. 전에는 겨루기 전에도 다음 상대를 옅게 세우고 머리 위에 이름을 달았는데,
     // 누구와 겨룰지는 비무 책갈피에 있고 겨루면 대결 띠에 이름이 뜨니 무대가 붐비기만 했다(사용자가 짚었다).
     // 겨루기가 시작되면 잠깐 사이에 짙어지며 들어선다
-    if (duel) {
-      const foe = duel.foe;
+    const visibleFoe = duel?.foe ?? this.finish?.foe;
+    if (this.canvas.dataset.arrival !== arrival?.name) {
+      if (arrival) this.canvas.dataset.arrival = arrival.name;
+      else delete this.canvas.dataset.arrival;
+    }
+    let rivalPose: OpponentMove | undefined;
+    if (visibleFoe !== undefined) {
+      const foe = visibleFoe;
       const kind = G.foeKind(foe);
-      const enter = this.calm ? 1 : Math.min(1, duel.elapsed / FOE_ENTER_SECONDS);
-      // 상대마다의 그림을 고른다. 아직 받지 못했으면 같은 체형의 처음 그림을 대신 그린다
-      const tour = !!duel.tour;
+      const enter = motion ? (this.calm ? 1 : Math.min(1, motion.elapsed / FOE_ENTER_SECONDS)) : ending?.alpha ?? 0;
+      // 새 원화가 늦거나 실패하면 비무첩과 같은 경지·체형의 기존 그림을 쓴다.
+      const tour = !!duel?.tour;
       let look = foeLook(foe, tour);
+      const stance = look;
+      const foeLift = wind ? Math.min(wind.lift, Math.max(0, 205 - look.info.sourceHeight * look.unit)) * fit : 0;
       let foeArt = this.wantFoe(look.info);
+      // 비무첩을 펼치는 것만으로는 자세를 받지 않는다. 대회는 판 사이에 바로 다음 상대가 선다.
+      if (duel && this.entered && !duel.repeat && !this.calm) {
+        if (arena) this.wantFoe(sprites.rivalHits[arena.id]);
+        else {
+          const moves = opponentActions[stance.info.file];
+          if (moves) {
+            this.wantFoe(moves.hit);
+            this.wantFoe(moves.attack);
+            if (!tour) this.wantFoe(moves.bow);
+          }
+        }
+      }
       if (!foeArt) {
-        const standIn = foeStandIn(foe, tour);
+        let standIn = originalFoe(foe, tour);
+        if (standIn.info.file === look.info.file) {
+          standIn = !tour && G.immortalFoe(foe)
+            ? { info: sprites.immortalFoe[kind], unit: IMMORTAL_SHEETS[0].unit, shadow: IMMORTAL_FOE_SHADOW[kind] }
+            : mortalLook(sprites.foe[kind], UNIT, kind);
+        }
         const ready = this.wantFoe(standIn.info);
         if (ready) {
           look = standIn;
           foeArt = ready;
         }
       }
+      // 대결 띠의 얼굴은 대기 자세에서만 잘라 낸다. 동작 그림을 기다릴 때도 대기 자세를 유지한다.
+      this.duelFoeArt = foeArt ? { image: foeArt.image, file: look.info.file } : null;
+      const ultHit = ultAge >= ULT_CONTACT_MS && ultAge < ULT_CONTACT_MS + 170;
+      const action = ultHit ? 'hit' : motion?.opponentMove ?? ending?.action;
+      if (action && !this.calm) {
+        const pose = opponentPose(stance, action, arena?.id);
+        const art = pose && this.wantFoe(pose.info);
+        if (art && pose) {
+          rivalPose = action;
+          look = pose;
+          foeArt = art;
+        }
+      }
+      // 고개를 숙인 뒤에는 먹물과 결정타를 등 뒤에 남겨 얼굴을 가리지 않는다.
+      if (rivalPose === 'bow') this.drawContact(now, combatDt, pal, s.ascended, heroX + heroShift, foeX, ground, fit);
       if (foeArt) {
         // 그림은 오른쪽을 보고 있어서 좌우를 뒤집는다
         const foeBreathe = breatheScale(combatNow, 1500, 0.013, 1.4, this.calm);
-        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground, fit, true, enter, look.unit, foeBreathe);
+        const lean = motion && !this.calm && !rivalPose ? 0.07 * motion.hero.recoil - 0.085 * motion.foe.reach : 0;
+        this.drawSprite(foeArt.image, look.info, foeX - foeShift, ground - foeLift, fit, true, enter, look.unit, foeBreathe, lean);
         // 맞는 순간에는 붉은 기를 아주 옅게 스치고 사라지게 얹는다
-        if (foeStruck) this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground, fit, true, FOE_FLASH_ALPHA * (1 - Math.max(0, now - this.foeFlash) / FOE_FLASH_MS), look.unit, foeBreathe);
+        if (foeStruck) {
+          foeArt.struck ??= silhouette(foeArt.image, WARN);
+          this.drawSprite(foeArt.struck, look.info, foeX - foeShift, ground - foeLift, fit, true, FOE_FLASH_ALPHA * (1 - Math.max(0, now - this.foeFlash) / FOE_FLASH_MS), look.unit, foeBreathe, lean);
+        }
       } else {
         ctx.globalAlpha = enter;
-        this.drawFigure(foeX - foeShift, ground, {
+        this.drawFigure(foeX - foeShift, ground - foeLift, {
           color: pal.ink,
           seated: false,
           facing: -1,
@@ -1627,89 +1945,105 @@ export class Stage {
         }, pal);
         ctx.globalAlpha = 1;
       }
-      // 이름은 대결 띠에 뜬다. 상대의 그림은 띠의 초상에서 얼굴을 잘라 쓴다
-      this.duelFoeArt = foeArt ? { image: foeArt.image, file: look.info.file } : null;
+    }
+    if (arrival && !banner) drawMasterName(ctx, arrival, Math.min(foeX, w - 80), ground, entryAge, this.ink('stroke-bar', '#111b28'), BRUSH_FONT);
+    const figure = visibleFoe !== undefined ? this.duelFoeArt?.file : undefined;
+    if (this.canvas.dataset.opponent !== figure) {
+      if (figure) this.canvas.dataset.opponent = figure;
+      else delete this.canvas.dataset.opponent;
+    }
+    if (this.canvas.dataset.rivalPose !== rivalPose) {
+      if (rivalPose) this.canvas.dataset.rivalPose = rivalPose;
+      else delete this.canvas.dataset.rivalPose;
     }
 
-    // 절초. 주인공에게서 상대까지 굵은 붓 자국 하나가 지나가고, 그 한 번의 피해가 크게 뜬다
+    if (motion && !this.calm && !this.ult) {
+      const left = heroX + heroShift;
+      const right = foeX - foeShift;
+      drawPass(ctx, motion.foe, right, left + (move === 'evade' ? 31 * fit : 0), ground, fit, arena?.color ?? '#a23621');
+      if (technique) drawTechnique(ctx, motion.hero, left, right, ground, fit, realm, this.duelInk, move);
+      else drawPass(ctx, motion.hero, left, right, ground, fit, s.ascended ? '#14998e' : '#cb8225');
+    }
+
+    // 절초 피해는 타격 박자에 따라 뜨는 숫자와 섞이지 않게 초식 아래에 고정한다.
     const ult = this.ult;
     if (ult) {
-      const age = now - ult.born;
-      if (!ult.struck) {
+      if (!ult.struck && ultAge >= ULT_CONTACT_MS) {
         ult.struck = true;
-        if (this.calm) {
-          this.floaters = addFloater(this.floaters, { text: '절초', x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 54 });
-        }
-        this.floaters = addFloater(this.floaters, { text: formatNumber(ult.damage), x: foeX + 34 * fit, y: ground - 124 * fit, born: now, color: WARN, size: 24 });
-        this.splash(foeX, ground - 92 * fit, 1, 'heavy', fit, now, { heroX, ground, slashTurn: 0, color: `rgb(${auraOf(realm)})`, drops: 22 });
-        this.foeFlash = now + 160;
-        if (!this.calm) {
-          this.triggerShake(now, 260, 4.2);
-          this.hitstopNow = now;
-          this.hitstopUntil = Math.max(this.hitstopUntil, now + HITSTOP_ULT_MS);
-          this.zoomPunch = { born: now, ms: ZOOM_ULT_MS, peak: 1.036, cx: (heroX + foeX) * 0.5, cy: ground - 96 * fit, vignette: true };
-          const form = ultFormTitle(s);
-          this.ultCutin = { born: now, label: form, aura: auraOf(realm) };
-        }
+        this.splash(foeX - foeShift, ground - 92 * fit, 1, 'heavy', fit, now, 22);
+        this.foeFlash = now;
+        this.impact = { born: now, kind: 'ultimate' };
+        this.triggerShake(now, 260, 4.2);
+        this.hitstopNow = now;
+        this.hitstopUntil = Math.max(this.hitstopUntil, now + HITSTOP_ULT_MS);
+        this.zoomPunch = { born: now, ms: ZOOM_ULT_MS, peak: 1.036, cx: (heroX + foeX) * 0.5, cy: ground - 96 * fit, vignette: true };
       }
-      if (age > ULT_STROKE_MS) {
-        this.ult = null;
-      } else {
-        const p = age / ULT_STROKE_MS;
-        // 붓이 지나가는 데 앞의 삼분의 일, 나머지는 자국이 마르며 옅어진다
-        const reach = this.calm ? 1 : Math.min(1, p / 0.32);
-        const fade = p < 0.32 ? 1 : 1 - (p - 0.32) / 0.68;
-        const x0 = heroX + 26 * fit;
-        const x1 = x0 + (foeX + 70 * fit - x0) * reach;
-        const y0 = ground - 118 * fit;
-        const y1 = ground - 84 * fit;
-        const mid = (x0 + x1) / 2;
-        const thick = (16 + s.weapon * 3) * fit;
-        const brush = this.ink('fx-ult', `rgb(${auraOf(realm)})`);
-        if (brush) {
-          // 받은 붓 자국을 주인공에게서 상대까지 늘여 긋는다. 붓이 지나간 데까지만 보인다
-          const length = foeX + 70 * fit - x0;
-          const height = thick * 3.4;
-          ctx.save();
-          ctx.translate(x0 - 18 * fit, y0 + 6 * fit);
-          ctx.rotate(Math.atan2(y1 - y0, length) - 0.1);
-          ctx.beginPath();
-          ctx.rect(0, -height, (length + 18 * fit) * reach, height * 2);
-          ctx.clip();
-          ctx.globalAlpha = 0.86 * fade;
-          ctx.drawImage(brush, 0, -height / 2, length + 18 * fit, height);
-          // 가운데에 흰 먹을 한 번 더 얹어 날이 선 것처럼 보이게 한다
-          const core = this.ink('fx-ult', `rgb(${pal.glareRgb})`);
-          if (core) {
-            ctx.globalAlpha = 0.42 * fade;
-            ctx.drawImage(core, length * 0.05, -height * 0.11, (length + 18 * fit) * 0.92, height * 0.22);
-          }
-          ctx.restore();
-          ctx.globalAlpha = 1;
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
-          ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
-          ctx.closePath();
-          ctx.fillStyle = `rgba(${auraOf(realm)}, ${0.78 * fade})`;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick * 0.25, x1, y1);
-          ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick * 0.25, x0, y0);
-          ctx.closePath();
-          ctx.fillStyle = `rgba(${pal.glareRgb}, ${0.7 * fade})`;
-          ctx.fill();
+      // 붓끝이 상대에게 닿으면 여분의 획만 더 뻗는다.
+      const p = ultAge / ULT_STROKE_MS;
+      const head = Math.min(1, ultAge / ULT_CONTACT_MS);
+      const fade = Math.min(1, (ULT_STROKE_MS - ultAge) / (ULT_STROKE_MS - ULT_CONTACT_MS));
+      const x0 = heroX + heroShift + 26 * fit;
+      const span = foeX - foeShift - x0;
+      const tip = span * head + 70 * fit * Math.max(0, Math.min(1, (ultAge - ULT_CONTACT_MS) / 55));
+      const reach = tip / (span + 70 * fit);
+      const x1 = x0 + tip;
+      const y0 = ground - 118 * fit;
+      const y1 = ground - 84 * fit;
+      drawFormTrail(ctx, x0, y0, span, y1 - y0, fit, p, s.ascended, head);
+      const mid = (x0 + x1) / 2;
+      const thick = (16 + s.weapon * 3) * fit;
+      const brush = this.ink('fx-ult', `rgb(${auraOf(realm)})`);
+      if (brush) {
+        // 받은 붓 자국을 주인공에게서 상대까지 늘여 긋는다. 붓이 지나간 데까지만 보인다
+        const length = foeX - foeShift + 70 * fit - x0;
+        const height = thick * 3.4;
+        ctx.save();
+        ctx.translate(x0 - 18 * fit, y0 + 6 * fit);
+        ctx.rotate(Math.atan2(y1 - y0, length) - 0.1);
+        ctx.beginPath();
+        ctx.rect(0, -height, (length + 18 * fit) * reach, height * 2);
+        ctx.clip();
+        ctx.globalAlpha = 0.86 * fade;
+        ctx.drawImage(brush, 0, -height / 2, length + 18 * fit, height);
+        // 가운데에 흰 먹을 한 번 더 얹어 날이 선 것처럼 보이게 한다
+        const core = this.ink('fx-ult', `rgb(${pal.glareRgb})`);
+        if (core) {
+          ctx.globalAlpha = 0.42 * fade;
+          ctx.drawImage(core, length * 0.05, -height * 0.11, (length + 18 * fit) * 0.92, height * 0.22);
         }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick, x1, y1);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick, x0, y0);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${auraOf(realm)}, ${0.78 * fade})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit - thick * 0.25, x1, y1);
+        ctx.quadraticCurveTo(mid, y0 - 44 * fit + thick * 0.25, x0, y0);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${pal.glareRgb}, ${0.7 * fade})`;
+        ctx.fill();
       }
     }
 
-    if (duel) {
-      const f = G.duelFoeStats(duel);
+    if (duel && foeStats) {
+      const f = foeStats;
       // 이미 꺾은 상대와 되풀이해 겨룰 때도 이름만 적는다. 전에는 '· 다시'를 붙였는데 뜻이 잘 와닿지 않았다(사용자가 빼자고 했다)
       const name = duel.tour ? `${duel.foe + 1}번째 판 · ${G.tourFoeName(duel.foe)}` : G.foeName(duel.foe);
-      this.drawDuelBand(s, w, heroX, foeX, Math.max(0, duel.heroHp) / hero.hp, Math.max(0, duel.foeHp) / f.hp, Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed), `rgb(${auraOf(realm)})`, name, `${duel.foe}|${duel.tour ? 1 : 0}`, now, pal);
+      ctx.save();
+      const focus = clash ?? banner ?? (card?.image && !card.quiet ? cutin : null);
+      if (focus) {
+        const scale = bandScale(w, focus.alpha);
+        ctx.translate(w * (1 - scale) / 2, 0);
+        ctx.scale(scale, scale);
+      }
+      this.drawDuelBand(s, w, heroX, foeX, Math.max(0, duel.heroHp) / hero.hp, Math.max(0, duel.foeHp) / f.hp, Math.max(0, B.DUEL_TIME_LIMIT - duel.elapsed), `rgb(${auraOf(realm)})`, name, `${duel.foe}|${duel.tour ? 1 : 0}`, now, pal, arena ? finalStand : undefined);
+      ctx.restore();
     }
 
     // 기연을 잡으면 그 자리의 금빛 기운이 흩어졌다가 주인공에게 빨려 든다
@@ -1729,7 +2063,8 @@ export class Stage {
         }
       }
       this.fortuneTaken = -1;
-      this.rings.push({ born: now + (this.calm ? 0 : 560), reach: 96, life: 620, aura: true });
+      if (this.rareGlow) this.rareGlow.spot = s.fortuneSpot;
+      this.rings.push({ born: now + (this.calm ? 0 : FORTUNE_BEAT_MS), reach: 96, life: 620, aura: true });
     }
     if (this.sparks.length > 0) {
       this.sparks = this.sparks.filter((k) => now - k.born < k.life);
@@ -1755,14 +2090,33 @@ export class Stage {
       this.floaters = addFloater(this.floaters, { text: form.text, x: heroX, y: top - 14, born: now, color: `rgb(${auraOf(realm)})`, size: 46 });
     }
 
-    this.drawStamps(now, false);
-    this.drawDrops(now, combatDt, pal);
-    this.drawRings(heroX, auraY, now, realm, pal);
+    if (this.rareGlow) {
+      const { born, spot } = this.rareGlow;
+      if (this.calm || now - born >= FORTUNE_BEAT_MS) this.rareGlow = null;
+      else drawGlints(ctx, w * fortuneLeft(spot), HEIGHT * fortuneTop(spot), 104 * fit, now - born, 'rare', s.ascended);
+    }
+    if (!this.calm && now - this.victoryGlow < 490) {
+      drawGlints(ctx, foeX, ground - 92 * fit, 119 * fit, now - this.victoryGlow, 'win', s.ascended);
+    }
+    if (rivalPose !== 'bow') {
+      const center = this.impact?.kind === 'finisher' ? foeX : foeX - foeShift;
+      this.drawContact(now, combatDt, pal, s.ascended, heroX + heroShift, center, ground, fit);
+    }
+    this.drawRings(auraX, auraY, now, realm, pal);
     this.drawFloaters(now, pal);
 
     // 결정적 순간의 획과 덮임(3-0 ~ 3-5)
     if (scene && mf) {
+      if (mf.kind === 'kalpa') {
+        ctx.save();
+        ctx.globalAlpha = mf.phase === 'dry' || this.calm ? mf.strokeAlpha : 1;
+        drawTrial(ctx, w, HEIGHT, trialFrame(now - scene.born, false, this.calm), s.guard, false);
+        ctx.restore();
+      }
       this.drawMoment(w, ground, heroX, auraY, fit, realm, scene, mf, pal, now);
+      if (!this.calm && scene.kind === 'major') {
+        drawGlints(ctx, auraX, auraY, 212 * fit, now - scene.born - MOMENT_TIMING.major.gatherMs, 'major', s.ascended);
+      }
     }
     if (this.flecks.length > 0) {
       this.drawFleckBurst(now, dt, pal);
@@ -1778,13 +2132,24 @@ export class Stage {
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, w, HEIGHT);
     }
-    if (this.ultCutin) this.drawUltCutin(w, now);
+    if (banner && arrival && entry?.image) {
+      drawMasterPortrait(ctx, banner, arrival, entry.image, BRUSH_FONT, PRINT_FONT);
+    } else if (clash && arena && intro && heroArt && faces) {
+      drawShowdown(ctx, w, this.immortal, intro.foe, arena, heroArt, faces, clash, card, BRUSH_FONT, PRINT_FONT);
+    } else if (card && cutin) drawFormBanner(ctx, w, now - card.born, cutin, card, this.immortal,
+      this.ink('seal-base', '#ac3524'), { brush: BRUSH_FONT, print: PRINT_FONT });
   }
 
-  /**
-   * 맞은 자리에서 강약(평타·강타·막타)에 맞춰 먹물과 필선이 튄다(2-3).
-   * dir은 튀는 쪽(오른쪽이 1). 강타와 막타는 검기 호를 따라 stroke-slash 한 줄을 70~90ms 남긴다.
-   */
+  private drawContact(now: number, dt: number, pal: StagePalette, ascended: boolean, hero: number, foe: number, ground: number, fit: number): void {
+    this.drawStamps(now, false);
+    this.drawDrops(now, dt, pal);
+    if (!this.impact) return;
+    const frame = impactFrame(now - this.impact.born, this.impact.kind);
+    if (frame) drawImpact(this.ctx, foe, ground - 92 * fit, fit, frame, ascended, this.duelInk, hero);
+    else this.impact = null;
+  }
+
+  /** 맞은 자리에서 강약에 맞춰 먹물이 튄다. 섬광과 필선은 drawImpact에서 그린다. */
   private splash(
     x: number,
     y: number,
@@ -1792,12 +2157,13 @@ export class Stage {
     weight: HitWeight,
     fit: number,
     now: number,
-    slash?: { heroX: number; ground: number; slashTurn: number; color: string; drops?: number },
+    drops?: number,
   ): void {
     if (this.calm) return;
     const isFinisher = weight === 'finisher';
     const isHeavy = weight === 'heavy';
-    const dropCount = slash?.drops ?? (isFinisher ? 16 : isHeavy ? 10 : 4);
+    if (weight !== 'light' && (isFinisher || !this.impact)) this.impact = { born: now, kind: weight };
+    const dropCount = drops ?? (isFinisher ? 16 : isHeavy ? 10 : 4);
     const stampName: StrokeName = isFinisher ? 'splat-burst' : 'splat-streak';
     const stampSize = (isFinisher ? 148 : isHeavy ? 96 + Math.random() * 18 : 54 + Math.random() * 14) * fit;
     const stampAlpha = isFinisher ? 0.62 : isHeavy ? 0.54 : 0.34;
@@ -1810,28 +2176,6 @@ export class Stage {
       { alpha: stampAlpha, life: stampLife, grow: isFinisher ? 0.16 : isHeavy ? 0.13 : 0.08, angle: (Math.random() - 0.5) * 0.7, flip: dir < 0 },
       now,
     );
-    // 강타와 막타: 검기 호가 지나간 길에 마른 붓 한 줄(stroke-slash)이 70~90ms 남는다
-    if ((isHeavy || isFinisher) && slash) {
-      const midX = (slash.heroX + x) * 0.5 + 18 * fit;
-      const midY = slash.ground - 96 * fit;
-      // stroke-slash.webp는 왼쪽 아래에서 오른쪽 위로 뻗는 사선이다. 내려베기(0)는 뒤집어 방향을 맞춘다
-      const down = slash.slashTurn === 0;
-      this.stamp(
-        'stroke-slash',
-        midX,
-        midY,
-        (isFinisher ? 146 : 122) * fit,
-        {
-          color: slash.color,
-          alpha: isFinisher ? 0.72 : 0.56,
-          life: isFinisher ? 90 : 80,
-          grow: 0.04,
-          angle: down ? 0.12 : -0.08,
-          flip: down,
-        },
-        now,
-      );
-    }
     for (let i = 0; i < dropCount; i++) {
       const angle = -0.9 + Math.random() * 1.5;
       const speed = (60 + Math.random() * (isFinisher ? 170 : isHeavy ? 150 : 120)) * fit;
@@ -2331,6 +2675,7 @@ export class Stage {
     alpha: number,
     unit = UNIT,
     scaleY = 1,
+    lean = 0,
   ): void {
     const ctx = this.ctx;
     const baseH = info.sourceHeight * unit * scale;
@@ -2338,6 +2683,7 @@ export class Stage {
     const h = baseH * scaleY;
     ctx.save();
     ctx.translate(x, ground + 2);
+    if (lean) ctx.rotate(lean);
     if (flip) ctx.scale(-1, 1);
     ctx.globalAlpha = alpha;
     ctx.drawImage(image, -w * info.anchorX, -h, w, h);
@@ -2589,151 +2935,20 @@ export class Stage {
     ctx.restore();
   }
 
-  /** 절초 컷인 비백 먹띠에 먹빛+기운 그라데이션을 입혀 캐시한다 */
-  private cutinRibbon(aura: string): HTMLCanvasElement | null {
-    const key = `fx-cutin|grad|${aura}`;
-    const made = this.tinted.get(key);
-    if (made) return made;
-    const image = this.strokes.get('fx-cutin');
-    if (!image) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.drawImage(image, 0, 0);
-      ctx.globalCompositeOperation = 'source-in';
-      // 양끝은 짙은 먹빛, 가운데 초식 이름 뒤만 경지 기운색이 은은히 스며들게 한다
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-      grad.addColorStop(0, 'rgba(18, 16, 15, 0.72)');
-      grad.addColorStop(0.24, 'rgba(20, 18, 17, 0.9)');
-      grad.addColorStop(0.5, `rgba(${aura}, 0.88)`);
-      grad.addColorStop(0.76, 'rgba(20, 18, 17, 0.9)');
-      grad.addColorStop(1, 'rgba(18, 16, 15, 0.72)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      // 위아래를 먹으로 아주 옅게 눌러 단색 덩어리 느낌을 없앤다
-      ctx.globalCompositeOperation = 'source-atop';
-      const shade = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      shade.addColorStop(0, 'rgba(14, 12, 11, 0.34)');
-      shade.addColorStop(0.5, 'rgba(14, 12, 11, 0)');
-      shade.addColorStop(1, 'rgba(14, 12, 11, 0.38)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    this.tinted.set(key, canvas);
-    return canvas;
-  }
-
-  /**
-   * 절초가 터질 때 대결 띠 아래를 가로지르는 수묵 컷인 띠.
-   * 지금 검법의 가장 높은 초식 이름을 먹띠 위에 붓글씨로 긋는다.
-   */
-  private drawUltCutin(w: number, now: number): void {
-    const cut = this.ultCutin;
-    if (!cut) return;
-    const frame = cutinFrame(now - cut.born, CUTIN_MS);
-    if (!frame) {
-      this.ultCutin = null;
-      return;
-    }
-    const ctx = this.ctx;
-    const cy = 98;
-    const bandH = 44;
-    const top = cy - bandH / 2;
-    const ribbon = this.cutinRibbon(cut.aura);
-    ctx.save();
-    ctx.globalAlpha = frame.alpha;
-    ctx.beginPath();
-    ctx.rect(0, cy - 42, w * frame.reveal, 84);
-    ctx.clip();
-
-    if (ribbon) {
-      // 대결 띠와 인물 사이 숨통을 살려 슬림하게(60px) 긋고, 원본 획의 미세 기울기를 수평으로 바로잡는다
-      const drawW = Math.min(w * 0.88, Math.max(w * 0.68, 420));
-      const drawH = 60;
-      ctx.save();
-      ctx.translate(w * 0.5, cy);
-      ctx.rotate(0.032);
-      ctx.globalAlpha = frame.alpha * 0.92;
-      ctx.drawImage(ribbon, -drawW / 2, -drawH / 2, drawW, drawH);
-      ctx.restore();
-
-      // 가운데 글씨 위아래로 아주 가늘고 은은한 금니 실선을 얹어 시네마틱 프레임을 잡아 준다
-      const rule = ctx.createLinearGradient(w * 0.18, cy, w * 0.82, cy);
-      rule.addColorStop(0, 'rgba(244, 232, 200, 0)');
-      rule.addColorStop(0.28, 'rgba(244, 232, 200, 0.52)');
-      rule.addColorStop(0.72, 'rgba(244, 232, 200, 0.52)');
-      rule.addColorStop(1, 'rgba(244, 232, 200, 0)');
-      ctx.fillStyle = rule;
-      ctx.fillRect(w * 0.18, cy - 21, w * 0.64, 1);
-      ctx.fillRect(w * 0.18, cy + 20, w * 0.64, 1);
-    } else {
-      // 먹띠 그림을 아직 받지 못했을 때의 대체 띠
-      const bg = ctx.createLinearGradient(0, cy, w, cy);
-      bg.addColorStop(0, 'rgba(22, 20, 18, 0.04)');
-      bg.addColorStop(0.18, 'rgba(22, 20, 18, 0.78)');
-      bg.addColorStop(0.5, `rgba(${cut.aura}, 0.86)`);
-      bg.addColorStop(0.82, 'rgba(22, 20, 18, 0.78)');
-      bg.addColorStop(1, 'rgba(22, 20, 18, 0.04)');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, top, w, bandH);
-
-      const rule = ctx.createLinearGradient(0, cy, w, cy);
-      rule.addColorStop(0, 'rgba(242, 232, 204, 0)');
-      rule.addColorStop(0.22, 'rgba(242, 232, 204, 0.72)');
-      rule.addColorStop(0.78, 'rgba(242, 232, 204, 0.72)');
-      rule.addColorStop(1, 'rgba(242, 232, 204, 0)');
-      ctx.fillStyle = rule;
-      ctx.fillRect(0, top, w, 1.5);
-      ctx.fillRect(0, top + bandH - 1.5, w, 1.5);
-    }
-
-    // 초식 이름 붓글씨와 오른쪽 인주 낙관(絶). 붓글씨 글꼴에 한자가 없어 따로 인장으로 찍어 조화를 맞춘다
-    ctx.font = `400 36px ${BRUSH_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(18, 16, 15, 0.86)';
-    const textX = w * 0.5 + frame.drift - 10;
-    ctx.strokeText(cut.label, textX, cy + 2);
-    ctx.fillStyle = '#faf5e8';
-    ctx.fillText(cut.label, textX, cy + 2);
-
-    const textW = ctx.measureText(cut.label).width;
-    const sealX = textX + textW / 2 + 17;
-    const sealY = cy;
-    const sealSize = 24;
-    const sealArt = this.ink('seal-base', '#9e2a2b');
-    ctx.save();
-    ctx.translate(sealX, sealY);
-    ctx.rotate(-0.07);
-    if (sealArt) {
-      ctx.drawImage(sealArt, -sealSize / 2, -sealSize / 2, sealSize, sealSize);
-    } else {
-      ctx.fillStyle = '#9e2a2b';
-      ctx.fillRect(-sealSize / 2, -sealSize / 2, sealSize, sealSize);
-    }
-    ctx.font = `700 13px ${PRINT_FONT}`;
-    ctx.fillStyle = '#fff6ea';
-    ctx.fillText('絶', 0, 0.5);
-    ctx.restore();
-    ctx.restore();
-  }
 
   private drawBackground(w: number, ground: number, index: number, now: number, pal: StagePalette): void {
     const ctx = this.ctx;
-    this.wantBackground(index);
+    let file = stagePainting(index, w);
+    this.wantBackground(file);
     // 새 배경을 아직 받지 못했으면 보이던 배경을 그대로 둔다
-    if (!this.backgrounds[index] && this.backgroundIndex >= 0 && this.backgrounds[this.backgroundIndex]) index = this.backgroundIndex;
+    if (!this.backgrounds.get(file) && this.backgroundFile) file = this.backgroundFile;
     // 문파가 자라 배경이 바뀌면 전의 배경 위로 새 배경이 천천히 겹쳐 든다
-    if (index !== this.backgroundIndex) {
-      this.backgroundBefore = this.backgroundIndex;
-      this.backgroundIndex = index;
-      this.backgroundSince = this.backgroundBefore < 0 ? -Infinity : now;
+    if (file !== this.backgroundFile && this.backgrounds.get(file)) {
+      this.backgroundBefore = this.backgroundFile;
+      this.backgroundFile = file;
+      this.backgroundSince = this.backgroundBefore ? now : -Infinity;
     }
-    const paint = (bg: HTMLImageElement, alpha: number, which: number) => {
+    const paint = (bg: HTMLImageElement, alpha: number, which: string) => {
       // 무대를 꽉 채우게 잘라 그린다. 바닥이 보이도록 아래쪽을 남긴다
       const stageAspect = w / HEIGHT;
       const bgAspect = bg.naturalWidth / bg.naturalHeight;
@@ -2744,20 +2959,20 @@ export class Stage {
       } else {
         const sw = bg.naturalHeight * stageAspect;
         // 좁은 화면에서는 가로를 잘라 낸다. 선계의 누각은 넓어서 더 오른쪽을 보여 준다
-        const sx = (bg.naturalWidth - sw) * (immortalBackground(which) ? 0.42 : 0.2);
+        const sx = (bg.naturalWidth - sw) * (immortalPaintings.has(which) ? 0.42 : which === sprites.backgrounds[0].file ? 0.29 : 0.2);
         ctx.drawImage(bg, sx, 0, sw, bg.naturalHeight, 0, 0, w, HEIGHT);
       }
       ctx.globalAlpha = 1;
     };
-    const bg = this.backgrounds[index];
+    const bg = this.backgrounds.get(file);
     if (bg) {
       const fade = this.calm ? 1 : Math.min(1, (now - this.backgroundSince) / BACKGROUND_FADE_MS);
-      const before = this.backgroundBefore >= 0 ? this.backgrounds[this.backgroundBefore] : null;
+      const before = this.backgrounds.get(this.backgroundBefore);
       if (fade < 1 && before) {
         paint(before, 1, this.backgroundBefore);
-        paint(bg, fade, index);
+        paint(bg, fade, file);
       } else {
-        paint(bg, 1, index);
+        paint(bg, 1, file);
       }
       return;
     }
@@ -2804,11 +3019,17 @@ export class Stage {
 
     for (const spot of HALL_SPOTS) {
       if (!spot.open(s)) continue;
-      const info = sprites.hall[spot.key];
-      const image = this.props.get(info.file);
+      const initial = sprites.hall[spot.key];
+      const level = spot.id ? s.halls[spot.id] : 0;
+      const upgraded = spot.id && level && this.entered ? hallSprite(spot.id, level) : null;
+      const painting = upgraded && sceneImage(upgraded.file);
+      const info = painting && upgraded ? upgraded : initial;
+      const image = painting ?? this.props.get(initial.file);
       const x = w * spot.x;
       const base = ground - spot.lift * fit;
-      const height = spot.height * fit;
+      const height = painting
+        ? Math.min(w * 0.105, (73 + hallForm(level) * 9) * fit) * info.height / info.width
+        : spot.height * fit;
       if (!image) {
         this.drawHouse(x, base, height, pal);
         continue;
@@ -2836,25 +3057,19 @@ export class Stage {
     if (G.weaponUnlocked(s)) this.drawSmoke(w, ground, fit, now);
 
     // 출정한 동안에는 마당의 제자가 그만큼 준다
-    const crowd = crowdSize(G.totalDisciples(s));
+    if (this.crowdPending && G.sectUnlocked(s)) this.loadCrowd();
+    const disciples = G.totalDisciples(s);
+    const crowd = crowdSize(disciples);
     const marchers = Math.min(MARCH_SIZE, Math.floor(crowd / 2));
     const away = s.warring || this.marches.length > 0;
-    this.drawCrowd(w, ground, away ? crowd - marchers : crowd, fit, now);
+    const busy = !this.entered || away || s.duel || this.finish;
+    // 평소에는 약방 앞 대열과 별도로 표국·장경각 앞에서 합을 맞춘다. 비무·출정 자리는 비워 둔다.
+    const panorama = !busy && w >= 620 && panoramaAt(disciples);
+    if (panorama) formation(ctx, panorama, w * .68, ground - 10 * fit, w * .155, 17 * fit, now, this.calm);
+    const residents = busy ? 0 : drawResidents(ctx, s.disciples, now, this.calm, w * 0.47, ground + 14 * fit, w * 0.42, 31 * fit);
+    this.drawCrowd(w, ground, away ? crowd - marchers : crowd - residents, fit, now);
     this.drawMarch(w, ground, marchers, fit, now);
     if (G.warUnlocked(s)) this.drawRivalBanner(w, ground, s, fit, now);
-  }
-
-  /** 맞수 문파의 깃발을 받아 둔다. 문파 대전이 열린 뒤에 열 장을 한 번에 받는다 */
-  private wantBanners(): void {
-    if (this.bannersAsked) return;
-    this.bannersAsked = true;
-    sprites.banners.forEach((info, i) => {
-      const image = new Image();
-      image.onload = () => {
-        this.banners.set(i, image);
-      };
-      image.src = assetUrl(info.file);
-    });
   }
 
   /**
@@ -2863,13 +3078,16 @@ export class Stage {
    * 깃대의 밑동을 축으로 돈다. 그림의 아래 끝에서 잰 가운데(anchorX)가 깃대의 밑동이다
    */
   private drawRivalBanner(w: number, ground: number, s: G.GameState, fit: number, now: number): void {
-    this.wantBanners();
+    if (!this.entered) return;
     const fall = this.bannerFall;
     const falling = fall && now - fall.born < BANNER_FALL_MS ? fall : null;
     if (fall && !falling) this.bannerFall = null;
     const rival = falling ? falling.rival : s.warring ? s.rivals : -1;
-    const image = this.banners.get(rival);
-    const info = sprites.banners[rival];
+    if (rival < 0) return;
+    const flag = sprites.campaign.flags[rival];
+    const silk = sceneImage(flag.file);
+    const image = silk ?? sceneImage(sprites.banners[rival].file);
+    const info = silk ? flag : sprites.banners[rival];
     if (!image || !info) return;
     const height = BANNER_HEIGHT * fit;
     const width = (height * info.width) / info.height;
@@ -2939,7 +3157,10 @@ export class Stage {
 
     // 드러날 때는 아래에서 조금 떠오른다
     ctx.globalAlpha = fade;
-    ctx.drawImage(image, x, y + (1 - fade) * 10 * fit, width, height);
+    const base = y + height + (1 - fade) * 10 * fit;
+    if (!immortal || !openedGate(ctx, cx, base, height)) {
+      ctx.drawImage(image, x, base - height, width, height);
+    }
     ctx.globalAlpha = 1;
 
     // 3-6: 선계의 문 가운데에서 세로 빛 틈이 위아래로 벌어진다(800ms)
@@ -2985,13 +3206,12 @@ export class Stage {
    * 연단로. 금단에 오르면 수련대의 뒤쪽 끝에 놓인다. 단약을 굽는 동안에는 배의 구멍으로 불빛이 숨 쉬고 뚜껑에서 김이 오른다.
    */
   private drawFurnace(w: number, s: G.GameState, now: number, pal: StagePalette): void {
-    const info = sprites.item['item-furnace'];
-    const image = this.treasures.get(info.file);
+    const image = sceneImage(sprites.atelier.fires[s.baking ? 1 : 0].file, 'item-furnace.webp');
     if (!image) return;
     const ctx = this.ctx;
     const fit = Math.max(0.6, Math.min(1, w / 760));
     const height = FURNACE.height * fit;
-    const width = (height * info.width) / info.height;
+    const width = height * image.naturalWidth / image.naturalHeight;
     const x = w * FURNACE.x;
     const base = this.floorEdge(w) + FURNACE.drop * fit;
     ctx.fillStyle = `rgba(${pal.inkRgb}, 0.13)`;
@@ -3070,8 +3290,8 @@ export class Stage {
     const spread = (seated ? 0.84 : 1) * fit;
     const shown = Math.min(count, ARTIFACT_SPOTS.length);
     for (let i = 0; i < shown + (guard ? 1 : 0); i++) {
-      const info = sprites.item[i < shown ? ARTIFACT_ITEMS[i] : GUARD_ITEM];
-      const image = this.treasures.get(info.file);
+      const index = i < shown ? i : B.ARTIFACTS.length;
+      const image = sceneImage(sprites.atelier.jewels[index].file, `item-artifact-${index}.webp`);
       if (!image) continue;
       const spot = i < shown ? ARTIFACT_SPOTS[i] : GUARD_SPOT;
       const angle = (spot.angle * Math.PI) / 180;
@@ -3079,7 +3299,7 @@ export class Stage {
       const px = x + Math.cos(angle) * spot.reach * spread;
       const py = cy - Math.sin(angle) * spot.reach * spread + bob;
       const height = spot.height * fit * (seated ? 0.86 : 1);
-      const width = (height * info.width) / info.height;
+      const width = height * image.naturalWidth / image.naturalHeight;
       // 금제로 봉한 법보는 옅게 뜬다. 호심경은 봉하지 않는다
       ctx.globalAlpha = dim && i < shown ? 0.28 : 0.96;
       ctx.drawImage(image, px - width / 2, py - height / 2, width, height);
@@ -3197,53 +3417,37 @@ export class Stage {
     if (!march) return;
     if (march.born < 0) march.born = now;
     const p = (now - march.born) / MARCH_MS;
-    if (p >= 1 || count <= 0) {
+    if (p >= 1 || count <= 0 || this.calm) {
       this.marches.shift();
       return;
     }
     const art = this.crowd.get('disciple-train');
-    if (!art) return;
     const ctx = this.ctx;
     const height = CROWD_STAND * fit;
-    const width = (height * art.width) / art.height;
-    const anchor = sprites.disciple['disciple-train'].anchorX;
     const home = w * (CROWD_LEFT + CROWD_SPAN * 0.5);
     const gate = w + 30 * fit;
-    const gap = 8.5 * fit;
+    const gap = 14 * fit;
     // 나갈 때는 마당에서 끝으로, 돌아올 때는 끝에서 마당으로. 처음과 끝은 천천히 걷는다
     const eased = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     const head = march.out ? home + (gate + count * gap - home) * eased : gate + (home - count * gap - gate) * eased;
     const facing = march.out ? 1 : -1;
-    const base = ground - 3 * fit;
+    const base = ground + 9 * fit;
     // 마당에서 떠날 때와 마당에 닿을 때는 무리에 섞이듯 옅어진다
     const fade = Math.min(1, (march.out ? p : 1 - p) * 8);
     for (let i = count - 1; i >= 0; i--) {
       const x = head - facing * i * gap;
-      const y = base - Math.abs(Math.sin(now / 150 + i * 1.3)) * 1.1 * fit;
+      const y = base - i % 2 * 3 * fit;
       ctx.globalAlpha = 0.92 * fade;
+      const leader = i === 0;
+      if (drawMarcher(ctx, leader ? 'leader' : 'pupil', x, y, height * (leader ? 2.15 : 1.24), now + i * 96, !march.out)) continue;
+      // 새 행렬을 아직 받지 못한 동안에는 원래 무리의 그림을 쓴다.
+      if (!art) continue;
+      const width = height * art.width / art.height;
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(facing, 1);
-      ctx.drawImage(art, -width * anchor, -height, width, height);
+      ctx.drawImage(art, -width * sprites.disciple['disciple-train'].anchorX, -height, width, height);
       ctx.restore();
-      // 앞장선 제자와 맨 뒤의 제자가 깃발을 든다
-      if (i === 0 || i === count - 1) {
-        const top = y - 30 * fit;
-        const wave = Math.sin(now / 210 + i) * 1.6 * fit;
-        ctx.strokeStyle = `rgba(38, 35, 31, ${0.8 * fade})`;
-        ctx.lineWidth = Math.max(0.8, fit);
-        ctx.beginPath();
-        ctx.moveTo(x, y - height * 0.5);
-        ctx.lineTo(x, top);
-        ctx.stroke();
-        ctx.fillStyle = `rgba(179, 38, 30, ${0.88 * fade})`;
-        ctx.beginPath();
-        ctx.moveTo(x, top);
-        ctx.lineTo(x - facing * 11 * fit, top + 3 * fit + wave);
-        ctx.lineTo(x, top + 7.5 * fit);
-        ctx.closePath();
-        ctx.fill();
-      }
     }
     ctx.globalAlpha = 1;
   }
@@ -3363,7 +3567,10 @@ export class Stage {
    * 전에는 낙관 옆의 '다음 해금' 판도 쟀는데, 그 판은 돌파 줄로 옮겨 갔다
    */
   private reservedLeft(now: number): number {
-    if (now - this.reserved.at < 500) return this.reserved.left;
+    // 좁은 화면에서 첫 프레임 뒤에 낙관이 내려가면 곧바로 다시 잰다.
+    const dueling = this.canvas.parentElement?.classList.contains('dueling') ?? false;
+    if (dueling === this.reserved.dueling && now - this.reserved.at < 500) return this.reserved.left;
+    this.reserved.dueling = dueling;
     this.reserved.at = now;
     const box = this.canvas.getBoundingClientRect();
     let left = 0;
@@ -3383,15 +3590,14 @@ export class Stage {
    * 막대 아래 이름패에 주인공은 경지를, 상대는 이름을 적는다. 원판에는 남은 초를 크게 적고 둘레의 금빛 고리가 줄어든다.
    * 전에는 얇은 네모 막대 둘 사이의 하늘에 작은 글자로 '20초'만 적혀 눈에 들어오지 않았다
    */
-  private drawDuelBand(s: G.GameState, w: number, heroX: number, foeX: number, heroRatio: number, foeRatio: number, left: number, aura: string, foeName: string, key: string, now: number, pal: StagePalette): void {
+  private drawDuelBand(s: G.GameState, w: number, heroX: number, foeX: number, heroRatio: number, foeRatio: number, left: number, aura: string, foeName: string, key: string, now: number, pal: StagePalette, finalStand?: boolean): void {
     // 맞은 자국. 상대가 바뀌면 처음부터 다시 잰다. 낙관의 끝도 그때 다시 잰다
     if (this.trail.key !== key) {
       this.trail = { key, hero: heroRatio, foe: foeRatio, at: now };
       this.reserved.at = -Infinity;
     }
     const step = Math.min(0.25, Math.max(0, (now - this.trail.at) / 1000));
-    // 인물의 장면은 최소 너비가 있지만, 대결 띠에는 실제로 보이는 너비만 쓴다.
-    const at = bandLayout(Math.min(w, this.clientWidth / this.scale), heroX, foeX, this.reservedLeft(now));
+    const at = bandLayout(w, heroX, foeX, this.reservedLeft(now));
     this.ctx.save();
     this.ctx.scale(at.scale, at.scale);
     const y = 32;
@@ -3399,7 +3605,7 @@ export class Stage {
     this.trail.foe = trailAfter(this.trail.foe, foeRatio, step);
     this.trail.at = now;
     this.drawHudBar(at.heroBar[0], at.heroBar[1], y, heroRatio, this.trail.hero, aura, false, now, pal);
-    this.drawHudBar(at.foeBar[0], at.foeBar[1], y, foeRatio, this.trail.foe, FOE_BAR, true, now, pal);
+    this.drawHudBar(at.foeBar[0], at.foeBar[1], y, foeRatio, this.trail.foe, finalStand ? '#ff7628' : FOE_BAR, true, now, pal, finalStand);
     // 초상. 주인공은 지금 복장의 초상, 상대는 그 그림에서 얼굴을 잘라 온다. 상대는 무대에서처럼 왼쪽을 본다
     const portrait = this.portrait();
     if (portrait) {
@@ -3414,20 +3620,20 @@ export class Stage {
     // 이름패는 막대 아래, 초상 쪽 끝에 붙인다
     // 이름패는 원래의 크기와 여백으로 둘 다 들어갈 때만 단다. 좁은 화면에서 글을 줄이거나 잘라 띠를 망가뜨리기보다 패를 뺀다(사용자가 골랐다).
     // 한쪽만 빠지면 띠가 기울어 보여서 둘 중 하나라도 넘치면 둘 다 뺀다
-    const room = at.bar + RING_D * 0.35;
+    const room = at.bar;
     const heroName = G.stageName(s.stage);
     const heroWidth = this.plateWidth(heroName);
     const foeWidth = this.plateWidth(foeName);
     if (heroWidth <= room && foeWidth <= room) {
-      this.drawPlate(heroName, heroWidth, at.heroBar[0], y + 21, 1, 'left', pal);
-      this.drawPlate(foeName, foeWidth, at.foeBar[1], y + 21, 1, 'right', pal);
+      this.drawPlate(heroName, heroWidth, at.heroBar[0], y + 21, pal);
+      this.drawPlate(foeName, foeWidth, at.foeBar[1] - foeWidth, y + 21, pal);
     }
     this.drawDial(at.cx, y, left, now, pal);
     this.ctx.restore();
   }
 
   /** 대결 띠의 막대. 청동 구름 틀 안을 수묵 붓결·칠기 음영·기운 광택으로 채운다 */
-  private drawHudBar(x0: number, x1: number, y: number, ratio: number, trail: number, color: string, fromRight: boolean, now: number, pal: StagePalette): void {
+  private drawHudBar(x0: number, x1: number, y: number, ratio: number, trail: number, color: string, fromRight: boolean, now: number, pal: StagePalette, finalStand?: boolean): void {
     const ctx = this.ctx;
     const frame = this.hud.get('hud-bar');
     const info = sprites.hud['hud-bar'];
@@ -3546,6 +3752,18 @@ export class Stage {
       ctx.drawImage(frame, 0, 0, capSrc, sh, x0, y - h / 2, cap, h);
       ctx.drawImage(frame, capSrc, 0, sw - capSrc * 2, sh, x0 + cap, y - h / 2, x1 - x0 - cap * 2, h);
       ctx.drawImage(frame, sw - capSrc, 0, capSrc, sh, x1 - cap, y - h / 2, cap, h);
+    }
+    // 맞수의 남은 체력 삼 할을 가리키는 금니 표식.
+    if (finalStand !== undefined) {
+      ctx.save();
+      ctx.translate(innerR - span * LAST_STAND, innerT - 4);
+      ctx.rotate(Math.PI / 4);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#301810';
+      ctx.fillStyle = finalStand ? '#f65c21' : '#ffe093';
+      ctx.strokeRect(-3, -3, 6, 6);
+      ctx.fillRect(-3, -3, 6, 6);
+      ctx.restore();
     }
   }
 
@@ -3670,10 +3888,10 @@ export class Stage {
   }
 
   /**
-   * 이름패. 글의 길이에 맞춰 가운데를 늘이고 양 끝의 장식은 그대로 둔다.
-   * align은 x가 패의 어디인지다. 대결 띠에서는 초상 쪽 끝에 맞춘다
+   * 이름패. 좌표와 너비 모두 축소하기 전의 대결 띠 기준이다.
+   * 가운데를 늘이고 양 끝의 장식은 그대로 둔다.
    */
-  private drawPlate(text: string, width: number, x: number, y: number, alpha: number, align: 'center' | 'left' | 'right' = 'center', pal: StagePalette = MORTAL_PALETTE): void {
+  private drawPlate(text: string, width: number, x0: number, y: number, pal: StagePalette): void {
     const ctx = this.ctx;
     const plate = this.hud.get('hud-plate');
     const info = sprites.hud['hud-plate'];
@@ -3686,11 +3904,7 @@ export class Stage {
     const innerL = PLATE_INNER_LEFT * k;
     const innerR = PLATE_INNER_RIGHT * k;
     ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.font = `600 11px ${LABEL_FONT}`;
-    let x0 = align === 'center' ? x - width / 2 : align === 'left' ? x : x - width;
-    // 좁은 무대에서 긴 이름이 밖으로 나가지 않게 안쪽으로 민다
-    x0 = Math.max(2, Math.min(this.width - width - 2, x0));
     if (plate) {
       ctx.drawImage(plate, 0, 0, capSrc, info.height, x0, y - h / 2, cap, h);
       ctx.drawImage(plate, capSrc, 0, info.width - capSrc * 2, info.height, x0 + cap, y - h / 2, width - cap * 2, h);
@@ -3731,7 +3945,6 @@ export class Stage {
       this.motes.push({ angle: Math.random() * Math.PI * 2, dist: 0.4 + Math.random() * 0.6, speed: 0.25 + Math.random() * 0.35 });
     }
     if (this.motes.length > want) this.motes.length = want;
-    const boost = G.breathActive(s) ? 2 : 1;
     ctx.fillStyle = pal.mote;
     // 받은 먹 방울을 세계 팔레트(하계 옅은 먹, 선계 금니)로 물들여 쓴다
     for (const [k, m] of this.motes.entries()) {
@@ -3739,7 +3952,7 @@ export class Stage {
       let y: number;
       let alpha: number;
       if (s.ascended) {
-        const u = ((t * m.speed * boost + m.dist) % 1 + 1) % 1;
+        const u = ((t * m.speed + m.dist) % 1 + 1) % 1;
         if (u < 0.65) {
           const g = 1 - u / 0.65;
           const r = radius * (0.28 + g * 1.45);
@@ -3755,7 +3968,7 @@ export class Stage {
           alpha = (1 - up * up) * 0.82;
         }
       } else {
-        const phase = (m.dist - ((t * m.speed * boost) % 1) + 1) % 1;
+        const phase = (m.dist - ((t * m.speed) % 1) + 1) % 1;
         const r = radius * (0.4 + phase * 1.5);
         x = cx + Math.cos(m.angle + t * 0.3) * r;
         y = cy + Math.sin(m.angle + t * 0.3) * r * 0.8;
@@ -3792,7 +4005,7 @@ export class Stage {
 
   private drawFloaters(now: number, pal: StagePalette): void {
     const ctx = this.ctx;
-    // 큰 글자(승, 패)는 붓글씨로 오래, 작은 숫자(피해)는 인쇄체로 잠깐 뜬다
+    // 큰 글자(절초·초식)는 붓글씨로 오래, 작은 숫자(피해)는 인쇄체로 잠깐 뜬다
     const lifeOf = (f: Floater) => (f.size >= 40 ? 1100 : f.size >= 20 ? 900 : 620);
     this.floaters = this.floaters.filter((f) => now - f.born < lifeOf(f));
     for (const f of this.floaters) {
@@ -3804,6 +4017,21 @@ export class Stage {
       // 작은 숫자는 크게 떠올라서, 1초에 두 번 때릴 때 앞의 숫자가 사라지기 전에 뜬 다음 숫자와 겹치지 않는다.
       // 26픽셀이면 0.5초 뒤에 21픽셀만 올라 글자 높이(15)와 테두리를 합친 것보다 모자라 포개져 보였다
       const rise = p * (big ? 18 : 40);
+      if (f.heavy) {
+        const label = `강타 ${f.text}`;
+        const y = f.y - rise;
+        const base = this.immortal ? '#102337' : '#361c18';
+        const bg = this.ink('stroke-bar', base);
+        const width = Math.min(132, ctx.measureText(label).width + 32);
+        if (bg) ctx.drawImage(bg, f.x - width / 2, y - 21, width, 29);
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = base;
+        ctx.strokeText(label, f.x, y, width - 24);
+        ctx.fillStyle = '#ffe397';
+        ctx.fillText(label, f.x, y, width - 24);
+        continue;
+      }
       if (!big) {
         ctx.lineJoin = 'round';
         ctx.lineWidth = 3;

@@ -12,7 +12,7 @@ export function lockSiblings(panel: HTMLElement): () => void {
 /** 열린 책갈피에서 지금 보이는 조작만 따라 양 끝을 잇는다. */
 export function cycleTab(event: KeyboardEvent, panel: HTMLElement): void {
   if (event.key !== 'Tab') return;
-  const controls = Array.from(panel.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')).filter(
+  const controls = Array.from(panel.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]')).filter(
     (node) =>
       node.tabIndex >= 0 &&
       !node.hidden &&
@@ -40,6 +40,7 @@ export type CollectionFocusSnapshot =
   | { kind: 'ach-equip'; id: string; cardIndex: number }
   | { kind: 'ach-claim-all' }
   | { kind: 'codex-claim' }
+  | { kind: 'folio'; key: 'folioFilter' | 'folioView'; value: string }
   | { kind: 'other' };
 
 function isEnabledControl(node: HTMLElement): boolean {
@@ -84,6 +85,10 @@ export function captureCollectionFocus(container: HTMLElement): CollectionFocusS
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || !container.contains(active)) return null;
 
+  for (const key of ['folioFilter', 'folioView'] as const) {
+    const value = active.dataset[key];
+    if (value) return { kind: 'folio', key, value };
+  }
   const claimBtn = active.closest<HTMLElement>('[data-ach-claim]');
   if (claimBtn && container.contains(claimBtn)) {
     const cards = Array.from(container.querySelectorAll('.ach-card'));
@@ -128,7 +133,9 @@ export function restoreCollectionFocus(
   if (!snapshot) return null;
   let target: HTMLElement | null = null;
 
-  if (snapshot.kind === 'ach-claim') {
+  if (snapshot.kind === 'folio') {
+    target = findEnabled(container, 'button', el => el.dataset[snapshot.key] === snapshot.value);
+  } else if (snapshot.kind === 'ach-claim') {
     target =
       (snapshot.id ? findEnabled(container, '[data-ach-claim]', (el) => el.dataset.achClaim === snapshot.id) : null) ??
       (snapshot.id ? findEnabled(container, '[data-ach-equip]', (el) => el.dataset.achEquip === snapshot.id) : null) ??
@@ -151,7 +158,7 @@ export function restoreCollectionFocus(
       findEnabled(container, '.ach-btn') ??
       findEnabled(container, 'button');
   } else if (snapshot.kind === 'codex-claim') {
-    target = findEnabled(container, '[data-codex-claim]') ?? findEnabled(container, 'button');
+    target = findEnabled(container, '[data-codex-claim]') ?? (fallback ? null : findEnabled(container, 'button'));
   } else {
     target = findEnabled(container, 'button');
   }

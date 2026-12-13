@@ -1,0 +1,149 @@
+/* 무대와 연대기에 같은 폭을 건다. 좁은 창에서는 산문과 대전각이 모두 남도록 글을 아래로 내린다. */
+.prosperity,
+.prosperity-gallery {
+  container: prosperity / inline-size;
+  background: #141921;
+  color: #ffefc9;
+  min-width: 0;
+}
+.prosperity {
+  position: absolute;
+  container-type: size;
+  inset: 0;
+  pointer-events: none;
+}
+.stage-wrap:has(> .prosperity:not([hidden])) .stage-seal { visibility: hidden; }
+.prosperity-gallery { border: 1px solid #755136; }
+.prospect {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  height: 100%;
+}
+.prosperity-gallery .prospect { height: auto; aspect-ratio: 12 / 5; }
+.prospect-art, .prospect-art img, .prospect-art canvas, .prospect::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.prospect-art img { object-fit: cover; }
+.festival-night { position: absolute; inset: 0; }
+.festival-night canvas { object-fit: cover; }
+.prospect-art img.art-fallback { opacity: .52; }
+.prospect::after {
+  content: '';
+  box-shadow: inset 0 0 0 2px #402616, inset 0 0 0 3px #c2944e, inset 0 0 1.5rem #100d1199;
+  outline: 1px solid #ffe1a48c;
+  outline-offset: -.4375rem;
+}
+.prospect-caption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: .25rem;
+  padding: 3% 4%;
+  flex: 1;
+  background: radial-gradient(ellipse 51% 72% at bottom left, #090e19 6%, #101321d9 46%, transparent 93%);
+  text-shadow: 0 .0625rem .25rem #130c07;
+  word-break: keep-all;
+}
+.prospect-caption small {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  color: #ffd180;
+  letter-spacing: .13em;
+  font: 700 .875rem var(--font-print);
+}
+.prospect-caption small::after {
+  content: '';
+  width: 4em;
+  height: 1px;
+  background: linear-gradient(to right, #d5a15c, transparent);
+}
+.prospect-caption strong {
+  font: 400 min(5rem, 7cqi)/1 var(--font-brush);
+  text-shadow: 0 .055em .045em #301606;
+}
+.prospect-caption span {
+  max-width: min(20em, 29cqi);
+  font: 400 1rem/1.4 var(--font-display);
+  color: #fff8ec;
+  text-wrap: balance;
+}
+.prosperity-pages {
+  display: flex;
+  flex-wrap: wrap;
+  padding: .25rem;
+  background: #1c1a1a;
+  gap: .25rem;
+}
+.prosperity-pages button {
+  flex: 1 0 auto;
+  min-height: 2.75rem;
+  font: 700 .875rem var(--font-print);
+  padding: .375rem .5rem;
+  color: #f2d69e;
+  background: transparent;
+  border: 1px solid #b48c523d;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.prosperity-pages button:hover { background: #563523; }
+.prosperity-pages button[aria-pressed='true'] {
+  background: #822d1d;
+  border-color: #dcaf62;
+  color: #fff5ce;
+  box-shadow: inset 0 0 0 .15rem #601e16;
+}
+.prosperity-pages button:focus-visible { outline: .125rem solid #ffdf92; outline-offset: -.25rem; }
+[data-id='prosperity-read'] { flex-wrap: wrap; }
+[data-id='prosperity-next']::after { content: ' ›'; }
+@container prosperity (max-width: 38rem) {
+  .prosperity-gallery .prospect { aspect-ratio: auto; }
+  .prospect-art {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 12 / 5;
+    flex: 1 1 auto;
+  }
+  .prospect-caption {
+    flex: none;
+    text-align: center;
+    align-items: center;
+    padding: .625rem .875rem .875rem;
+    background: linear-gradient(#36251c, #19161b);
+    gap: .125rem;
+  }
+  .prospect-caption small { font-size: .8125rem; }
+  .prospect-caption small::after { display: none; }
+  .prospect-caption strong { font-size: 2rem; }
+  .prospect-caption span { font-size: .875rem; max-width: 100%; }
+  .prosperity .prospect-caption { padding: .5rem; }
+  .prosperity .prospect-caption strong { font-size: clamp(1.375rem, 10cqi, 2.5rem); }
+}
+/* 짧고 넓은 무대에서는 그림의 위아래가 잘리기 전에 왼쪽 글자리부터 넓힌다. */
+@container prosperity (min-aspect-ratio: 8 / 3) {
+  .prospect-art { inset: 0 0 0 auto; width: 258cqh; }
+  .prospect-caption { background: linear-gradient(90deg, #10151e 0 calc(100% - 258cqh), transparent 52%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm) .prosperity { animation: prosperity-reveal 4s ease both; }
+  :root:not(.calm) .festival-night { animation: festival-dusk .55s ease both; }
+}
+@keyframes festival-dusk { from { opacity: 0; } }
+@keyframes prosperity-reveal {
+  0%, 100% { opacity: 0; }
+  11%, 88% { opacity: 1; }
+}
+.calm .prospect-art canvas { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .prospect-art canvas { display: none; }
+}

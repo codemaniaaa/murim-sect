@@ -4,6 +4,10 @@ import manifest from './sfx.json';
 import { HIDE_SECONDS } from './music';
 import { PATCHES } from './sfx-names';
 import { Sound, soundsFor } from './sound';
+import { audition, cueFor, duelCards, FINISHER_CROSS, FINISHER_MS, score } from './resonance';
+import { glintFrame } from './stage/resonance';
+import { MOMENT_TIMING } from './timing';
+import { createState, type GameEvent } from './core/game';
 
 const state = { peak: 10 };
 const patches = (e: Parameters<typeof soundsFor>[0]) => soundsFor(e, state).map((s) => s.patch);
@@ -58,6 +62,12 @@ describe('효과음 파일', () => {
 
   it('검이 닿는 소리는 세 벌이다', () => {
     expect(manifest.files.hit).toHaveLength(3);
+  });
+
+  it('비무의 여섯 동작에는 서로 다른 미리 듣기 그림이 있다', () => {
+    const files = new Set(Object.values(duelCards).map(card => card.file));
+    expect(files.size).toBe(6);
+    for (const file of files) expect(existsSync(`public/assets/${file}`), file).toBe(true);
   });
 });
 
@@ -354,6 +364,255 @@ describe('첫 조작음과 깨우기/정리', () => {
     vi.restoreAllMocks();
   });
 
+  const win = { type: 'duelEnd', foe: 95, won: true, repeat: false, reason: 'win', fame: 1, firstVictory: true } as const;
+  it('최고 경지의 새 이름에 맞춰 징을 예약하고 같은 틱의 개방·업적 소리는 합친다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const s = createState();
+    s.peak = 6;
+    const n = env.bufferSources.length;
+    sound.onEvents([{ type: 'breakthrough', stage: 5 }], s);
+    expect(env.oscillators).toHaveLength(0);
+    sound.onEvents([{ type: 'breakthrough', stage: 6 }, { type: 'achievement', id: 'first-break' }], s);
+    expect(env.bufferSources.slice(n)).toHaveLength(1);
+    expect(env.bufferSources[n].source.start).toHaveBeenCalledWith(1.005 + MOMENT_TIMING.major.stampAt / 1000);
+    expect(env.oscillators[0].started).toEqual([1.005]);
+    const voices = env.oscillators.length;
+    sound.onEvents([{ type: 'breakthrough', stage: 6 }], s);
+    expect(env.oscillators).toHaveLength(voices);
+    expect(score('minor', true).delay).toBe(0);
+    expect(score('major', true).delay).toBe(0);
+    expect(score('minor', false).delay).toBe(MOMENT_TIMING.minor.stampAt / 1000);
+  });
+
+  it('일반 승리와 강타는 효과음 전체에서만 울리며 반복전에는 승리음을 더하지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const event = { ...win, firstVictory: undefined };
+    const state = createState();
+    sound.onEvents([event], state);
+    sound.hit('sword', true);
+    expect(env.oscillators).toHaveLength(0);
+    sound.setEffects({ on: true, moments: false });
+    sound.onEvents([{ ...event, repeat: true }], state);
+    expect(env.oscillators).toHaveLength(0);
+    sound.hit('sword', true);
+    expect(env.oscillators).toHaveLength(5);
+    sound.hit('sword', true);
+    expect(env.oscillators).toHaveLength(5);
+    sound.onEvents([event], state);
+    expect(env.oscillators.length).toBeGreaterThan(5);
+  });
+
+  it('미리 듣기와 실제 공방에 같은 음을 쓰고 미리 듣기가 비무의 첫 타격을 가로막지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true, storage: { 'murim-sect-sound': '2' } });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const voices = () => [env.bufferSources.length, ...env.oscillators.map(o => o.from)];
+    const notes = new Set<string>();
+    for (const cue of ['sword', 'palm', 'qi', 'evade', 'counter'] as const) {
+      env.ctx!.currentTime += .2;
+      env.bufferSources.length = env.oscillators.length = 0;
+      expect(sound.preview(cue)).toBe(true);
+      const preview = voices();
+      expect(preview[0]).toBeGreaterThan(0);
+      notes.add(JSON.stringify(preview));
+      env.bufferSources.length = env.oscillators.length = 0;
+      sound.hit(cue);
+      expect(voices()).toEqual(preview);
+    }
+    expect(notes.size).toBe(5);
+  });
+
+  it('겹친 회피는 한 번만 들리고 곧바로 이어지는 반격은 들린다. 반복전은 녹음 한 번으로 끝난다', async () => {
+    const env = setupSoundEnv({ decodeOk: true, storage: { 'murim-sect-sound': '2' } });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    sound.hit('evade');
+    const wind = env.bufferSources.length;
+    expect(wind).toBeGreaterThan(0);
+    sound.hit('evade');
+    expect(env.bufferSources).toHaveLength(wind);
+    env.ctx!.currentTime += .04;
+    sound.hit('counter');
+    const count = env.oscillators.length;
+    expect(count).toBeGreaterThan(0);
+    env.ctx!.currentTime += .1;
+    sound.hit('palm');
+    expect(env.oscillators).toHaveLength(count);
+    const n = env.bufferSources.length;
+    env.ctx!.currentTime += .02;
+    sound.hit('repeat');
+    expect(env.bufferSources).toHaveLength(n + 1);
+    expect(env.oscillators).toHaveLength(count);
+  });
+
+  it('결정타의 두 획이 승리 때 한 번만 울리며 반복전·시간 초과·패배·절초와 겹치지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const s = createState();
+    const normal = { ...win, firstVictory: undefined };
+    const hits = () => env.oscillators.filter(o => o.from === 1175 || o.from === 1760);
+    sound.onEvents([win], s);
+    sound.setEffects({ on: true, moments: false });
+    for (const events of [
+      [{ ...normal, repeat: true }],
+      [{ ...normal, reason: 'timeout', won: false }],
+      [{ ...normal, reason: 'defeated', won: false }],
+      [{ type: 'ultimate', damage: 100, auto: false }, normal],
+    ] satisfies GameEvent[][]) {
+      env.ctx!.currentTime += 2;
+      sound.onEvents(events, s);
+    }
+    expect(hits()).toHaveLength(0);
+    for (const event of [normal, win]) {
+      env.ctx!.currentTime += 2;
+      env.oscillators.length = 0;
+      sound.onEvents([event], s);
+      sound.onEvents([event], s);
+      expect(hits()).toHaveLength(2);
+      const [first, second] = hits();
+      expect(second.started[0] - first.started[0]).toBeCloseTo(FINISHER_MS * FINISHER_CROSS / 1000, 6);
+    }
+  });
+
+  it('음소거·0 음량·숨김에서 공방을 쌓아 두지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true, storage: { 'murim-sect-sound': '2' } });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    sound.setMuted(true);
+    sound.hit('qi');
+    sound.setMuted(false);
+    sound.setVolume(0);
+    sound.hit('palm');
+    sound.setVolume(70);
+    env.setVisibility('hidden');
+    sound.hit('counter');
+    env.setVisibility('visible');
+    expect(env.oscillators).toHaveLength(0);
+    sound.hit('counter');
+    expect(env.oscillators.length).toBeGreaterThan(0);
+  });
+
+  it('미리 듣기는 실제 보상음을 막지 않고 음소거·0 음량·숨김·효과음 끔을 따른다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const saved = sound.getEffects();
+    for (const cue of Object.keys(audition)) expect(sound.preview(cue as keyof typeof audition)).toBe(true);
+    expect(sound.getEffects()).toEqual(saved);
+    const n = env.oscillators.length;
+    sound.onEvents([{ type: 'relic', relic: 1 }], createState());
+    expect(env.oscillators.length).toBeGreaterThan(n);
+    env.setVisibility('hidden');
+    expect(sound.preview('rare')).toBe(false);
+    env.setVisibility('visible');
+    sound.setMuted(true);
+    expect(sound.preview('victory')).toBe(false);
+    sound.setMuted(false);
+    sound.setVolume(0);
+    expect(sound.preview('major')).toBe(false);
+    sound.setVolume(70);
+    sound.setEffects({ on: false, moments: false });
+    expect(sound.preview('treasure')).toBe(false);
+  });
+
+  it('입문 뒤 첫 승리 업적은 큰 순간 설정에서도 승리음 한 번으로 들린다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const play = vi.spyOn(sound, 'play');
+    sound.onEvents([{ ...win, foe: 0, firstVictory: undefined }, { type: 'achievement', id: 'duel-first' }], createState());
+    expect(play.mock.calls).toEqual([['drum', 1, 0]]);
+    expect(env.oscillators.length).toBeGreaterThan(0);
+  });
+
+  it('희귀 기연 출현과 동시에 잡아도 획득 선율 하나가 이어지고 풍경은 겹치지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const s = createState();
+    sound.onEvents([{ type: 'fortune', phase: 'appear', rare: true }], s);
+    const n = env.bufferSources.length;
+    const taken = { type: 'fortune', phase: 'taken', qi: 10, rare: true } as const;
+    sound.onEvents([taken], s);
+    const voices = env.oscillators.length;
+    expect(voices).toBeGreaterThan(0);
+    sound.onEvents([taken], s);
+    expect(env.oscillators).toHaveLength(voices);
+    expect(env.bufferSources).toHaveLength(n);
+  });
+
+  it('희귀 기연을 잡았을 때만 금빛 잔광을 강조한다', () => {
+    expect(cueFor({ type: 'fortune', phase: 'appear', rare: true }, 5)).toBeNull();
+    expect(cueFor({ type: 'fortune', phase: 'taken', qi: 8 }, 5)).toBeNull();
+    expect(cueFor({ type: 'fortune', phase: 'taken', qi: 8, rare: true }, 5)).toBe('rare');
+    expect(glintFrame(-1, 560)).toBeNull();
+    expect(glintFrame(0, 560)?.alpha).toBe(0);
+    expect(glintFrame(140, 560)!.alpha).toBeGreaterThan(glintFrame(400, 560)!.alpha);
+    expect(glintFrame(560, 560)).toBeNull();
+  });
+  it.each([
+    [95, 'chime', []],
+    [99, 'bigGong', [{ type: 'summit', time: 100 }]],
+    [207, 'ascend', [{ type: 'trueSummit', time: 100 }]],
+  ] as [number, string, GameEvent[]][])('맞수 %i 첫 승리에만 북 뒤에 %s 한 번, 배경은 원래대로 돌아온다', async (foe, patch, extra) => {
+    const env = setupSoundEnv({ storage: { 'murim-sect-sound': '1' }, decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await flushMicrotasks();
+    const play = vi.spyOn(sound, 'play');
+    const before = sound.backdropGains();
+    const n = env.bufferSources.length;
+    sound.onEvents([{ ...win, foe }, ...extra], createState());
+    expect(play.mock.calls).toEqual([['drum'], [patch, 1, 0.32]]);
+    const shots = env.bufferSources.slice(n);
+    expect(shots).toHaveLength(2);
+    expect(shots[0].source.start).toHaveBeenCalledWith(1.005);
+    expect(shots[1].source.start).toHaveBeenCalledWith(1.005 + 0.32);
+    const mix = env.gains.find((g) => g.gain.linearRampToValueAtTime.mock.calls.some(([v]) => v === 0.14))!;
+    expect(mix.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(1, 2);
+    expect(sound.backdropGains()).toEqual(before);
+  });
+
+  it('반복전, 소리 끔, 배경 탭에서는 배경을 낮추거나 승리음을 예약하지 않는다', async () => {
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    const play = vi.spyOn(sound, 'play');
+    sound.onEvents([{ ...win, firstVictory: undefined, repeat: true }], createState());
+    env.setVisibility('hidden');
+    sound.onEvents([win], createState());
+    env.setVisibility('visible');
+    sound.setMuted(true);
+    sound.onEvents([win], createState());
+    expect(play).not.toHaveBeenCalled();
+    expect(env.gains.some((g) => g.gain.linearRampToValueAtTime.mock.calls.some(([v]) => v === 0.14))).toBe(false);
+  });
+
   it('타이틀 첫 Enter(keydown) 직후 resume() 완료 전 play(pluck)이 1회 재생되고 깨우기 리스너가 정리된다', async () => {
     const env = setupSoundEnv();
     const sound = new Sound();
@@ -436,7 +695,7 @@ describe('첫 조작음과 깨우기/정리', () => {
     const sound3 = new Sound();
     env3.fireWindow('keydown');
     sound3.play('pluck', 1);
-    sound3.hit();
+    sound3.hit('sword');
     sound3.tap();
     sound3.play('pluck', 1);
     await env3.resolveResume(0);
@@ -497,6 +756,60 @@ describe('배경음을 껐다 켤 때', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('후일담이 무대 소리만 바꾸고, 닫으면 그 사이 바뀐 배경으로 돌아간다', async () => {
+    vi.useFakeTimers();
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    sound.setScene('hill', 'mortal');
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await vi.advanceTimersByTimeAsync(500);
+    const track = env.audios[0];
+    expect(sound.playing()).toBe('hill');
+    sound.setAfterword(2);
+    sound.setAfterword(13);
+    sound.setAfterword(21);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(sound.playing()).toBe('afterword-21');
+    const files = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter(path => path.includes('/afterword/'));
+    expect(files).toHaveLength(1);
+    expect(files[0]).toContain('amb-21.mp3');
+    sound.setScene('night', 'mortal');
+    expect(sound.playing()).toBe('afterword-21');
+    sound.setAfterword(null);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(sound.playing()).toBe('night');
+    expect(env.audios).toHaveLength(1);
+    expect(track.paused).toBe(false);
+  });
+
+  it('환경음 끔과 음량 0, 전체 음소거, 숨긴 탭에서는 후일담을 멈춘다', async () => {
+    vi.useFakeTimers();
+    const env = setupSoundEnv({ decodeOk: true });
+    const sound = new Sound();
+    sound.setScene('hill', 'mortal');
+    sound.setAfterword(11);
+    env.fireWindow('keydown');
+    await env.resolveResume();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(sound.playing()).toBe('afterword-11');
+    for (const off of [
+      (b: boolean) => sound.setBackdrop({ ambience: !b, music: true }),
+      (b: boolean) => sound.setAmbienceVolume(b ? 0 : 60),
+      (b: boolean) => sound.setMuted(b),
+      (b: boolean) => env.setVisibility(b ? 'hidden' : 'visible'),
+    ]) {
+      off(true);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(sound.playing()).toBeNull();
+      off(false);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(sound.playing()).toBe('afterword-11');
+    }
+    sound.setScene(null, null);
+    expect(sound.playing()).toBeNull();
   });
 
   /** 환경음과 음악을 켜 둔 채 첫 곡이 나고 있는 데까지 간다 */

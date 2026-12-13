@@ -1,0 +1,264 @@
+.atlas-land,
+.banner-board svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 지도의 기와 길을 같은 비율로 놓고, 폭이 좁을 때는 순서대로 다시 흘린다. */
+.atlas {
+  container: atlas / inline-size;
+  border: 1px solid #7b5936;
+  background: #f5e5c4;
+  color: #322314;
+}
+
+.atlas-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 0.5rem;
+  padding: 0.3125rem 0.625rem;
+  background: #30251d var(--grain) 0 0 / var(--grain-size);
+  color: #f7dfab;
+  font-size: 0.8125rem;
+  border-bottom: 2px solid #b89254;
+}
+
+.atlas-title b {
+  font: 400 1.25rem var(--font-display);
+  letter-spacing: 0.05em;
+}
+
+.banner-board {
+  position: relative;
+  isolation: isolate;
+  height: clamp(12rem, 56cqi, 16rem);
+}
+
+.banner-board line {
+  stroke: #52371d;
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.banner-board line.reached {
+  stroke: #a12a1c;
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+
+.banner-board .banner-cell {
+  position: absolute;
+  left: var(--pin-x);
+  top: var(--pin-y);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 19%;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  min-height: 2.75rem;
+}
+
+.banner-cell .banner-name {
+  padding: 0.125rem 0.25rem;
+  font: 700 0.8125rem/1.25 var(--font-print);
+  white-space: nowrap;
+  color: #352312;
+  background: #f9e8c6;
+  border: 1px solid #80582d;
+  box-shadow: 0 1px 3px #30180455;
+}
+
+.banner-cell.next .banner-name {
+  color: #fff1cd;
+  background: #8f291b;
+  border-color: #451a0c;
+}
+
+.banner-cell.next .banner-flag {
+  filter: drop-shadow(0 0 4px #fff3b6) drop-shadow(0 0 6px #df7e1c);
+}
+
+.banner-board .banner-cell:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.banner-cell:is(:hover, :focus-visible, [aria-pressed='true']) .banner-name {
+  outline: 2px solid #282014;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px #ffefad;
+}
+
+.atlas-info {
+  min-height: 2rem;
+  padding: 0.375rem 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
+  border-top: 1px solid #947042;
+}
+
+@container atlas (max-width: 17rem) {
+  .banner-board {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    gap: 0.5rem 0.125rem;
+    padding-block: 0.625rem;
+  }
+
+  .banner-board svg { display: none; }
+  .banner-board .banner-cell {
+    position: static;
+    width: 100%;
+    transform: none;
+  }
+  .banner-flag { height: 2.125rem; }
+  .banner-stamp { right: -0.3125rem; }
+}
+
+@container app (max-width: 23rem) {
+  [data-panel='war'] [data-id='war-entry'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-id='war-entry'] .entry-act {
+    grid-column: 1;
+    grid-row: auto;
+    align-items: start;
+  }
+}
+
+@container app (max-width: 18rem) {
+  [data-panel='cave'] .card-head,
+  [data-panel='war'] .card-head { flex-wrap: wrap; }
+
+  [data-id='war-act'] .buy { min-width: 0; white-space: normal; }
+  [data-panel='cave'] .card-milestone,
+  [data-panel='war'] .card-milestone { flex-wrap: wrap; }
+  [data-panel='cave'] .card-milestone .meter,
+  [data-panel='war'] .card-milestone .meter { flex-basis: 100%; }
+
+  [data-panel='cave'] .vault.board .relic.spring { flex-wrap: wrap; }
+  [data-panel='cave'] .vault.board .spring .relic-effect { width: 100%; }
+  [data-panel='cave'] .vault.board .relic-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-panel='cave'] .vault.board .relic-effect { overflow-wrap: anywhere; }
+}
+
+@container app (max-width: 11rem) {
+  [data-panel='cave'] .vault.board { grid-template-columns: minmax(0, 1fr); }
+  .atlas-title b { font-size: 1rem; }
+  .atlas-info { padding-inline: 0.25rem; }
+}
+
+/* 보상 그림의 금빛 원은 높이의 28% 지점이다. 물건은 게임의 실제 아이콘을 쓴다. */
+.treasure-art { display: none; }
+
+.banner[data-moment='treasure'] {
+  container: treasure / size;
+  isolation: isolate;
+  justify-content: flex-start;
+  padding-inline: 0.625rem;
+  background: #101826;
+  color: #ffe3a2;
+  outline: 1px solid #c29e5e;
+  outline-offset: -0.375rem;
+}
+
+.banner[data-moment='treasure'] .treasure-art {
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+.banner[data-moment='treasure'] .banner-item {
+  width: 36cqh;
+  height: 36cqh;
+  margin: 10cqh 0 9cqh;
+  flex: none;
+  filter: drop-shadow(0 0 0.4375rem #ffca68aa);
+}
+
+.banner[data-moment='treasure'] .treasure-label {
+  color: #f6ce83;
+  font: 700 0.875rem/1.2 var(--font-print);
+  letter-spacing: 0.1em;
+}
+
+.banner[data-moment='treasure'] .banner-title {
+  font-size: min(15cqh, 14cqi);
+  color: #fff2c8;
+  text-shadow: 0 0 0.625rem #ad7227;
+}
+
+.banner[data-moment='treasure'] .banner-sub {
+  color: #fff8e7;
+  font-size: 0.9375rem;
+  text-wrap: balance;
+  line-height: 1.35;
+}
+
+@container treasure (max-width: 21rem) {
+  .banner[data-moment='treasure'] .banner-sub,
+  .banner[data-moment='treasure'] .treasure-label {
+    font-size: 0.8125rem;
+    letter-spacing: 0;
+  }
+}
+
+/* 무대 밖의 수확 안내. 읽던 위치와 키보드 초점은 움직이지 않는다. */
+.banner[data-moment='treasure'].treasure-away {
+  container: none;
+  position: fixed;
+  z-index: 10;
+  inset: max(0.5rem, env(safe-area-inset-top)) 0 auto;
+  margin-inline: auto;
+  width: min(32rem, 94vw);
+  display: grid;
+  grid-template-columns: min(4rem, 18vw) minmax(0, 1fr);
+  gap: 0.125rem 0.625rem;
+  padding: 0.75rem;
+  box-shadow: 0 0.25rem 1rem #12182066;
+}
+
+.treasure-away .treasure-art { opacity: 0.32; }
+
+.banner[data-moment='treasure'].treasure-away .banner-item {
+  grid-row: 1 / 4;
+  width: 100%;
+  height: min(4rem, 18vw);
+  margin: 0;
+}
+
+.banner[data-moment='treasure'].treasure-away .banner-title {
+  font-size: min(2.25rem, 10vw);
+}
+
+.banner[data-moment='treasure'].treasure-away :is(.banner-sub, .treasure-label) {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+}

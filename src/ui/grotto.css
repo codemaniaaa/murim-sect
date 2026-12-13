@@ -1,0 +1,192 @@
+.grotto {
+  container: grotto / inline-size;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+.grotto-head, .grotto-report {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0.25rem 0.75rem;
+  gap: 0.25rem 0.75rem;
+  background: var(--grain), linear-gradient(112deg, #133b42, #0c1926);
+  border-bottom: 1px solid #c79c56;
+  color: #ffe6af;
+}
+.grotto-head b {
+  font: 400 1.375rem/1.32 var(--font-display);
+  margin-right: auto;
+}
+.grotto-head span {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #bcf4e4;
+}
+.grotto :is(.grotto-head, .grotto-report) button {
+  min-height: 44px;
+  padding: 0.35rem 0.625rem;
+  color: #ffe8ba;
+  border-color: #b5925c;
+  font-size: 0.875rem;
+  background: #142832;
+}
+.grotto :is(.grotto-head,.grotto-report) button:hover { background: #385455; }
+.grotto :is(.grotto-head,.grotto-report,.grotto-slots) button:focus-visible {
+  outline: 2px solid #fff7ba;
+  outline-offset: -4px;
+}
+
+.grotto-scene {
+  position: relative;
+  height: clamp(158px, 39cqi, 344px);
+  color: #ffefc5;
+  background: linear-gradient(#12222d,#254f54 72%,#94704a 90%,#443727);
+}
+.grotto-scene canvas, .grotto-scene::before {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.grotto-scene::before {
+  content: '';
+  z-index: 1;
+  background: radial-gradient(ellipse 58% 74% at top left, #071723, #071723aa 34%, transparent 90%);
+  box-shadow: inset 0 0 22px #040d1280;
+}
+.grotto-caption {
+  position: absolute;
+  z-index: 1;
+  left: 4%;
+  top: 9%;
+  max-width: 60%;
+  text-shadow: 0 1px 3px #080d10, 0 0 8px #090f17;
+}
+.grotto-caption span { font-size: clamp(0.875rem, 2cqi, 1.125rem); font-weight: 700; }
+.grotto-caption strong { display: block; color: #fff3ce; font: 400 clamp(2.125rem, 9cqi, 4.75rem)/1.06 var(--font-brush); }
+.grotto-progress {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(90deg, #1eb7a5, #afffe6 var(--walk), #12242fc9 var(--walk));
+}
+.grotto-report {
+  padding-block: 0.42rem;
+  color: #fff4d4;
+  background: var(--grain), linear-gradient(105deg, #6a2814, #8b4618, #582011);
+}
+.grotto-report div { flex: 1 1 9rem; }
+.grotto-report b { color: #ffe49c; font-weight: 700; }
+.grotto-report span { display: block; font-size: 0.875rem; }
+.cave-route {
+  display: flex;
+  align-items: center;
+  position: relative;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(#193137, #101e27);
+  border-block: 1px solid #af884c;
+}
+.cave-route::before { content: ''; position: absolute; inset-inline: 1rem; height: 1px; background: #907a51; }
+.cave-route i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 1.35rem;
+  height: 1.35rem;
+  font: 600 0.8125rem/1 var(--font-print);
+  color: #f1e6cc;
+  background: #12232b;
+  border-radius: 50%;
+  border: 1px solid #ad9b79;
+}
+.cave-route .reached { background: #6d341c; border-color: #d5ac6c; }
+.cave-route .current {
+  color: #062b28;
+  border-color: #ede39f;
+  background: #a6e8cb;
+  box-shadow: 0 0 0 2px #21453f, 0 0 0 3px #efc978, 0 0 10px #f6d46d;
+}
+.grotto .card-head, .grotto .card-milestone { flex-wrap: wrap; }
+.grotto :is(.card-head,.card-effect,.card-milestone,.card-milestone span) { min-width: 0; }
+.grotto .card-milestone .meter { flex-basis: 100%; }
+.grotto .card-milestone .meter-fill { background: linear-gradient(90deg,#11504b,#389277); }
+.grotto .entry .buy {
+  color: #ffedbe;
+  padding-inline: 0.625rem;
+  border-color: #0d3c36;
+  background: linear-gradient(#235d51, #103d39);
+  box-shadow: inset 0 0 0 2px #124137, inset 0 0 0 3px #d6b97599;
+  min-height: 46px;
+  white-space: normal;
+}
+.grotto .entry .buy:hover:not(:disabled) { background: #286e60; }
+.grotto .entry .buy:disabled { color: #5d5035; background: #e3d6b9; border-color: #877450; box-shadow: none; }
+.grotto .tab-note { margin: 0; padding-block: 0.44rem; flex-wrap: wrap; }
+
+.grotto-window .grotto { background: var(--paper) var(--grain); font-size: 0.9375rem; }
+.grotto-window .grotto :is(.tab-note,.entry) { padding-inline: 0.875rem; }
+.grotto-window .grotto .entry { padding-block: 0.75rem; }
+.grotto-window .cave-route { display: none; }
+.grotto-gallery {
+  color: #ffe3a6;
+  padding: 0.625rem 0.875rem 0.875rem;
+  border-top: 2px solid #c59651;
+  background: var(--grain), linear-gradient(115deg, #2a3839, #10202c);
+}
+.grotto-gallery > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.75rem; margin-bottom: 0.45rem; }
+.grotto-gallery b { font: 400 1.25rem var(--font-display); }
+.grotto-gallery span { font-size: 0.8125rem; }
+.grotto-slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: min(0.5rem, 0.8cqi); }
+.grotto-slots button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 3.375rem;
+  padding: 0.42rem 0.125rem;
+  gap: 0.24rem;
+  border-color: #b3955c;
+  color: #fff0c7;
+  background: radial-gradient(ellipse at center, #755638, #322820);
+  box-shadow: inset 0 0 0 2px #251c15, inset 0 0 0 3px #b3955c77;
+}
+.grotto-slots button:disabled { background: #09182370; color: #adb8b0; border-color: #9b936c88; box-shadow: none; }
+.grotto-slots button[aria-pressed='true'], .grotto-slots button:hover:not(:disabled) {
+  background: #754023;
+  color: #ffefca;
+  box-shadow: inset 0 0 0 2px #ffdf8f;
+}
+.grotto-slots img { width: 2.625rem; height: 2.625rem; object-fit: contain; filter: drop-shadow(0 2px 2px #120b06b3); }
+[data-panel='cave'] .vault-title small { margin-left: 0.75rem; font: 400 0.8125rem var(--font-print); color: var(--ink-soft); }
+[data-panel='cave'] .vault.board button.relic { color: var(--ink); }
+[data-panel='cave'] .vault.board button.relic:enabled:hover { background-color: #b8863020; }
+[data-panel='cave'] .vault.board button.relic:enabled:focus-visible { outline-offset: 1px; }
+@container grotto (max-width: 43rem) {
+  .grotto-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grotto-slots img { height: 1.75rem; width: 1.75rem; }
+}
+@container grotto (max-width: 23rem) {
+  .grotto [data-id='cave-entry'] { grid-template-columns: minmax(0, 1fr); }
+  .grotto [data-id='cave-entry'] .buy { grid-column: 1; grid-row: auto; min-width: 0; margin-top: 0.25rem; }
+  .grotto .tab-note { gap: 0.25rem; }
+}
+@container grotto (max-width: 18rem) {
+  .grotto-head { padding-inline: 0.45rem; gap: 0.25rem; }
+  .grotto-head b { font-size: 1.0625rem; }
+  .grotto-head button { flex: 1 1 auto; }
+  .grotto-scene { height: 180px; }
+  .grotto-caption strong { font-size: 1.325rem; }
+  .grotto-caption span { font-size: 0.75rem; }
+  .grotto [data-id='grotto-report'] button { width: 100%; }
+  .cave-route { padding-inline: 0.5rem; }
+  .cave-route i { width: 0.465rem; height: 0.465rem; font-size: 0; }
+  .cave-route i.current { width: 1.14rem; height: 1.14rem; font-size: 0.8125rem; }
+  .grotto-gallery { padding-inline: 0.5rem; }
+  .grotto-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

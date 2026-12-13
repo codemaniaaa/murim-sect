@@ -11,16 +11,34 @@ export interface TitleInfo {
   played: string;
   /** 자리를 비운 시간을 적은 글. 폐관 수련으로 셈할 만큼 길지 않으면 null */
   away: string | null;
-  /** 화면 가득 깔 그림의 주소 */
+  /** 진행을 불러오거나 지우면 표지도 함께 바꾼다. */
+  ascended: boolean;
   art: string;
+  tallArt: string;
   /** 판의 번호 */
   version: string;
 }
 
 /** 타이틀 화면이 걷히는 시간(밀리초). 스타일의 것보다 조금 길게 잡는다 */
 const OPEN_MS = 800;
-/** 글꼴을 기다리는 한도(밀리초). 넘으면 있는 글꼴로 보인다 */
-const FONT_WAIT_MS = 1500;
+/** 네트워크가 느려도 조작을 막지 않는다. */
+const ART_WAIT_MS = 1500;
+const PORTRAIT_MEDIA = '(max-aspect-ratio: 1/1)';
+
+/** 저장을 읽고 나서 본문 그림보다 표지 한 장을 먼저 요청한다. */
+export function preloadTitleArt(info: TitleInfo): void {
+  const link = document.createElement('link');
+  link.rel = 'preload';
+  link.as = 'image';
+  link.href = matchMedia(PORTRAIT_MEDIA).matches ? info.tallArt : info.art;
+  link.fetchPriority = 'high';
+  document.head.appendChild(link);
+}
+
+/** 진행을 읽는 동안 표지의 네 글자부터 받는다. 글꼴을 못 받으면 기본 글꼴을 쓴다. */
+export function loadTitleFont() {
+  return document.fonts?.load('1em "East Sea Dokdo"', '무림문파').catch(() => undefined);
+}
 
 export interface TitleHandle {
   /** '이어 하기'를 누르면 풀린다. 화면은 걷힌 뒤에 스스로 사라진다 */
@@ -55,7 +73,10 @@ export function showTitle(game: HTMLElement, info: TitleInfo, on: { settings(): 
   screen.setAttribute('aria-modal', 'true');
   screen.setAttribute('aria-label', '무림 문파');
   screen.innerHTML = `
-    <div class="title-art" aria-hidden="true"></div>
+    <picture>
+      <source media="${PORTRAIT_MEDIA}" />
+      <img class="title-art" fetchpriority="high" elementtiming="title-art" alt="" />
+    </picture>
     <div class="title-mist" aria-hidden="true"><span class="title-mist-a"></span><span class="title-mist-b"></span></div>
     <div class="title-motes" aria-hidden="true">${titleMotesHtml()}</div>
     <div class="title-shade" aria-hidden="true"></div>
@@ -71,12 +92,16 @@ export function showTitle(game: HTMLElement, info: TitleInfo, on: { settings(): 
     </div>
     <div class="title-edition"></div>`;
   const find = <T extends HTMLElement>(selector: string) => screen.querySelector<T>(selector)!;
+  const art = find<HTMLImageElement>('.title-art');
   const write = (now: TitleInfo) => {
-    find('.title-art').style.backgroundImage = `url("${now.art}")`;
+    screen.dataset.world = now.ascended ? 'immortal' : 'mortal';
+    find<HTMLSourceElement>('picture source').srcset = now.tallArt;
+    art.src = now.art;
     find('.title-enter b').textContent = now.fresh ? '입문하기' : '이어 하기';
-    find('.title-enter span').textContent = now.fresh ? '삼류 초입에서 시작한다' : `${now.stage} · 입문 후 ${now.played}`;
-    // '3시간 20분은', '45초는'. 초로 끝날 때만 받침이 없다
-    find('.title-away').textContent = now.away ? `자리를 비운 ${now.away}${now.away.endsWith('초') ? '는' : '은'} 폐관 수련으로 셈한다` : '';
+    find('.title-enter span').textContent = now.fresh ? '삼류 초입에서 시작한다' : `${now.stage}\u00a0· ${now.played}`;
+    find('.title-away').textContent = now.away
+      ? `이 브라우저에 저장 · 폐관 수련 ${now.away}`
+      : '이 브라우저에 자동 저장\u00a0· 설정에서 파일로 보관';
     find('.title-edition').textContent = `${now.version}판`;
   };
   write(info);
@@ -84,11 +109,10 @@ export function showTitle(game: HTMLElement, info: TitleInfo, on: { settings(): 
   game.inert = true;
   screen.addEventListener('keydown', (event) => cycleTab(event, screen));
 
-  // 붓글씨의 글꼴이 준비되면 내용을 띄운다. 오래 걸리면 기다리지 않는다
+  // 표지와 붓글씨를 함께 내보인다. 둘 중 하나를 못 받아도 단추는 보인다.
   const ready = () => screen.classList.add('ready');
-  const fonts = document.fonts?.load('1em "East Sea Dokdo"', '무림문파');
-  if (fonts) void Promise.race([fonts, new Promise((done) => window.setTimeout(done, FONT_WAIT_MS))]).then(ready, ready);
-  else ready();
+  const assets = Promise.allSettled([loadTitleFont(), art.decode?.()]);
+  void Promise.race([assets, new Promise((done) => window.setTimeout(done, ART_WAIT_MS))]).then(ready);
 
   const enter = find<HTMLButtonElement>('.title-enter');
   enter.focus({ preventScroll: true });

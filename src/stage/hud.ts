@@ -3,6 +3,8 @@
  * 그림은 스물넷째 묶음(duel-hud-sheet)이다. 여기에는 자리의 셈과 상대 얼굴의 자리만 둔다
  */
 
+import challengers from './challengers.json';
+
 /** 초상 테의 지름. 테 안쪽(초상이 들어가는 원)은 지름의 150/208이다 */
 export const RING_D = 56;
 /** 받은 테 그림에서 안쪽 원의 지름이 차지하는 몫 */
@@ -67,7 +69,9 @@ export function bandLayout(width: number, heroX: number, foeX: number, left: num
  * 사람은 그림의 위쪽에서 몸이 가장 몰린 자리를 찾아 셈했고, 낫·꼬리·뿔이 머리보다 위로 솟은 선계의 상대와 몇은 눈으로 맞췄다.
  * 상대 그림을 새로 받으면 여기도 맞춘다. 없는 그림은 위쪽 가운데를 쓴다
  */
-export const FOE_FACES: Record<string, [number, number, number]> = {
+type Face = [number, number, number];
+export const FOE_FACES: Record<string, Face> = {
+  ...Object.fromEntries(challengers.map(({ file, face: [x, y, size] }) => [file, [x, y, size] as Face])),
   'foe-2-fast.webp': [0.635, 0.109, 0.258],
   'foe-2-heavy.webp': [0.438, 0.179, 0.259],
   'foe-2-tough.webp': [0.469, 0.109, 0.258],

@@ -11,6 +11,9 @@ import {
   meridianLimit,
   milestoneCount,
   qiRate,
+  ALBUM_FOES,
+  MASTER_FOES,
+  STORY_FOES,
   syncAchievements,
   tick,
   type GameState,
@@ -257,6 +260,9 @@ function settle(state: GameState): boolean {
   state.skills.mentalArt = Math.max(1, state.skills.mentalArt);
   for (const id of Object.keys(state.halls) as (keyof GameState['halls'])[]) state.halls[id] = count(state.halls[id]);
   state.disciples = state.disciples.map((v) => count(v));
+  state.avatarRecruits = state.ascended && state.peak >= B.STAGE_AVATAR
+    ? count(state.avatarRecruits, state.disciples.reduce((sum, n) => sum + n, 0))
+    : 0;
 
   // 다 읽은 장경각에서 해독이 끝나면 비급의 수가 표를 넘는다
   if (state.studying && state.manuals >= B.MANUALS.length) {
@@ -330,6 +336,25 @@ export function deserialize(text: string | null): GameState | null {
     state.annals = {};
     for (const [key, at] of Object.entries(saved.annals ?? {})) if (finite(at)) state.annals[key] = at;
     fillAnnals(state);
+    // 옛 저장은 서열이나 정상 기록으로 확인할 수 있는 승리만 복원한다. 대회는 대면에 넣지 않는다.
+    state.duelMemories = {};
+    state.duelBests = {};
+    // 예전에 맞수까지 갔던 기록이 남아 있으면 그 앞의 경지 고수까지는 꺾은 적이 있다.
+    const reached = STORY_FOES.reduce((rank, id) => {
+      const seen = saved.duelMemories?.[id];
+      return seen === 'met' || seen === 'won' ? Math.max(rank, id) : rank;
+    }, state.rank);
+    for (const foe of ALBUM_FOES) {
+      const remembered = saved.duelMemories?.[foe];
+      const legacy = !saved.duelMemories || (saved.duelBests === undefined && MASTER_FOES.includes(foe));
+      const passed = legacy && (reached > foe || (foe < B.FOE_COUNT ? state.summitAt > 0 : state.trueAt > 0));
+      if (remembered === 'won' || passed) state.duelMemories[foe] = 'won';
+      else if (remembered === 'met' || (state.duel?.foe === foe && !state.duel.tour && !state.duel.repeat)) state.duelMemories[foe] = 'met';
+      const seconds = saved.duelBests?.[foe];
+      if (state.duelMemories[foe] === 'won' && finite(seconds) && seconds > 0 && seconds <= B.DUEL_TIME_LIMIT + B.TICK) {
+        state.duelBests[foe] = seconds;
+      }
+    }
     // 환골탈태·천겁 회차 기록이 없는 이전 저장은 빈 배열로 시작하고, 깨진 항목은 거른다
     state.runs = Array.isArray(saved.runs)
       ? saved.runs
@@ -350,6 +375,16 @@ export function deserialize(text: string | null): GameState | null {
               r.stage <= B.IMMORTAL_STAGE_END,
           )
           .slice(-30)
+          .map((r) => {
+            // 부가 기록만 깨졌을 때도 원래의 회차 비교는 유지한다.
+            const { keptDisciples, returnSeconds, ...run } = r;
+            const reborn = r.kind === 'rebirth' && r.stage >= B.STAGE_REBIRTH && r.stage <= B.STAGE_LAST;
+            return {
+              ...run,
+              ...(reborn && finite(keptDisciples) && Number.isSafeInteger(keptDisciples) && keptDisciples >= 0 ? { keptDisciples } : {}),
+              ...(reborn && finite(returnSeconds) && returnSeconds >= 0 && returnSeconds <= state.time ? { returnSeconds } : {}),
+            };
+          })
       : [];
     // 업적·화첩 보상·칭호: 업적 필드가 없던 구버전 저장에서만 이미 달성한 업적을 소급 판정으로 채운다
     state.achievements = Array.isArray(saved.achievements)
@@ -395,14 +430,25 @@ export function exportSave(s: GameState, savedAt = 0): string {
  * 머리말이 없는 저장 글자(JSON)도 받는다. 읽을 수 없으면 null
  */
 export function importSave(text: string): GameState | null {
-  const trimmed = text.replace(/\s+/g, '');
-  if (!trimmed) return null;
-  if (trimmed.startsWith(EXPORT_PREFIX)) {
-    try {
-      return deserialize(fromBase64(trimmed.slice(EXPORT_PREFIX.length)));
-    } catch {
-      return null;
-    }
+  const checked = inspectSave(text);
+  return 'state' in checked ? checked.state : null;
+}
+
+export type SavePreview = { state: GameState; version: number } | { problem: 'invalid' | 'version' | 'legacy' | 'foreign' };
+
+/** 파일과 붙여넣기를 같은 규칙으로 판정한다. 실제 상태 검증과 이전은 deserialize 한 곳에서 한다. */
+export function inspectSave(text: string): SavePreview {
+  try {
+    const trimmed = text.replace(/\s+/g, '');
+    const raw = trimmed.startsWith(EXPORT_PREFIX) ? fromBase64(trimmed.slice(EXPORT_PREFIX.length)) : text.trim();
+    const { app, version } = JSON.parse(raw) as { app?: unknown; version?: unknown };
+    if (app !== undefined && app !== SAVE_APP) return { problem: 'foreign' };
+    if (typeof version !== 'number' || !Number.isInteger(version)) return { problem: 'invalid' };
+    if (version > SAVE_VERSION) return { problem: 'version' };
+    if (version < SAVE_VERSION_MIN) return { problem: 'legacy' };
+    const state = deserialize(raw);
+    return state ? { state, version } : { problem: 'invalid' };
+  } catch {
+    return { problem: 'invalid' };
   }
-  return deserialize(text.trim());
 }

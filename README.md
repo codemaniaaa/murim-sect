@@ -4,7 +4,89 @@
 
 ## 현재 상태
 
-계획한 단계(프로토타입, 수직 슬라이스, MVP, 정식 버전, 완성도 다듬기)와 시각·연출·편의성·수집·안정성·선계 구간 리듬 마감(`1.60.0`)을 모두 마쳤다(2026-12-11). 처음부터 끝맺음까지 할 수 있다. 진행 상황은 [개발 순서](docs/roadmap.md)에 있다.
+처음부터 끝맺음까지 할 수 있다. `1.106.0`에서는 [산문의 낮과 밤](docs/yard-sky.md)을 더했다. **문파 → 산문 둘러보기**에서 새벽 안개가 걷히고 한낮에 내린 비가 그치면, 노을빛을 받은 전각에 등이 켜진다. 원하는 풍경을 눌러 머물 수도 있다(2026-12-14).
+
+[산문의 사계절 영상](docs/images/yard-sky.mp4) · [젖은 돌마당](docs/images/yard-sky-rain.webp) · [휴대폰에서 본 산문의 밤](docs/images/yard-sky-size390.webp)
+
+[축제와 연회 감상 영상](docs/images/festival.mp4) · [백인 등불제와 오백 대연회](docs/images/festival-gallery.webp) · [휴대폰에서 본 쌍봉의 불꽃](docs/images/festival-size360.webp)
+
+[문파의 하루 감상 영상](docs/images/sect-life.mp4) · [여섯 장 한눈에 보기](docs/images/sect-life-gallery.webp) · [작은 화면에서 보기](docs/images/sect-life-gallery360.webp)
+
+[소리와 함께 보는 후일담 일곱 장면](docs/images/afterword-motion.mp4) · [장면별 연출과 환경음](docs/afterword-motion.md)
+
+[인물첩에서 감상 열기](docs/images/afterword-book.webp) · [도왕의 후일담](docs/images/afterword-art9.webp) · [휴대폰에서 본 청립](docs/images/afterword-size360.webp)
+
+[강호의 적풍객](docs/images/people-desk.webp) · [선방의 벽해](docs/images/people-heaven.webp) · [비무 상대의 등장](docs/entrance.md)
+
+[비무 열두 장면 영상](docs/images/entrance.mp4) · [고수 열여섯 명의 초상](docs/images/entrance-masters.webp) · [경지별 좌선](docs/meditation.md)
+
+[삼류에서 진선까지 수련 영상](docs/images/meditation.mp4) · [문파의 번영과 환골탈태 뒤 화면 떨림 수정](docs/prosperity.md)
+
+[경지마다 달라지는 돌파 장면](docs/realm-rise.md) · [돌파와 복식 변화 영상](docs/images/realm-rise.mp4)
+
+[여섯 맞수의 결전](docs/showdown.md) · [도왕·창성·태고 야차와 겨루는 영상](docs/images/showdown.mp4)
+
+[절초의 두 원화와 연출](docs/ultimate.md) · [절초 세 장면과 효과음 영상](docs/images/ultimate.mp4)
+
+[잔상과 지면 충격파](docs/aftershock.md) · [무공 세 가지의 비무 영상](docs/images/aftershock.mp4)
+
+[비무의 소리와 그림](docs/duel-sounds.md) · [효과음 여섯 가지](docs/audio/duel-sounds.wav)
+
+**설정 → 소리 → 미리 듣기 → 비무**에서 소리를 들어 본다. 비무 중에도 들으려면 ‘큰 순간에만 울린다’를 끈다.
+
+[상대 무인의 공격·피격·패배](docs/opponent-motion.md) · [상대 동작 영상](docs/images/opponent-motion.mp4)
+
+[주인공의 공격·회피·반격](docs/hero-motion.md) · [세 판의 비무 영상](docs/images/hero-motion.mp4)
+
+[경지별 무공과 타격 연출](docs/duel-arts.md)
+
+[도전자와 경지 고수](docs/challengers.md)
+
+[입문부터 진선까지 화면 비교](docs/visual-pass.md)
+
+[결말과 산문에서의 재회](docs/homecoming.md)
+
+[환골탈태와 연속 돌파](docs/return-climb.md)
+
+[폐관 복귀와 세 가지 선택](docs/return-choices.md)
+
+[1.83.0 완성도 재평가와 다음 개선 순서](docs/quality-review.md) · [접속 일정별 측정값](docs/reference/pacing-1.83.0.json)
+
+[네 가지 효과음 듣기](docs/audio/resonance.wav) · [돌파와 승리, 보상의 소리](docs/resonance.md)
+
+[강호 화첩과 칭호](docs/collection.md)
+
+[백호 동행과 분신 관리](docs/companions.md)
+
+[천겁과 선계의 문](docs/zenith.md)
+
+[선부의 법보와 연단로](docs/immortal-atelier.md)
+
+[비동 탐험과 비고](docs/grotto-expedition.md)
+
+[문파 대전과 열 문파의 전장](docs/war-campaign.md)
+
+[산문의 사계절과 전각 증축](docs/sect-courtyard.md)
+
+[경지별 의상과 맞수의 공격·승패 장면](docs/realm-wardrobe.md)
+
+[결전지 여섯 곳과 비무 동작](docs/boss-arenas.md)
+
+[입문과 무공 개방, 첫 승리 화면](docs/practice-and-victory.md)
+
+[새 재화와 행동 아이콘, 무공 강화와 돌파 화면](docs/main-hud.md)
+
+[산문의 사계절과 제자 초상, 전각 증축](docs/sect-seasons.md)
+
+[맞수 여섯 명과 강호·선계의 절초](docs/combat-art.md)
+
+[강호와 선계의 표지, 세 가지 차림과 선부](docs/ascension-art.md)
+
+[비동 탐험과 강호 세력도, 보상 화면](docs/expedition-art.md) · [무공서와 돌파, 문파와 전각 화면](docs/illustrated-manuals.md)
+
+[새 무대와 비무 화면](docs/duel-presentation.md) · [저장 복구와 공개 전 검사](docs/release-readiness.md) · [맞수와 결말](docs/encounters-and-ending.md) · [중후반 성장](docs/immortal-progress.md) · [첫 제자와 환골탈태](docs/sect-journey.md) · [첫 승리와 폐관 복귀](docs/first-victory.md) · [개발 순서](docs/roadmap.md)
+
+![비동에서 야명주를 얻고 초당 은자 수입이 늘어난 모습](docs/images/treasure-relic.webp)
 
 - **무협편**: 삼류에서 생사경까지 여덟 경지를 오른다. 무공 넷을 수련하고 강호 서열의 상대와 비무한다. 오르는 동안 기연(희귀 기연 `奇`와 서사 포함), 문파(제자와 전각), 병기, 경맥, 환골탈태, 비동 탐험, 무림대회, 문파 대전, 생사현관, 천하오절이 차례로 열린다. 강호 서열 1위를 꺾으면 등선의 문이 열린다.
 - **선협편**: 문을 넘으면 선계의 연기부터 진선까지 아홉 경지를 영력과 공법, 선방으로 다시 오른다. 등선과 함께 화면 전체가 선계 옥지(금박을 뿌린 냉금지·금니 운문·금실 오침 제본·청옥패) 스킨으로 넘어가며, 선계 아홉 경지마다 고유 기운색과 두 층의 구름바다 붓 자국이 흐른다. 영근과 향화, 오행 영맥, 법보와 법보 연마, 연단로, 영수, 분신, 하계 분파, 호심경과 인뢰 세례, 천겁과 선골, 금제 수련이 차례로 열린다. 선방 1위를 꺾으면 선계의 문이 열리고 끝맺음 장면이 나오며, 등선 전 못다 한 하계 수집 보상도 함께 거둘 수 있다.
@@ -28,20 +110,26 @@ npm install
 npm run dev          # 개발 서버. 터미널에 나오는 주소를 브라우저로 연다
 npm run typecheck    # 형 검사
 npm test             # 단위 시험 (Vitest)
-npm run test:browser # 실브라우저(Chrome) 스모크·저장 복구 회귀 검사
+npm run test:browser # Chrome 검사용 빌드에서 입문부터 결말까지 검사
 npm run sim          # 밸런스 봇. 해금 시점과 벽의 길이를 출력한다. 앞에 BOTS=2 HOURS=60을 붙이면 두 봇만 60시간까지 돌린다
+npm run sim -- --visits  # 접속 일정 세 가지와 비동 파견 생략·재개를 시험한다
+npm run --silent sim -- --pacing  # 첫 주 돌파와 복귀 안내, 접속 일정별 결말을 비교한다. --details를 더하면 매 접속을 기록한다
+npm run --silent sim -- --pacing --together  # 같은 일정에서 지난 생의 경지까지 연속 돌파를 사용한다
 npm run build        # 형 검사 뒤 dist/에 배포용 파일을 만든다
+npm run test:release # 방금 만든 dist/에서 실제 터치와 파일로 저장 이전·복구를 검사한다
+npm run test:soak    # 같은 공개 빌드로 30분간 자동 비무·저장·재접속을 검사한다
+npm run test:rollback -- path/to/old-dist  # 이전 공개 빌드와 같은 출처에서 저장을 주고받는다
 npm run preview      # 빌드한 것을 띄운다
 npm run art          # art/raw의 그림 원본을 가공해 public/assets에 넣는다
 npm run sfx          # audio/raw의 효과음, 환경음, 음악 원본을 가공해 public/assets에 넣는다 (ffmpeg 필요)
 npm run brand        # 아이콘과 공유 그림을 public에 만든다
 ```
 
-주소 뒤에 `?speed=10`을 붙이면 10배속으로 돈다. 밸런스를 빨리 볼 때 쓴다. `?notitle`을 붙이면 타이틀 화면을 건너뛴다. `?ending`을 붙이면 선계의 문을 열지 않고도 끝맺음 장면을 본다(지금의 진행으로 적힌다). `?moment=summit`처럼 붙이면 큰 순간의 그림을 본다(`rebirth`, `summit`, `ascend`, `kalpa`).
+개발 서버와 검사용 빌드에서만 주소 뒤에 `?speed=10`을 붙여 10배속으로 돌리거나 `?notitle`로 표지를 건너뛸 수 있다. `?ending`과 `?moment=summit`은 끝맺음과 큰 순간의 미리 보기다. `npm run preview`로 여는 공개 빌드는 이 옵션을 무시한다.
 
 ## 배포
 
-`main`에 푸시하면 GitHub Actions가 테스트와 빌드를 돌리고 GitHub Pages에 올린다. 처음 한 번은 저장소의 Settings → Pages에서 Source를 "GitHub Actions"로 바꿔야 한다. 주소는 `https://codemaniaaa.github.io/murim-sect/`가 된다.
+`main`에 푸시하면 GitHub Actions가 단위 시험, 빌드, 검사용·공개용 브라우저 검사를 통과한 `dist/`만 GitHub Pages에 올린다. 복귀 시험용 파일도 커밋별로 30일 보관하도록 설정했다. 처음 한 번은 저장소의 Settings → Pages에서 Source를 "GitHub Actions"로 바꿔야 한다. [게임 열기](https://codemaniaaa.github.io/murim-sect/)
 
 ## 구조
 

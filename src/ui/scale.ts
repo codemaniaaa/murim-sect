@@ -82,8 +82,11 @@ export function measureFrame(frame: HTMLElement): { rest: number; width: number 
   const gap = parseFloat(style.rowGap) || 0;
   const pad = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
   const scale = currentScale();
+  // 왼쪽 단과 무대를 따로 반올림하면 같은 복귀 띠도 무대 배율에 따라 1px씩 달라진다.
+  // ResizeObserver가 두 배율을 매 프레임 오가지 않도록 소수점까지 잰 뒤 뺀다.
+  const outsideStage = left.getBoundingClientRect().height - canvas.getBoundingClientRect().height;
   return {
-    rest: (pad + top.offsetHeight + left.offsetHeight + gap - canvas.offsetHeight) / scale,
+    rest: (pad + top.getBoundingClientRect().height + gap + outsideStage) / scale,
     width: canvas.clientWidth / scale,
   };
 }

@@ -192,6 +192,8 @@ export interface GameState {
   autoSect: boolean;
   /** 분신이 마지막으로 문파를 살핀 뒤 지난 시간 */
   autoSectTimer: number;
+  /** 기록을 시작한 뒤 분신이 직접 영입한 제자 수. 수동 영입과 첫 입문은 제외한다 */
+  avatarRecruits: number;
   /** 세운 하계 분파의 수. 다음에 세울 분파의 번호이기도 하다 */
   branches: number;
   /** 분파를 세우는 중인가 */
@@ -219,6 +221,10 @@ export interface GameState {
    * 기록이 생기기 전에 이룬 일은 때를 몰라서 -1로 적는다
    */
   annals: Record<string, number>;
+  /** 경지 고수와 여섯 맞수. 환골탈태와 천겁을 지나도 대면과 격파 기록은 남는다. */
+  duelMemories: Partial<Record<number, 'met' | 'won'>>;
+  /** 인물첩에 적는 정규 비무 최단 승리 시간(초). 시간을 모르는 옛 승리는 비워 둔다. */
+  duelBests: Partial<Record<number, number>>;
   /** 최근 환골탈태·천겁 회차 기록. 강호 기록의 회차 비교표에 쓴다(최대 30건) */
   runs: RunRecord[];
   /** 달성한 업적의 열쇠 목록 */
@@ -244,6 +250,10 @@ export interface RunRecord {
   gained: number;
   /** 넘길 때 도달한 경지 단계 */
   stage: number;
+  /** 환골탈태 직전의 제자 수. 기록이 없던 생은 비워 둔다 */
+  keptDisciples?: number;
+  /** 다음 생에서 이 경지에 처음 돌아온 시간(초). 그 전에 다시 환골탈태하면 비어 있다 */
+  returnSeconds?: number;
 }
 
 export type GameEvent =
@@ -294,6 +304,7 @@ export type GameEvent =
   | { type: 'bakeStart' }
   | { type: 'pill'; count: number }
   | { type: 'beast'; level: number; milestone: boolean }
+  | { type: 'avatarRecruit' }
   | { type: 'branchStart'; branch: number }
   | { type: 'branch'; branch: number }
   | { type: 'guard' }
@@ -325,8 +336,8 @@ export type GameEvent =
   | { type: 'sealStart'; index: number }
   | { type: 'seal'; index: number; seconds: number; count: number }
   | { type: 'sealLift'; index: number }
-  | { type: 'duelStart'; foe: number; repeat: boolean }
-  | { type: 'duelEnd'; foe: number; won: boolean; repeat: boolean; fame: number; reason: DuelOutcome };
+  | { type: 'duelStart'; foe: number; repeat: boolean; firstMeeting?: true }
+  | { type: 'duelEnd'; foe: number; won: boolean; repeat: boolean; fame: number; reason: DuelOutcome; firstVictory?: true };
 
 /** 비무의 결과. 이겼거나, 먼저 쓰러졌거나, 제한 시간 안에 쓰러뜨리지 못했다 */
 export type DuelOutcome = 'win' | 'defeated' | 'timeout';
@@ -400,6 +411,7 @@ export function createState(): GameState {
     beast: 0,
     autoSect: false,
     autoSectTimer: 0,
+    avatarRecruits: 0,
     branches: 0,
     building: false,
     buildProgress: 0,
@@ -412,6 +424,8 @@ export function createState(): GameState {
     seals: 0,
     sealing: false,
     annals: { 'realm-0': 0 },
+    duelMemories: {},
+    duelBests: {},
     runs: [],
     achievements: [],
     claimedAchievements: [],
@@ -557,6 +571,12 @@ export function breakthrough(s: GameState): GameEvent[] {
   if (!req || !canBreakthrough(s)) return events;
   s.qi -= req.qi;
   s.stage++;
+  // 최고 경지 이하의 돌파도 세어야 한다. 직접 돌파와 폐관 중 자동 돌파가 모두 여기를 지난다.
+  const previous = s.runs.at(-1);
+  if (!s.ascended && previous?.kind === 'rebirth' && previous.num === s.rebirths &&
+      previous.stage === s.stage && previous.returnSeconds === undefined) {
+    previous.returnSeconds = s.lifeTime;
+  }
   events.push({ type: 'breakthrough', stage: s.stage });
   events.push(...sealStep(s));
   // 기능은 그 단계에 처음 올랐을 때만 열린다. 환골탈태한 뒤 다시 오를 때는 이미 열려 있다
@@ -854,6 +874,19 @@ export function isFinalFoe(foe: number): boolean {
   return foe >= B.LADDER_FOE_COUNT && foe < B.FOE_COUNT;
 }
 
+export const STORY_FOES = [
+  ...B.FINAL_FOE_TITLES.map((_, i) => B.LADDER_FOE_COUNT + i),
+  B.IMMORTAL_FOE + B.IMMORTAL_RANK_BOTTOM - 1,
+];
+
+// 강호 첫 경지에는 한 명이 적다. 선방의 마지막 경지는 태고 야차가 지킨다.
+const foesPerRealm = B.FOES_PER_STAGE * B.SUBSTAGE_NAMES.length;
+export const MASTER_FOES = [
+  ...B.REALM_NAMES.map((_, i) => (i + 1) * foesPerRealm - 2),
+  ...B.IMMORTAL_REALM_NAMES.slice(0, -1).map((_, i) => B.IMMORTAL_FOE + (i + 1) * foesPerRealm - 1),
+];
+export const ALBUM_FOES = [...MASTER_FOES, ...STORY_FOES].sort((a, b) => a - b);
+
 /** 지금 도전할 수 있는 상대의 수. 천하오절은 생사경 대성에 올라야 나타난다 */
 export function foeLimit(s: GameState): number {
   if (s.ascended) return B.IMMORTAL_FOE + B.IMMORTAL_FOE_COUNT;
@@ -948,6 +981,11 @@ export function combatPower(s: GameState): number {
  */
 export function forecast(s: GameState, foe: number): DuelOutcome {
   return rehearse(s, foe, false).outcome;
+}
+
+/** 서열표와 같은 판정으로 다음 한 판의 시간까지 본다. 시작 뒤의 수동 조작은 가정하지 않는다. */
+export function forecastBout(s: GameState, foe: number) {
+  return rehearse(s, foe, false);
 }
 
 /**
@@ -1048,6 +1086,10 @@ export function autoDuelUnlocked(s: GameState): boolean {
 
 function startDuel(s: GameState, foe: number, repeat: boolean): GameEvent[] {
   s.duel = { foe, heroHp: heroStats(s).hp, foeHp: foeStats(foe).hp, elapsed: 0, repeat };
+  if (!repeat && ALBUM_FOES.includes(foe) && !s.duelMemories[foe]) {
+    s.duelMemories[foe] = 'met';
+    if (STORY_FOES.includes(foe)) return [{ type: 'duelStart', foe, repeat, firstMeeting: true }];
+  }
   return [{ type: 'duelStart', foe, repeat }];
 }
 
@@ -1210,7 +1252,13 @@ function endDuel(s: GameState, reason: DuelOutcome): GameEvent {
   }
   s.duel = null;
   s.rest = Math.max(s.rest, B.DUEL_REST);
-  return { type: 'duelEnd', foe: d.foe, won, repeat: d.repeat, fame, reason };
+  const result: GameEvent = { type: 'duelEnd', foe: d.foe, won, repeat: d.repeat, fame, reason };
+  if (won && !d.repeat && ALBUM_FOES.includes(d.foe)) {
+    if (STORY_FOES.includes(d.foe) && s.duelMemories[d.foe] !== 'won') result.firstVictory = true;
+    s.duelMemories[d.foe] = 'won';
+    s.duelBests[d.foe] = Math.min(s.duelBests[d.foe] ?? Infinity, d.elapsed);
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------- 천하제일
@@ -1605,7 +1653,7 @@ export function rebirth(s: GameState): GameEvent[] {
   const gained = rebirthGain(s);
   s.bone += gained;
   s.rebirths++;
-  pushRun(s, { kind: 'rebirth', num: s.rebirths, seconds: s.lifeTime, gained, stage: s.stage });
+  pushRun(s, { kind: 'rebirth', num: s.rebirths, seconds: s.lifeTime, gained, stage: s.stage, keptDisciples: totalDisciples(s) });
   note(s, 'rebirth');
   s.pastQi += s.lifeQi;
   s.lifeQi = 0;
@@ -1622,6 +1670,38 @@ export function rebirth(s: GameState): GameEvent[] {
   s.fortuneBoost = 0;
   s.meridians = 0;
   return [...ended, { type: 'rebirth', gained, bone: s.bone, count: s.rebirths }];
+}
+
+/** 지난 생을 마친 단계까지만 다시 오른다. 유효한 기록이 없는 옛 저장은 최고 경지로 추측하지 않는다. */
+export function returnClimb(s: GameState) {
+  const last = s.runs.at(-1);
+  if (s.ascended || !s.rebirths || last?.kind !== 'rebirth' || last.num !== s.rebirths ||
+      last.returnSeconds !== undefined || last.stage < B.STAGE_REBIRTH || last.stage > B.STAGE_LAST ||
+      last.stage > s.peak || s.stage >= last.stage) return null;
+  let to = s.stage;
+  let available = s.qi;
+  let cost = 0;
+  // 명성은 조건이고 내공만 쓴다. 돌파를 한 번씩 누를 때와 같은 순서로 남은 내공에서 뺀다.
+  if (!(s.autoBreak && automationUnlocked(s))) {
+    while (to < last.stage) {
+      const req = breakRequirement(to);
+      if (!req || s.fame < req.fame || available < req.qi) break;
+      available -= req.qi;
+      cost += req.qi;
+      to++;
+    }
+  }
+  return { run: last.num, goal: last.stage, from: s.stage, to, cost };
+}
+
+/** 표시했던 목적지가 바뀌면 다시 고르게 한다. 각 단계의 비용, 복귀 시각과 사건은 단일 돌파가 맡는다. */
+export function climbTogether(s: GameState, shown: NonNullable<ReturnType<typeof returnClimb>>): GameEvent[] {
+  const plan = returnClimb(s);
+  if (!plan || plan.to - plan.from < 2 || plan.run !== shown.run || plan.goal !== shown.goal ||
+      plan.from !== shown.from || plan.to !== shown.to) return [];
+  const events: GameEvent[] = [];
+  for (let i = plan.from; i < plan.to; i++) events.push(...breakthrough(s));
+  return events;
 }
 
 // ---------------------------------------------------------------- 등선
@@ -1975,32 +2055,38 @@ export function setAutoSect(s: GameState, on: boolean): void {
   s.autoSect = on;
 }
 
-/**
- * 분신이 은자로 살 수 있는 것 가운데 가장 싼 것을 하나 산다. 제자와 연무장, 표국을 본다.
- * 폐관실은 선계의 몸에 덤을 주지 못해서 올리지 않는다. 샀으면 true
- */
-function avatarBuy(s: GameState, events: GameEvent[]): boolean {
-  let cheapest = Infinity;
-  let buy: (() => GameEvent[]) | null = null;
+type AvatarWork = { cost: number } & (
+  { kind: 'recruit'; tier: number } | { kind: 'hall'; hall: 'trainingGround' | 'escortAgency' }
+);
+
+/** 다음에 들일 제자나 증축할 전각. 선부의 예고와 실제 구매에서 같은 우선순위를 쓴다. */
+export function nextAvatarWork(s: GameState): AvatarWork | null {
+  let next: AvatarWork | null = null;
   for (let t = 0; t < B.DISCIPLE_TIERS.length; t++) {
     if (!tierUnlocked(s, t)) continue;
     const cost = discipleCost(t, s.disciples[t]);
-    if (cost < cheapest) {
-      cheapest = cost;
-      buy = () => recruit(s, t);
-    }
+    if (cost < (next?.cost ?? Infinity)) next = { kind: 'recruit', tier: t, cost };
   }
+  // 폐관실은 선계의 몸에 덤을 주지 못해서 올리지 않는다.
   for (const id of ['trainingGround', 'escortAgency'] as const) {
     if (!hallUnlocked(s, id)) continue;
     const cost = hallCost(id, s.halls[id]);
-    if (cost < cheapest) {
-      cheapest = cost;
-      buy = () => upgradeHall(s, id);
-    }
+    if (cost < (next?.cost ?? Infinity)) next = { kind: 'hall', hall: id, cost };
   }
-  if (!buy || cheapest > s.silver) return false;
-  // 제자를 들일 때마다 알리지는 않는다. 새 계층이 열린 것과 전각을 올린 것만 알린다
-  for (const e of buy()) if (e.type !== 'recruit') events.push(e);
+  return next;
+}
+
+function avatarBuy(s: GameState, events: GameEvent[]): boolean {
+  const work = nextAvatarWork(s);
+  if (!work || work.cost > s.silver) return false;
+  const result = work.kind === 'recruit' ? recruit(s, work.tier) : upgradeHall(s, work.hall);
+  // 첫 영입 한 번만 알린다. 그 뒤의 영입은 선부와 폐관 보고에 합쳐서 적는다.
+  for (const e of result) {
+    if (e.type === 'recruit') {
+      if (s.avatarRecruits === 0) events.push({ type: 'avatarRecruit' });
+      s.avatarRecruits += e.count;
+    } else events.push(e);
+  }
   return true;
 }
 
@@ -2720,6 +2806,14 @@ export interface SeclusionReport {
   /** 그 가운데 폐관실이 더해 준 몫 */
   bonusQi: number;
   silver: number;
+  /** 향화는 폐관 중에 쓰지 않는다. 수입은 중간에 제자와 분파가 늘어날 수 있어 실제 잔액 차이로 잰다 */
+  incense: number;
+  incenseRateBefore: number;
+  incenseRateAfter: number;
+  beastJoined: boolean;
+  avatarBefore: number;
+  branchBefore: number;
+  relicBefore: number;
   /** 새로 꺾은 상대의 수 */
   foes: number;
   /** 폐관에 들 때와 나올 때의 서열(꺾은 상대의 수) */
@@ -2971,6 +3065,9 @@ export function seclude(
     // 그사이에 천겁을 넘기면 이번 생의 영력이 0으로 돌아간다. 지난 생의 것까지 합쳐서 잰다
     qi: s.pastQi + s.lifeQi,
     silver: s.silver,
+    incense: s.incense,
+    rate: incenseRate(s),
+    beast: s.beast,
     rank: s.rank,
     stage: s.stage,
     levels: levelSum(s),
@@ -2978,7 +3075,7 @@ export function seclude(
     relics: s.relics,
     springs: s.springs,
     pills: s.pills,
-    disciples: totalDisciples(s),
+    disciples: s.avatarRecruits,
     branches: s.branches,
     kalpas: s.kalpas,
     rivals: s.rivals,
@@ -3025,6 +3122,13 @@ export function seclude(
     qi: s.pastQi + s.lifeQi - before.qi,
     bonusQi,
     silver: s.silver - before.silver,
+    incense: s.incense - before.incense,
+    incenseRateBefore: before.rate,
+    incenseRateAfter: incenseRate(s),
+    beastJoined: before.beast === 0 && s.beast > 0,
+    avatarBefore: before.disciples,
+    branchBefore: before.branches,
+    relicBefore: before.relics,
     foes: Math.max(0, s.rank - before.rank),
     rankBefore: before.rank,
     rankAfter: s.rank,
@@ -3035,7 +3139,7 @@ export function seclude(
     relics: s.relics - before.relics,
     springs: s.springs - before.springs,
     pills: s.pills - before.pills,
-    disciples: totalDisciples(s) - before.disciples,
+    disciples: s.avatarRecruits - before.disciples,
     branches: s.branches - before.branches,
     kalpas: s.kalpas - before.kalpas,
     rivals: s.rivals - before.rivals,

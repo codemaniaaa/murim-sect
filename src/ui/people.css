@@ -1,0 +1,258 @@
+/* 초상은 글씨를 덮지 않고 원래 비율로, 소전은 펼친 책의 맞은쪽에 놓는다. */
+.people-open {
+  margin-top: 0.5625rem;
+  width: 100%;
+  color: var(--accent);
+  border-color: var(--line-deep);
+  background: var(--chip);
+  font-weight: 700;
+}
+
+.people {
+  display: grid;
+  gap: 0.8125rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  padding-block: 0.25rem;
+}
+
+.people-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  align-items: center;
+  font-weight: 700;
+}
+
+.people-nav button {
+  padding: 0.375rem 0.875rem;
+  border-color: var(--line-deep);
+}
+
+.people-nav button[aria-pressed=true] {
+  background: #193e3d;
+  border-color: #173437;
+  color: #fff6d6;
+  box-shadow: inset 0 0 0 2px #193e3d, inset 0 0 0 3px #c4a76c;
+}
+
+.people-nav strong {
+  margin-left: auto;
+  color: var(--seal-deep);
+}
+
+.person {
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  border: 1px solid #937747;
+  background: linear-gradient(115deg, #d6c39b55, #fff9eaa1);
+  box-shadow: inset 0 0 0 3px #f9efda88, inset 0 0 0 4px #a0895c66;
+}
+
+.person:focus-visible { outline: 2px solid var(--accent); }
+.person-art {
+  display: grid;
+  align-items: center;
+  background: #172827;
+  position: relative;
+}
+
+.person-art::after {
+  content: '';
+  position: absolute;
+  inset: 0.3125rem;
+  border: 1px solid #ebc987a6;
+  pointer-events: none;
+}
+
+.person-art img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 7 / 5;
+  object-fit: contain;
+}
+
+.person-art img.rival-portrait { aspect-ratio: 5 / 4; }
+.person-art img.cover { aspect-ratio: 3 / 2; }
+.person-scroll {
+  align-self: center;
+  padding: 1.25rem 1.625rem;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.person-scroll small {
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.875rem;
+}
+
+.person-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  padding: 0.375rem 0 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.person-title h3 {
+  font: 400 2.75rem/1 var(--font-brush);
+  margin: 0;
+}
+
+.person-title b {
+  padding: 0.0625rem 0.375rem;
+  color: var(--accent);
+  border: 1px solid;
+  font-size: 0.875rem;
+  transform: rotate(-5deg);
+}
+
+.won .person-title b {
+  color: #fff7df;
+  background: var(--seal-deep);
+  box-shadow: 0 0 0 2px var(--seal-deep);
+}
+
+.person-scroll p {
+  margin: 0.5625rem 0 0;
+  text-wrap: pretty;
+}
+
+.person-scroll p + p { color: var(--ink-soft); }
+.won .person-scroll p + p { color: #325854; }
+.person-title strong {
+  margin-left: auto;
+  color: var(--seal-deep);
+  font-size: 0.875rem;
+}
+
+/* 그림에 글씨가 겹치지 않도록 가로로 긴 그림 옆에 제목표를 붙인다. */
+.person-print {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: 0.875rem;
+  gap: 0.8125rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.25rem;
+  text-align: left;
+  border-color: #8a6d44;
+  background: linear-gradient(105deg, #0e2625, #214b45);
+  color: #fff8e5;
+  box-shadow: inset 0 0 0 2px #18322d, inset 0 0 0 3px #c6a46c80;
+  line-height: 1.4;
+}
+
+button.person-print:hover:not(:disabled) {
+  color: #fff8e5;
+  background: #27594f;
+}
+
+.person-print img { width: 35%; aspect-ratio: 2; object-fit: cover; }
+.person-print span { min-width: 0; }
+.person-print small { display: block; color: #f5d695; font-size: 0.8125rem; }
+.person-print b { font-size: 1rem; }
+.person-print i { margin-left: auto; font: 1.75rem/1 serif; color: #f5d695; }
+
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
+  gap: 0.5625rem;
+  padding: 0.1875rem;
+}
+
+.people-grid button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  min-height: 5.8125rem;
+  padding: 0.3125rem 0.4375rem;
+  background: #202c2e;
+  border: 1px solid #625033;
+  color: #fff9eb;
+  font-weight: 700;
+  text-shadow: 0 1px 3px #000;
+}
+
+.people-grid button[aria-pressed=true] {
+  outline: 2px solid var(--seal-deep);
+  outline-offset: 1px;
+}
+
+.people-grid button:focus-visible { outline: 3px solid var(--accent); }
+.people-grid button:hover:not(:disabled) { filter: brightness(1.16); }
+.people-grid img, .people-grid button::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+
+.people-grid button::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(145deg, #080e19c9, transparent 40%), linear-gradient(transparent 40%, #0d1218ed);
+}
+
+.people-grid small { font-size: 0.8125rem; color: #ffe6b3; }
+.people-grid i {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  font: 700 0.6875rem/1.6 var(--font-print);
+  color: #fffbe7;
+  background: #9b231b;
+  padding-inline: 0.25rem;
+  text-shadow: none;
+  border: 1px solid #f5c594;
+}
+
+.people-grid button:disabled {
+  border: 1px solid var(--line-deep);
+  color: #efe1c4;
+  background: #243435 var(--album-cover) center / cover;
+}
+
+.people-grid button:disabled::before { background: linear-gradient(#101d22bc, #11202280, #172224ef); }
+.people-grid button:disabled span { font-weight: 500; font-size: 0.8125rem; }
+
+@container annals (max-width: 42rem) {
+  .person { grid-template-columns: minmax(0, 1fr); }
+  .person-art img { max-height: 18rem; }
+  .person-scroll { padding: 0.9375rem; line-height: 1.6; font-size: 0.9375rem; }
+  .person-title h3 { font-size: 2.375rem; }
+  .people-grid { grid-template-columns: repeat(auto-fill, minmax(min(6rem, 100%), 1fr)); gap: 0.4375rem; }
+}
+
+@container annals (max-width: 24rem) {
+  .person-print { gap: 0.5rem; padding-right: 0.5625rem; }
+  .person-title { gap: 0.5rem 0.625rem; }
+  .person-title strong { font-size: 0.8125rem; }
+  .people-nav { font-size: 0.8125rem; }
+  .people-nav button { flex: auto; padding-inline: 0.3125rem; min-height: 2.5rem; }
+  .people-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .people-grid button { padding: 0.25rem; font-size: 0.875rem; min-height: 5.375rem; }
+}
+
+@container annals (max-width: 17.5rem) {
+  .person-print { flex-direction: column; text-align: center; padding: 0.375rem 0.375rem 0.625rem; }
+  .person-print img { width: 100%; }
+  .person-print i { display: none; }
+  .person-title strong { flex-basis: 100%; }
+  .people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .person-title h3 { font-size: 2rem; }
+  .person-scroll { padding: 0.75rem; }
+}
+
+@container annals (max-width: 11.5rem) {
+  .people-grid { grid-template-columns: minmax(0, 1fr); }
+}

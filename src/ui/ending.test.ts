@@ -55,6 +55,7 @@ class FakeElement {
         this.className = list().filter((n) => !drop.has(n)).join(' ');
       },
       contains: (name: string) => list().includes(name),
+      toggle: (name: string, force: boolean) => force ? this.classList.add(name) : this.classList.remove(name),
     };
   }
 
@@ -373,7 +374,7 @@ const SAMPLE_INFO: EndingInfo = {
   fonts: [{ name: 'Noto Serif KR', by: 'Google' }],
   art: '/assets/scene-ending.jpg',
   version: '1.51.4',
-  sealsLeft: 0,
+  read: () => ({ home: '', goals: [], rewards: [], record: '' }),
 };
 
 function installEnv() {
@@ -393,6 +394,24 @@ afterEach(() => {
 });
 
 describe('엔딩 족자 키보드 포커스 트랩과 복귀', () => {
+  it('마지막 장을 펼칠 때 다시 읽고 보던 도전이 끝나면 새 목록을 보여 준다', async () => {
+    vi.useFakeTimers();
+    const { doc } = installEnv();
+    const page = SAMPLE_INFO.read();
+    const handle = showEnding({ ...SAMPLE_INFO, read: () => page });
+    page.goals.push({ id: 'seals', label: '금제', detail: '1개 남음' });
+    doc.dispatchKey('Escape');
+    const challenge = doc.body.querySelector('[data-goal="seals"]')!;
+    expect(challenge).toBeTruthy();
+    page.goals = [];
+    page.rewards.push({ id: 'title-reward', label: '업적 · 칭호', detail: '보상 1개 확인' });
+    challenge.click();
+    expect(doc.body.querySelector('[data-goal="seals"]')).toBeNull();
+    expect(doc.activeElement).toBe(doc.body.querySelector('.ending-window'));
+    doc.body.querySelector('[data-goal="title-reward"]')!.click();
+    await expect(handle.closed).resolves.toBe('title-reward');
+  });
+
   it('aria-modal과 뒷배경 inert 잠금을 걸고, Tab/Shift+Tab을 보이는 조작 안에 가둔다', async () => {
     vi.useFakeTimers();
     const { doc } = installEnv();
@@ -425,14 +444,16 @@ describe('엔딩 족자 키보드 포커스 트랩과 복귀', () => {
     expect(doc.dispatchKey('Tab').defaultPrevented).toBe(true);
     expect(doc.activeElement).toBe(pane);
 
-    // 건너뛰기(Escape) -> skip 숨김, close 표시 및 포커스 이동
+    // 결말 보기(Escape) -> 지나온 길로 돌아갈 수 있고 수련 복귀에 포커스
     const esc1 = doc.dispatchKey('Escape');
     expect(esc1.defaultPrevented).toBe(true);
-    expect(skip.hidden).toBe(true);
+    expect(skip.hidden).toBe(false);
+    expect(screen.querySelector('.ending-roll')!.hidden).toBe(true);
+    expect(screen.querySelector('.ending-final')!.hidden).toBe(false);
     expect(close.hidden).toBe(false);
     expect(doc.activeElement).toBe(close);
 
-    // settled 상태에서는 ending-window <-> close만 순환
+    // 양 끝에서 순환
     expect(doc.dispatchKey('Tab').defaultPrevented).toBe(true);
     expect(doc.activeElement).toBe(pane);
     expect(doc.dispatchKey('Tab', true).defaultPrevented).toBe(true);
@@ -450,7 +471,7 @@ describe('엔딩 족자 키보드 포커스 트랩과 복귀', () => {
     expect(doc.body.querySelector('.ending')).toBeNull();
   });
 
-  it('skip 단추에 포커스가 있을 때 wheel/resize로 멈춰도 포커스가 유실되지 않고 close 단추로 옮겨진다', async () => {
+  it('wheel/resize로 멈춰도 결말 보기 단추에 포커스가 남고 지나온 길과 오갈 수 있다', async () => {
     vi.useFakeTimers();
     const { doc, win } = installEnv();
     const app = doc.createElement('div');
@@ -469,9 +490,13 @@ describe('엔딩 족자 키보드 포커스 트랩과 복귀', () => {
 
     // resize는 settle(false)를 호출한다
     win.dispatch('resize');
-    expect(skip.hidden).toBe(true);
+    expect(skip.hidden).toBe(false);
     expect(close.hidden).toBe(false);
-    expect(doc.activeElement).toBe(close);
+    expect(doc.activeElement).toBe(skip);
+    skip.click();
+    expect(screen.querySelector('.ending-roll')!.hidden).toBe(true);
+    skip.click();
+    expect(screen.querySelector('.ending-roll')!.hidden).toBe(false);
 
     close.click();
     await handle.closed;

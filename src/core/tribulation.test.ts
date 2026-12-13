@@ -196,7 +196,7 @@ describe('자동 천겁은 하던 비무를 기다린다', () => {
     s.pastQi = B.SBONE_QI_UNIT * 90 * 90;
     s.lifeQi = B.SBONE_QI_UNIT * (200 * 200 - 90 * 90);
     G.setAutoKalpa(s, true);
-    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: s.rank, repeat: false }]);
+    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: s.rank, repeat: false, firstMeeting: true }]);
     const hero = G.heroStats(s);
     s.duel!.foeHp = hero.atk * hero.spd * (seconds - B.TICK / 2);
     s.duel!.heroHp = 1e200;

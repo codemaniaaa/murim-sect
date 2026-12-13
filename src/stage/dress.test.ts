@@ -1,31 +1,66 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as B from '../core/balance';
 import sprites from './sprites.json';
-import { ambienceFor, backgroundFor, costumeFor } from './stage';
+import { ambienceFor, backgroundFor, costumeFor, stagePainting } from './stage';
 
 const n = B.SUBSTAGE_NAMES.length;
 /** 선계의 경지 번호(연기 0, 진선 8)와 소단계로 무대의 단계를 만든다 */
 const immortal = (realm: number, sub = 0) => B.IMMORTAL_STAGE + realm * n + sub;
 
 describe('복장', () => {
-  it('강호에서는 네 벌이 경지를 따른다', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7].map((realm) => costumeFor(realm * n))).toEqual([0, 1, 1, 2, 2, 3, 3, 3]);
+  it('강호의 여덟 경지에서 서로 다른 옷을 입는다', () => {
+    expect(B.REALM_NAMES.map((_, realm) => costumeFor(realm * n))).toEqual([0, 1, 7, 2, 10, 3, 11, 8]);
   });
 
-  it('선계에서는 세 경지마다 한 벌씩 바뀐다', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((realm) => costumeFor(immortal(realm)))).toEqual([4, 4, 4, 5, 5, 5, 6, 6, 6]);
-    // 소단계가 올라도 같은 경지에서는 같은 옷이다
-    expect(costumeFor(immortal(2, 2))).toBe(4);
-    expect(costumeFor(immortal(3, 0))).toBe(5);
-    expect(costumeFor(immortal(8, 2))).toBe(6);
+  it('선계의 아홉 경지에서 서로 다른 옷을 입는다', () => {
+    expect(B.IMMORTAL_REALM_NAMES.map((_, realm) => costumeFor(immortal(realm)))).toEqual([4, 12, 13, 5, 14, 15, 6, 16, 9]);
   });
 
-  it('고른 복장의 그림이 모두 있다', () => {
-    for (let stage = 0; stage <= immortal(8, 2); stage++) expect(sprites.heroes[costumeFor(stage)], `단계 ${stage}`).toBeDefined();
+  it('열일곱 벌의 복장에 공격·회피·반격 그림과 발 기준점이 있다', () => {
+    const files = new Set<string>();
+    expect(sprites.heroMotions).toHaveLength(sprites.heroes.length);
+    sprites.heroMotions.forEach((poses, index) => {
+      for (const action of ['strike', 'evade', 'counter'] as const) {
+        const frame = poses[action];
+        expect(frame.file).toBe(`motion-${index + 1}-${action}.webp`);
+        expect(existsSync('public/assets/' + frame.file)).toBe(true);
+        expect(frame.width).toBeGreaterThan(0);
+        expect(frame.height).toBeGreaterThan(0);
+        expect(frame.sourceHeight).toBeGreaterThan(0);
+        expect(frame.anchorX).toBeGreaterThan(0.3);
+        expect(frame.anchorX).toBeLessThan(0.7);
+        files.add(frame.file);
+      }
+    });
+    expect(files.size).toBe(51);
+  });
+
+  it('모든 소단계에서 네 동작과 초상이 같은 옷이다', () => {
+    expect(sprites.heroes).toHaveLength(B.REALM_NAMES.length + B.IMMORTAL_REALM_NAMES.length);
+    expect(sprites.portraits).toHaveLength(sprites.heroes.length);
+    for (let stage = 0; stage <= immortal(8, 2); stage++) {
+      const index = costumeFor(stage);
+      expect(index).toBe(costumeFor(stage - stage % n));
+      expect(sprites.portraits[index].file).toBe(`portrait-${index + 1}.webp`);
+      expect(existsSync('public/assets/' + sprites.portraits[index].file)).toBe(true);
+      const frames = sprites.heroes[index];
+      for (const pose of ['meditate', 'stance', 'attack', 'hit'] as const) {
+        expect(frames[pose].file).toBe(`hero-${index + 1}-${pose}.webp`);
+        expect(frames[pose].sourceHeight).toBeGreaterThan(frames.stance.sourceHeight * 0.5);
+        expect(existsSync('public/assets/' + frames[pose].file)).toBe(true);
+      }
+    }
   });
 });
 
 describe('배경', () => {
+  it('산자락에서만 좁은 무대에 맞춰 초가와 해를 함께 담는다', () => {
+    expect(stagePainting(0, 360)).toBe('bg-1-narrow.webp');
+    expect(stagePainting(0, 520)).toBe('bg-1-dawn.jpg');
+    sprites.backgrounds.slice(1).forEach(({ file }, i) => expect(stagePainting(i + 1, 320)).toBe(file));
+  });
+
   it('강호에서는 올라 본 가장 높은 경지를 따른다', () => {
     const at = (peak: number) => backgroundFor({ ascended: false, stage: 0, peak });
     expect(at(0)).toBe(0);
@@ -56,7 +91,6 @@ describe('배경', () => {
       expect(sprites.backgrounds[backgroundFor({ ascended: true, stage: immortal(realm), peak: 0 })]).toBeDefined();
     }
     expect(sprites.backgrounds).toHaveLength(9);
-    expect(sprites.heroes).toHaveLength(7);
   });
 });
 

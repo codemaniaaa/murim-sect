@@ -155,10 +155,13 @@ export function runHistoryHtml(runs: readonly G.RunRecord[]): string {
       const kind = run.kind === 'rebirth' ? '환골탈태' : '천겁';
       const unit = run.kind === 'rebirth' ? '근골' : '선골';
       const gain = run.gained > 0 ? `${unit} +${formatNumber(run.gained)}` : '-';
+      const returned = run.kind === 'rebirth' && run.returnSeconds !== undefined
+        ? `<small class="run-climb">복귀 ${formatDuration(run.returnSeconds)}</small>`
+        : '';
       return `<tr>
         <td>${run.num}회</td>
         <td>${kind}</td>
-        <td>${G.stageName(run.stage)}</td>
+        <td>${G.stageName(run.stage)}${returned}</td>
         <td>${formatDuration(run.seconds)}</td>
         <td>${gain}</td>
         <td class="${delta.cls}">${delta.text}</td>
@@ -168,7 +171,7 @@ export function runHistoryHtml(runs: readonly G.RunRecord[]): string {
   return `<div class="annals-runs">
     <div class="annals-sec-head"><b>최근 회차 비교</b><span>최근 ${recent.length}회</span></div>
     <table class="runs-table">
-      <thead><tr><th>회차</th><th>갈래</th><th>도달 경지</th><th>소요 시간</th><th>얻은 것</th><th>직전 대비</th></tr></thead>
+      <thead><tr><th>회차</th><th>갈래</th><th>도달 경지</th><th>한 생 전체</th><th>얻은 것</th><th>직전 대비</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>`;

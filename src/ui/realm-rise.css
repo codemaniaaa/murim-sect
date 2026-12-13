@@ -1,0 +1,190 @@
+/* 경지를 건넌 순간과 연대기의 같은 장면. 왼쪽은 글씨, 오른쪽은 지금 차림의 주인공이다. */
+.stage-wrap:has(> .banner[data-moment='major'].show) .stage-seal { visibility: hidden; }
+.stage-wrap .banner[data-moment='major'] {
+  align-items: flex-start;
+  padding-inline: 6% 48%;
+  text-align: left;
+  isolation: isolate;
+  background: #0d111c;
+  gap: clamp(.25rem, 1cqi, .875rem);
+}
+.banner[data-moment='major'] .break-scroll {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.break-scroll img,
+.rise-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 45%;
+  display: block;
+}
+.break-scroll::before,
+.rise-picture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #080d18cf, #0a101e8a 33%, transparent 61%),
+    linear-gradient(0deg, #120e1599, transparent 22%);
+  box-shadow: inset 0 0 0 2px #402616, inset 0 0 0 3px #c2944e, inset 0 0 1rem #100d11ad;
+  outline: 1px solid #f4d79196;
+  outline-offset: -.4375rem;
+  pointer-events: none;
+}
+:is(.break-scroll, .rise-picture) img.art-fallback { opacity: .44; }
+.stage-wrap .banner[data-moment='major'] .break-label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font: 700 1rem/1.4 var(--font-print);
+  color: #f6d28a;
+  letter-spacing: .08em;
+  text-shadow: 0 1px 3px #130e09;
+}
+.banner[data-moment='major'] .break-label::before { display: none; }
+.banner[data-moment='major'] .break-label::after {
+  width: 4.5em;
+  background: linear-gradient(to right, #d5a15c, transparent);
+}
+.stage-wrap .banner[data-moment='major'] .banner-title,
+.rise-caption strong {
+  font: 400 min(6rem, 10cqi)/1 var(--font-brush);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  color: #fff4d2;
+  text-shadow: 0 .055em .04em #321f15, 0 .03em .22em #b2602666;
+}
+.stage-wrap .banner[data-moment='major'] .break-effect {
+  background: linear-gradient(100deg, #452213f5, #7c2d1aea);
+  color: #fff3d8;
+  line-height: 1.55;
+  max-width: 100%;
+  text-wrap: balance;
+}
+.stage-wrap .banner[data-moment='major'] .banner-sub {
+  color: #fff7e9;
+  text-shadow: 0 1px 4px #050b18, 0 1px 2px #070a10;
+  max-width: 100%;
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+.banner[data-moment='major'] .break-outfit,
+.rise-caption span {
+  display: block;
+  position: absolute;
+  bottom: 7%;
+  right: 4%;
+  padding: .2em .7em;
+  font: 400 .9375rem/1.45 var(--font-display);
+  background: #110f17de;
+  color: #ffdf9d;
+  letter-spacing: .07em;
+  border: 1px solid #e9c170;
+  box-shadow: 0 2px 4px #170e10a3;
+}
+
+@container column (max-width: 36rem) {
+  .stage-wrap .banner[data-moment='major'] { padding-inline: 5% 42%; gap: .375rem; }
+  .stage-wrap .banner[data-moment='major'] .banner-title { font-size: 11.25cqi; }
+  .stage-wrap .banner[data-moment='major'] :is(.break-label, .banner-sub, .break-effect, .break-outfit) {
+    font-size: min(.8125rem, 5cqi);
+    letter-spacing: 0;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .banner[data-moment='major'] .break-label::after { display: none; }
+  .stage-wrap .banner[data-moment='major'] .break-effect { max-width: 11em; }
+  .break-scroll::before {
+    background: linear-gradient(90deg, #080d18ec, #0a0f1dc2 40%, transparent 68%);
+  }
+  .break-scroll img { object-position: 73% center; }
+}
+@container column (max-width: 18rem) {
+  .stage-wrap .banner[data-moment='major'] { gap: .1875rem; padding-inline: 5% 39%; }
+  .stage-wrap .banner[data-moment='major'] .break-effect { padding-inline: .2em; }
+}
+
+/* 초상은 실제로 복장이 바뀌는 장면에만 잠깐 빛난다. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .banner[data-moment='major'].show .banner-head {
+    animation: rise-calligraphy 520ms 90ms cubic-bezier(.18,.73,.14,1) backwards;
+  }
+  html:not(.calm) .banner[data-moment='major'].show .break-outfit {
+    animation: gain-mark 350ms 380ms ease-out backwards;
+  }
+  html:not(.calm) .changed-robe .hero-band-portrait {
+    animation: rise-robe 1.2s ease-out;
+  }
+  html:not(.calm) .changed-robe .hero-outfit {
+    animation: gain-mark .4s .62s backwards;
+  }
+}
+@keyframes rise-calligraphy {
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-.4em); }
+  to { clip-path: inset(-.2em); transform: none; }
+}
+@keyframes rise-robe {
+  0% { opacity: .25; transform: translateX(-8%); }
+  52% { opacity: 1; transform: none; filter: drop-shadow(0 0 1rem #fcb133) brightness(1.2); }
+}
+
+/* 연대기. 목록을 덮지 않고 그림 한 장만 펼친다. */
+.rise-gallery {
+  container: rises / inline-size;
+  min-width: 0;
+  border: 1px solid #755136;
+  background: #0d111c;
+}
+.rise-picture { position: relative; aspect-ratio: 3; }
+.rise-picture img { position: absolute; inset: 0; }
+.rise-picture::before { z-index: 1; }
+.rise-caption {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .4rem;
+  padding-inline: 6%;
+  color: #ffdf9d;
+}
+.rise-caption small { font: 700 .875rem/1.4 var(--font-print); text-shadow: 0 1px 3px #000; }
+.rise-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffdfaf;
+  font: 700 .875rem var(--font-print);
+  text-align: center;
+}
+.rise-pages button {
+  color: #fff3da;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: .5rem 1rem;
+  min-height: 2.625rem;
+  white-space: nowrap;
+}
+.rise-pages button:hover:not(:disabled) { background: #573521; }
+.rise-pages b { margin-inline-start: .35em; color: #fff7e8; font-variant-numeric: tabular-nums; }
+@container rises (max-width: 31rem) {
+  .rise-picture { aspect-ratio: 2; }
+  .rise-caption small { font-size: .8125rem; max-width: 47%; text-wrap: balance; }
+  .rise-caption strong { font-size: 14cqi; }
+  .rise-caption span { font-size: .8125rem; }
+  .rise-pages button { padding-inline: .5rem; }
+}
+@container rises (max-width: 17rem) {
+  .rise-picture { aspect-ratio: 1.5; }
+  .rise-caption small { font-size: 5cqi; }
+  .rise-caption span { font-size: 5cqi; right: 6%; }
+  .rise-pages { font-size: .8125rem; flex-wrap: wrap; }
+  .rise-pages span { order: -1; width: 100%; padding-top: .375rem; }
+}

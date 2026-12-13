@@ -358,7 +358,7 @@ describe('자동 출전은 하던 비무를 기다린다', () => {
     s.autoMeridian = false;
     s.rank = B.FOE_COUNT - 1;
     s.autoUlt = false;
-    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: B.FOE_COUNT - 1, repeat: false }]);
+    expect(G.challenge(s)).toEqual([{ type: 'duelStart', foe: B.FOE_COUNT - 1, repeat: false, firstMeeting: true }]);
     const hero = G.heroStats(s);
     s.duel!.foeHp = hero.atk * hero.spd * B.TICK * ticks;
     s.duel!.heroHp = 1e200;

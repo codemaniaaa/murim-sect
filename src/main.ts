@@ -7,7 +7,8 @@ import './ui/style.css';
 import * as B from './core/balance';
 import { TICK } from './core/balance';
 import * as G from './core/game';
-import { exportSave, importSave } from './core/save';
+import { exportSave, inspectSave } from './core/save';
+import { showRecovery } from './ui/support';
 import { PATCHES, Sound, renderPatch } from './sound';
 import { Stage, ambienceFor, endingArtUrl, sceneArtUrl, titleArtUrl } from './stage/stage';
 import * as Store from './storage';
@@ -19,11 +20,13 @@ import { Pace } from './pace';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
+import { epilogue } from './ui/epilogue';
 import { loadMomentArt, momentOf, showMoment, type MomentId } from './ui/moment';
 import { CREDITS, FONTS, journeyLines, tallyLines } from './ui/record';
-import { showTitle, type TitleHandle, type TitleInfo } from './ui/title';
+import { loadTitleFont, preloadTitleArt, showTitle, type TitleHandle, type TitleInfo } from './ui/title';
 import { guardSelection } from './ui/selection';
 import { createUi } from './ui/ui';
+import { CHAPTERS, chapterFact } from './ui/sect-journey';
 
 /**
  * 진행을 돌리는 간격(밀리초). 화면 그리기와 따로 타이머로 돈다.
@@ -53,19 +56,22 @@ function takeResume(): boolean {
   }
 }
 
-const params = new URLSearchParams(window.location.search);
+// 배포판은 공유된 주소로 진행 속도나 시작 장면이 바뀌지 않는다.
+const inspect = import.meta.env.DEV || import.meta.env.MODE === 'qa';
+const params = inspect ? new URLSearchParams(window.location.search) : null;
 /** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
-const speed = Math.max(0.1, Math.min(200, Number(params.get('speed')) || 1));
+const speed = inspect ? Math.max(0.1, Math.min(200, Number(params?.get('speed')) || 1)) : 1;
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
 // 표시는 ?notitle이 붙어 있어도 지운다. 남겨 두면 다음에 열 때 타이틀 화면이 까닭 없이 건너뛰어진다
 const resuming = takeResume();
-const skipTitle = params.has('notitle') || resuming;
+const skipTitle = params?.has('notitle') || resuming;
 /** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
-const previewEnding = params.has('ending');
+const previewEnding = params?.has('ending');
 /** 큰 순간의 그림을 그 일을 이루지 않고도 본다. 주소 뒤에 ?moment=rebirth처럼 붙인다(rebirth, summit, ascend, kalpa) */
-const previewMoment = momentOf(params.get('moment') ?? '')?.id ?? null;
+const previewMoment = momentOf(params?.get('moment') ?? '')?.id ?? null;
 
 async function boot(): Promise<void> {
+  if (!skipTitle) void loadTitleFont();
   // 타이틀과 덮개 화면까지 포함해 게임 전체에서 글자 선택·Ctrl+A·그림 끌기를 막는다
   guardSelection(document);
   const root = document.getElementById('app');
@@ -83,19 +89,8 @@ async function boot(): Promise<void> {
 
   const loaded = await Store.load();
   if (loaded && 'problem' in loaded) {
-    const messages = {
-      // 접근이 막힌 저장소도 여기로 온다. 빈 저장소로 보고 첫 게임을 시작하면 막힌 것이 풀렸을 때 그 진행을 덮는다
-      read: '저장소를 읽을 수 없다. 잠시 뒤 ‘다시 읽기’를 누른다. 브라우저가 이 사이트의 저장(쿠키와 사이트 데이터)을 막고 있으면 풀고 다시 연다.',
-      version: '더 새로운 판에서 저장한 진행이다. 최신 판으로 다시 연다.',
-      invalid: '저장과 예비본을 읽을 수 없다. 기존 진행을 보존하고 자동 저장은 멈췄다.',
-    };
-    const message = document.createElement('p');
-    message.textContent = messages[loaded.problem];
-    const retry = document.createElement('button');
-    retry.textContent = '다시 읽기';
-    retry.onclick = () => window.location.reload();
-    root.replaceChildren(message, retry);
-    retry.focus();
+    showRecovery(root, loaded.problem, Store.loadBefore, (next) =>
+      Store.recoverDamaged(next, Date.now(), () => ownerStore !== null && owns(ownerStore, ownerId)));
     return;
   }
   let state = loaded?.state ?? G.createState();
@@ -119,30 +114,38 @@ async function boot(): Promise<void> {
       played: formatDuration(state.time),
       // 깊은 폐관만 폐관 수련이라 부른다. 그보다 짧으면 이어서 수련한 것과 같다
       away: away > B.SECLUSION_DEEP_AFTER ? formatDuration(away) : null,
-      art: titleArtUrl(),
+      ascended: state.ascended,
+      art: titleArtUrl(state.ascended),
+      tallArt: titleArtUrl(state.ascended, true),
       version: __APP_VERSION__,
     };
   };
+
+  const cover = skipTitle ? null : titleInfo(!loaded);
+  if (cover) preloadTitleArt(cover);
 
   /** 끝맺음 장면이 떠 있는가 */
   let endingUp = false;
   /** 끝맺음 장면을 띄울 때(밀리초). 0이면 아직 정하지 않았다 */
   let endingDue = 0;
+  let seenThisVisit = 0;
   /** 끝맺음 장면을 보았는가. 문을 연 때를 적어 두어서, 처음부터 다시 해 문을 또 열면 다시 보인다 */
   const endingSeen = (): boolean => {
+    if (seenThisVisit === state.trueAt) return true;
     try {
       return window.localStorage.getItem(ENDING_KEY) === String(state.trueAt);
     } catch {
-      return true;
+      return false;
     }
   };
   /** 끝맺음 장면을 띄운다. 게임은 그 밑에서 계속 돈다 */
-  function openEnding(preview = false): void {
+  function openEnding(preview = false, replay = false): void {
     // 물러난 창은 새 장면을 띄우지 않는다. 알림을 띄운 뒤에 붙은 장면은 막히지 않아서 Tab으로 닿는다
     if (yielded || endingUp || (!preview && !G.trueSummitReached(state))) return;
     endingUp = true;
     // 미리 보는 것은 본 것으로 적지 않는다
     if (!preview) {
+      seenThisVisit = state.trueAt;
       try {
         window.localStorage.setItem(ENDING_KEY, String(state.trueAt));
       } catch {
@@ -158,18 +161,20 @@ async function boot(): Promise<void> {
       fonts: FONTS,
       art: endingArtUrl(),
       version: __APP_VERSION__,
-      sealsLeft: G.sealUnlocked(state) ? B.SEALS.length - state.seals : 0,
+      read: () => epilogue(state),
+      replay,
     });
-    void handle.closed.then(() => {
+    void handle.closed.then((goal) => {
       endingUp = false;
       sound.play('pluck');
+      if (goal && !yielded) ui.openEndingGoal(goal);
     });
   }
 
   /** 큰 순간의 그림이 떠 있는가 */
   let momentUp = false;
   /** 띄울 차례를 기다리는 큰 순간. 무대의 연출이 끝난 뒤에 뜬다 */
-  const momentQueue: { id: MomentId; due: number }[] = [];
+  const momentQueue: { id: MomentId; due: number; sawTrial: boolean }[] = [];
   /**
    * 사건 가운데 큰 순간을 골라 줄을 세운다. 환골탈태와 천겁은 처음 한 번만 그림을 띄운다.
    * 그림은 줄을 세울 때부터 받기 시작해서, 연출이 끝날 즈음에는 와 있다.
@@ -189,11 +194,15 @@ async function boot(): Promise<void> {
       const def = id ? momentOf(id) : undefined;
       if (!def) continue;
       void loadMomentArt(sceneArtUrl(def.file));
-      momentQueue.push({ id: def.id, due: performance.now() + def.after });
+      // 휴대폰에서 수련 무대를 지나쳐 아래쪽 단추를 누른 경우 전체 화면에서 번개를 보여 준다.
+      const box = id === 'kalpa' ? ui.canvas.getBoundingClientRect() : undefined;
+      const sawTrial = !!box && box.height > 0 && !document.hidden &&
+        Math.min(window.innerHeight, box.bottom) - Math.max(0, box.top) >= box.height / 2;
+      momentQueue.push({ id: def.id, due: performance.now() + def.after, sawTrial });
     }
   }
   /** 큰 순간의 그림을 띄운다. 게임은 그 밑에서 계속 돈다. 그림을 받지 못하면 띄우지 않는다 */
-  function openMoment(id: MomentId): void {
+  function openMoment(id: MomentId, first = false, sawTrial = false): void {
     const def = momentOf(id);
     if (!def || momentUp || endingUp) return;
     momentUp = true;
@@ -203,14 +212,20 @@ async function boot(): Promise<void> {
     const when = at !== undefined && at > 0 ? `입문 후 ${formatDuration(at)}` : '';
     void loadMomentArt(art).then((ok) => {
       // 그림을 받는 사이에 물러났으면 띄우지 않는다. 알림보다 뒤에 붙어서 막히지 않는다
-      if (!ok || yielded) {
+      if ((!ok && id !== 'kalpa') || yielded) {
         momentUp = false;
         return;
       }
       sound.play('bell');
-      void showMoment({ def, art, when }).closed.then(() => {
+      // 첫 환골탈태의 그림 한 장에서 제자와 다시 만난다. 이후에는 연대기에서만 다시 본다.
+      const reunion = id === 'rebirth' && state.rebirths > 0
+        ? { ...def, line: `소하 “${CHAPTERS[2].quote}”\n${chapterFact(state, 2)}` }
+        : def;
+      const trial = id === 'kalpa' ? { sawTrial, guard: state.guard, thunder: () => sound.play('thunder') } : undefined;
+      void showMoment({ def: reunion, art, when, trial }).closed.then(() => {
         momentUp = false;
         sound.play('pluck');
+        if (first && id === 'rebirth' && !yielded) ui.offerBackup();
       });
     });
   }
@@ -241,7 +256,7 @@ async function boot(): Promise<void> {
     if (notice === 'failing') ui.saveTrouble(true);
     else if (notice === 'restored') ui.saveTrouble(false);
     // 읽지 못했던 저장소가 돌아왔는데 더 높은 판의 진행이 들어 있었다. 덮지 않고 멈춘다
-    else if (notice === 'held') ui.notify('더 새로운 판에서 저장한 진행을 찾아서 저장을 멈췄다. 최신 판으로 다시 연다');
+    else if (notice === 'held') ui.saveTrouble('held');
     tellAside();
   }
 
@@ -270,6 +285,9 @@ async function boot(): Promise<void> {
         return false;
       }
       state = next;
+      stage?.clearFinish();
+      seenThisVisit = 0;
+      endingDue = 0;
       tell(keeper.replaced(now));
       pace.reset(Date.now());
       momentQueue.length = 0;
@@ -295,10 +313,11 @@ async function boot(): Promise<void> {
     },
     {
       exportText: () => exportSave(state, Date.now()),
-      preview: (text) => importSave(text),
+      preview: inspectSave,
       adopt: (next) => replaceState(next),
       before: async () => (await Store.loadBefore())?.state ?? null,
       savedAt: () => keeper.savedAt,
+      startedFromBackup: loaded?.from === 'backup',
     },
     {
       muted: () => sound.isMuted(),
@@ -314,28 +333,28 @@ async function boot(): Promise<void> {
       volume: () => sound.getVolume(),
       setVolume: (volume, preview) => sound.setVolume(volume, preview),
       turnPage: () => sound.turnPage(),
+      setAfterword: (print) => sound.setAfterword(print),
       chime: () => sound.play('bell', 1),
+      preview: cue => sound.preview(cue),
+      stopPreview: () => sound.stopPreview(),
     },
-    () => openEnding(),
+    () => openEnding(false, true),
     (id) => openMoment(id),
   );
-  stage = new Stage(ui.canvas);
   // 화면 바깥 전용 수묵/선계 배경(CSS --backdrop이 하계·선계 테마에 맞춰 바뀐다)
   const backdrop = document.createElement('div');
   backdrop.className = 'backdrop';
   backdrop.setAttribute('aria-hidden', 'true');
   document.body.prepend(backdrop);
-  // 검이 닿는 박자는 무대가 안다. 그때마다 소리를 낸다
-  stage.onHit = () => sound.hit();
 
   /**
    * 폐관 수련. 자리를 비운 시간을 한꺼번에 진행하고 무엇이 쌓였는지 알린다.
    * 그동안의 사건 가운데 새로 열린 것과 손에 넣은 것만 화면에 전한다.
    */
-  function seclude(seconds: number): void {
+  function seclude(seconds: number, saveImmediately = true): void {
     const kept: G.GameEvent[] = [];
     const report = G.seclude(state, seconds, (e) => {
-      if (keptAway(e)) kept.push(e);
+      if (keptAway(e) || (seconds > B.SECLUSION_DEEP_AFTER && e.type === 'duelEnd' && e.firstVictory)) kept.push(e);
     });
     ui.onEvents(kept);
     // 자리를 비운 사이에 천하제일이 되었으면 돌아와서 그 그림을 본다
@@ -345,14 +364,16 @@ async function boot(): Promise<void> {
       stage?.comeBack(performance.now());
       sound.play('bell');
     }
-    saveState();
+    if (saveImmediately) saveState();
   }
 
   // 타이틀 화면. 누르기 전에는 게임을 돌리지도 저장하지도 않는다. 거기에 머문 시간은 자리를 비운 시간에 든다
-  if (!skipTitle) {
-    title = showTitle(root, titleInfo(!loaded), { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
+  if (cover) {
+    title = showTitle(root, cover, { settings: () => ui.openSettings('view'), credits: () => ui.openSettings('credits') });
   }
   ui.update();
+  stage = new Stage(ui.canvas);
+  stage.onHit = (cue, heavy) => sound.hit(cue, heavy);
   stage.draw(state, performance.now());
   if (title) {
     // 타이틀 화면에서 연 설정창의 글(누른 단추의 다짐, 저장한 때)이 따라 바뀌게 화면만 다시 적는다
@@ -372,6 +393,10 @@ async function boot(): Promise<void> {
     sound.play('pluck');
   }
 
+  // 표지가 걷히기 시작하면 나머지 그림과 글꼴을 받는다.
+  stage.warm();
+  ui.warm();
+
   if (loaded?.from === 'backup') ui.notify('저장을 읽을 수 없어서 예비본에서 이어 간다');
   // 알림은 다른 창이 멈춘다고 했지만 멈추지 못했다. 그대로 두면 두 창의 저장이 서로를 덮는다
   if (resumeUnclaimed) ui.notify('다른 창의 저장을 멈추지 못했다. 진행이 덮어써질 수 있으니 다른 게임 창을 닫는다');
@@ -384,12 +409,12 @@ async function boot(): Promise<void> {
   const fresh: G.GameEvent[] = [];
 
   /** 지난번부터 흐른 시간만큼 진행한다. 타이머와 화면 그리기가 함께 부른다. 먼저 부른 쪽이 돌리고 나중 쪽은 할 것이 없다 */
-  function advance(): void {
+  function advance(saving = false): void {
     // 물러난 창은 그 자리에서 멈춘다
     if (yielded || replacing) return;
     const step = pace.step(Date.now());
     if ('seclude' in step) {
-      seclude(step.seclude);
+      seclude(step.seclude, !saving);
       return;
     }
     const hidden = document.visibilityState === 'hidden';
@@ -417,7 +442,10 @@ async function boot(): Promise<void> {
     // 무대의 배경에 맞는 환경음을 깔고, 세계에 맞는 음악을 튼다
     sound.setScene(ambienceFor(state), state.ascended ? 'immortal' : 'mortal');
     // 큰 순간의 그림은 무대의 연출이 끝나고, 화면을 덮은 것이 없을 때 띄운다
-    if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) openMoment(momentQueue.shift()!.id);
+    if (!momentUp && !endingUp && momentQueue.length > 0 && now >= momentQueue[0].due && !ui.busy()) {
+      const { id, sawTrial } = momentQueue.shift()!;
+      openMoment(id, true, sawTrial);
+    }
     // 선계의 문이 열렸는데 끝맺음을 아직 보지 않았으면 띄운다.
     // 방금 열렸으면 하늘에 문이 드러나는 것을 먼저 보이고, 이미 열려 있었으면 화면이 자리를 잡은 뒤에 띄운다
     if (!endingUp && !momentUp && momentQueue.length === 0 && G.trueSummitReached(state) && !endingSeen()) {
@@ -433,17 +461,23 @@ async function boot(): Promise<void> {
   requestAnimationFrame(frame);
   window.setInterval(advance, STEP_MS);
 
-  window.setInterval(saveState, SAVE_EVERY);
+  // 절전에서 깨어나거나 탭을 닫을 때 진행 타이머보다 저장이 먼저 올 수 있다.
+  // 아직 반영하지 않은 시간을 새 저장 시각이 덮어 버리지 않게 먼저 정산한다.
+  function checkpoint(): void {
+    if (isOwner()) advance(true);
+    saveState();
+  }
+  window.setInterval(checkpoint, SAVE_EVERY);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') saveState();
+    if (document.visibilityState === 'hidden') checkpoint();
   });
-  window.addEventListener('pagehide', saveState);
+  window.addEventListener('pagehide', checkpoint);
   // 처음 화면을 누를 때 브라우저에게 저장을 지우지 말아 달라고 청한다. 누르기 전에는 들어주지 않는 브라우저가 있다
   window.addEventListener('pointerdown', () => void Store.askToKeep(), { once: true });
 
   // 개발자 도구에서 상태를 들여다볼 수 있게 한다
   // seclude(초)를 부르면 그만큼 자리를 비운 것으로 셈한다
-  Object.assign(window, {
+  if (inspect) Object.assign(window, {
     murim: {
       get state() {
         return state;

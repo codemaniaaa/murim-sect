@@ -1,8 +1,4 @@
-/*
- * 타이틀 화면. 따로 받은 그림 한 장을 화면 가득 깔고 그 위에 제목을 붓글씨로 올린다.
- * 그림은 위쪽 하늘과 아래쪽 돌바닥을 비워 두고 그렸다. 제목은 하늘에, 차림은 돌바닥에 놓는다.
- * 가운데에는 문파를 바라보는 무인이 서 있어서 그 자리는 가리지 않는다.
- */
+/* 가로 표지는 산문 왼쪽에 제목과 차림을 모으고 세로 표지는 위아래로 나눈다. */
 /* 타이틀이 떠 있는 동안 뒤쪽 본문 때문에 세로 스크롤바가 비치지 않게 막는다 */
 html:has(.title) {
   overflow: hidden;
@@ -22,34 +18,41 @@ html:has(.title) {
 }
 
 .title {
+  --foil: #f4cf8b;
+  --wash: #e6ad61;
+  --shine: #fff0b9;
   position: fixed;
   inset: 0;
   z-index: 50;
-  overflow: hidden;
-  font-size: 0.875rem;
-  color: var(--paper);
-  background: #1b1f24;
-  /* 너비를 글자 크기로 잰다(rem). 화면 크기를 직접 키운 좁은 창을 가려낸다 */
+  overflow: hidden auto;
+  display: grid;
+  grid-template-columns: 50% 1fr;
+  grid-template-rows: auto auto;
+  align-content: safe center;
+  row-gap: clamp(1.5rem, 7vh, 5rem);
+  color: #fffaed;
+  background: #101d2c;
   container: title / inline-size;
 }
 
-/* 배경 그림. 조금 키워 두고 아주 천천히 옆으로 흐르게 한다 */
-.title-art {
-  position: absolute;
-  inset: -2%;
-  background-size: cover;
-  /* 넓은 창에서는 위쪽 하늘을 잘라 낸다. 무인이 선 바위와 돌바닥은 늘 남는다 */
-  background-position: 50% 100%;
-  animation: title-drift 80s ease-in-out infinite alternate;
+.title[data-world="immortal"] {
+  --foil: #bfeee3;
+  --wash: #72c8bf;
+  --shine: #dcffed;
 }
 
-@keyframes title-drift {
-  from {
-    transform: scale(1.04) translateX(-1.5%);
-  }
-  to {
-    transform: scale(1.04) translateX(1.5%);
-  }
+.title picture,
+.title-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 46%;
+}
+
+.title[data-world="immortal"] .title-art {
+  object-position: 85% 38%;
 }
 
 /* 배경 위를 천천히 건너는 운해 안개와 새벽빛 기운 입자 */
@@ -136,11 +139,28 @@ html:has(.title) {
   }
 }
 
-/* 하늘은 그림에서 이미 어둡다. 차림이 놓이는 아래쪽만 먹으로 조금 누른다 */
 .title-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(14, 18, 26, 0.16) 0, rgba(14, 18, 26, 0) 30%, rgba(14, 18, 26, 0) 74%, rgba(14, 18, 26, 0.62) 100%);
+  pointer-events: none;
+  background: linear-gradient(90deg, #07101e66, #0a122255 32%, transparent 57%);
+}
+
+/* 금박 테두리과 네 모서리의 이중 꺾임 */
+.title::after {
+  content: '';
+  position: absolute;
+  inset: clamp(8px, 1.55vmin, 24px);
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--foil) 38%, transparent);
+  --edge: linear-gradient(var(--foil), var(--foil));
+  background:
+    var(--edge) left 4px top 4px, var(--edge) left 4px top 4px,
+    var(--edge) left 4px bottom 4px, var(--edge) left 4px bottom 4px,
+    var(--edge) right 4px top 4px, var(--edge) right 4px top 4px,
+    var(--edge) right 4px bottom 4px, var(--edge) right 4px bottom 4px;
+  background-size: 1px 18px, 18px 1px;
+  background-repeat: no-repeat;
 }
 
 /* 내용은 글꼴이 준비된 뒤에 한 획과 낙관, 차림 순으로 드러난다. 붓글씨가 다른 글꼴로 먼저 보이지 않게 한다 */
@@ -158,22 +178,22 @@ html:has(.title) {
   transition: none;
 }
 
-/* 제목은 왼쪽에서 붓으로 900ms에 그어지고, 320ms 뒤(1220ms) 낙관이 눌러 찍힌 뒤 차림이 떠오른다 */
+/* 붓이 지나간 자리에 낙관이 찍히고 차림이 떠오른다. */
 .title.ready .title-name {
-  animation: title-brush 900ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  animation: title-brush 660ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
 }
 
 .title.ready .title-hanja {
-  animation: title-rise 420ms ease 960ms both;
+  animation: title-rise 340ms ease 560ms both;
 }
 
 .title.ready .title-seal {
-  animation: title-seal-stamp 200ms cubic-bezier(0.22, 1, 0.36, 1) 1220ms both;
+  animation: title-seal-stamp 200ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
 }
 
 .title.ready .title-menu,
 .title.ready .title-edition {
-  animation: title-rise 480ms ease 1420ms both;
+  animation: title-rise 360ms ease 900ms both;
 }
 
 @keyframes title-brush {
@@ -211,37 +231,31 @@ html:has(.title) {
   }
 }
 
-/* ---------------------------------------------------------------- 제목 */
-
-.title-head {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 12%;
+.title-head,
+.title-menu {
+  grid-column: 1;
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.375rem;
-  padding: 0 1rem;
   text-align: center;
+  text-shadow: 0 2px 7px #080e1c;
+}
+
+.title-head {
+  gap: 1.2vh;
 }
 
 .title-name {
   position: relative;
-  margin: 0;
-  font-family: var(--font-brush);
-  font-weight: 400;
-  /* 바닥값도 창의 너비를 넘지 않게 한다. 화면 크기를 150% 넘게 키운 360픽셀 창에서 4.25rem이 창보다 넓어 제목의 끝이 잘렸다 */
-  font-size: clamp(min(4.25rem, 19vw), min(17vh, 21vw), 10rem);
-  line-height: 1;
+  margin: 0 0.18em 0 0;
+  font: 400 min(11.1vw, 18vh, 13rem) / 1 var(--font-brush);
   white-space: nowrap;
-  color: #fff;
-  text-shadow:
-    0 0.25rem 1.5rem rgba(0, 0, 0, 0.65),
-    0 0 0.25rem rgba(0, 0, 0, 0.6);
+  color: #fffaed;
+  text-shadow: 0 4px 22px #050d1b, 0 0 3px #111a27;
 }
 
 /* 무림과 문파 사이를 조금 띈다 */
-.title-name span {
+.title-name > span {
   margin-left: 0.28em;
 }
 
@@ -269,114 +283,154 @@ html:has(.title) {
 
 .title-hanja {
   margin: 0;
-  padding-left: 0.9em;
-  font-family: var(--font-hanja);
-  font-size: 1rem;
-  letter-spacing: 0.9em;
-  color: var(--paper);
-  text-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.85);
-}
-
-/* ---------------------------------------------------------------- 차림 */
-
-/* 무인의 발밑, 돌바닥에 한 줄로 놓는다. 가운데에 '이어 하기', 양옆에 설정과 만든 이들 */
-.title-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 3%;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  gap: 0.85em;
   align-items: center;
-  column-gap: 1.75rem;
-  row-gap: 0.375rem;
-  padding: 0 1rem;
+  font: 400 clamp(14px, 1.15vw, 1.4rem) / 1.4 var(--font-hanja);
+  letter-spacing: 0.86em;
+  color: var(--foil);
 }
 
-.title-menu .title-link:first-child {
-  justify-self: end;
+.title-hanja::before,
+.title-hanja::after {
+  content: '';
+  width: min(6vw, 6rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
 }
 
-.title-menu .title-link {
-  justify-self: start;
+.title-hanja::after {
+  transform: scaleX(-1);
+  margin-left: -0.86em;
+}
+
+.title-menu {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0.55rem 1rem;
+  padding-inline: 1rem;
+}
+
+.title-enter,
+.title-enter:hover:not(:disabled) {
+  background: var(--grain) 0 0 / var(--grain-size), linear-gradient(105deg, var(--wash), var(--shine) 49%, var(--wash));
 }
 
 .title-enter {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: relative;
   display: grid;
-  gap: 0.125rem;
-  min-width: 17.5rem;
-  padding: 0.75rem 1.75rem 0.6875rem;
-  color: var(--ink);
-  background: var(--grain) 0 0 / var(--grain-size), rgba(242, 237, 224, 0.95);
-  border: 2px solid var(--ink);
+  width: min(100%, 21rem);
+  min-height: 44px;
+  gap: 0.16em;
+  padding: 0.85rem 1.4rem;
+  color: #15202b;
+  border: 1px solid var(--shine);
   border-radius: 2px;
-  box-shadow: 0.125rem 0.25rem 1rem rgba(6, 8, 14, 0.5);
+  outline: 1px solid color-mix(in srgb, var(--foil) 68%, transparent);
+  outline-offset: 3px;
+  box-shadow: inset 0 0 0 3px var(--wash), inset 0 0 0 4px #4932148c, 0 6px 26px #030b17b5;
+  transition: filter 160ms;
+}
+
+.title-enter::before,
+.title-enter::after {
+  content: '';
+  position: absolute;
+  width: 0.5em;
+  height: 0.5em;
+  transform: rotate(45deg);
+  background: currentColor;
+  top: calc(50% - 0.25em);
+  left: 1.2em;
+  opacity: 0.72;
+}
+
+.title-enter::after {
+  left: auto;
+  right: 1.2em;
 }
 
 .title-enter b {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 1.375rem;
-  letter-spacing: 0.12em;
+  font: 400 1.55rem / 1.35 var(--font-display);
+  letter-spacing: 0.15em;
+  padding-left: 0.15em;
 }
 
 .title-enter span {
-  font-size: 0.8125rem;
-  color: var(--ink-soft);
+  font-size: 0.875rem;
+  text-wrap: balance;
+  word-break: keep-all;
 }
 
 .title-enter:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.title-enter:hover:not(:disabled) span {
-  color: var(--line);
+  color: #101828;
+  filter: brightness(1.12);
 }
 
 .title-enter:focus-visible,
 .title-link:focus-visible {
-  outline: 2px solid var(--paper);
-  outline-offset: 3px;
-}
-
-.title-away {
-  grid-column: 1 / -1;
-  justify-self: center;
-  margin: 0;
-  min-height: 1.25em;
-  font-size: 0.8125rem;
-  color: #d5d9e2;
-  text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.8);
+  outline: 2px solid var(--shine);
+  outline-offset: 4px;
+  border-radius: 2px;
 }
 
 .title-link {
-  border-color: transparent;
-  padding: 0.25rem 0.5rem;
-  color: #e4dfd0;
-  font-family: var(--font-display);
-  font-size: 1rem;
+  min-height: 44px;
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: start;
+  padding: 0.15rem 0.7rem;
+  background: transparent;
+  border: none;
+  color: #fff6dd;
+  font: 400 1.04rem / 1.4 var(--font-display);
   letter-spacing: 0.06em;
-  text-decoration: underline;
-  text-decoration-color: rgba(228, 223, 208, 0.45);
-  text-underline-offset: 0.3125rem;
-  text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.8);
+  text-shadow: inherit;
+  white-space: nowrap;
+}
+
+.title-link:first-child {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.title-menu::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 2;
+  pointer-events: none;
+  width: 1px;
+  height: 14px;
+  background: var(--foil);
 }
 
 .title-link:hover:not(:disabled) {
   background: transparent;
-  color: #fff;
-  text-decoration-color: currentColor;
+  color: var(--foil);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.title-away {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #e1dfd8;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .title-edition {
   position: absolute;
-  left: 1.5rem;
-  bottom: 1rem;
+  left: max(28px, 3vmin);
+  bottom: max(24px, 3vmin);
   font-size: 0.8125rem;
-  color: #c9c5b8;
+  color: #efe7d4;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 0.375rem rgba(0, 0, 0, 0.8);
+  text-shadow: 0 0 6px #061124;
 }
 
 /* ---------------------------------------------------------------- 들어가기 */
@@ -395,11 +449,6 @@ html:has(.title) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .title-art {
-    animation: none;
-    transform: scale(1.04);
-  }
-
   .title-mist span {
     animation: none;
   }
@@ -425,11 +474,6 @@ html:has(.title) {
   .title.opening {
     animation: title-fade 260ms ease forwards;
   }
-}
-
-.calm .title-art {
-  animation: none;
-  transform: scale(1.04);
 }
 
 .calm .title-mist span {
@@ -464,124 +508,72 @@ html:has(.title) {
   }
 }
 
-/* ---------------------------------------------------------------- 좁거나 낮은 화면 */
+/* picture의 media 조건과 함께 바꾼다. */
+@media (max-aspect-ratio: 1/1) {
+  .title {
+    grid-template-columns: 100%;
+    grid-template-rows: 1fr auto;
+    align-content: stretch;
+    row-gap: 1rem;
+    padding: max(7vh, env(safe-area-inset-top)) 0 max(4vh, 22px, env(safe-area-inset-bottom));
+  }
 
-@media (max-width: 40rem) {
+  .title .title-art,
+  .title[data-world="immortal"] .title-art {
+    object-position: 50% 52%;
+  }
+
+  .title-shade {
+    background: linear-gradient(180deg, #06122485, transparent 32% 62%, #081121ba 82%, #080f1df2);
+  }
+
   .title-head {
-    top: 10%;
-  }
-
-  .title-hanja {
-    font-size: 0.8125rem;
-  }
-
-  /* 단추를 한 줄에, 설정과 만든 이들을 그 아래 줄에 둔다 */
-  .title-menu {
-    bottom: 2%;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 1.25rem;
-    row-gap: 0.25rem;
-  }
-
-  .title-enter {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    justify-self: center;
-    min-width: 0;
-    width: min(100%, 18rem);
-    padding-top: 0.375rem;
-    padding-bottom: 0.3125rem;
-  }
-
-  /* 무인의 발을 가리지 않게 단추를 낮춘다 */
-  .title-enter b {
-    font-size: 1.1875rem;
-  }
-
-  .title-enter span {
-    font-size: 0.8125rem;
-  }
-
-  .title-link {
-    padding-top: 0.125rem;
-    padding-bottom: 0.125rem;
-    font-size: 0.9375rem;
-  }
-
-  .title-away {
-    grid-row: 3;
-    min-height: 0;
-  }
-
-  .title-edition {
-    left: 1rem;
-    bottom: 0.625rem;
-  }
-}
-
-/*
- * 화면 크기를 직접 키운 좁은 창(360픽셀에서 175% 넘게). 설정과 만든 이들이 반 칸에 들지 않아 두 줄로 꺾이고 판 번호와 겹쳤다.
- * 두 단추를 글자만큼의 칸에 붙여 놓고 판 번호는 뺀다(만든 이들에도 적혀 있다)
- */
-@container title (max-width: 14rem) {
-  .title-menu {
-    grid-template-columns: auto auto;
-    justify-content: center;
-    column-gap: 0.5rem;
-  }
-
-  .title-menu .title-link {
-    white-space: nowrap;
-  }
-
-  .title-edition {
-    display: none;
-  }
-}
-
-/* 눕힌 전화기처럼 낮은 화면에서는 제목과 차림이 겹치지 않게 줄인다 */
-@media (max-height: 30rem) {
-  .title-head {
-    top: 6%;
-    gap: 0.125rem;
+    align-self: start;
   }
 
   .title-name {
-    font-size: clamp(3rem, 22vh, 5rem);
-  }
-
-  .title-hanja {
-    display: none;
-  }
-
-  .title-menu {
-    bottom: 3%;
-    row-gap: 0.125rem;
-  }
-
-  .title-enter {
-    padding-top: 0.3125rem;
-    padding-bottom: 0.25rem;
-  }
-
-  /* 낮은 화면에서는 단추에 한 줄만 적는다. 두 줄이면 무인의 다리를 가린다 */
-  .title-enter span,
-  .title-away {
-    display: none;
+    font-size: min(21vw, 14vh);
   }
 
   .title-edition {
-    display: none;
+    top: max(17px, 2.6vmin, env(safe-area-inset-top));
+    left: 24px;
+    bottom: auto;
+  }
+
+  .title-menu {
+    padding-inline: 6%;
+    row-gap: 0.25rem;
   }
 }
 
-/* 아주 넓은 창에서는 하늘이 많이 잘려 제목 밑의 한자가 문파의 지붕에 닿는다. 제목을 올리고 한자를 뺀다 */
-@media (min-aspect-ratio: 21 / 10) and (min-height: 30rem) {
-  .title-head {
-    top: 5%;
+@media (max-height: 760px), (max-width: 480px) {
+  .title-enter {
+    max-width: 18rem;
+    padding-block: 0.45rem;
   }
 
-  .title-hanja {
-    display: none;
-  }
+  .title-enter b { font-size: 1.25rem; }
+  .title-menu { row-gap: 0.15rem; }
+}
+
+@container title (max-width: 21rem) {
+  .title-menu { column-gap: 0.4rem; }
+  .title-enter { padding-inline: 0.4rem; }
+  .title-enter::before, .title-enter::after, .title-edition { display: none; }
+  .title-link { padding-inline: 0.25rem; font-size: 0.93rem; }
+  .title-away, .title-enter span { font-size: 0.8125rem; }
+}
+
+@media (max-height: 480px) {
+  .title { row-gap: 4vh; }
+  .title-hanja, .title-edition, .title-enter span, .title-away { display: none; }
+  .title-menu { row-gap: 0.25rem; }
+  .title-enter { padding: 4px; }
+  .title-name { font-size: min(11vw, 19vh); }
+}
+
+@media (orientation: landscape) and (max-width: 640px) {
+  .title { grid-template-columns: min(100%, max(55%, 290px)) 1fr; }
+  .title-shade { background: linear-gradient(90deg, #07101eae 20%, #06132670 55%, transparent); }
 }
