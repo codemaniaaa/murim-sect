@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.log
 .DS_Store
+
+# 기존 원화는 Git에 남기고 새 원화만 별도 보관한다. docs/tech/asset-size.md 참조.
+/art/raw/*
+!/art/raw/README.md
+/.art-archives/

@@ -22,6 +22,10 @@ jobs:
           # 이전 실행을 다시 돌려도 현재 운영판을 빌드한다.
           ref: main
           persist-credentials: false
+          sparse-checkout: |
+            src
+            public
+            tools
       - uses: actions/setup-node@v4
         with:
           node-version: 22

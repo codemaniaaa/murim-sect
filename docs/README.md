@@ -1,10 +1,15 @@
 # 문서 지도
 
-《무림 문파》의 기획, 디자인, 기술 문서다. 코드와 같은 저장소에서 함께 고친다.
+[게임 열기](https://codemaniaaa.github.io/murim-sect/) · [첫 화면으로](../README.md) · [개발 기록](roadmap.md) · [결정 기록](decisions.md)
 
-## 읽는 순서
+## 자주 찾는 문서
 
-처음이면 [게임 개요](overview.md), [핵심 루프](design/core-loop.md), [개발 순서](roadmap.md) 순으로 읽는다. 나머지는 해당 기능을 만들 때 찾아 읽는다.
+| 관심사 | 바로가기 |
+| --- | --- |
+| 게임 이해하기 | [개요](overview.md) · [수련과 비무](design/core-loop.md) · [경지](design/realms.md) · [해금과 자동화](design/unlocks.md) |
+| 화면 보기 | [무협편](images/mvp.png) · [선협편](images/full.png) · [비동 보상](images/treasure-relic.webp) · [입문부터 진선까지](visual-pass.md) |
+| 영상 보기 | [비무](images/showdown.mp4) · [경지 돌파](images/realm-rise.mp4) · [문파의 하루](images/sect-life.mp4) · [산문의 사계절](images/yard-sky.mp4) |
+| 개발하기 | [실행과 검사](tech/development.md) · [기술 구조](tech/architecture.md) · [이미지 용량과 원화 관리](tech/asset-size.md) · [밸런스](design/balance.md) |
 
 ## 목록
 
@@ -84,6 +89,9 @@
 | [design/art-guide.md](design/art-guide.md) | 그림 제작 안내. 규격, 묶음마다의 프롬프트와 받은 결과 | 기록 |
 | [design/sound-guide.md](design/sound-guide.md) | 효과음 제작 안내. 소리 열다섯 가지, 프롬프트, 올리는 곳. 배경 소리(환경음 넷, 음악 넷)의 프롬프트와 받은 결과 | 기록 |
 | [tech/architecture.md](tech/architecture.md) | 기술 선택과 구조 원칙, 저장 | 확정 |
+| [tech/development.md](tech/development.md) | 로컬 실행, 브라우저 검사, 시뮬레이션, 리소스 제작과 배포 | 계속 추가 |
+| [tech/asset-size.md](tech/asset-size.md) | 원화 없이 개발용 파일 받기, 저장소와 실제 게임 전송량, 자동 검사 범위 | 기록 |
+| [tech/art-archive.md](tech/art-archive.md) | 새 원화의 버전별 보관, 검증, GitHub Releases 공개와 복원 방법 | 계속 추가 |
 | [reference/research.md](reference/research.md) | 기존 게임 조사와 출처 | 참고 |
 | [reference/design-principles.md](reference/design-principles.md) | 조사에서 뽑은 설계 원리와 기본 수식 | 참고 |
 | [reference/concepts.md](reference/concepts.md) | 검토한 콘셉트 16개 | 참고 |

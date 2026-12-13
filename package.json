@@ -13,6 +13,7 @@
     "test:soak": "node tools/browser-soak.mjs",
     "test:rollback": "node tools/rollback-smoke.mjs",
     "typecheck": "tsc --noEmit",
+    "art:archive": "python -X utf8 -B tools/art/archive.py",
     "sim": "tsx tools/sim/run.ts",
     "art": "tsx tools/art/process.ts && tsx tools/art/textures.ts && tsx tools/art/thumbs.ts && tsx tools/art/landscapes.ts && tsx tools/art/challengers.ts && tsx tools/art/duel-brush.ts && tsx tools/art/duel-sounds.ts",
     "sfx": "tsx tools/sfx/process.ts && tsx tools/sfx/ambience.ts && tsx tools/sfx/music.ts && tsx tools/sfx/afterword.ts",
