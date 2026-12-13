@@ -1,0 +1,122 @@
+/* 처음 한 식을 깨치면 같은 장면을 무공서와 초식 목록에 펼친다.
+   글이 놓이는 왼쪽은 표지를 늦게 받거나 옅은 대체 그림을 쓸 때도 어둡게 유지한다. */
+.book.awake .card-head,
+.forms-pop.awake .forms-head {
+  overflow: hidden;
+  background: #0b1320;
+  border-bottom-color: #b08b54;
+}
+
+.awake :is(.card-head, .forms-head) .manual-art {
+  object-fit: cover;
+  object-position: 70% center;
+  mask-image: linear-gradient(to right, #0004 10%, #0008 38%, #000 61%);
+}
+
+.awake :is(.card-head, .forms-head) .manual-art.art-fallback {
+  mask-image: linear-gradient(to right, transparent 25%, #0003 50%, #000 78%);
+}
+
+.awake .card-head :is(.card-role, .card-level, .awakening-name),
+.awake .forms-head :is(b, span) {
+  color: #fff9ef;
+  text-shadow: 0 1px 2px #080f19, 0 0 4px #060814;
+}
+
+.book.awake .card-head :is(.card-role, .awakening-name),
+.forms-pop.awake .forms-head span { color: #ffdc93; }
+
+/* 금니 장식과 책등의 성수. 책의 높이와 강화 단추의 자리를 바꾸지 않는다. */
+.book.awake[data-tier] .card-head::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 1px solid #f4c56b91;
+  border-image: linear-gradient(115deg, #ffde94, #d7b06066 30%, #bca87444 70%, #ffde94) 1;
+  pointer-events: none;
+}
+.book.awake[data-tier] .book-spine { color: #ffdb8a; }
+.book.awake[data-tier='star'] .book-spine {
+  color: #fff5d0;
+  background: #532119;
+  box-shadow: inset -2px 0 #e6ba6c;
+}
+.book[data-tier='star'] .book-spine::before { filter: sepia(.85) saturate(2) hue-rotate(328deg); }
+.book .book-spine[data-stars]::after {
+  content: attr(data-stars);
+  position: absolute;
+  writing-mode: horizontal-tb;
+  letter-spacing: -.05em;
+  top: .375rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 2px);
+  font: 700 .8125rem/1.45 var(--font-print);
+  text-align: center;
+  color: #ffe2a0;
+  white-space: nowrap;
+  background: #421f16;
+  border-block: 1px solid #d5a860;
+}
+.book .book-spine.mastered::after {
+  background: linear-gradient(125deg, #ffe9a9, #e9af50 55%, #fff2bf);
+  text-shadow: none;
+  color: #5b1a12;
+}
+.book .awakening-name,
+.book .awakening-gain,
+.book.awakening .card-milestone > span:last-child,
+.book.awakening .card-role { display: none; }
+.book.awakening .awakening-gain {
+  display: block;
+  font-weight: 700;
+  color: var(--accent);
+}
+.book.awakening .awakening-name {
+  display: block;
+  font: 700 .9375rem/1.15 var(--font-print);
+  white-space: nowrap;
+}
+@container book (max-width: 8rem) {
+  .book.awakening .awakening-name { font-size: .8125rem; }
+}
+.awake .forms-head .manual-art {
+  mask-image: linear-gradient(to right, #0002 21%, #0005 45%, #000 66%);
+}
+
+/* 두루마리 양쪽의 축은 그대로 두고 표지의 오른쪽 인물을 펼친다. */
+.stage-toast.awakening {
+  width: 20rem;
+  background:
+    linear-gradient(to right, #090f19f5 8%, #090f19bd 46%, transparent 70%) content-box,
+    #0b1320 var(--cover) right center / auto 100% no-repeat content-box;
+}
+.stage-toast.awakening .toast-body {
+  flex: 1;
+  min-width: 0;
+  padding-block: .5rem;
+  text-shadow: 0 1px 3px #070811, 0 0 4px #070811;
+}
+.stage-toast.awakening .toast-title { color: #ffdf9b; font-size: 1.0625rem; }
+.stage-toast.awakening .toast-detail { color: #fff9ef; }
+.stage-toast.awakening .toast-badge::before { background: #bc3e25; }
+@container column (max-width: 18rem) {
+  .stage-toast.awakening .toast-body { padding-block: .25rem; }
+  .stage-toast.awakening .toast-title { font-size: min(.9375rem, 7cqw); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .book.awakening .manual-art {
+    animation: awaken-portrait 900ms cubic-bezier(.17,.81,.26,1) both;
+  }
+  html:not(.calm) .awakening :is(.awakening-name, .toast-title) {
+    animation: awaken-name 480ms ease-out both;
+  }
+}
+@keyframes awaken-portrait {
+  from { opacity: .28; transform: scale(1.16) translateX(4%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes awaken-name {
+  from { opacity: 0; transform: translateX(-.5rem); }
+  to { opacity: 1; transform: none; }
+}

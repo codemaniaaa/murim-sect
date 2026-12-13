@@ -1,0 +1,387 @@
+/* 산수 금니를 두른 재화 띠. 표지에서는 단색으로 두고 입문 뒤에 그림을 받는다. */
+#app .top {
+  --sky: #192840;
+  --veil: #0b142586;
+  color: #fff7df;
+  border-color: #091323;
+  background:
+    linear-gradient(90deg, var(--veil), transparent 24%, var(--veil) 82%, transparent),
+    var(--head-mountains, none) center 87% / 100% max(100%, 11rem) no-repeat,
+    var(--sky);
+  box-shadow: inset 0 0 0 2px #141b24, inset 0 0 0 3px #b49058, var(--elevate);
+  text-shadow: 0 1px 3px #07121f;
+}
+:root[data-world='immortal'] #app .top {
+  --sky: #0b3241;
+  --veil: #0b454f94;
+  background-blend-mode: normal, luminosity, normal;
+}
+.top .brand-name { background: linear-gradient(#fff6d1 10%, #ffdf98 70%, #daaa5e); }
+.top .res-label { color: #ffdb91; }
+.top .res-sub { color: #d5e0ed; }
+.top .res-sub.boosted, #app .top .res-delta {
+  color: #ffdf90;
+  text-shadow: 0 1px 3px #101925;
+}
+#app .top .res b::after { background: #ffd888; }
+.top .menu-btn {
+  background: radial-gradient(closest-side, #fff7d9, #efdaaf 72%, transparent);
+  border-radius: 0.25rem;
+  color: #fff0c8;
+}
+.top .menu-btn:focus-visible { outline-color: #ffdc8a; }
+.top .menu-btn:hover:not(:disabled) {
+  background: radial-gradient(closest-side, #fffbea, #ffe4b2 79%, transparent);
+}
+
+/* 휴대폰에서는 메뉴를 제목 옆에 두고 수치는 늘 같은 두 열에 맞춘다. */
+@container app (min-width: 18rem) and (max-width: 29rem) {
+  #app .top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.5rem;
+  }
+  .top .top-menu { grid-area: 1 / 2; gap: 0.375rem; }
+  .top .res {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: 0.25rem;
+    min-width: 0;
+  }
+  .top .res-sub, .top .res b {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+  }
+}
+@container app (max-width: 22rem) {
+  .top .res { width: 100%; column-gap: 0.25rem; }
+  #app .top .res .glyph { grid-row: 1; width: 1.5rem; height: 1.5rem; justify-self: center; }
+  .top .res-label { grid-column: 1; justify-self: center; }
+  .top .res-sub { grid-column: 2 / 4; }
+}
+
+/* 네 칸의 순서는 내공·명성·은자·근골, 선계에는 영력·영근·선골·향화다. */
+.res-qi, .buy-glyph { --cell: 0% 0%; }
+[data-id='fame-box'], [data-id='root-box'] { --cell: 100% 0%; }
+[data-id='silver-box'], [data-id='sbone-box'] { --cell: 0% 100%; }
+[data-id='bone-box'], [data-id='incense-box'] { --cell: 100% 100%; }
+.has-resources-mortal :is([data-id='fame-box'], [data-id='silver-box'], [data-id='bone-box']) .glyph,
+:root[data-world='mortal'] .has-resources-mortal :is(.res-qi .glyph, .buy-glyph) {
+  --sheet: var(--resources-mortal);
+  --letter: transparent;
+  --ink-seal: none;
+}
+.has-resources-heaven :is([data-id='root-box'], [data-id='sbone-box'], [data-id='incense-box']) .glyph,
+:root[data-world='immortal'] .has-resources-heaven :is(.res-qi .glyph, .buy-glyph) {
+  --sheet: var(--resources-heaven);
+  --letter: transparent;
+  --ink-seal: none;
+}
+#app .top .res .glyph {
+  align-self: center;
+  color: var(--letter, #fff6ea);
+  text-shadow: none;
+  background: var(--sheet, none) var(--cell) / 200% 200% no-repeat;
+  filter: drop-shadow(0 1px 2px #0008);
+}
+#app .top .res .glyph::before { display: var(--ink-seal, block); }
+#app .book .buy-glyph {
+  flex: none;
+  color: var(--letter, var(--ink));
+  background: var(--sheet, var(--fallback-seal, var(--seal-ink))) var(--cell) / var(--icon-size, 100% 100%) no-repeat;
+}
+:root[data-world='immortal'] .has-resources-heaven .book,
+:root[data-world='mortal'] .has-resources-mortal .book { --icon-size: 200% 200%; }
+
+/* 내공, 도전, 절초. 영력의 청록빛과 일반 무대의 쪽빛을 가른다. */
+.actions, [data-id='realm-row'], .skills {
+  --lacquer: #20344a;
+  --deep: #0e1c2c;
+  --gold: #c49d5c;
+}
+:root[data-world='immortal'] :is(.actions, [data-id='realm-row'], .skills) {
+  --lacquer: #155460;
+  --deep: #092935;
+  --gold: #c2b57a;
+}
+.actions .act, .sheet [data-id='break'] {
+  border-color: transparent;
+  border-radius: 0.25rem;
+  color: #fff6da;
+  background: linear-gradient(165deg, var(--lacquer), var(--deep)) padding-box,
+    linear-gradient(#603f20, var(--gold) 38%, #534126) border-box;
+  box-shadow: inset 0 0 0 1px var(--gold), 0 0.125rem 0.25rem #0a0d145e;
+}
+.actions .act {
+  border-width: 1px;
+  min-height: 2.625rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+}
+.actions .act .act-text small { color: #e2d8bd; }
+.actions .act.active {
+  --lacquer: #07799a;
+  --deep: #143456;
+  --gold: #a7eaf1;
+}
+.actions .act.active::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  width: calc((100% - 2px) * var(--left));
+  height: 0.125rem;
+  background: #abfaff;
+  pointer-events: none;
+}
+.actions .act.charged:not(:disabled) { --lacquer: #903622; --deep: #411825; --gold: #ffd583; }
+.actions .act:disabled, .sheet [data-id='break']:disabled {
+  --lacquer: #494e53;
+  --deep: #2b3037;
+  --gold: #82765e;
+  color: #e2e0da;
+  filter: none;
+  opacity: 1;
+}
+.actions .act:disabled .act-text small { color: #d1d0cc; }
+.actions .act:hover:not(:disabled), .sheet [data-id='break']:hover:not(:disabled) {
+  color: #fffdf2;
+  --gold: #ffe8a7;
+  box-shadow: inset 0 0 0 1px var(--gold), 0 0 0.5rem #ffcb674a;
+}
+.actions .act:active:not(:disabled), .sheet [data-id='break']:active:not(:disabled) {
+  transform: translateY(0.1rem);
+  box-shadow: inset 0 0 0 1px var(--gold), inset 0 3px 9px #06090c75;
+}
+.actions .act[data-id='breath'] { --crest: 0% 0%; }
+.actions .act[data-id='challenge'] { --crest: 100% 0%; }
+.actions .act[data-id='ult'] { --crest: 0% 100%; }
+.has-actions-crest .actions .act:not(.waiting) .act-emb,
+.has-actions-crest .break-emblem {
+  background: var(--actions-crest) var(--crest) / 200% 200% no-repeat;
+  color: transparent;
+  box-shadow: none;
+  transform: scale(1.15);
+  filter: drop-shadow(0 1px 1px #04070880);
+}
+.has-actions-crest .actions .act:disabled:not(.waiting) .act-emb { filter: saturate(0.45); }
+.actions .act.waiting .act-emb {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--deep) 84%, transparent 87%),
+    conic-gradient(#f5ca7d calc((1 - var(--left)) * 360deg), #757779 0);
+}
+.actions .act.active .act-text small { color: #e7fcff; }
+.sheet [data-id='break'] {
+  --lacquer: #ae4023;
+  --deep: #71231d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.8125rem 0.375rem 0.5rem;
+  min-height: 2.5rem;
+  border: 1px solid #432b18;
+}
+.sheet [data-id='break']::before { display: none; }
+.break-emblem { --crest: 100% 100%; width: 1.625rem; height: 1.625rem; }
+#app:not(.has-actions-crest) .break-emblem::before {
+  content: '破';
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 0.125rem;
+  font: 700 1rem/1.5rem var(--font-hanja);
+}
+.sheet [data-id='break']:disabled .break-emblem { filter: grayscale(1); opacity: 0.72; }
+.sheet [data-id='break']:disabled { border-color: #615b51; }
+.sheet [data-id='break'].ready { --gold: #ffcd72; }
+.sheet [data-id='break']:hover:not(:disabled) { background: linear-gradient(160deg, #c6572c, #85231e); }
+.actions .act.guide-target, .skills .buy.guide-target { outline-color: #f9b247; }
+.skills .book .buy:not(:disabled) { border-color: #7c5b30; box-shadow: 0 2px 0 #3924168a; }
+.skills .book .buy:not(:disabled) .buy-label {
+  background: linear-gradient(150deg, var(--lacquer), var(--deep));
+  color: #fff0c6;
+  box-shadow: inset -1px 0 var(--gold);
+}
+.skills .book .buy:hover:not(:disabled) .buy-label { background: #893723; }
+.skills .book .buy-cost { gap: 0.1875rem; }
+@container column (max-width: 36rem) {
+  .left .sheet[data-id='realm-row'] .primary { padding-inline: 0.5rem; }
+}
+@container column (max-width: 17rem) {
+  .break-emblem { display: none; }
+}
+@container app (max-width: 40rem) {
+  .actions .act, .sheet [data-id='break'] { min-height: 2.75rem; }
+}
+@container column (min-width: 18rem) and (max-width: 29rem) {
+  .actions:has([data-id='ult']:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.625rem;
+  }
+  .actions:has([data-id='ult']:not([hidden])) :is([data-id='breath'], .hint, .battle) { grid-column: 1 / -1; }
+  .actions:has([data-id='ult']:not([hidden])) [data-id='breath'] { justify-content: center; }
+  .actions:has([data-id='ult']:not([hidden])) [data-id='breath'] .act-text { display: flex; width: auto; align-items: baseline; gap: 0.5rem; }
+  .actions :is([data-id='challenge'], [data-id='ult']) { grid-column: 1; }
+}
+
+/* 강화량은 표지 위에 띄운다. 단추와 비용은 연속 구매 동안에도 같은 자리에 남는다. */
+.training-gain {
+  position: absolute;
+  right: 0.125rem;
+  bottom: 0.125rem;
+  visibility: hidden;
+  border: 1px solid #d1ac63;
+  border-radius: 0.125rem;
+  background: #112f44f5;
+  color: #fff4c7;
+  font: 700 0.9375rem/1.4 var(--font-print);
+  padding-inline: 0.375rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px #30150452;
+  pointer-events: none;
+}
+.book.trained .training-gain { visibility: visible; }
+.book.trained .card-head { box-shadow: inset 0 -2px #408491; }
+.book.trained.learned .training-gain { background: #9a2e1d; }
+.book.trained.learned .card-head { box-shadow: inset 0 -2px #c08c2b; }
+.book.trained.learned .form-dots i.on { filter: drop-shadow(0 0 3px #ffaf28); }
+@container book (max-width: 8rem) {
+  .training-gain { font-size: 0.8125rem; padding-inline: 0.1875rem; }
+}
+
+/* 소단계에도 방금 넘은 경지를 적는다. 족자를 펴는 큰 돌파는 빛이 안에서 바깥으로 걷힌다. */
+.banner[data-moment='minor'] .break-label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: #6c291b;
+  font: 700 0.9375rem var(--font-print);
+}
+.banner:is([data-moment='minor'], [data-moment='major']) .break-label {
+  text-shadow: 0 0 3px #ffefd2, 0 0 6px #fff4db;
+}
+.banner[data-moment='minor'] .banner-title {
+  text-shadow: 0 0 4px var(--paper), 0 0 12px var(--paper);
+}
+.banner:is([data-moment='minor'], [data-moment='major']) .break-effect {
+  background: linear-gradient(105deg, #15253bef, #0e1a2df5, #1f3347ef);
+  color: #ffdda0;
+  border-color: #cca250;
+  border-radius: 0.1875rem;
+  box-shadow: 0 2px 6px #32190c4d;
+}
+@container column (max-width: 31rem) {
+  .banner:is([data-moment='minor'], [data-moment='major']) .break-label { font-size: min(0.875rem, 4.5cqi); }
+}
+@container column (max-width: 18rem) {
+  .banner:is([data-moment='minor'], [data-moment='major']) {
+    padding-inline: 0.25rem;
+    gap: 0.125rem;
+  }
+  .banner:is([data-moment='minor'], [data-moment='major']) :is(.break-effect, .banner-sub) {
+    font-size: min(0.8125rem, 5.2cqi);
+    line-height: 1.35;
+    max-width: 95%;
+  }
+  .banner .break-label::before, .banner .break-label::after { width: 0.625rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .trained .training-gain { animation: gain-mark 290ms ease-out; }
+  html:not(.calm) .trained .card-head::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 19%, #59c8e184 47%, #fff8cf 50%, transparent 71%);
+    background-size: 240% 100%;
+    animation: shine-page 590ms ease-out both;
+    pointer-events: none;
+  }
+  html:not(.calm) .trained.learned .card-head::after {
+    background-image: linear-gradient(105deg, transparent 19%, #ffc749cf 47%, #fff8cf 50%, transparent 71%);
+  }
+  html:not(.calm) .banner[data-moment='major'].show .break-scroll {
+    animation: unroll-realm 520ms cubic-bezier(0.12, 0.7, 0.17, 1);
+  }
+  html:not(.calm) .banner[data-moment='major'].show .break-scroll::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 18%, #ffbb3fa8 26%, #fffbe1 30%, transparent 36% 64%, #fffbe1 70%, #ffbb3fa8 74%, transparent 82%);
+    animation: realm-light 950ms cubic-bezier(0.19, 0.7, 0.28, 1) both;
+  }
+  html:not(.calm) .banner:is([data-moment='minor'], [data-moment='major']).show .break-effect {
+    animation: gain-mark 380ms ease-out;
+  }
+}
+@keyframes gain-mark {
+  from { opacity: 0; transform: translateY(0.25rem) scale(0.85); }
+  72% { transform: scale(1.045); }
+}
+@keyframes shine-page {
+  from { background-position: 130% center; }
+  to { background-position: -30% center; }
+}
+@keyframes unroll-realm {
+  from { clip-path: inset(0 49%); }
+  to { clip-path: inset(0); }
+}
+@keyframes realm-light {
+  from { transform: scaleX(0.18); }
+  to { transform: scaleX(2.8); opacity: 0; }
+}
+
+/* 여덟 책갈피와 봉인 한 칸을 한 장에 담는다. 봉인에는 해당 장소의 문양이 비치지 않는다. */
+.ledger > .tabs { container: bookmarks / inline-size; }
+.ledger > .tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(44px, 2.75rem);
+  gap: 0.25rem;
+  padding: 0.375rem 0.125rem;
+  color: var(--ink);
+}
+.tabs .tab-jewel { display: none; }
+.has-tabs-jewels .tabs button:not(.locked-sealed) .tab-jewel {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--tabs-jewels) var(--cell, var(--tab-cell)) / 300% 300% no-repeat;
+  clip-path: circle(49%);
+}
+.has-tabs-jewels .tabs .locked-next .tab-jewel { --cell: 100% 100%; }
+.has-tabs-jewels .tabs button.locked-next .tab-lock { display: none; }
+.tabs button.locked-next { padding-bottom: 0.5625rem; }
+.tabs button.locked-sealed .tab-lock { height: 1.125rem; opacity: 0.65; }
+.tabs button.locked-sealed { background-color: color-mix(in srgb, var(--ink) 5%, var(--paper-deep)); }
+:root[data-world='mortal'] .tabs button.on:not(.locked-sealed) {
+  background: linear-gradient(145deg, #273a55, #101c31 85%);
+  color: #ffe6a7;
+  box-shadow: inset 0 2px #efd296, inset 0 -3px #c29449;
+  --fishtail: #f1cf85;
+}
+.ledger .tabs button.on:focus-visible { outline: 2px solid #ffde87; outline-offset: -0.25rem; }
+.ledger .tabs .dot { right: 0.125rem; top: 0.125rem; }
+@container bookmarks (max-width: 23rem) {
+  .ledger .tabs button { font-size: 0.875rem; gap: 0.125rem; }
+  .has-tabs-jewels .tabs button:not(.locked-sealed) .tab-jewel { width: 1.25rem; height: 1.25rem; }
+}
+@container bookmarks (max-width: 17.75rem) {
+  .has-tabs-jewels .tabs button:not(.locked-sealed) .tab-jewel { display: none; }
+  .has-tabs-jewels .tabs button.locked-next .tab-lock { display: block; }
+}
+@container bookmarks (max-width: 14rem) {
+  /* 확대했을 때 네 줄이 되어도 해금 제목과 조건이 함께 보이도록 글자에 맞춰 높인다. */
+  .ledger > .tabs.two-rows button {
+    flex-basis: 50%;
+    min-height: 44px;
+    padding-block: 0.25rem;
+    line-height: 1.32;
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger > .tabs.two-rows button.on::before { display: none; }
+  .ledger > .tabs.two-rows button:nth-child(even) { border-right: 0; }
+}

@@ -11,6 +11,7 @@ const KEPT = new Set<GameEvent['type']>([
   'unlock',
   'manual',
   'relic',
+  'avatarRecruit',
   'conquest',
   'summit',
   'trueSummit',

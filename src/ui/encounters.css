@@ -1,0 +1,101 @@
+/* 체력·시간은 무대 위쪽, 대사는 발밑에 놓는다. 새 대면이 끝나도 연대기에서 다시 읽는다. */
+.encounter {
+  --wash: #1c1716;
+  --letter: #f4d598;
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  bottom: 2%;
+  left: 0;
+  display: grid;
+  grid-template-columns: 7.25em minmax(0, 1fr);
+  align-items: center;
+  max-width: 95%;
+  padding-right: 2.5em;
+  background: linear-gradient(95deg, var(--wash) 0%, color-mix(in srgb, var(--wash) 94%, transparent) 87%, transparent);
+  color: #fff8e8;
+  font: min(0.9375rem, 4.1cqw) / 1.35 var(--font-print);
+  word-break: keep-all;
+  text-shadow: 0 1px 3px #000;
+}
+.encounter.celestial {
+  --wash: #0c2534;
+  --letter: #bafdeb;
+}
+.encounter.victory {
+  --wash: #40201b;
+  --letter: #ffdf98;
+}
+.encounter::after {
+  content: '';
+  position: absolute;
+  inset: 0.125em 0;
+  background: linear-gradient(90deg, transparent, var(--letter) 24%, transparent 96%) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--letter) 24%, transparent 96%) bottom / 100% 1px no-repeat;
+  opacity: 0.68;
+}
+.encounter img {
+  position: absolute;
+  width: 7.25em;
+  height: 100%;
+  object-fit: contain;
+}
+.encounter img.rival-portrait {
+  object-fit: cover;
+  object-position: 48% 39%;
+  mask-image: linear-gradient(90deg, black 60%, transparent);
+}
+.encounter > div {
+  grid-column: 2;
+  padding-block: 0.42em 0.58em;
+}
+.encounter b {
+  font: 2.1em / 1 var(--font-brush);
+  color: var(--letter);
+}
+.encounter small {
+  font-size: 0.88em;
+  margin-left: 0.7em;
+  vertical-align: 0.25em;
+  color: var(--letter);
+}
+.encounter p {
+  margin: 0;
+  text-wrap: balance;
+}
+.encounter p:first-of-type {
+  color: #e4d7c4;
+  font-size: 0.925em;
+}
+.encounter-art {
+  position: relative;
+  min-height: 9.75rem;
+  background: radial-gradient(ellipse at center, #c19d65b3, transparent 72%);
+}
+.encounter-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.encounter-art img.rival-portrait {
+  object-fit: cover;
+  object-position: 43% 38%;
+  mask-image: linear-gradient(90deg, black 79%, transparent);
+}
+@container column (max-width: 31rem) {
+  .encounter {
+    font-size: min(0.875rem, 3.85cqw);
+    grid-template-columns: 5.2em minmax(0, 1fr);
+    padding-right: 1.3em;
+    max-width: 100%;
+  }
+  .encounter img { width: 5.2em; }
+  .encounter b { font-size: 1.75em; }
+}
+@container annals (max-width: 23rem) {
+  .encounter-art img.rival-portrait {
+    mask-image: linear-gradient(black 78%, transparent);
+  }
+}

@@ -39,14 +39,22 @@ describe('길잡이', () => {
   it('차례대로 하면 쪽지가 하나씩 넘어간다', () => {
     const s = G.createState();
     s.qi = 1e9;
-    G.buySkill(s, 'mentalArt', 2);
-    expect(GUIDE_STEPS[0].done(s)).toBe(true);
     G.boostBreath(s);
+    expect(GUIDE_STEPS[0].done(s)).toBe(true);
+    G.buySkill(s, 'mentalArt', 2);
     expect(GUIDE_STEPS[1].done(s)).toBe(true);
     G.buySkill(s, 'mentalArt', B.SWORD_UNLOCK_LEVEL);
     expect(GUIDE_STEPS[2].done(s)).toBe(true);
     expect(GUIDE_STEPS[3].ready(s)).toBe(true);
     G.challenge(s);
+    expect(GUIDE_STEPS[3].ready(s)).toBe(false);
+    expect(GUIDE_STEPS[3].done(s)).toBe(false);
+    G.advance(s, 30);
+    expect(GUIDE_STEPS[3].done(s)).toBe(false);
+    expect(GUIDE_STEPS[3].ready(s)).toBe(true);
+    G.buySkill(s, 'swordArt', 7);
+    G.challenge(s);
+    G.advance(s, 30);
     expect(GUIDE_STEPS[3].done(s)).toBe(true);
     s.fame = 1e9;
     expect(GUIDE_STEPS[4].ready(s)).toBe(true);

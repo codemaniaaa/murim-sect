@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as B from './balance';
 import * as G from './game';
-import { EXPORT_PREFIX, SAVE_APP, SAVE_VERSION, branchOf, deserialize, exportSave, importSave, savedAtOf, serialize, unseenOf } from './save';
+import { EXPORT_PREFIX, SAVE_APP, SAVE_VERSION, branchOf, deserialize, exportSave, importSave, inspectSave, savedAtOf, serialize, unseenOf } from './save';
 import { SAVE_V3_IMMORTAL } from './save-fixture';
+import savedV2 from '../../tools/fixtures/save-v2.json';
 
 /** 꽤 진행한 상태. 저장에 들어가는 값이 고루 채워져 있다 */
 function played(): G.GameState {
@@ -34,50 +35,16 @@ function played(): G.GameState {
  * 2판(임시 저장 때)의 저장 한 벌. 그때 없던 값(영천수, 문파 대전, 자동화, 천하제일)이 빠져 있다.
  * 형식을 바꿀 때 이 글자가 계속 읽히는지 본다.
  */
-const SAVE_V2 = JSON.stringify({
-  version: 2,
-  savedAt: 1_795_000_000_000,
-  state: {
-    time: 34_200,
-    qi: 4.4e21,
-    fame: 3.1e13,
-    stage: 17,
-    peak: 17,
-    skills: { mentalArt: 321, swordArt: 289, footwork: 289, bodyGuard: 289 },
-    rank: 71,
-    duel: null,
-    rest: 0,
-    autoDuel: true,
-    breath: 0,
-    silver: 5.2e9,
-    disciples: [106, 89, 71, 53],
-    weapon: 3,
-    halls: { trainingGround: 12, escortAgency: 13, seclusionRoom: 2 },
-    elixir: 0,
-    meridians: 8,
-    autoUpgrade: true,
-    autoUpgradeTimer: 0.4,
-    fortuneActive: false,
-    fortuneTimer: 133,
-    fortuneSpot: 0.31,
-    bone: 19_666_219,
-    rebirths: 13,
-    lifeQi: 9e22,
-    pastQi: 7.7e22,
-    lifeTime: 5_100,
-    manuals: 7,
-    studying: true,
-    studyLeft: 4_000,
-    relics: 5,
-    exploring: false,
-    exploreLeft: 0,
-    ultCooldown: 12,
-    autoUlt: true,
-    tourWins: 74,
-    tourBest: 75,
-    tourCooldown: 200,
-    seed: 123_456_789,
-  },
+const SAVE_V2 = JSON.stringify(savedV2);
+
+it('파일과 붙여넣기에서 이전할 판과 교체를 거절한 까닭을 구별한다', () => {
+  expect(inspectSave(SAVE_V2)).toMatchObject({ version: 2, state: { time: 34200 } });
+  expect(inspectSave(exportSave(played()))).toMatchObject({ version: SAVE_VERSION });
+  expect(inspectSave(EXPORT_PREFIX + btoa(JSON.stringify({ app: SAVE_APP, version: SAVE_VERSION + 1 })))).toEqual({ problem: 'version' });
+  expect(inspectSave('{"version":1}')).toEqual({ problem: 'legacy' });
+  expect(inspectSave('{"app":"other","version":3}')).toEqual({ problem: 'foreign' });
+  for (const text of ['', 'null', 'MURIM-broken!', '{"version":3,"state":{}}'])
+    expect(inspectSave(text)).toEqual({ problem: 'invalid' });
 });
 
 /** 선방을 끝까지 꺾은 선계의 상태. 서열은 선방의 끝(208)이고 선계의 문이 열려 있다 */

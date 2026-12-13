@@ -1,0 +1,124 @@
+.save-recovery {
+  width: min(100%, 33rem);
+  margin: auto;
+  padding: clamp(1rem, 5vw, 2.25rem);
+  color: var(--ink);
+  background: var(--grain) 0 0 / var(--grain-size), var(--paper);
+  border: 4px double var(--line-deep);
+  box-shadow: 0 0.625rem 2.5rem #0005;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.recovery-meta {
+  font-family: var(--font-print);
+  color: var(--seal);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.save-recovery h1 {
+  margin: 0.125rem 0 0.875rem;
+  font: 1.625rem/1.4 var(--font-display);
+}
+
+.save-recovery p,
+.save-help p {
+  margin: 0 0 0.75rem;
+}
+
+.recovery-before:not([hidden]),
+.recovery-check:not([hidden]) {
+  padding: 0.875rem;
+  background: var(--paper-deep);
+  margin-top: 1.25rem;
+  border-left: 3px solid var(--gold-trim);
+}
+
+.save-recovery .file-pick {
+  display: inline-flex;
+  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.875rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.save-recovery :is(.recovery-before, .recovery-check) button {
+  margin: 0 0.25rem 0.25rem 0;
+  white-space: normal;
+}
+
+.save-recovery [data-recover] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.save-recovery [data-result]:not(:empty) {
+  margin-top: 0.875rem;
+  color: var(--seal);
+}
+
+.save-help {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.save-help summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.save-help h3 {
+  margin: 0.875rem 0 0.25rem;
+  font-size: inherit;
+  color: var(--ink);
+}
+
+.save-help textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--line-deep);
+  font: inherit;
+  background: var(--chip);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.save-help div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.625rem 0;
+}
+
+.save-help a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+}
+
+.save-help span:not(:empty) {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--accent);
+}
+
+.save-recovery button,
+.save-help :is(button, a, summary),
+[data-set-panel="save"] :is(button, .file-pick) {
+  min-height: 44px;
+}
+
+.save-hint {
+  overflow-wrap: anywhere;
+}

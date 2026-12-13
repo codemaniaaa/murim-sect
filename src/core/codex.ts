@@ -57,7 +57,7 @@ export const CODEX_ENTRIES: readonly CodexEntry[] = [
   { id: 'dress-7', category: 'dress', name: '진선 법포', hint: '대승 초입에 오른다', file: 'portrait-7.webp', immortal: true, unlocked: (s) => s.ascended && s.peak >= B.IMMORTAL_STAGE + 18 },
 
   // 강호 풍경 (9)
-  { id: 'scene-1', category: 'scene', name: '산자락 암자', hint: '입문과 함께 열린다', file: 'bg-1.jpg', unlocked: () => true },
+  { id: 'scene-1', category: 'scene', name: '산자락 암자', hint: '입문과 함께 열린다', file: 'bg-1-dawn.jpg', unlocked: () => true },
   { id: 'scene-2', category: 'scene', name: '산중 소문파', hint: '일류 초입에 오른다', file: 'bg-2.jpg', unlocked: (s) => s.peak >= B.STAGE_SECT || s.ascended },
   { id: 'scene-3', category: 'scene', name: '절벽 대문파', hint: '초절정 초입에 오른다', file: 'bg-3.jpg', unlocked: (s) => s.peak >= B.STAGE_REBIRTH || s.ascended },
   { id: 'scene-4', category: 'scene', name: '운해 정상', hint: '화경 초입에 오른다', file: 'bg-4.jpg', unlocked: (s) => s.peak >= B.STAGE_CAVE || s.ascended },

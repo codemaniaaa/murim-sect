@@ -3604,3 +3604,1425 @@ Track B+ 2차의 그림 넷 가운데 첫째다([visual-upgrade-plan.md](../visu
 - `spirit-veins-sheet.png` (773.7KB): 투명 바탕 위에 목·화·토·금·수 영구 다섯 점이 한 줄로 놓였다.
 - `tools/art/process.ts`가 다섯 덩어리를 잘라 `public/assets/vein-0.webp~vein-4.webp`(각 10.7~11.6KB)로 내고, `src/ui/warm.ts`가 선계 진입 시 미리 받아 둔다.
 - 화면에서는 다섯 영구 아래를 오행 도관 막대로 잇고 정화한 줄기마다 오방색 담채 강조와 낙관(`木·火·土·金·水`), 부유·정화 연출을 얹는다.
+
+## 마흔넷째 묶음 산자락과 두 세계의 비무
+
+2026-12-12에 내장 ImageGen으로 여섯 장을 그렸다. 좁은 무대용 그림에는 [가로 무대 그림](../../public/assets/bg-1-dawn.jpg)을 기준으로 첨부했다. 다른 다섯 장은 글만으로 생성했다. [실제 화면과 검증 기록](../duel-presentation.md)에 사용한 자리를 적었다.
+
+| 쓰임새 | 받은 원본 | 게임 파일 | 게임 크기 |
+| --- | --- | --- | --- |
+| 산자락의 새벽 | [bg-1-dawn.png](../../art/raw/bg-1-dawn.png) | [bg-1-dawn.jpg](../../public/assets/bg-1-dawn.jpg) | 1,920×640 |
+| 좁은 화면의 새벽 | [bg-1-narrow.png](../../art/raw/bg-1-narrow.png) | [bg-1-narrow.webp](../../public/assets/bg-1-narrow.webp) | 960×768 |
+| 강호의 산길 | [road-mortal.png](../../art/raw/road-mortal.png) | [road-mortal.webp](../../public/assets/road-mortal.webp) | 1,200×400 |
+| 선방의 구름길 | [road-immortal.png](../../art/raw/road-immortal.png) | [road-immortal.webp](../../public/assets/road-immortal.webp) | 1,200×400 |
+| 붉은 깃발의 비무장 | [bout-court.png](../../art/raw/bout-court.png) | [bout-court.webp](../../public/assets/bout-court.webp) | 1,200×400 |
+| 선계의 금빛 문 | [bout-heaven.png](../../art/raw/bout-heaven.png) | [bout-heaven.webp](../../public/assets/bout-heaven.webp) | 1,200×400 |
+
+`npm run art`로 가공한다. `tools/art/process.ts`가 넓은 무대를 만들고 `tools/art/thumbs.ts`가 화첩과 초상 뒤에 쓸 [축소본](../../public/assets/thumb-bg-1-dawn.webp)을 만든다. 좁은 무대와 책갈피 삽화는 `tools/art/landscapes.ts`가 만든다. 기존 `bg-1.png`는 이전 작업의 기준 그림이므로 그대로 둔다.
+
+무대의 발밑은 그림 높이의 88%다. 좁은 무대에서도 초가와 해가 보이고 두 사람의 발이 모두 공터에 닿는지 본다. 서열 삽화의 아래쪽은 서열 숫자, 비무장 오른쪽은 이름과 보상이 들어갈 자리다. 수정할 때는 인물과 문자를 게임에서 얹을 수 있게 이 자리를 비워 둔다. 원화에 문자가 나오면 `Leave the entire background free of lettering and seals.`를 덧붙인다.
+
+### 산자락의 새벽 `bg-1-dawn.png`
+
+```text
+Use case: stylized-concept
+Asset type: full bleed panoramic 2D side-scrolling stage background for a premium Korean martial arts RPG. Ultra-wide horizontal 3:1 aspect ratio. An original hand painted landscape scroll, tranquil and epic.
+Scene: First light at a humble hermitage in a mountain valley in ancient Korea. A rustic, low wooden thatched-roof hut in exquisite brush detail stands on the FAR LEFT at 13% of the image width, its straw eaves shelter a small warm glowing lantern. Twisted ink-black pine and a few cinnabar maple branches frame the upper left corner. A small dark rock and a few red leaves frame the far right edge. Beyond them a breathtaking vista of layered ink-wash jagged mountains recedes into luminous peach and honey mist. A small vermilion rising sun in the middle sky just right of center, four tiny birds in silhouette.
+Crucial level design: A broad EMPTY, flat pale sandy sparring ground stretches uninterrupted from edge to edge across the BOTTOM 20% of image, surface indicated with the lightest horizontal brushstrokes. Strictly level ground visible across entire width. No path, no grass in center. Midground behind the characters at x=30% through 80%, y=47% to 80% is especially uncluttered, bright atmospheric fog, distant mountains melting to light paper. Keep strongest details on the two edges. Tiny hut's feet touch the back edge of the flat ground.
+Style: expressive traditional ink and color painting on fine Korean hanji paper, elegant and painterly, warm charcoal outlines, soft granulating translucent ink washes, fine dry-brush detail. Limited palette of soot, warm parchment ivory, pale stone grey, touches of vivid cinnabar-red leaves and golden dawn. Beautiful, clean and luminous.
+Constraints: scenery only. No human figures, no animals on the ground, no text or lettering, no artist seal, no markings, no borders, absolutely no game UI. No photorealism or 3D rendering.
+```
+
+### 좁은 화면의 새벽 `bg-1-narrow.png`
+
+```text
+Use case: compositing
+Asset type: alternate composition of the same hand-painted game stage for narrow mobile displays. Output a SINGLE nearly square, slightly wider than tall (5:4 aspect) full-bleed painting.
+Input image 1: reference for exact scenery, palette, paper, brushwork and design of the mountain hut.
+Primary request: recompose this same tranquil sunrise behind a small thatched hermitage for a nearly square stage. Repaint the elements at a natural scale to fit a near-square canvas. Preserve the original scene and style, but place the little lantern-lit thatched hut at the far left, nestled under a dark twisted pine with crimson autumn maple leaves, and steep peaks at the far right. Leave a soft luminous peach mist valley behind the future players at lower center. A small bright cinnabar sun in the sky, about 57% across the canvas and 38% down the canvas with four tiny birds, between the ink-wash ridges. Fine grain of pale warm hanji paper, delicate stone grey atmospheric depth. No new buildings.
+Critical geometry: hut should end at x=26%, at y=80%, only 25% of the canvas height. Keep the bottom fifth of the canvas an uninterrupted, softly textured, level sandy training ground exactly like the reference, no steps, no paths, no large objects. No figures, people or writing. No UI, no seals, no framing, no black bars, fill the entire near-square image.
+```
+
+### 강호의 산길 `road-mortal.png`
+
+```text
+Use case: stylized-concept
+Asset type: panoramic illustration printed inside a premium Korean martial arts role-playing game's illustrated book. Deliver the artwork itself, edge to edge, extra wide horizontal 3:1 panorama.
+Style: masterful traditional East Asian ink wash landscape on subtly fibrous hanji paper. Expressive, rhythmic broken black ink contours, dry brush flicks juxtaposed with atmospheric translucent pigment washes. Strong large graphic shapes, tiny exquisite details at focal points. Handmade, poetic and dramatic, timeless.
+Constraints: no writing, no letters, no calligraphy, no red seals, no title, no border, no UI, no people, no frame, no modern props, no photorealism, no 3D. Keep the composition bold and readable at small sizes.
+Scene: The long road to the summit. A narrow zigzag mountain stairway threads from the lower middle across a slender arched stone bridge, then up a majestic sheer crag to a beautiful secluded mountain school with Korean tiled temple rooftops and a slender fluttering vermilion pennant at the RIGHT third of the painting. Rugged, twisted silhouette of an ancient windswept pine with vermilion autumn maple leaves frames the far left edge, distant flocks of birds over endless softer layers of washed-out gray peaks, glowing vapor in the valley. A hazy flat vermilion sun behind the crag.
+Palette: warm antique ivory, rich charcoal, pale ochre, sparing accents of vivid cinnabar, gold sunlight. Keep central horizontal band important, with stair, roofs and sunlight well inside middle 60% height. Soft light open mist at bottom.
+```
+
+### 선방의 구름길 `road-immortal.png`
+
+```text
+Use case: stylized-concept
+Asset type: panoramic illustration printed inside a premium Korean martial arts role-playing game's illustrated book. Deliver the artwork itself, edge to edge, extra wide horizontal 3:1 panorama.
+Style: masterful traditional East Asian ink wash landscape on subtly fibrous hanji paper. Expressive, rhythmic broken black ink contours, dry brush flicks juxtaposed with atmospheric translucent pigment washes. Strong large graphic shapes, tiny exquisite details at focal points. Handmade, poetic and dramatic, timeless.
+Constraints: no writing, no letters, no calligraphy, no red seals, no title, no border, no UI, no people, no frame, no modern props, no photorealism, no 3D. Keep the composition bold and readable at small sizes.
+Scene: The road to the sky realm. A luminous stairway rises from curling clouds in the lower middle to the right third of the panorama. A glimmering temple with gilded, upturned tiled roofs crowns a levitating mountain island on the RIGHT third, with a silver waterfall hanging down into vast billowing jade clouds. Smaller floating mountain needles fade into pale sky. On the far left a dark twisted pine with sparse gold leaves. Two small white cranes in flight. A pale disk of moon rises beyond distant summits.
+Palette: rich malachite and deep blue-green mountains fading to pale jade mist, fine flecks and exquisite seams of luminous gold leaf outlining cloud edges and roof ridges. Elegant and otherworldly. Keep temple and peaks inside middle 60% of image height with light clouds below.
+```
+
+### 붉은 깃발의 비무장 `bout-court.png`
+
+```text
+Use case: stylized-concept
+Asset type: panoramic illustration printed inside a premium Korean martial arts role-playing game's illustrated book. Deliver the artwork itself, edge to edge, extra wide horizontal 3:1 panorama.
+Style: masterful traditional East Asian ink wash landscape on subtly fibrous hanji paper. Expressive, rhythmic broken black ink contours, dry brush flicks juxtaposed with atmospheric translucent pigment washes. Strong large graphic shapes, tiny exquisite details at focal points. Handmade, poetic and dramatic, timeless.
+Constraints: no writing, no letters, no calligraphy, no red seals, no title, no border, no UI, no people, no frame, no modern props, no photorealism, no 3D. Keep the composition bold and readable at small sizes.
+Scene: The mountaintop sparring terrace at dawn. Open empty broad flat light gray stone courtyard floor in lower quarter; a solitary elegant open-sided martial pavilion, ornate charcoal roof with sharply sweeping eaves, wooden pillars, sits in the distance at horizontal CENTER, with a few steps up. Slender tall scarlet flags beside it streaming left in brisk wind. Layered mountain silhouettes are barely visible through bright morning mist. A dramatic twisted bough of a red maple tree arches in from the upper left corner, several scattered floating scarlet leaves.
+Composition: An original game backdrop with a quiet and empty softly luminous area across the left third where a character sprite will later be placed, darkest ink and action near center pavilion, right third dissolves to creamy pale mist for later lettering. Warm stone, intense blacks, diluted gray ink, crimson and ivory. No figures and absolutely no text.
+```
+
+### 선계의 금빛 문 `bout-heaven.png`
+
+```text
+Use case: stylized-concept
+Asset type: Extra-wide horizontal 3:1 panoramic ink painting, background for an illustrated book in a premium Korean martial arts RPG. Full bleed, image only.
+Scene: The celestial arena of immortals, an empty pale jade platform in the sky. In the middle distance near horizontal center, a striking, perfectly circular luminous gold moon gate between two dark turquoise carved stone pillars, thin gold filigree weathered by time. Long streamers of deep blue silk flow to the left, distant floating peaks emerging from soft greenish mist, tiny white cranes, a few golden ginkgo leaves drifting into frame from an ancient dark pine branch at the far upper left. The gate is open to a sea of clouds, light pouring through.
+Composition: gold circle at 46% across the image, its complete outline and ornamented pillars in center 65% of height. This architectural silhouette should be distinct even when printed very small. Leave soft open space in the left third for an opponent portrait added later. Have the mountains in the right third melt into almost white mist where lettering will later go. Ground is a thin strip of jade stone along bottom edge.
+Style: traditional East Asian ink wash on softly fibrous hanji paper, rich wet ink strokes and expressive dry brush, translucent jade and deep indigo mineral pigments, real glowing gold leaf accents. Ethereal, contemplative.
+Constraints: NO lettering, calligraphy, characters, people, UI, picture borders, seals, or watermarks. Hand-painted, no photorealism, no 3D.
+```
+
+## 마흔다섯째 묶음 무공서와 돌파와 문파
+
+2026-12-12에 내장 ImageGen을 사용해 참고 이미지 없이 여덟 장을 각각 만들었다. 네 무공은 같은 인상과 종이 질감을 유지하면서 자세와 채색으로 구별한다. 무공서와 책갈피는 왼쪽, 돌파는 중앙에 글을 겹칠 여백을 뒀다. 한글과 수치는 모두 게임에서 그린다. [실제 화면과 검증 기록](../illustrated-manuals.md)에 각 그림을 읽는 시점과 배치 기준을 적었다.
+
+| 쓰임새 | 받은 원본 | 게임 파일 | 게임 크기 |
+| --- | --- | --- | --- |
+| 심법 | [manual-breath.png](../../art/raw/manual-breath.png) | [manual-breath.webp](../../public/assets/manual-breath.webp) | 720×240 |
+| 검법 | [manual-sword.png](../../art/raw/manual-sword.png) | [manual-sword.webp](../../public/assets/manual-sword.webp) | 720×240 |
+| 신법 | [manual-step.png](../../art/raw/manual-step.png) | [manual-step.webp](../../public/assets/manual-step.webp) | 720×240 |
+| 호체공 | [manual-aegis.png](../../art/raw/manual-aegis.png) | [manual-aegis.webp](../../public/assets/manual-aegis.webp) | 720×240 |
+| 문파의 연무장 | [chapter-sect.png](../../art/raw/chapter-sect.png) | [chapter-sect.webp](../../public/assets/chapter-sect.webp) | 960×320 |
+| 전각의 등불 | [chapter-halls.png](../../art/raw/chapter-halls.png) | [chapter-halls.webp](../../public/assets/chapter-halls.webp) | 960×320 |
+| 하계의 큰 돌파 | [break-sun.png](../../art/raw/break-sun.png) | [break-sun.webp](../../public/assets/break-sun.webp) | 1,440×480 |
+| 선계의 큰 돌파 | [break-moon.png](../../art/raw/break-moon.png) | [break-moon.webp](../../public/assets/break-moon.webp) | 1,440×480 |
+
+[가로 그림 변환](../../tools/art/landscapes.ts)으로 원본 비율을 유지하면서 WebP로 줄였다. 다시 그릴 때는 아래 최종 프롬프트를 파일마다 하나씩 쓴다.
+
+### 심법 (manual-breath)
+
+```text
+Use case: stylized-concept
+Asset type: an original illustration printed on the cover of a secret martial arts manual in a Korean Murim idle RPG. Single ultra-wide 3:1 horizontal full bleed artwork.
+Art direction: elegant hand-painted East Asian ink-and-wash on warm pale ivory mulberry paper, richly colored mineral pigment accents and bold dark sumi brushwork. Exquisite sharp expressive silhouettes and a very simple striking gesture readable at stamp size. Poetic and graphic.
+Composition: asymmetrical. The solitary person is a small but powerful full figure on the RIGHT, centered at 74% of the width, taking up 75% of the picture HEIGHT. Keep the entire figure within the frame. The LEFT 52% is almost blank light ivory paper with only a few very faint strokes of distant mountains and mist. Restrained soft background behind the figure so the outline reads instantly. The man is an adult Korean wandering martial artist with long black hair tied into a high half ponytail, trailing loose locks, a dark sash and flowing robes.
+No writing of any kind, text, calligraphy, red seal, typography, icons, numbers, frames, outlines around edges, game interface, book mockup or borders. No modern clothing. No photorealism or 3D.
+Scene: Cultivation of breath. The man in deep indigo robes sits cross-legged in still meditation upon a rock, in three-quarter view facing left. His eyes closed, hands relaxed on knees. A circular eddy of vivid sapphire blue and pale turquoise ink, fine flecks of warm gold, spirals around his seated silhouette like a brush drawn enso. A hint of distant blue mountain washes. The mood of absolute quiet and inward strength. Blue is the signature color.
+```
+
+### 검법 (manual-sword)
+
+```text
+Use case: stylized-concept
+Asset type: an original illustration printed on the cover of a secret martial arts manual in a Korean Murim idle RPG. Single ultra-wide 3:1 horizontal full bleed artwork.
+Art direction: elegant hand-painted East Asian ink-and-wash on warm pale ivory mulberry paper, richly colored mineral pigment accents and bold dark sumi brushwork. Exquisite sharp expressive silhouettes and a very simple striking gesture readable at stamp size. Poetic and graphic.
+Composition: asymmetrical. The solitary person is a small but powerful full figure on the RIGHT, centered at 74% of the width, taking up 75% of the picture HEIGHT. Keep the entire figure within the frame. The LEFT 52% is almost blank light ivory paper with only a few very faint strokes of distant mountains and mist. Restrained soft background behind the figure so the outline reads instantly. The man is an adult Korean wandering martial artist with long black hair tied into a high half ponytail, trailing loose locks, a dark sash and flowing robes.
+No writing of any kind, text, calligraphy, red seal, typography, icons, numbers, frames, outlines around edges, game interface, book mockup or borders. No modern clothing. No photorealism or 3D.
+Scene: The art of the blade. The lone swordsman is captured in an elegant airborne dance, one outstretched arm holding a single slender straight sword flowing toward the upper left, long sleeves and a vivid vermilion sash streaming to the right. A sweeping, bold crescent of red and black dry-brush ink arcs around him with scattered maple leaves. A faint warm smoky mountain beneath. Deep red and black are the signature colors. Iconic graceful poised wuxia silhouette, no opponent, no violence, no blood.
+```
+
+### 신법 (manual-step)
+
+```text
+Use case: stylized-concept
+Asset type: an original illustration printed on the cover of a secret martial arts manual in a Korean Murim idle RPG. Single ultra-wide 3:1 horizontal full bleed artwork.
+Art direction: elegant hand-painted East Asian ink-and-wash on warm pale ivory mulberry paper, richly colored mineral pigment accents and bold dark sumi brushwork. Exquisite sharp expressive silhouettes and a very simple striking gesture readable at stamp size. Poetic and graphic.
+Composition: asymmetrical. The solitary person is a small but powerful full figure on the RIGHT, centered at 74% of the width, taking up 75% of the picture HEIGHT. Keep the entire figure within the frame. The LEFT 52% is almost blank light ivory paper with only a few very faint strokes of distant mountains and mist. Restrained soft background behind the figure so the outline reads instantly. The man is an adult Korean wandering martial artist with long black hair tied into a high half ponytail, trailing loose locks, a dark sash and flowing robes.
+No writing of any kind, text, calligraphy, red seal, typography, icons, numbers, frames, outlines around edges, game interface, book mockup or borders. No modern clothing. No photorealism or 3D.
+Scene: The lightness art of flying steps. One adult man in flowing jade green robes glides in a weightless running leap toward the left, midair above a few delicate bamboo stalks, one knee forward, foot trailing. Long jade ribbons and loose hair stream behind him toward upper right. A sweeping gust of vivid malachite-green calligraphic brushwork curls under his feet, a few dancing bamboo leaves trace the path. Quiet green distant mountains in mist. Emerald is the signature color. A very clear single figure with no duplicates.
+```
+
+### 호체공 (manual-aegis)
+
+```text
+Use case: stylized-concept
+Asset type: an original illustration printed on the cover of a secret martial arts manual in a Korean Murim idle RPG. Single ultra-wide 3:1 horizontal full bleed artwork.
+Art direction: elegant hand-painted East Asian ink-and-wash on warm pale ivory mulberry paper, richly colored mineral pigment accents and bold dark sumi brushwork. Exquisite sharp expressive silhouettes and a very simple striking gesture readable at stamp size. Poetic and graphic.
+Composition: asymmetrical. The solitary person is a small but powerful full figure on the RIGHT, centered at 74% of the width, taking up 75% of the picture HEIGHT. Keep the entire figure within the frame. The LEFT 52% is almost blank light ivory paper with only a few very faint strokes of distant mountains and mist. Restrained soft background behind the figure so the outline reads instantly. The man is an adult Korean wandering martial artist with long black hair tied into a high half ponytail, trailing loose locks, a dark sash and flowing robes.
+No writing of any kind, text, calligraphy, red seal, typography, icons, numbers, frames, outlines around edges, game interface, book mockup or borders. No modern clothing. No photorealism or 3D.
+Scene: Body cultivation and protection. The man in charcoal black and deep golden ochre robes stands grounded in a low, strong martial arts stance, turned three quarters toward the left with bare forearms crossed protectively before his chest and feet planted wide. A single striking ring of molten amber and rich gold leaf sweeps around the whole figure like a protective halo. Sharp fragments of rock and black ink flecks hover just above the ground. Ochre and luminous gold are the signature colors. No armor, no weapons, no extra people.
+```
+
+### 문파의 연무장 (chapter-sect)
+
+```text
+Use case: stylized-concept
+Asset type: exceptionally wide, full-bleed horizontal 3:1 illustration for an original Korean martial arts RPG. A single continuous panorama. Art direction: fine traditional East Asian ink and color painting on warm fibrous hanji, loose wet ink washes with energetic dry-brushed contours and tiny crisp details. Striking graphic shapes that read well even at small size. Graceful, rich, luminous antique pigments with sparing touches of vermilion and fine gold leaf. Absolutely no writing, letters, calligraphy, seals, watermarks, borders, interface, title or black bars. No 3D, no photorealism.
+Scene: A living mountain school in a secluded valley, depicted from high above. A small group of adult disciples in light and dark indigo traditional robes stand in neat rows practicing synchronized open palm stances in an expansive flagstone training court on the sunlit RIGHT half. Behind the court rise imposing traditional Korean temple buildings with layered black-tiled roofs, vermilion pillars, red banners flutter in the breeze from their eaves, rugged pine and ochre ginkgo frame the scene. Early morning golden sun touches the roofs, blue gray mountains disappear into soft ivory mist toward the LEFT. A flock of three small birds. No battle.
+Composition: Concentrate detail across the RIGHT 60%, especially at 70–85% width, little figures and courtyard at middle height, majestic rooftops above them. LEFT third very pale mist and distant mountains with room for the game's separate lettering. Very legible even at small size.
+```
+
+### 전각의 등불 (chapter-halls)
+
+```text
+Use case: stylized-concept
+Asset type: exceptionally wide, full-bleed horizontal 3:1 illustration for an original Korean martial arts RPG. A single continuous panorama. Art direction: fine traditional East Asian ink and color painting on warm fibrous hanji, loose wet ink washes with energetic dry-brushed contours and tiny crisp details. Striking graphic shapes that read well even at small size. Graceful, rich, luminous antique pigments with sparing touches of vermilion and fine gold leaf. Absolutely no writing, letters, calligraphy, seals, watermarks, borders, interface, title or black bars. No 3D, no photorealism.
+Scene: The workshop district of an ancient secluded Korean martial arts sect at blue hour, seen from above a stone-walled terrace. A series of elegant interconnected pavilions with sweeping black tiled roofs on the RIGHT side receding around a serene river, reflected lanterns and a slender wooden bridge. Glowing golden window lattices, several vermilion silk lanterns, wisps of smoke from a low chimney and a mountain waterfall. Strong deep midnight indigo-teal shadows contrasting with warm amber interior lights. A dark pine overhead. A sense of industry and sanctuary. No people or signage.
+Composition: iconic detailed buildings on the RIGHT 60% of the image, most beautiful large golden windows and swooping dark eaves centered at x=75%, mid height. LEFT third fades away into soft blue-grey evening mist where lettering can later go.
+```
+
+### 하계의 큰 돌파 (break-sun)
+
+```text
+Use case: stylized-concept
+Asset type: exceptionally wide, full-bleed horizontal 3:1 illustration for an original Korean martial arts RPG. A single continuous panorama. Art direction: fine traditional East Asian ink and color painting on warm fibrous hanji, loose wet ink washes with energetic dry-brushed contours and tiny crisp details. Striking graphic shapes that read well even at small size. Graceful, rich, luminous antique pigments with sparing touches of vermilion and fine gold leaf. Absolutely no writing, letters, calligraphy, seals, watermarks, borders, interface, title or black bars. No 3D, no photorealism.
+Composition: this is an ornamental panoramic backdrop for a brief ceremonial rank-up announcement. Dominant detailed artwork in the outer quarters, with a large, bright, very pale quiet oval of hazy ivory mist across the ENTIRE middle 50% for later dark lettering. Intense ink silhouettes at the right and left edges rise and sweep inward like opposing brush strokes. Keep central negative space naturally integrated with the clouds and unmarked. No people.
+Scene: a heroic martial arts breakthrough. A surge of auspicious gold energy disperses the fog between two craggy ink-black mountain ridges. On the far left a red maple tree and a single magnificent white red-crowned crane beating its wings upward. On the far right another solitary crane spiraling up over a windswept pine. A luminous wide broken circular gold leaf brushstroke frames the almost blank distant valley, thin gilded cloud scrolls and splashing black ink, scattered crimson leaves and gold flecks at edges. Elegant warm red, pale apricot, parchment ivory and antique gold.
+```
+
+### 선계의 큰 돌파 (break-moon)
+
+```text
+Use case: stylized-concept
+Asset type: exceptionally wide, full-bleed horizontal 3:1 illustration for an original Korean martial arts RPG. A single continuous panorama. Art direction: fine traditional East Asian ink and color painting on warm fibrous hanji, loose wet ink washes with energetic dry-brushed contours and tiny crisp details. Striking graphic shapes that read well even at small size. Graceful, rich, luminous antique pigments with sparing touches of vermilion and fine gold leaf. Absolutely no writing, letters, calligraphy, seals, watermarks, borders, interface, title or black bars. No 3D, no photorealism.
+Composition: this is an ornamental panoramic backdrop for a brief ceremonial rank-up announcement. Dominant detailed artwork in the outer quarters, with a large, bright, very pale quiet oval of hazy ivory mist across the ENTIRE middle 50% for later dark lettering. Intense ink silhouettes at the right and left edges rise and sweep inward like opposing brush strokes. Keep central negative space naturally integrated with the clouds and unmarked. No people.
+Scene: A sublime ascent to the next immortal plane. A celestial Chinese-style serpentine Eastern dragon of deep teal and dark indigo with deerlike golden antlers, long golden whiskers, its head coiling skyward from magnificent waves of jade blue and gilded clouds on the RIGHT edge of the painting, gazing up toward the left. Dragon's long tail loops through clouds on the far LEFT, with distant karst mountain islands and pale head of a waterfall. The mist between is blank softly glowing pearl white. Thin sinuous strokes of luminous leaf gold echo the arcs of the clouds around the margins. Elegant cool jade, deep ink-blue, ivory, fine gold leaf.
+```
+
+## 마흔여섯째 묶음 비동과 세력도와 보상
+
+2026-12-12에 내장 ImageGen으로 여섯 장을 새로 만들었다. 첨부한 참고 이미지는 없다. 비동의 네 구간은 왼쪽에 글을 놓고 오른쪽에 탐험대가 지나갈 길을 뒀다. 세력도에는 깃발, 답사한 길과 이름을 게임에서 올린다. 보상 배경의 금색 고리는 물건의 중심을 화면 높이의 28%에 맞춰 그렸다.
+
+| 쓰임새 | 원본 | 게임 파일 | 크기 |
+| --- | --- | --- | --- |
+| 비취 동굴 | [cave-gate.png](../../art/raw/cave-gate.png) | [cave-gate.webp](../../public/assets/cave-gate.webp) | 960×320 |
+| 등불 전각 | [cave-hall.png](../../art/raw/cave-hall.png) | [cave-hall.webp](../../public/assets/cave-hall.webp) | 960×320 |
+| 영지 숲 | [cave-root.png](../../art/raw/cave-root.png) | [cave-root.webp](../../public/assets/cave-root.webp) | 960×320 |
+| 지하 영천 | [cave-spring.png](../../art/raw/cave-spring.png) | [cave-spring.webp](../../public/assets/cave-spring.webp) | 960×320 |
+| 강호 세력도 | [war-atlas.png](../../art/raw/war-atlas.png) | [war-atlas.webp](../../public/assets/war-atlas.webp) | 1,024×512 |
+| 보상 배경 | [reward-aura.png](../../art/raw/reward-aura.png) | [reward-aura.webp](../../public/assets/reward-aura.webp) | 1,440×480 |
+
+[가로 삽화 가공](../../tools/art/landscapes.ts)에서 WebP로 줄인다. [보상 연출과 비동·대전 화면](../expedition-art.md)에서 실제 배치를 볼 수 있다.
+
+보상에 띄우는 물건은 [기존 물건 원본](../../art/raw/items-sheet.png)과 [기존 법보 원본](../../art/raw/artifacts-sheet.png)에서 뽑았다. [물건 가공 도구](../../tools/art/process.ts)에 `--rewards-only`를 주면 아래 15점만 만든다. 비고에서 쓰는 작은 아이콘의 크기는 그대로다.
+
+- [유물 1](../../public/assets/reward-item-relic-0.webp) · [유물 2](../../public/assets/reward-item-relic-1.webp) · [유물 3](../../public/assets/reward-item-relic-2.webp) · [유물 4](../../public/assets/reward-item-relic-3.webp) · [유물 5](../../public/assets/reward-item-relic-4.webp) · [유물 6](../../public/assets/reward-item-relic-5.webp) · [유물 7](../../public/assets/reward-item-relic-6.webp) · [유물 8](../../public/assets/reward-item-relic-7.webp) · [영천수](../../public/assets/reward-item-spring.webp)
+- [법보 1](../../public/assets/reward-item-artifact-0.webp) · [법보 2](../../public/assets/reward-item-artifact-1.webp) · [법보 3](../../public/assets/reward-item-artifact-2.webp) · [법보 4](../../public/assets/reward-item-artifact-3.webp) · [법보 5](../../public/assets/reward-item-artifact-4.webp) · [호신 법보](../../public/assets/reward-item-artifact-5.webp)
+
+### 비취 동굴 (cave-gate)
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed ultra-wide 3:1 panoramic environment painting for an original Korean Murim fantasy RPG expedition panel.
+Art direction: premium traditional East Asian ink wash on fibrous mulberry paper, nuanced black ink edges, expressive dry brush, intense translucent mineral pigments, flecks of gold leaf, lyrical atmospheric perspective, beautifully hand painted. Readable at 360px wide.
+Layout: a horizontal underground cavern landscape. The main focal point at 73 percent across the frame, centred vertically. A winding illuminated stone path leads the eye toward it. At bottom right there are just two or three TINY travellers in flowing traditional robes for scale, dwarfed by the scenery. Keep the LEFT third dark, spacious, quiet indigo ink shadow for typesetting later. Frame with rocks at the corners. No letters, text, inscriptions, numbers, stamps, heraldry, borders, interface, logos, watermark, photorealism, modern objects or 3D render.
+Scene: At the hidden entrance of a massive limestone grotto, a luminous misty landscape of blue mountain peaks can be seen through the mouth of the cave. Emerald moss, a twisting old pine tree, hanging vines, ancient mossy stone lanterns and worn steps across a stream. A gleam of early morning golden sun cutting through the dark rock arch, brilliant pale jade and malachite green against midnight blue.
+```
+
+### 등불 전각 (cave-hall)
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed ultra-wide 3:1 panoramic environment painting for an original Korean Murim fantasy RPG expedition panel.
+Art direction: premium traditional East Asian ink wash on fibrous mulberry paper, nuanced black ink edges, expressive dry brush, intense translucent mineral pigments, flecks of gold leaf, lyrical atmospheric perspective, beautifully hand painted. Readable at 360px wide.
+Layout: a horizontal underground cavern landscape. The main focal point at 73 percent across the frame, centred vertically. A winding illuminated stone path leads the eye toward it. At bottom right there are just two or three TINY travellers in flowing traditional robes for scale, dwarfed by the scenery. Keep the LEFT third dark, spacious, quiet indigo ink shadow for typesetting later. Frame with rocks at the corners. No letters, text, inscriptions, numbers, stamps, heraldry, borders, interface, logos, watermark, photorealism, modern objects or 3D render.
+Scene: A vast subterranean abandoned shrine hidden beneath the mountain. Huge fluted red cinnabar temple columns, suspended chains of red silk with small golden lanterns, a flight of ancient steps rising up to an imposing shadowy sanctuary with dark pagoda eaves in the right third. Crimson, amber, glowing orange lantern smoke against deep slate ink blue. A mysterious sense of discovery.
+```
+
+### 영지 숲 (cave-root)
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed ultra-wide 3:1 panoramic environment painting for an original Korean Murim fantasy RPG expedition panel.
+Art direction: premium traditional East Asian ink wash on fibrous mulberry paper, nuanced black ink edges, expressive dry brush, intense translucent mineral pigments, flecks of gold leaf, lyrical atmospheric perspective, beautifully hand painted. Readable at 360px wide.
+Layout: a horizontal underground cavern landscape. The main focal point at 73 percent across the frame, centred vertically. A winding illuminated stone path leads the eye toward it. At bottom right there are just two or three TINY travellers in flowing traditional robes for scale, dwarfed by the scenery. Keep the LEFT third dark, spacious, quiet indigo ink shadow for typesetting later. Frame with rocks at the corners. No letters, text, inscriptions, numbers, stamps, heraldry, borders, interface, logos, watermark, photorealism, modern objects or 3D render.
+Scene: A secret forest inside a towering grotto. Ancient gnarled tree roots as big as stone pillars curl around an outcrop on the right where a small cluster of vivid vermilion and gold fan-shaped sacred lingzhi mushrooms glows against velvet purple-black shadow. Pinprick fireflies and a violet shaft of moonlight through dangling roots. Amethyst, ultramarine, vermilion and gold.
+```
+
+### 지하 영천 (cave-spring)
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed ultra-wide 3:1 panoramic environment painting for an original Korean Murim fantasy RPG expedition panel.
+Art direction: premium traditional East Asian ink wash on fibrous mulberry paper, nuanced black ink edges, expressive dry brush, intense translucent mineral pigments, flecks of gold leaf, lyrical atmospheric perspective, beautifully hand painted. Readable at 360px wide.
+Layout: a horizontal underground cavern landscape. The main focal point at 73 percent across the frame, centred vertically. A winding illuminated stone path leads the eye toward it. At bottom right there are just two or three TINY travellers in flowing traditional robes for scale, dwarfed by the scenery. Keep the LEFT third dark, spacious, quiet indigo ink shadow for typesetting later. Frame with rocks at the corners. No letters, text, inscriptions, numbers, stamps, heraldry, borders, interface, logos, watermark, photorealism, modern objects or 3D render.
+Scene: Deepest of all, a luminous spring lies in perfect stillness under the earth. Multiple silky white waterfalls cascade from high above into a glowing crystal-clear pool of luminous turquoise water at right. A single pale golden lotus on the water and fireflies. Pearl mist, aqua and pale blue mineral glow against deepest blue-black. Tranquil, sublime, a hidden paradise.
+```
+
+### 강호 세력도 (war-atlas)
+
+```text
+Use case: stylized-concept
+Asset type: original borderless 2:1 wide landscape background of a silk cartographic scroll for a Korean Murim fantasy RPG. Depict an imaginary land from very high up, bird's eye painted atlas. Antique warm cream paper, weathered golden parchment, delicate blue-green mineral mountains, tiny forests in black ink, streams of faded turquoise, a few tiny tiled village rooftops among the hills. Elegant hand drawn fine linework like a historical East Asian map. The most intense pigments and dense steep misty mountain ranges near the very top and bottom margins. A slender winding river cuts across the center horizontally. Make the middle vast and open, softly painted, mostly parchment. Enough space for ten emblems which the game will add later, without painting emblems, roads or placeholders yourself. Absolutely NO lettering, calligraphy, text, numbers, writing, stamps, roads, banners, pins, markers, symbols, compass, frames, borders, UI, watermark, modern features, people or weapons. An immersive, luminous full bleed painted artwork covering the entire image.
+```
+
+### 보상 배경 (reward-aura)
+
+```text
+Use case: stylized-concept
+Asset type: full bleed ultra wide 3:1 panoramic backdrop for a premium Korean Murim RPG treasure discovery scene. A very dark indigo and inky teal night sky over layers of misty serrated mountain peaks with real gold leaf tracing their crests. Silky gold filigree ribbons of auspicious East Asian cloud motifs curl inward from both outside edges like long brush strokes. At the exact horizontal center, 30 percent from the TOP edge, a delicate luminous antique gold brush-painted enso circle, diameter about 40 percent of image height, glittering with flecks of real gold, soft radial saffron glimmer behind it. Leave inside of circle empty for a separate game jewel later. Keep the area below the circle very calm and DARK with ample negative space for later white lettering. Magical chiaroscuro. Rich textured dark-dyed hanji paper, intricate calligraphic ink strokes, hand painted traditional mineral colors. Perfectly balanced. Absolutely NO lettering, text, writing, seals, coins, items, treasure, people, borders, frames, interfaces, watermarks, logos, photorealism, 3D render, lens flares, or sci fi.
+```
+
+## 마흔일곱째 묶음 표지와 성장 복장과 선부
+
+2026-12-12에 내장 ImageGen으로 원화 아홉 장을 만들었다. 표지와 선부는 참고 그림 없이 새로 그렸다. 복장과 초상은 기존 원화를 각각 한 장씩 첨부하고 투명 배경으로 편집했다. 표지의 붓글씨, 낙관, 단추와 선부 수치는 게임에서 그린다.
+
+| 쓰임새 | 기준 그림 | 원본 | 게임 파일 |
+| --- | --- | --- | --- |
+| 강호 가로 표지 | 없음 | [title-jianghu.png](../../art/raw/title-jianghu.png) | [title-jianghu.webp](../../public/assets/title-jianghu.webp) |
+| 강호 세로 표지 | 없음 | [title-jianghu-tall.png](../../art/raw/title-jianghu-tall.png) | [title-jianghu-tall.webp](../../public/assets/title-jianghu-tall.webp) |
+| 선계 가로 표지 | 없음 | [title-heaven.png](../../art/raw/title-heaven.png) | [title-heaven.webp](../../public/assets/title-heaven.webp) |
+| 선계 세로 표지 | 없음 | [title-heaven-tall.png](../../art/raw/title-heaven-tall.png) | [title-heaven-tall.webp](../../public/assets/title-heaven-tall.webp) |
+| 선부의 궁궐 | 없음 | [chapter-heaven.png](../../art/raw/chapter-heaven.png) | [chapter-heaven.webp](../../public/assets/chapter-heaven.webp) |
+| 일류 매화 무복 | [hero-3-sheet.png](../../art/raw/hero-3-sheet.png) | [hero-8-sheet.png](../../art/raw/hero-8-sheet.png) | [좌선](../../public/assets/hero-8-meditate.webp) · [대기](../../public/assets/hero-8-stance.webp) · [공격](../../public/assets/hero-8-attack.webp) · [피격](../../public/assets/hero-8-hit.webp) |
+| 생사경 현학 도포 | [hero-4-sheet.png](../../art/raw/hero-4-sheet.png) | [hero-9-sheet.png](../../art/raw/hero-9-sheet.png) | [좌선](../../public/assets/hero-9-meditate.webp) · [대기](../../public/assets/hero-9-stance.webp) · [공격](../../public/assets/hero-9-attack.webp) · [피격](../../public/assets/hero-9-hit.webp) |
+| 진선 천옥 법의 | [hero-7-sheet.png](../../art/raw/hero-7-sheet.png) | [hero-10-sheet.png](../../art/raw/hero-10-sheet.png) | [좌선](../../public/assets/hero-10-meditate.webp) · [대기](../../public/assets/hero-10-stance.webp) · [공격](../../public/assets/hero-10-attack.webp) · [피격](../../public/assets/hero-10-hit.webp) |
+| 세 경지의 초상 | [portraits-immortal-sheet.png](../../art/raw/portraits-immortal-sheet.png) | [portraits-growth-sheet.png](../../art/raw/portraits-growth-sheet.png) | [매화](../../public/assets/portrait-8.webp) · [현학](../../public/assets/portrait-9.webp) · [천옥](../../public/assets/portrait-10.webp) |
+
+[풍경 가공](../../tools/art/landscapes.ts)과 [인물 가공](../../tools/art/process.ts)으로 게임 파일 스무 개를 만든다. 인물만 다시 뽑을 때는 `npx tsx tools/art/process.ts --growth-only`로 기존 일곱 벌의 번호를 유지한다. [공유 그림](../../public/og.jpg)은 강호 가로 원화에 [기존 글꼴 윤곽](../../tools/brand/make.ts)을 얹는다. [실제 배치와 검사](../ascension-art.md)에서 화면별 결과를 확인할 수 있다.
+
+다시 그릴 때는 배경에 글자가 섞이지 않았는지, 인물의 머리와 옷자락이 서로 이어지지 않았는지 본다. 인물이 붙으면 “Keep four disconnected silhouettes with clear transparent air between them, even at the tips of the ribbons.”을 덧붙인다. 초상은 세 명으로 바꿔 적는다. 좌선할 때의 키와 대기 자세의 발 위치도 기존 동작과 비교한다.
+
+### 강호 가로 표지 (title-jianghu)
+
+```text
+Use case: stylized-concept
+Asset type: Full bleed original key art for the opening screen of a premium Korean Murim cultivation RPG. Just the background painting without any graphic design, text, UI or typography.
+Art direction: a masterful traditional East Asian silk scroll landscape with the staging and expressive silhouettes of a theatrical fantasy film poster. Fine ink brush linework, atmospheric ink washes, vibrant jewel-like opaque mineral pigments, textures of weathered silk and flecks of real luminous gold leaf. Grand scale, elegant restraint, sharp near details dissolving into mist, NOT 3D, NOT photographic. No letters, text, seals, stamps, frames, captions, watermark, logos, symbols, buttons, or borders.
+Hero: A lone adult Korean cultivator with long jet black hair tied half up in a high ponytail streaming to the left. Full figure in graceful wind-swept layered robes, back to us, looking toward a mountaintop monastery. He stands tall and composed on the lip of a foreground rock precipice. No visible face, hands relaxed and concealed in sleeves. No weapons. He is the strong central silhouette against the glowing clouds.
+Setting: the mortal world. His flowing ivory linen robe, weathered charcoal outer vest, dark sash, and a single vivid scarlet ribbon catch the light. An ancient red-and-gold pagoda monastery and carved steps ascend an almost vertical jade peak in a vast sunlit cloud sea. A huge round vermilion sun low behind the peaks. A few small cranes. Scarlet maple boughs, rugged dark pines, and a scattering of vermilion leaves frame the scene. Color script: smoldering copper, saffron gold, ivory clouds, dusky indigo shadows.
+Composition: wide cinematic 16:9 landscape. Asymmetric poster. The figure is on the RIGHT at 65 percent of canvas width, head at 46 percent height, feet at 82 percent height. The luminous sky, monastery, sun or moon and brightest accents all stay within the right 55 percent of the image. The LEFT 43 percent is very dark, quiet open space of indigo mist and receding dark peaks, reserved for text to be typeset later. The cliff cuts diagonally across the lower right corner. Keep the left half quiet.
+```
+
+### 강호 세로 표지 (title-jianghu-tall)
+
+```text
+Use case: stylized-concept
+Asset type: Full bleed original key art for the opening screen of a premium Korean Murim cultivation RPG. Just the background painting without any graphic design, text, UI or typography.
+Art direction: a masterful traditional East Asian silk scroll landscape with the staging and expressive silhouettes of a theatrical fantasy film poster. Fine ink brush linework, atmospheric ink washes, vibrant jewel-like opaque mineral pigments, textures of weathered silk and flecks of real luminous gold leaf. Grand scale, elegant restraint, sharp near details dissolving into mist, NOT 3D, NOT photographic. No letters, text, seals, stamps, frames, captions, watermark, logos, symbols, buttons, or borders.
+Hero: A lone adult Korean cultivator with long jet black hair tied half up in a high ponytail streaming to the left. Full figure in graceful wind-swept layered robes, back to us, looking toward a mountaintop monastery. He stands tall and composed on the lip of a foreground rock precipice. No visible face, hands relaxed and concealed in sleeves. No weapons. He is the strong central silhouette against the glowing clouds.
+Setting: the mortal world. His flowing ivory linen robe, weathered charcoal outer vest, dark sash, and a single vivid scarlet ribbon catch the light. An ancient red-and-gold pagoda monastery and carved steps ascend an almost vertical jade peak in a vast sunlit cloud sea. A huge round vermilion sun low behind the peaks. A few small cranes. Scarlet maple boughs, rugged dark pines, and a scattering of vermilion leaves frame the scene. Color script: smoldering copper, saffron gold, ivory clouds, dusky indigo shadows.
+Composition: Tall 9:16 VERTICAL mobile poster. Place the small full figure at 42 percent across, head at 48 percent height and feet at 70 percent height. The brightest sky, monastery and sun or moon are in the middle band from 30 to 55 percent of height, at 63 percent across the frame. Upper quarter is very dark, spacious and empty indigo night sky for text to be typeset later, with a few small branches at outer edges. Bottom quarter is dark rock dissolving into ink. The whole story should fit in the MIDDLE half of this vertical painting.
+```
+
+### 선계 가로 표지 (title-heaven)
+
+```text
+Use case: stylized-concept
+Asset type: Full bleed original key art for the opening screen of a premium Korean Murim cultivation RPG. Just the background painting without any graphic design, text, UI or typography.
+Art direction: a masterful traditional East Asian silk scroll landscape with the staging and expressive silhouettes of a theatrical fantasy film poster. Fine ink brush linework, atmospheric ink washes, vibrant jewel-like opaque mineral pigments, textures of weathered silk and flecks of real luminous gold leaf. Grand scale, elegant restraint, sharp near details dissolving into mist, NOT 3D, NOT photographic. No letters, text, seals, stamps, frames, captions, watermark, logos, symbols, buttons, or borders.
+Hero: A lone adult Korean cultivator with long jet black hair tied half up in a high ponytail streaming to the left. Full figure in graceful wind-swept layered robes, back to us, looking toward a mountaintop monastery. He stands tall and composed on the lip of a foreground rock precipice. No visible face, hands relaxed and concealed in sleeves. No weapons. He is the strong central silhouette against the glowing clouds.
+Setting: the world of immortals by moonlight. His pearl-white celestial robes have luxurious antique gold embroidered edges and midnight teal silk streamers. A luminous white celestial palace with blue jade roofs on a rocky island floating above a sea of silver mist, waterfalls cascading into a vast star-filled abyss. A huge luminous pale gold full moon behind the island. A few distant white cranes. White plum blossom branches, dark pines and specks of gold frame the scene. Color script: moonlit silver blue, rich midnight turquoise and malachite, indigo black and brilliant gold leaf.
+Composition: wide cinematic 16:9 landscape. Asymmetric poster. The figure is on the RIGHT at 65 percent of canvas width, head at 46 percent height, feet at 82 percent height. The luminous sky, monastery, sun or moon and brightest accents all stay within the right 55 percent of the image. The LEFT 43 percent is very dark, quiet open space of indigo mist and receding dark peaks, reserved for text to be typeset later. The cliff cuts diagonally across the lower right corner. Keep the left half quiet.
+```
+
+### 선계 세로 표지 (title-heaven-tall)
+
+```text
+Use case: stylized-concept
+Asset type: Full bleed original key art for the opening screen of a premium Korean Murim cultivation RPG. Just the background painting without any graphic design, text, UI or typography.
+Art direction: a masterful traditional East Asian silk scroll landscape with the staging and expressive silhouettes of a theatrical fantasy film poster. Fine ink brush linework, atmospheric ink washes, vibrant jewel-like opaque mineral pigments, textures of weathered silk and flecks of real luminous gold leaf. Grand scale, elegant restraint, sharp near details dissolving into mist, NOT 3D, NOT photographic. No letters, text, seals, stamps, frames, captions, watermark, logos, symbols, buttons, or borders.
+Hero: A lone adult Korean cultivator with long jet black hair tied half up in a high ponytail streaming to the left. Full figure in graceful wind-swept layered robes, back to us, looking toward a mountaintop monastery. He stands tall and composed on the lip of a foreground rock precipice. No visible face, hands relaxed and concealed in sleeves. No weapons. He is the strong central silhouette against the glowing clouds.
+Setting: the world of immortals by moonlight. His pearl-white celestial robes have luxurious antique gold embroidered edges and midnight teal silk streamers. A luminous white celestial palace with blue jade roofs on a rocky island floating above a sea of silver mist, waterfalls cascading into a vast star-filled abyss. A huge luminous pale gold full moon behind the island. A few distant white cranes. White plum blossom branches, dark pines and specks of gold frame the scene. Color script: moonlit silver blue, rich midnight turquoise and malachite, indigo black and brilliant gold leaf.
+Composition: Tall 9:16 VERTICAL mobile poster. Place the small full figure at 42 percent across, head at 48 percent height and feet at 70 percent height. The brightest sky, monastery and sun or moon are in the middle band from 30 to 55 percent of height, at 63 percent across the frame. Upper quarter is very dark, spacious and empty indigo night sky for text to be typeset later, with a few small branches at outer edges. Bottom quarter is dark rock dissolving into ink. The whole story should fit in the MIDDLE half of this vertical painting.
+```
+
+### 선부의 궁궐 (chapter-heaven)
+
+```text
+Use case: stylized-concept. A single ultrawide panoramic 3:1 horizontal background painting for the header of an original Korean immortal cultivation RPG. Azure jade and gold celestial palace at midnight on the RIGHT of frame, white crane drifting across the sky, a pale golden moon behind the rooflines and misty waterfalls into sea of clouds. Ornamental gilt star paths, luminous turquoise light and restrained glints of gold leaf, delicate traditional East Asian landscape painting in fine ink and mineral pigments on midnight blue silk. Place the roofs, crane and moon in center-right middle horizontal band for vertical cropping. Very important: entire LEFT 45 percent dark understated indigo teal mist as quiet negative space for future overlaid text. No people, no text, no calligraphy, no border, no UI, no typography, no seal or watermark.
+```
+
+### 일류 매화 무복 (hero-8-sheet)
+
+```text
+Use case: stylized-concept. Costume-only repaint for original Korean fantasy RPG. Edit the supplied transparent 4-pose sprite sheet keeping EXACT poses, scale, props, silhouette and identity of this handsome young adult wuxia man. Deep vermilion red tunic, delicate gold plum blossom embroidery, ivory inner collar and sleeves, charcoal sash, long scarlet ribbon, black hair in topknot with red tie. Same intricate linework and traditional East Asian colored ink illustration as reference, readable at small scale. Wide 3:2 sheet. Keep all FOUR full body poses in a SINGLE HORIZONTAL ROW from left to right (seated meditation, standing, action, recoiling), on same baseline. Isolate all four with clear fully transparent gutters of at least 30 px daylight at ALL points including hair, hems, hands and props. Shrink figures slightly if necessary. Keep every figure and all their props entirely visible and disconnected. Transparent background with alpha, no shadow, effects, scenery, captions, grid, frames, labels or checkerboard.
+```
+
+### 생사경 현학 도포 (hero-9-sheet)
+
+```text
+Use case: stylized-concept. Costume-only repaint for original Korean fantasy RPG. Edit the supplied transparent 4-pose sprite sheet keeping EXACT poses, scale, props, silhouette and identity of this handsome young adult wuxia man. Ink black midnight navy wide flowing robes sweeping gold crane feather borders, ivory lapels, contrasting white streak of long black hair at temple, slim gold pin in topknot, thin red sash. Same intricate linework and traditional East Asian colored ink illustration as reference, readable at small scale. Wide 3:2 sheet. Keep all FOUR full body poses in a SINGLE HORIZONTAL ROW from left to right (seated meditation, standing, action, recoiling), on same baseline. Isolate all four with clear fully transparent gutters of at least 30 px daylight at ALL points including hair, hems, hands and props. Shrink figures slightly if necessary. Keep every figure and all their props entirely visible and disconnected. Transparent background with alpha, no shadow, effects, scenery, captions, grid, frames, labels or checkerboard.
+```
+
+### 진선 천옥 법의 (hero-10-sheet)
+
+```text
+Use case: stylized-concept. Costume-only repaint for original Korean fantasy RPG. Edit the supplied transparent 4-pose sprite sheet keeping EXACT poses, scale, props, silhouette and identity of this handsome young adult wuxia man. Luminous regal rich malachite peacock teal mantle with gold ornate cloud feather trims, layered white flowing sleeves, delicate gold crown in topknot, jade jewel, pure silver white long hair, celestial final immortal. Same intricate linework and traditional East Asian colored ink illustration as reference, readable at small scale. Wide 3:2 sheet. Keep all FOUR full body poses in a SINGLE HORIZONTAL ROW from left to right (seated meditation, standing, action, recoiling), on same baseline. Isolate all four with clear fully transparent gutters of at least 30 px daylight at ALL points including hair, hems, hands and props. Shrink figures slightly if necessary. Keep every figure and all their props entirely visible and disconnected. Transparent background with alpha, no shadow, effects, scenery, captions, grid, frames, labels or checkerboard.
+```
+
+### 세 경지의 초상 (portraits-growth-sheet)
+
+```text
+Use case: stylized-concept. Edit the supplied original fantasy game portraits, changing only costumes and hair. Same handsome young adult man's face, same three waist-up portraits looking right at identical angle and scale, identical fine colored ink technique. Left: Deep vermilion red tunic, delicate gold plum blossom embroidery, ivory inner collar and sleeves, charcoal sash, long scarlet ribbon, black hair in topknot with red tie. Center: Ink black midnight navy wide flowing robes sweeping gold crane feather borders, ivory lapels, contrasting white streak of long black hair at temple, slim gold pin in topknot, thin red sash. Right: Luminous regal rich malachite peacock teal mantle with gold ornate cloud feather trims, layered white flowing sleeves, delicate gold crown in topknot, jade jewel, pure silver white long hair, celestial final immortal. Keep ALL THREE portraits on a single horizontal row at equal height, leave at least 35 px FULLY transparent vertical gutters between figures, no touching at any point. Wide landscape image, preserve crowns, edges and arms, reduce size slightly for air around each. Transparent background with alpha, no shadow, scenery, frames, text or checkerboard.
+```
+
+## 마흔여덟째 묶음 맞수의 얼굴과 절초
+
+2026-12-12에 내장 ImageGen으로 불투명 원화 여덟 장을 만들었다. 맞수는 각자 기존 전신 그림을 참조해 얼굴과 의복을 맞췄다. 봉황과 청룡은 글씨를 오른쪽에 새기도록 왼쪽에 눈을 두고 새로 그렸다. 초식과 피해량, 낙관은 무대에서 그린다.
+
+| 쓰임새 | 기준 그림 | 원본 | 게임 파일 |
+| --- | --- | --- | --- |
+| 도왕 | [foe-final-0.webp](../../public/assets/foe-final-0.webp) | [rival-king.png](../../art/raw/rival-king.png) | [rival-king.webp](../../public/assets/rival-king.webp) |
+| 창성 | [foe-final-1.webp](../../public/assets/foe-final-1.webp) | [rival-star.png](../../art/raw/rival-star.png) | [rival-star.webp](../../public/assets/rival-star.webp) |
+| 권황 | [foe-final-2.webp](../../public/assets/foe-final-2.webp) | [rival-emperor.png](../../art/raw/rival-emperor.png) | [rival-emperor.webp](../../public/assets/rival-emperor.webp) |
+| 마존 | [foe-final-3.webp](../../public/assets/foe-final-3.webp) | [rival-lord.png](../../art/raw/rival-lord.png) | [rival-lord.webp](../../public/assets/rival-lord.webp) |
+| 검신 | [foe-final-4.webp](../../public/assets/foe-final-4.webp) | [rival-sage.png](../../art/raw/rival-sage.png) | [rival-sage.webp](../../public/assets/rival-sage.webp) |
+| 태고 야차 | [foe-immortal-3-tough.webp](../../public/assets/foe-immortal-3-tough.webp) | [rival-yaksha.png](../../art/raw/rival-yaksha.png) | [rival-yaksha.webp](../../public/assets/rival-yaksha.webp) |
+| 강호 절초의 봉황 | 없음 | [art-phoenix.png](../../art/raw/art-phoenix.png) | [art-phoenix.webp](../../public/assets/art-phoenix.webp) |
+| 선계 절초의 청룡 | 없음 | [art-dragon.png](../../art/raw/art-dragon.png) | [art-dragon.webp](../../public/assets/art-dragon.webp) |
+
+[가공 코드](../../tools/art/landscapes.ts)로 맞수는 560×448, 절초는 800×267 WebP로 만든다. [실제 무대와 비무첩](../combat-art.md)에서 배치를 볼 수 있다. 아래는 각 원화의 최종 프롬프트다.
+
+### 도왕 (rival-king)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Stout proud middle-aged lord, square bearded face with thick black brows, black topknot under gold ornament, enormous brown fur collar on chocolate robe with gold trim. Fierce heavy gaze, gust of golden maple leaves, rugged sunlit cliffs, russet ochre storm. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 창성 (rival-star)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Lean mature veteran in moss green, tightly tied up black hair, neatly trimmed thin mustache and dark short pointed beard, brown shoulder guards. Keen gaze, red tassel in the wind behind his head, swaying green bamboo grove, silver shafts of light through spring rain. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 권황 (rival-emperor)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Magnificent broad-shouldered elder with strong wide jaw, white beard, tied back white hair with pale ribbons, amber saffron sleeveless robe, bare muscular shoulder. Hard searching gaze, warm sunburst through ochre dust, golden swirling mist, ancient stone courtyard. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 마존 (rival-lord)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Elegant and unnerving pale clean-shaven adult man with extremely long jet black hair loose in the wind, sharp expressive eyebrows and deep crimson robe edged with ornate gold, knowing half-smile. Dark red eclipse and glowing scarlet embers above distant lamplit mountains in black ink. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 검신 (rival-sage)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Majestic older sage, snow white topknot with jade gold ornament, long white beard, immaculate light ice blue and ivory robes, calm thoughtful steel gaze. Ethereal clouds around snowy mountains and pale wintry moon, silver blue and restrained gold. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 태고 야차 (rival-yaksha)
+
+```text
+Use case: stylized-concept. Reference image is our original game sprite, use ONLY as character identity and costume reference. Create a new premium cinematic character portrait for a Korean martial fantasy RPG. Ancient solemn otherworldly guardian spirit with grey-blue stone skin, glowing white eyes, grand swept dark horns, flowing white mane and long white beard, worn gilt engraved armor with red mantle. Primal cosmic thunderstorm over peaks, midnight violet clouds lit by turquoise lightning. Nearly square, full bleed landscape painting, aspect ratio 5:4. Dramatic close-up from upper chest upward, face center at x=44% y=43%, three-quarter view turned toward viewer's RIGHT. Eyes sharply in focus and face large, upper head and hair visible, shoulders run off canvas. No hands or handheld objects visible. Maintain exactly the subject's distinctive features and age from reference. Intricate confident ink outlines, flowing brush marks, rich mineral pigments, fine scattering of gold leaf and vivid backlight on aged silk, traditional East Asian ink painting with detailed graphic novel face. Let atmospheric ink strokes sweep behind the face. One adult character only. No type, seals, text, lettering, calligraphy, watermark, border, graphic interface or split panels. No photorealism or 3D.
+```
+
+### 강호 절초의 봉황 (art-phoenix)
+
+```text
+Use case: stylized-concept. A single very wide 3:1 panoramic illustrated silk banner to appear in a Korean fantasy RPG. Full bleed, no writing, no panels. Extremely specific horizontal composition. A detailed close-up of the head of a magnificent golden fire phoenix with a long curved red crest, one luminous eye in profile looking right, trailing scarlet feathers. Fiery gold and carmine, sparks in dark brown-black lacquer. A vivid gold ink engraving with fine dynamic ink lines and patches of rich mineral pigment and flecks of gold leaf on very dark silk. The face should be very readable when tiny. IMPORTANT: put the entire head on the LEFT quarter of the artwork with its eye at 22% from LEFT and at MID HEIGHT. Looking inwards to the right. All the space right of x=42% must be near black softly textured silk with only a few thin flying gold brush trails. Croppable above and below. Restrained, iconic, luminous, traditional East Asian ink scroll masterpiece. No characters or humans, no border, no UI, NO text, letters, calligraphy, seals or watermark.
+```
+
+### 선계 절초의 청룡 (art-dragon)
+
+```text
+Use case: stylized-concept. A single very wide 3:1 panoramic illustrated silk banner to appear in a Korean fantasy RPG. Full bleed, no writing, no panels. Extremely specific horizontal composition. A detailed close-up of the head of a celestial jade dragon, lit eye with long elegant horns and silver whiskers looking right in profile. Turquoise, malachite and gold, sweeping wave tendrils and constellations on midnight indigo. A vivid gold ink engraving with fine dynamic ink lines and patches of rich mineral pigment and flecks of gold leaf on very dark silk. The face should be very readable when tiny. IMPORTANT: put the entire head on the LEFT quarter of the artwork with its eye at 22% from LEFT and at MID HEIGHT. Looking inwards to the right. All the space right of x=42% must be near black softly textured silk with only a few thin flying gold brush trails. Croppable above and below. Restrained, iconic, luminous, traditional East Asian ink scroll masterpiece. No characters or humans, no border, no UI, NO text, letters, calligraphy, seals or watermark.
+```
+
+## 마흔아홉째 묶음 산문의 계절과 네 초상과 전각
+
+2026-12-12에 내장 ImageGen으로 불투명 원화 열 장을 만들었다. [문파의 가을 전경](../../public/assets/chapter-sect.webp)을 기준으로 같은 산문의 봄·여름·겨울을 그렸다. 인물은 기존 계층별 그림을 한 장씩 참조했다. 증축할 수 있는 전각은 등불이 켜진 밤의 풍경과 기존 건물의 형태를 함께 참조했다.
+
+| 쓰임새 | 참조 그림 | 원본 | 게임 파일 |
+| --- | --- | --- | --- |
+| 삼대 제자와 산문의 봄 | [chapter-sect.webp](../../public/assets/chapter-sect.webp) | [sect-spring.png](../../art/raw/sect-spring.png) | [sect-spring.webp](../../public/assets/sect-spring.webp) |
+| 이대 제자와 여름 | [chapter-sect.webp](../../public/assets/chapter-sect.webp) | [sect-summer.png](../../art/raw/sect-summer.png) | [sect-summer.webp](../../public/assets/sect-summer.webp) |
+| 장로와 설산의 겨울 | [chapter-sect.webp](../../public/assets/chapter-sect.webp) | [sect-winter.png](../../art/raw/sect-winter.png) | [sect-winter.webp](../../public/assets/sect-winter.webp) |
+| 삼대 제자 소하 | [tier-1.webp](../../public/assets/tier-1.webp) | [pupil-1.png](../../art/raw/pupil-1.png) | [pupil-1.webp](../../public/assets/pupil-1.webp) |
+| 이대 제자 | [tier-2.webp](../../public/assets/tier-2.webp) | [pupil-2.png](../../art/raw/pupil-2.png) | [pupil-2.webp](../../public/assets/pupil-2.webp) |
+| 일대 제자 | [tier-3.webp](../../public/assets/tier-3.webp) | [pupil-3.png](../../art/raw/pupil-3.png) | [pupil-3.webp](../../public/assets/pupil-3.webp) |
+| 장로 | [tier-4.webp](../../public/assets/tier-4.webp) | [pupil-4.png](../../art/raw/pupil-4.png) | [pupil-4.webp](../../public/assets/pupil-4.webp) |
+| 연무장 | [chapter-halls.webp](../../public/assets/chapter-halls.webp) · [hall-training.webp](../../public/assets/hall-training.webp) | [works-training.png](../../art/raw/works-training.png) | [works-training.webp](../../public/assets/works-training.webp) |
+| 표국 | [chapter-halls.webp](../../public/assets/chapter-halls.webp) · [hall-escort.webp](../../public/assets/hall-escort.webp) | [works-escort.png](../../art/raw/works-escort.png) | [works-escort.webp](../../public/assets/works-escort.webp) |
+| 폐관실 | [chapter-halls.webp](../../public/assets/chapter-halls.webp) · [hall-seclusion.webp](../../public/assets/hall-seclusion.webp) | [works-seclusion.png](../../art/raw/works-seclusion.png) | [works-seclusion.webp](../../public/assets/works-seclusion.webp) |
+
+[가공 코드](../../tools/art/landscapes.ts)로 산문은 960×320, 초상은 320×400, 전각은 800×267 WebP로 만든다. [실제 화면과 적용 기준](../sect-seasons.md)을 참고한다. 아래는 각 원화의 최종 프롬프트다.
+
+### 삼대 제자와 산문의 봄 (sect-spring)
+
+```text
+Use case: stylized-concept. Reference image is an existing Korean martial sect game landscape, match its exquisite fine ink lines and beautifully handpainted traditional mineral pigments on subtly textured hanji paper exactly. Make a NEW ultra-wide full-bleed 3:1 panoramic banner of this same Korean mountain valley in another season, seen looking diagonally up toward the right. Early SPRING dawn at the beginning of this sect. On the right a humble little rustic single weathered timber hut with charcoal tiles and a timber gate with an open entrance, blossoming pink plum tree, small curved stone stairs, a shallow mountain stream. ONE tiny lone young disciple in a blue grey robe on the stone forecourt greeting the morning with a respectful martial salute. No grand complex yet. Quiet, hopeful, visibly modest, cream with blush and pale jade. Composition is vital: left 37% very pale ivory empty atmospheric mist and distant mountain silhouettes for an interface to be added separately. Cluster the new main subjects at 73% across and near the middle in height for a narrow crop. Beautiful detail that reads even at thumbnail size. No text of any kind, no signs, calligraphy, logo, interface, letters, stamps, modern objects or borders.
+```
+
+### 이대 제자와 여름 (sect-summer)
+
+```text
+Use case: stylized-concept. Reference image is an existing Korean martial sect game landscape, match its exquisite fine ink lines and beautifully handpainted traditional mineral pigments on subtly textured hanji paper exactly. Make a NEW ultra-wide full-bleed 3:1 panoramic banner of this same Korean mountain valley in another season, seen looking diagonally up toward the right. Early SUMMER at the growing sect on this same cliff, seen a little closer. On the right a small elegant wooden training pavilion with a sweeping charcoal tiled roof, a stone ring in the yard, and two adjacent halls among vivid lush green pines. Three young students wearing white and navy robes practising open handed tai chi poses on the terrace. Sunbeams after the rain, waterfall with rainbow mist. Fresh moss, malachite, cream, blue sky. Composition is vital: left 37% very pale ivory empty atmospheric mist and distant mountain silhouettes for an interface to be added separately. Cluster the new main subjects at 73% across and near the middle in height for a narrow crop. Beautiful detail that reads even at thumbnail size. No text of any kind, no signs, calligraphy, logo, interface, letters, stamps, modern objects or borders.
+```
+
+### 장로와 설산의 겨울 (sect-winter)
+
+```text
+Use case: stylized-concept. Reference image is an existing Korean martial sect game landscape, match its exquisite fine ink lines and beautifully handpainted traditional mineral pigments on subtly textured hanji paper exactly. Make a NEW ultra-wide full-bleed 3:1 panoramic banner of this same Korean mountain valley in another season, seen looking diagonally up toward the right. A vast prosperous sect in luminous WINTER sunrise. Far right eye-level a dignified white-haired elder master in ivory cream robes with a navy stole and long beard seen from behind, looking towards the new many-storey vermilion temple towering above a great mountainside sect. Layers of detailed snow-tipped dark tiled sweeping rooftops, gold-lit ornate eaves and glowing crimson lanterns leading up a monumental snowy stairway on the right. A few tiny disciples at the gate. Blue snow, bronze gold sunlight igniting the rooftops against distant pale white snowy peaks. Stately, majestic. Composition is vital: left 37% very pale ivory empty atmospheric mist and distant mountain silhouettes for an interface to be added separately. Cluster the new main subjects at 73% across and near the middle in height for a narrow crop. Beautiful detail that reads even at thumbnail size. No text of any kind, no signs, calligraphy, logo, interface, letters, stamps, modern objects or borders.
+```
+
+### 삼대 제자 소하 (pupil-1)
+
+```text
+Use case: stylized-concept. Use the reference sprite of our own original game strictly for character identity, hairstyle, age and costume. Create a high quality Korean wuxia fantasy RPG character PORTRAIT, a single vertical 4:5 artwork. Soha, a cheerful teenage boy novice. Match the reference tousled dark brown ponytail high on his head tied with an ivory ribbon, brightly curious large warm eyes, wind swept bangs and an open, optimistic laugh. Worn blue-grey robe with torn sleeves, ivory collar. Softest blush plum blossoms with a hint of pale spring mountains. Close-up of his head and upper chest turning three quarters toward the RIGHT, NOT full body. Keep the entire topknot and hair visible with a margin above, eyes near 43% of image height and near center horizontally, filling width with shoulders. Detailed ink contour linework, classic Korean manhwa features and expressive eyes, soft luminous traditional mineral watercolor, faint splash of gold ink, pale unpainted warm ivory hanji paper at the edges. Clear graphic silhouette, elegant, readable at small size. Full bleed painted background, no border, no icon, no text, letters or stamps, no weapons shown.
+```
+
+### 이대 제자 (pupil-2)
+
+```text
+Use case: stylized-concept. Use the reference sprite of our own original game strictly for character identity, hairstyle, age and costume. Create a high quality Korean wuxia fantasy RPG character PORTRAIT, a single vertical 4:5 artwork. A handsome young adult senior student with an athletic build. Black high ponytail with a midnight blue ribbon, two loose locks and youthful clean shaven jaw. Thoughtful slight smile and steady gaze. Beautiful ivory white martial arts hanbok with a broad sleeveless steel blue overcoat, a dark indigo trim. Hazy green bamboo leaves in summer. Close-up of his head and upper chest turning three quarters toward the RIGHT, NOT full body. Keep the entire topknot and hair visible with a margin above, eyes near 43% of image height and near center horizontally, filling width with shoulders. Detailed ink contour linework, classic Korean manhwa features and expressive eyes, soft luminous traditional mineral watercolor, faint splash of gold ink, pale unpainted warm ivory hanji paper at the edges. Clear graphic silhouette, elegant, readable at small size. Full bleed painted background, no border, no icon, no text, letters or stamps, no weapons shown.
+```
+
+### 일대 제자 (pupil-3)
+
+```text
+Use case: stylized-concept. Use the reference sprite of our own original game strictly for character identity, hairstyle, age and costume. Create a high quality Korean wuxia fantasy RPG character PORTRAIT, a single vertical 4:5 artwork. A stern mature black-haired instructor, defined broad jawline, short neat mustache and goatee, strong cheekbones, precise high topknot, long indigo headband blowing back. Charcoal-black martial robe with layered slate blue crossover lapels and a narrow bronze trim. Strong upright stance and serious gaze. Copper autumn leaves on ivory. Close-up of his head and upper chest turning three quarters toward the RIGHT, NOT full body. Keep the entire topknot and hair visible with a margin above, eyes near 43% of image height and near center horizontally, filling width with shoulders. Detailed ink contour linework, classic Korean manhwa features and expressive eyes, soft luminous traditional mineral watercolor, faint splash of gold ink, pale unpainted warm ivory hanji paper at the edges. Clear graphic silhouette, elegant, readable at small size. Full bleed painted background, no border, no icon, no text, letters or stamps, no weapons shown.
+```
+
+### 장로 (pupil-4)
+
+```text
+Use case: stylized-concept. Use the reference sprite of our own original game strictly for character identity, hairstyle, age and costume. Create a high quality Korean wuxia fantasy RPG character PORTRAIT, a single vertical 4:5 artwork. The wise elderly Korean grandmaster from the reference. Thick long silver eyebrows, a high silver topknot bound with a simple wood pin, flowing silver hair and a long elegant white beard. Calm, knowing smile, kind eyes with deep wrinkles. Luxurious ivory hanbok and a deep blue stole edged in pale gold. Pale snow and distant pine on ivory. Close-up of his head and upper chest turning three quarters toward the RIGHT, NOT full body. Keep the entire topknot and hair visible with a margin above, eyes near 43% of image height and near center horizontally, filling width with shoulders. Detailed ink contour linework, classic Korean manhwa features and expressive eyes, soft luminous traditional mineral watercolor, faint splash of gold ink, pale unpainted warm ivory hanji paper at the edges. Clear graphic silhouette, elegant, readable at small size. Full bleed painted background, no border, no icon, no text, letters or stamps, no weapons shown.
+```
+
+### 연무장 (works-training)
+
+```text
+Use case: stylized-concept. Use the FIRST reference from our own game to match its exquisite cinematic traditional Korean ink wash painting, rich mineral pigments, navy dusk shadows and orange/golden glowing lanterns and buildings. Use SECOND reference as structure reference. Create a new wide full-bleed 3:1 panoramic view of one place during the blue hour in this same mountainside sect. A magnificent open-sided wooden martial arts training hall at sunset, the centerpiece is a larger elegant reinforced version of the original timber platform, red posts, heavy blue swept tile roof and a traditional wooden practice dummy under it, a couple of tiny figures training in the court. Sunbeams through maple leaves and motes of gold. Place the building clearly and prominently at 74% horizontal, 51% vertical, fit it inside the RIGHT HALF with enough margin around roof and door, favor a slightly off-center frontal view. Keep the left third dark misty blue mountains with little detail for UI to be added later. Beautiful high contrast, refined ink drawing. No letters, no text, no signs, no stamps, no frame, no interface or borders.
+```
+
+### 표국 (works-escort)
+
+```text
+Use case: stylized-concept. Use the FIRST reference from our own game to match its exquisite cinematic traditional Korean ink wash painting, rich mineral pigments, navy dusk shadows and orange/golden glowing lanterns and buildings. Use SECOND reference as structure reference. Create a new wide full-bleed 3:1 panoramic view of one place during the blue hour in this same mountainside sect. A busy fortified traditional courier depot by the river, the centerpiece is the upgraded version of the original closed timber double gates under a dark tiled roof, a golden swallowtail pennant without writing on top. A loaded wooden wagon, tied bundles and chestnut horses in front of it, red lanterns swaying in wind, distant moonlit bridge, richly lit windows. Place the building clearly and prominently at 74% horizontal, 51% vertical, fit it inside the RIGHT HALF with enough margin around roof and door, favor a slightly off-center frontal view. Keep the left third dark misty blue mountains with little detail for UI to be added later. Beautiful high contrast, refined ink drawing. No letters, no text, no signs, no stamps, no frame, no interface or borders.
+```
+
+### 폐관실 (works-seclusion)
+
+```text
+Use case: stylized-concept. Use the FIRST reference from our own game to match its exquisite cinematic traditional Korean ink wash painting, rich mineral pigments, navy dusk shadows and orange/golden glowing lanterns and buildings. Use SECOND reference as structure reference. Create a new wide full-bleed 3:1 panoramic view of one place during the blue hour in this same mountainside sect. A secluded meditation sanctuary carved into a huge dark granite boulder. The centerpiece is the original rounded split stone double door with a bronze ring and an intricate glowing circular inlay, among granite cliffs below an elegant windswept pine. An ornate small tiled eave, two glowing hanging lanterns, moss, thin waterfall, pale jade river mist at night. Place the building clearly and prominently at 74% horizontal, 51% vertical, fit it inside the RIGHT HALF with enough margin around roof and door, favor a slightly off-center frontal view. Keep the left third dark misty blue mountains with little detail for UI to be added later. Beautiful high contrast, refined ink drawing. No letters, no text, no signs, no stamps, no frame, no interface or borders.
+```
+
+## 쉰째 묶음 재화와 행동과 상단 산수
+
+2026-12-12 · 1.72.0 · 내장 ImageGen으로 기준 그림 없이 네 장을 새로 생성했다. 첫 세 장은 투명 배경, 마지막은 불투명 배경이다. 그림에 글자를 넣지 않고 이름과 수치, 남은 초는 게임에서 표시한다.
+
+| 쓰임새 | 원본 | 게임 파일 |
+| --- | --- | --- |
+| 내공·명성·은자·근골 | [resources-mortal.png](../../art/raw/resources-mortal.png) | [resources-mortal.webp](../../public/assets/resources-mortal.webp) |
+| 영력·영근·선골·향화 | [resources-heaven.png](../../art/raw/resources-heaven.png) | [resources-heaven.webp](../../public/assets/resources-heaven.webp) |
+| 호흡 가속·도전·절초·돌파 | [actions-crest.png](../../art/raw/actions-crest.png) | [actions-crest.webp](../../public/assets/actions-crest.webp) |
+| 상단의 산수 | [head-mountains.png](../../art/raw/head-mountains.png) | [head-mountains.webp](../../public/assets/head-mountains.webp) |
+
+투명 원화 세 장의 순서는 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래다. `tools/art/landscapes.ts`가 네 칸이 든 1,254×1,254 원화를 256×256으로 줄인다. 한 칸이 128×128이고 `src/ui/hud.css`에서 각 칸의 위치를 지정한다. 상단 배경은 2,172×724에서 1,600×533으로 줄였다. [실제 화면과 그림이 늦을 때의 처리](../main-hud.md)도 함께 살펴본다.
+
+### 내공·명성·은자·근골 (resources-mortal)
+
+```text
+Use case: game-asset. Produce ONE transparent-background 2x2 ATLAS SPRITE SHEET of EXACTLY FOUR small Korean martial fantasy RPG UI icons for the same game. Square canvas. Four independent perfectly centered icons on an even 2 by 2 grid, centers at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each icon fills about 78 percent of its own square. Leave a generous FULLY TRANSPARENT empty gutter crossing the middle of the whole sheet and clear outside margins. No touching, no clipping, no cast shadows, no background pixels, no frames or interface panels, no typography, letters, numbers, labels, stamps or calligraphy. Hand painted exquisite East Asian mineral gouache and ink, sculpted forms with a convincing jewel sheen, deep yet clean dark silhouettes and bright rim highlights, edged with fine antique gold. Strong clear simplified silhouettes legible at 32px, like precious treasures from a premium Korean wuxia game, harmonious in shape and visual weight. Real alpha channel. Top left: glossy sapphire blue glowing pearl with a large white spiraling wisp of energy and cobalt curling clouds like a breaking wave with golden tips, a rich vivid BLUE motif, the icon of qi. Top right: golden round relief reputation medal with a tiny rising mountain engraved in gold, tied with rich RED knotted silk cord and short red tassel, bold readable circle at slight tilt. Bottom left: THREE bright polished SILVER boat-shaped ancient sycee ingots, one large one in front and two behind, icy silver with subtle blue shadows. Bottom right: one sturdy diagonal single stylized AMBER colored carved bone talisman with rounded ends representing constitution, bound with a simple deep brown leather cord in the middle and narrow golden bands, dry, completely smooth, no gore.
+```
+
+### 영력·영근·선골·향화 (resources-heaven)
+
+```text
+Use case: game-asset. Produce ONE transparent-background 2x2 ATLAS SPRITE SHEET of EXACTLY FOUR small Korean martial fantasy RPG UI icons for the same game. Square canvas. Four independent perfectly centered icons on an even 2 by 2 grid, centers at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each icon fills about 78 percent of its own square. Leave a generous FULLY TRANSPARENT empty gutter crossing the middle of the whole sheet and clear outside margins. No touching, no clipping, no cast shadows, no background pixels, no frames or interface panels, no typography, letters, numbers, labels, stamps or calligraphy. Hand painted exquisite East Asian mineral gouache and ink, sculpted forms with a convincing jewel sheen, deep yet clean dark silhouettes and bright rim highlights, edged with fine antique gold. Strong clear simplified silhouettes legible at 32px, like precious treasures from a premium Korean wuxia game, harmonious in shape and visual weight. Real alpha channel. Top left: glowing amethyst violet pearl with wisps of lilac flame curling around its base, gold filigree on side, very PURPLE, represents celestial energy. Top right: tiny emerald jade sapling with three plump pointed green jade leaves, fine glowing GOLD roots embracing a small teal gemstone, spirit root. Bottom left: an exquisite single stylized ivory-white bone amulet with rounded knuckle ends angled toward upper right, bound with thin gold rings and decorated with small white and gold stylized angelic feather wings. Bottom right: a tiny antique bronze round three-footed incense burner with two raised handles and an elegant pink-magenta plume of smoke curling above it.
+```
+
+### 호흡 가속·도전·절초·돌파 (actions-crest)
+
+```text
+Use case: game-asset. Produce ONE transparent-background 2x2 ATLAS SPRITE SHEET of EXACTLY FOUR small Korean martial fantasy RPG UI icons for the same game. Square canvas. Four independent perfectly centered icons on an even 2 by 2 grid, centers at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each icon fills about 78 percent of its own square. Leave a generous FULLY TRANSPARENT empty gutter crossing the middle of the whole sheet and clear outside margins. No touching, no clipping, no cast shadows, no background pixels, no frames or interface panels, no typography, letters, numbers, labels, stamps or calligraphy. Hand painted exquisite East Asian mineral gouache and ink, sculpted forms with a convincing jewel sheen, deep yet clean dark silhouettes and bright rim highlights, edged with fine antique gold. Strong clear simplified silhouettes legible at 32px, like precious treasures from a premium Korean wuxia game, harmonious in shape and visual weight. Real alpha channel. These are four different uniquely shaped command emblems, each bright against a dark midnight blue button. Top left: an ice BLUE glowing seated meditation silhouette with folded legs, centered in a curling little turquoise aura and two golden wisps. Top right: an iconic RED silk triangular waving tournament flag with gold trim and simple sun emblem on a short tilted golden pole, bold striking silhouette. Bottom left: a golden-orange stylized fiery phoenix in a tight spiral with head in profile, prominent eye and beak, flame feathered wings forming a curving S. Bottom right: bright golden sun rising above a single sharp emerald mountain peak with rays, floating on a couple of ivory and gold clouds, symbol of transcendence.
+```
+
+### 상단의 산수 (head-mountains)
+
+```text
+Use case: stylized-concept. An extremely wide 4:1 full-bleed decorative Korean landscape painted on near-black deep ink navy blue lacquer silk for the resource header of an exquisite historical wuxia game. Understated and dark. The lower third has layered graphite and subtle midnight-blue ridges of jagged East Asian mountains, interwoven calm wisps of mist outlined with feather-thin, refined hand painted lines of antique muted bronze-gold leaf. At the extreme left and right edges, a few delicate windswept branches of a Korean pine in restrained dark gold ink. Upper two thirds are almost uniform very dark midnight blue with extremely faint silk texture. Tone-on-tone, no bright contrast, no white. Keep natural simple elegant silhouette. No people or animals, no moon or sun, no structures or lights, no embossed plaques, no borders, no HUD, no text, no symbols, no typography, no stamps.
+```
+
+## 쉰한째 묶음 봉인된 무공서와 승리의 학과 수련길
+
+2026-12-12 · 1.73.0 · 내장 ImageGen으로 기준 그림 없이 불투명 배경의 원화 세 장을 새로 생성했다. 승리 그림의 가운데는 어둡게 비워 두고, 수련길은 남은 높이에 따라 아래에서부터 보여 준다. 이름과 보상은 게임이 따로 적는다.
+
+| 쓰임새 | 원본 | 게임 파일 | 크기 |
+| --- | --- | --- | --- |
+| 봉인된 무공서 | [manual-bound.png](../../art/raw/manual-bound.png) | [manual-bound.webp](../../public/assets/manual-bound.webp) | 400×400 |
+| 승리의 학 | [victory-crane.png](../../art/raw/victory-crane.png) | [victory-crane.webp](../../public/assets/victory-crane.webp) | 960×320 |
+| 수련길 | [practice-valley.png](../../art/raw/practice-valley.png) | [practice-valley.webp](../../public/assets/practice-valley.webp) | 720×720 |
+
+변환은 `tools/art/landscapes.ts`에서 한다. [무공 개방과 비무 승리](../practice-and-victory.md)에서 미리 보는 한 권의 선택과 승리 알림의 순서를 확인할 수 있다.
+
+### 봉인된 무공서 (manual-bound)
+
+```text
+Use case: game-asset. Paint a single antique secret martial arts manual FRONT COVER texture, perfectly square, full-bleed edge to edge, orthographic directly facing us. The whole canvas IS the cover, dyed midnight indigo blue handwoven silk with an exquisite FINE almost tone on tone jacquard of layers of blue mountains in mist, wispy Korean cloud motifs and faint flecks of gold. In its exact center, one beautiful medium sized closed ornate traditional Korean brass padlock, a clearly readable curved shackle and simple round antique gold lock body with subtle scalloped rim, a single deep keyhole and very few tasteful carved details, fastened onto a fine horizontal burgundy silk cord running to both edges of the cover, with a small hanging dark red knotted tassel. The lock and tassel occupy about the middle 35 percent of the width and 60 percent of the height. The deep blue cloth extends out to all edges. Carefully controlled contrast, richly illustrated East Asian ink and mineral gouache for a polished Korean fantasy game, soft highlights in gold, convincing shallow shadows on the silk. Top down flat. Keep the central silhouette of the lock clear and elegant, legible even at 96px. No writing, no symbols, no glyphs or characters, no scenery outside of the cover, no perspective, no surrounding objects, no UI, no white edges, no border or frame.
+```
+
+### 승리의 학 (victory-crane)
+
+```text
+Use case: game-asset. An extremely wide full bleed 3:1 traditional East Asian silk banner painting with a dark lacquer NIGHT BLUE ground, refined antique gold leaf mineral lines and a single graceful white red-crowned crane ascending at the far RIGHT, beak facing left. A stylized spray of golden-eaved pine and sparse vermilion maple leaves extends inward from the far LEFT edge. Restrained gold-edged clouds curl from the two edges, flowing like mist; a few scattered gold dust flecks. The bird fits fully in the RIGHTMOST quarter only, in front of a small gold sun disk. Keep the entire MIDDLE 56 percent of the canvas very dark deep indigo, nearly solid dark velvety ink and subtly textured, totally free of bright gold lines, so we can overlay type there later. Harmonious beautifully detailed traditional Korean ink and mineral pigment brush painting, impactful silhouette readable at miniature size, sumptuous refined celebratory color. Flat illustration, edge to edge, no framing, no text, no letters, no calligraphy, no stamps, no symbols, no UI, no borders.
+```
+
+### 수련길 (practice-valley)
+
+```text
+Use case: stylized-concept. Create a square full bleed exquisite Korean ink wash landscape on warm pale cream hanji paper for the footer of an original Korean martial arts game journal. A single tiny ink-blue robed young ADULT martial arts apprentice shown in back view at the lower RIGHT of center walks up a stone mountain trail toward a distant small ancient Korean pavilion glowing with the first amber sunlight on a lower left cliff across a sea of warm mist. Blue-gray and jade shaded layered peaks, a beautifully silhouetted dark pine arching inward in the bottom right corner, a few red maple leaves, soft peach sunrise. Reward close inspection with exquisite atmospheric brushwork, mineral pigment, broken ink texture and delicate hairline details. Composition MUST stay bottom heavy, all important elements, including the apprentice, the trail and the pavilion are in the BOTTOM 45 percent of the page, the top HALF fades to almost blank warm CREAM paper, faint distant peaks dissolve upward into white mist. Tranquil sense of beginning a long journey. Only this landscape painting with no frame, no scroll, no text, no letters, no calligraphy, no seals or marks, no UI.
+```
+
+## 쉰두째 묶음 천하오절과 태고 야차의 결전지
+
+2026-12-12 · 1.74.0 · 내장 ImageGen으로 참조 이미지 없이 불투명 배경 여섯 장을 각각 새로 생성했다. 아래에 원본과 게임용 파일, 실제로 사용한 최종 프롬프트를 남긴다. 원본 PNG는 2172×724이고 [풍경 변환 도구](../../tools/art/landscapes.ts)로 가로 1800, 품질 84, effort 6의 WebP를 만든다. 자세, 기상 효과와 글씨는 게임에서 별도로 그린다. 구도와 확인 화면은 [결전지와 비무 동작](../boss-arenas.md)에 있다.
+
+| 쓰임새 | 원본 | 게임 파일 |
+| --- | --- | --- |
+| 도왕 · 단풍 고개 | [arena-king.png](../../art/raw/arena-king.png) | [arena-king.webp](../../public/assets/arena-king.webp) |
+| 창성 · 비취 폭포 | [arena-star.png](../../art/raw/arena-star.png) | [arena-star.webp](../../public/assets/arena-star.webp) |
+| 권황 · 금종대 | [arena-emperor.png](../../art/raw/arena-emperor.png) | [arena-emperor.webp](../../public/assets/arena-emperor.webp) |
+| 마존 · 홍월루 | [arena-lord.png](../../art/raw/arena-lord.png) | [arena-lord.webp](../../public/assets/arena-lord.webp) |
+| 검신 · 설운봉 | [arena-sage.png](../../art/raw/arena-sage.png) | [arena-sage.webp](../../public/assets/arena-sage.webp) |
+| 태고 야차 · 천식대 | [arena-yaksha.png](../../art/raw/arena-yaksha.png) | [arena-yaksha.webp](../../public/assets/arena-yaksha.webp) |
+
+### 도왕 · 단풍 고개 (arena-king)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. An autumn maple high mountain pass at sunrise. A round glowing orange sun, gold and salmon skies above flowing ribbons of ivory mountain mist, craggy granite pinnacles. A single beautiful ancient dark timber pavilion framed by red maples on the upper left cliff, a long magical stone stairway emerging from warm mist at the exact center, soft pale distant depths. A dramatic bough of scarlet maple leaves framing the upper right corner. Pale honey-colored granite terrace, just a few fallen red maple leaves along its edges. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+### 창성 · 비취 폭포 (arena-star)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. Jade bamboo gorge after a rain. Many layered, elegant turquoise blue waterfalls plunge over mossy stone cliffs in the center, their white vertical ribbons glowing in a backlit opening in the tree canopy. A fine arched mossy stone bridge in the misty middle distance centered above the arena. Deep emerald bamboo stalks and airy leaves framing the extreme edges. Rich verdigris and malachite pigments in the shadows, radiant shafts of sunlight, misty ivory light over a damp pale gray-green slate arena floor. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+### 권황 · 금종대 (arena-emperor)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. A high monastery terrace, in a breathtaking warm ochre and amber gorge with shafts of late afternoon sunlight in haze. Two enormous traditional Korean weathered stone guardian lions carved into cliff niches at the far left and far right edges gaze inward, subtle cracks, moss and gold tracery. In the distance at the center is a huge round ancient ceremonial bronze temple bell under an open pagoda roof, silhouetted through bright gold mist. Crimson streamers at the top edges only. A pale sandstone terrace, modest carved golden floor patterns at its edge. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+### 마존 · 홍월루 (arena-lord)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. The valley of ten thousand lanterns at night. A dramatic crimson blood moon centered high over misty layers of dark midnight blue mountains. Many tiny orange pin lights of a Korean town in the distant valley below. A graceful sweeping tiled monastery roof, hanging vermilion paper lanterns, and a great dark windswept pine framing the extreme left. A pagoda tower on the far right hillside. Fiery scarlet and gold against ink-blue. In the middle ground a band of light apricot moonlit mist, to separate the characters. The terrace is pale blue-gray moonlit flagstones with subtle reflected amber glow. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+### 검신 · 설운봉 (arena-sage)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. The highest summit of a mountain range, a realm of pure stillness in snow. An extraordinary spectacular jagged snowy peak rises at center above a billowing ocean of pale ivory clouds, glacial blue shadows in the rock, glowing pale gold morning sky with a few tiny flying cranes. Framed by dramatic snow-laden gnarled black Korean pine branches high at far left, at far right a distant solitary snowbound hermitage on a cliff. Delicate refined negative space. Pale snowy ground, almost white, a few fine gray blue stone grooves disappearing under snow. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+### 태고 야차 · 천식대 (arena-yaksha)
+
+```text
+Use case: game-asset. Paint ONE ultra-wide 3:1 full-bleed landscape, an empty side-view arena background for a premium Korean martial arts fantasy game. A beautiful traditional Korean ink and color landscape painting on subtly textured warm hanji paper, meticulous fine brush outlines, rich mineral pigments, atmospheric depth and luminous wet-on-wet ink washes. Epic widescreen compositional rhythm with cinematic light. The outer edge of heaven. An awe inspiring celestial eclipse with a black center and brilliant molten gold corona in a violet twilight sky, centered horizontally and about a third down the image, above an ocean of rolling luminous lavender and pearl clouds and surreal distant floating mountains with sacred temples at their tips. Colossal half-ruined carved jade gate pillars with delicate streaks of gold at the far left and far right, jade light and distant slivers of turquoise aurora. Sapphire and violet mineral colors. Pale blue white mist above a flat luminous ivory jade terrace subtly inlaid with fine weathered gold lines. Layout critical: absolutely level, straight-on side view. The bottom 23 percent of the entire frame MUST be the unbroken, completely empty FLAT stone training platform underfoot stretching from left edge to right edge in the foreground, its distant horizontal edge at y=77%. Leave the playable area in the middle 60 percent of the scene, especially y=48-78%, quiet, pale and misty to make dark character silhouettes readable later. Frame from the far sides and leave the center open. No steps or objects on the fighting platform. No people, no fighters, no characters, no animals on the platform, no weapons, no writing, no letters, no seals, no signs, no borders, no UI.
+```
+
+## 쉰셋째 묶음 경지별 의상과 맞수의 두 자세
+
+2026-12-12 · 1.75.0 · 내장 ImageGen의 투명 배경 모드에서 기존 원화를 참조해 맞수 동작 여섯 장과 초상 두 장을 생성했다. 주인공의 네 자세는 같은 모드의 이미지 편집으로 의상 일곱 벌을 제작했다. 아래에 입력 그림과 실제 최종 프롬프트, 생성 원본과 게임 파일을 기록한다. 열다섯 장 모두 투명 PNG다. [가공 도구](../../tools/art/process.ts)의 `--realms-only`로 인물을 분리하면 WebP 47장과 무대의 그림 정보가 갱신된다. [결과와 동작 확인](../realm-wardrobe.md)
+
+| 인물 | 입력 | 생성 원본 | 게임 파일 |
+| --- | --- | --- | --- |
+| 도왕 | [foe-final-0.webp](../../public/assets/foe-final-0.webp) | [rival-action-king.png](../../art/raw/rival-action-king.png) | [공격](../../public/assets/rival-action-king-attack.webp) · [인사](../../public/assets/rival-action-king-bow.webp) |
+| 창성 | [foe-final-1.webp](../../public/assets/foe-final-1.webp) | [rival-action-star.png](../../art/raw/rival-action-star.png) | [공격](../../public/assets/rival-action-star-attack.webp) · [인사](../../public/assets/rival-action-star-bow.webp) |
+| 권황 | [foe-final-2.webp](../../public/assets/foe-final-2.webp) | [rival-action-emperor.png](../../art/raw/rival-action-emperor.png) | [공격](../../public/assets/rival-action-emperor-attack.webp) · [인사](../../public/assets/rival-action-emperor-bow.webp) |
+| 마존 | [foe-final-3.webp](../../public/assets/foe-final-3.webp) | [rival-action-lord.png](../../art/raw/rival-action-lord.png) | [공격](../../public/assets/rival-action-lord-attack.webp) · [인사](../../public/assets/rival-action-lord-bow.webp) |
+| 검신 | [foe-final-4.webp](../../public/assets/foe-final-4.webp) | [rival-action-sage.png](../../art/raw/rival-action-sage.png) | [공격](../../public/assets/rival-action-sage-attack.webp) · [인사](../../public/assets/rival-action-sage-bow.webp) |
+| 태고 야차 | [foe-immortal-3-tough.webp](../../public/assets/foe-immortal-3-tough.webp) | [rival-action-yaksha.png](../../art/raw/rival-action-yaksha.png) | [공격](../../public/assets/rival-action-yaksha-attack.webp) · [인사](../../public/assets/rival-action-yaksha-bow.webp) |
+| 초절정 · 자란 도포 | [hero-9-sheet.png](../../art/raw/hero-9-sheet.png) | [hero-11-sheet.png](../../art/raw/hero-11-sheet.png) | [좌선](../../public/assets/hero-11-meditate.webp) · [대기](../../public/assets/hero-11-stance.webp) · [공격](../../public/assets/hero-11-attack.webp) · [피격](../../public/assets/hero-11-hit.webp) |
+| 현경 · 청송 도포 | [hero-9-sheet.png](../../art/raw/hero-9-sheet.png) | [hero-12-sheet.png](../../art/raw/hero-12-sheet.png) | [좌선](../../public/assets/hero-12-meditate.webp) · [대기](../../public/assets/hero-12-stance.webp) · [공격](../../public/assets/hero-12-attack.webp) · [피격](../../public/assets/hero-12-hit.webp) |
+| 축기 · 월영 선의 | [hero-9-sheet.png](../../art/raw/hero-9-sheet.png) | [hero-13-sheet.png](../../art/raw/hero-13-sheet.png) | [좌선](../../public/assets/hero-13-meditate.webp) · [대기](../../public/assets/hero-13-stance.webp) · [공격](../../public/assets/hero-13-attack.webp) · [피격](../../public/assets/hero-13-hit.webp) |
+| 금단 · 금오 선의 | [hero-9-sheet.png](../../art/raw/hero-9-sheet.png) | [hero-14-sheet.png](../../art/raw/hero-14-sheet.png) | [좌선](../../public/assets/hero-14-meditate.webp) · [대기](../../public/assets/hero-14-stance.webp) · [공격](../../public/assets/hero-14-attack.webp) · [피격](../../public/assets/hero-14-hit.webp) |
+| 화신 · 벽련 법의 | [hero-10-sheet.png](../../art/raw/hero-10-sheet.png) | [hero-15-sheet.png](../../art/raw/hero-15-sheet.png) | [좌선](../../public/assets/hero-15-meditate.webp) · [대기](../../public/assets/hero-15-stance.webp) · [공격](../../public/assets/hero-15-attack.webp) · [피격](../../public/assets/hero-15-hit.webp) |
+| 합체 · 창룡 법의 | [hero-10-sheet.png](../../art/raw/hero-10-sheet.png) | [hero-16-sheet.png](../../art/raw/hero-16-sheet.png) | [좌선](../../public/assets/hero-16-meditate.webp) · [대기](../../public/assets/hero-16-stance.webp) · [공격](../../public/assets/hero-16-attack.webp) · [피격](../../public/assets/hero-16-hit.webp) |
+| 도겁 · 뇌운 법의 | [hero-10-sheet.png](../../art/raw/hero-10-sheet.png) | [hero-17-sheet.png](../../art/raw/hero-17-sheet.png) | [좌선](../../public/assets/hero-17-meditate.webp) · [대기](../../public/assets/hero-17-stance.webp) · [공격](../../public/assets/hero-17-attack.webp) · [피격](../../public/assets/hero-17-hit.webp) |
+| 초절정부터 금단 | [portraits-growth-sheet.png](../../art/raw/portraits-growth-sheet.png) | [portraits-river-sheet.png](../../art/raw/portraits-river-sheet.png) | [초절정](../../public/assets/portrait-11.webp) · [현경](../../public/assets/portrait-12.webp) · [축기](../../public/assets/portrait-13.webp) · [금단](../../public/assets/portrait-14.webp) |
+| 화신부터 도겁 | [portraits-growth-sheet.png](../../art/raw/portraits-growth-sheet.png) | [portraits-cloud-sheet.png](../../art/raw/portraits-cloud-sheet.png) | [화신](../../public/assets/portrait-15.webp) · [합체](../../public/assets/portrait-16.webp) · [도겁](../../public/assets/portrait-17.webp) |
+
+### rival-action-king
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The sable-brown sovereign in a fur mantle, black square beard and ornate topknot has taken a powerful wide step to screen RIGHT, shoulders low in a resolute forward sweep, the same single broad curved silver blade in front, hem fanning out behind, golden lion buckle visible. In the second pose the single curved blade is held down at his side. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### rival-action-star
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The agile olive-green, brown-armored warrior with neat mustache lunges into empty space on the RIGHT, weight in a long low stride, his single long red-tasselled spear has a strong, rising diagonal silhouette pointing RIGHT, robes streaming back. In the second pose with head bowed, the same spear rests at a low diagonal beside him, not vertically. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### rival-action-emperor
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The athletic white-bearded grandmaster in ochre-gold with cream trousers is low and grounded in a dynamic wide rightward step, one powerful foreshortened fist extended toward screen RIGHT, other arm gathered close. Both fists unarmed, loose cloth sweeps backward. In the second pose he respectfully joins his hands. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### rival-action-lord
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The proud young sorcerer with flowing long black hair has thrown one wide crimson sleeve and outstretched open palm dramatically toward screen RIGHT, other hand gathered near waist, entire robe billowing back like a crimson wing. No props. In the second pose the sleeves settle around him. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### rival-action-sage
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The serene elderly sage with long white hair and frost-white blue robes glides toward screen RIGHT in a sweeping low stride, his long straight silver blade out in front of him toward screen RIGHT, white hair and pale blue sleeves trailing left. In the second pose he holds his single blade lowered beside him. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### rival-action-yaksha
+
+```text
+Use case: game-asset. Image 1 is the reference for the SAME original Korean fantasy game character. Create ONE horizontal 2:1 sprite atlas with two full-body action drawings on a truly transparent background. Use two equal square cells side by side, no cell borders. Exactly one figure in each half. Keep a completely transparent vertical gutter through the middle 8% of the entire image. BOTH face to the RIGHT as in the reference, strict side view, feet on the same horizontal baseline. Match the reference faithfully: exact identity, proportions, costume motifs, accessories, muted mineral colors, crisp fine dark ink outlines and hand painted cel shading. Left cell = an active powerful movement. Right cell = the same individual has yielded in a sparring match, down on one knee, head lowered with dignity and torso bowed towards the RIGHT; visibly shorter silhouette, same scale and head size. The giant slate-grey horned guardian with a long white beard, bronze lion shoulder armor and torn red cloak surges forward toward screen RIGHT, lowered shoulders, bringing his single massive dark bronze ceremonial club in a broad dynamic arc to the RIGHT. In the second pose the club rests near the ground. Preserve the face, horns and striking mass. Keep the entire extremities, clothes and props of each figure well within their own half with clear transparent space around, full feet visible. Both characters are adults. No other figures. No floor, shadows, landscape, background, effects, speed lines, blood, lettering, text, symbols, border, or watermark.
+```
+
+### hero-11-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Royal aubergine purple flowing robes with silver orchid embroidery, pale lilac lapels, dark cord belt, fully black hair and a thin silver pin, no white hair. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-12-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Deep pine-green robe with golden pine branches, mist-green sleeves and ivory lapels, a jade hairpin, fully black hair with fine ash-grey temples. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-13-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Soft lavender silk outer robe with midnight violet lapels, silver crescent moons and flowing clouds, dark sash, long midnight-black hair with pale lavender tie, a small silver tiara. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-14-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Rich amber-gold robe with red sunbird embroidery, black lapels and vermilion sash. Black hair with two streaks of white and a modest golden hair crown with a red stone. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-15-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Jade-green and ivory robes with large pale pink lotus petals embroidered at the layered shoulder mantle and cuffs, a jade lotus crown, long black hair with a silver forelock. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-16-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Rich cobalt blue robe with silver dragon embroidery, dark blue scaled shoulder mantle with gold edge, moon-silver crown with blue jewel, long dark grey hair streaked with silver. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### hero-17-sheet
+
+```text
+Use case: stylized-concept. Image 1 is the edit target: the transparent 4-pose sprite atlas of our original Korean fantasy game protagonist. Repaint COSTUME ONLY. Keep exactly the same handsome adult Korean man's identity, poses, proportions, expressions, hair shape, props, full body silhouette in each of the FOUR poses. All four wear the SAME new costume. Deep ink-purple and charcoal silk robe with luminous silver lightning embroidery at the hems, black feathered shoulder mantle with gold piping, amethyst gold crown, long silver white hair. Preserve this exact exquisite dark ink outline and traditional hand-painted colored ink rendering, readable at small scale. Single wide landscape 2:1 canvas. FOUR separate figures in one single horizontal row on a shared baseline, identical to the reference from left to right: cross-legged meditation, standing ready, moving in a wide action pose, recoiling. Each body faces RIGHT. Leave a clear gap of fully transparent air between EVERY figure at ALL points, at least 30px of space between the nearest tips, hair, hem, feet or props. Scale all four down a little to fit, leaving adequate top and bottom space. Entire figures with feet and all props visible. Genuine transparent background, no scenery or shadow, checkerboard, text, borders, aura, effects or labels.
+```
+
+### portraits-river-sheet
+
+```text
+Use case: game-asset. Image 1 is the reference sheet for the face, pose and illustration technique. Draw exactly FOUR distinct waist-up portraits of the SAME handsome young adult Korean man in different outfits for our original game. One wide landscape 5:2 sprite atlas with ALL busts in a single horizontal row, all looking to screen RIGHT in the same three-quarter angle, like the reference, identical expression and face. Draw at the same scale throughout, hair crowns to waists on matching baselines. Leave a generous clear vertical gutter of TRANSPARENT SPACE between every pair of busts from top to bottom. Ordered left to right: 1) Royal aubergine purple flowing robes with silver orchid embroidery, pale lilac lapels, dark cord belt, fully black hair and a thin silver pin, no white hair. 2) Deep pine-green robe with golden pine branches, mist-green sleeves and ivory lapels, a jade hairpin, fully black hair with fine ash-grey temples. 3) Soft lavender silk outer robe with midnight violet lapels, silver crescent moons and flowing clouds, dark sash, long midnight-black hair with pale lavender tie, a small silver tiara. 4) Rich amber-gold robe with red sunbird embroidery, black lapels and vermilion sash. Black hair with two streaks of white and a modest golden hair crown with a red stone. Preserve these specific outfits, the fine traditional ink outlines and hand painted mineral color washes. Keep every headpiece fully in frame, trim all busts at the waist. Real transparent background with alpha. No overlap of adjacent busts or hairs. No lettering, borders, shadows, scenery, props, labels or effects.
+```
+
+### portraits-cloud-sheet
+
+```text
+Use case: game-asset. Image 1 is the reference sheet for the face, pose and illustration technique. Draw exactly THREE distinct waist-up portraits of the SAME handsome young adult Korean man in different outfits for our original game. One wide landscape 2:1 sprite atlas with ALL busts in a single horizontal row, all looking to screen RIGHT in the same three-quarter angle, like the reference, identical expression and face. Draw at the same scale throughout, hair crowns to waists on matching baselines. Leave a generous clear vertical gutter of TRANSPARENT SPACE between every pair of busts from top to bottom. Ordered left to right: 1) Jade-green and ivory robes with large pale pink lotus petals embroidered at the layered shoulder mantle and cuffs, a jade lotus crown, long black hair with a silver forelock. 2) Rich cobalt blue robe with silver dragon embroidery, dark blue scaled shoulder mantle with gold edge, moon-silver crown with blue jewel, long dark grey hair streaked with silver. 3) Deep ink-purple and charcoal silk robe with luminous silver lightning embroidery at the hems, black feathered shoulder mantle with gold piping, amethyst gold crown, long silver white hair. Preserve these specific outfits, the fine traditional ink outlines and hand painted mineral color washes. Keep every headpiece fully in frame, trim all busts at the waist. Real transparent background with alpha. No overlap of adjacent busts or hairs. No lettering, borders, shadows, scenery, props, labels or effects.
+```
+
+## 쉰넷째 묶음 산문의 사계와 전각과 제자
+
+2026-12-12 · [산문에서의 증축과 제자의 일상](../sect-courtyard.md)
+
+내장 ImageGen으로 직접 생성했다. 전각과 제자의 일곱 원화는 각 항목에 표시한 기존 게임 그림 한 장을 참고한 투명 배경 모드다. 네 계절의 풍경은 입력 그림 없이 불투명 배경 모드로 생성했다. 아래에 생성 시 전달한 최종 프롬프트를 그대로 싣는다.
+
+`tools/art/process.ts --yard-only`가 원화의 투명한 틈에서 칸을 나누고 `src/stage/sprites.json`에 게임용 파일과 크기를 적는다. `tools/art/landscapes.ts --yard-only`는 산문의 사계를 너비 1,800픽셀의 WebP로 만든다. 두 작업은 `npm run art`에도 포함된다.
+
+### yard-training-sheet
+
+[참고 그림](../../public/assets/hall-training.webp) · [원본](../../art/raw/yard-training-sheet.png) · [1레벨](../../public/assets/yard-training-1.webp) · [5레벨](../../public/assets/yard-training-2.webp) · [10레벨](../../public/assets/yard-training-3.webp)
+
+```text
+Use case: game-asset. Image 1 is design reference for this original Korean martial arts school. Create ONE extremely wide landscape 3:1 transparent sprite sheet containing exactly THREE separate complete upgrade levels of the SAME building in one horizontal row from simple to grand, traditional Korean and Chinese historical architectural styles, front elevation at ground level, straight-on like the reference, NOT isometric. An OPEN practice pavilion, warm cinnabar-red timber columns, charcoal-blue tile roof, wood plank floor, warm brass lanterns and a simple wooden practice dummy, with empty area inside. First a simple open shelter, second lantern-lit dojo with two layers of eaves and a red pennant, third a magnificent and TALL double-storey training hall with an open practice deck, ornate golden ridge, red and gold hanging banners. Each building should be beautifully detailed authentic colorful ink and watercolor game art, mineral pigments and delicate dark outlines, warm morning light. Each should be about the SAME WIDTH, later versions taller, with lots of clear empty transparent space above smaller buildings. Three approximately square cells with no dividers, all on same baseline. Keep a clean vertical transparent gutter of at least 60 px between each building, every roof corner, step and flag entirely visible and separated. Draw each as a single connected silhouette. True transparent background. No backdrop, grounds, landscape, people, scenery, shadow on ground, frames, text, signage, ideograms or labels.
+```
+
+### yard-escort-sheet
+
+[참고 그림](../../public/assets/hall-escort.webp) · [원본](../../art/raw/yard-escort-sheet.png) · [1레벨](../../public/assets/yard-escort-1.webp) · [5레벨](../../public/assets/yard-escort-2.webp) · [10레벨](../../public/assets/yard-escort-3.webp)
+
+```text
+Use case: game-asset. Image 1 is design reference for this original Korean martial arts school. Create ONE extremely wide landscape 3:1 transparent sprite sheet containing exactly THREE separate complete upgrade levels of the SAME building in one horizontal row from simple to grand, traditional Korean and Chinese historical architectural styles, front elevation at ground level, straight-on like the reference, NOT isometric. An ancient mountain courier lodge with a deep-blue silk flag, gated entrance in rich dark umber wood with golden ring handles, jade glazed tiles, neatly stacked luggage chests and rolled goods. First a humble single gate lodge, second a stout trading post with vivid blue pennants and a second raised roof, third a grand TALL two-storey gatehouse with large indigo gold banners, glowing paper lanterns, freight chests and golden eaves. Each building should be beautifully detailed authentic colorful ink and watercolor game art, mineral pigments and delicate dark outlines, warm morning light. Each should be about the SAME WIDTH, later versions taller, with lots of clear empty transparent space above smaller buildings. Three approximately square cells with no dividers, all on same baseline. Keep a clean vertical transparent gutter of at least 60 px between each building, every roof corner, step and flag entirely visible and separated. Draw each as a single connected silhouette. True transparent background. No backdrop, grounds, landscape, people, scenery, shadow on ground, frames, text, signage, ideograms or labels.
+```
+
+### yard-seclusion-sheet
+
+[참고 그림](../../public/assets/hall-seclusion.webp) · [원본](../../art/raw/yard-seclusion-sheet.png) · [1레벨](../../public/assets/yard-seclusion-1.webp) · [5레벨](../../public/assets/yard-seclusion-2.webp) · [10레벨](../../public/assets/yard-seclusion-3.webp)
+
+```text
+Use case: game-asset. Image 1 is design reference for this original Korean martial arts school. Create ONE extremely wide landscape 3:1 transparent sprite sheet containing exactly THREE separate complete upgrade levels of the SAME building in one horizontal row from simple to grand, traditional Korean and Chinese historical architectural styles, front elevation at ground level, straight-on like the reference, NOT isometric. A cave sanctuary for silent retreat with compact granite boulders around the closed double doors and a solitary twisted evergreen bonsai pine leaning over the mossy rock. First simple wooden door set into rocks, second a serene gate set into rock with a small jade green tiled porch roof and amber lamps, third a grand TALL jade-roofed sanctuary carved into the cliff with two layers of upturned eaves, ornate turquoise-and-gold ring on doors, impressive pine, tiny amber votives and stone stairs. Each building should be beautifully detailed authentic colorful ink and watercolor game art, mineral pigments and delicate dark outlines, warm morning light. Each should be about the SAME WIDTH, later versions taller, with lots of clear empty transparent space above smaller buildings. Three approximately square cells with no dividers, all on same baseline. Keep a clean vertical transparent gutter of at least 60 px between each building, every roof corner, step and flag entirely visible and separated. Draw each as a single connected silhouette. True transparent background. No backdrop, grounds, landscape, people, scenery, shadow on ground, frames, text, signage, ideograms or labels.
+```
+
+### yard-sweep-sheet
+
+[참고 그림](../../public/assets/disciple-sit.webp) · [원본](../../art/raw/yard-sweep-sheet.png) · [동작 1](../../public/assets/yard-sweep-1.webp) · [동작 2](../../public/assets/yard-sweep-2.webp) · [동작 3](../../public/assets/yard-sweep-3.webp) · [동작 4](../../public/assets/yard-sweep-4.webp)
+
+```text
+Use case: game-asset. Image 1 is a character reference. Create ONE very wide 3:1 landscape transparent game sprite sheet with exactly FOUR isolated full-body animation frames in a SINGLE horizontal row. Hand painted traditional Korean wuxia game art, elegant crisp dark ink outlines and warm mineral pigment shading, charming heroic stylization readable at tiny scale, like an illustrated historical adventure game. The SAME young adult apprentice, light blue-grey robes, ivory sash, high brown ponytail tied with a white ribbon, sleeves tied back. Sweeping a stone courtyard with a traditional bamboo straw broom. First reaching the broom forward to the RIGHT, second draws it back towards their feet as they bend, third straightening slightly with broom closer to body, fourth a resting pause holding broom upright. All four with the straw bristles on the same bottom line as their shoes, broom connected to hands. All four are the same character in the same costume, identical head size and matching proportions, all facing screen RIGHT, strict side view. Keep the complete figure including full hair, shoes and any props within its own cell. Four equal cells with NO borders, identical baseline. Leave at least 40px of vertical clear space between neighboring figures including clothes. True alpha transparency. No visible ground, cast shadow, effects, text, labels, scenery or grid.
+```
+
+### yard-walk-sheet
+
+[참고 그림](../../public/assets/pupil-2.webp) · [원본](../../art/raw/yard-walk-sheet.png) · [동작 1](../../public/assets/yard-walk-1.webp) · [동작 2](../../public/assets/yard-walk-2.webp) · [동작 3](../../public/assets/yard-walk-3.webp) · [동작 4](../../public/assets/yard-walk-4.webp)
+
+```text
+Use case: game-asset. Image 1 is a character reference. Create ONE very wide 3:1 landscape transparent game sprite sheet with exactly FOUR isolated full-body animation frames in a SINGLE horizontal row. Hand painted traditional Korean wuxia game art, elegant crisp dark ink outlines and warm mineral pigment shading, charming heroic stylization readable at tiny scale, like an illustrated historical adventure game. The SAME young adult courier with handsome face and dark ponytail, indigo blue sleeveless robe over white sleeves, brown boots and leather satchel, clutching a small wrapped scroll parcel in his arms as he WALKS RIGHT. Four consecutive natural walking frames, one complete walking cycle. First near leg takes a long step forward, second weight on near leg while far foot passes under body, third far leg takes a long step forward, fourth weight on far leg while near foot passes under body. Let the hem and ponytail follow the gait. Parcel and satchel stay with him. All four are the same character in the same costume, identical head size and matching proportions, all facing screen RIGHT, strict side view. Keep the complete figure including full hair, shoes and any props within its own cell. Four equal cells with NO borders, identical baseline. Leave at least 40px of vertical clear space between neighboring figures including clothes. True alpha transparency. No visible ground, cast shadow, effects, text, labels, scenery or grid.
+```
+
+### yard-practice-sheet
+
+[참고 그림](../../public/assets/pupil-3.webp) · [원본](../../art/raw/yard-practice-sheet.png) · [동작 1](../../public/assets/yard-practice-1.webp) · [동작 2](../../public/assets/yard-practice-2.webp) · [동작 3](../../public/assets/yard-practice-3.webp) · [동작 4](../../public/assets/yard-practice-4.webp)
+
+```text
+Use case: game-asset. Image 1 is a character reference. Create ONE very wide 3:1 landscape transparent game sprite sheet with exactly FOUR isolated full-body animation frames in a SINGLE horizontal row. Hand painted traditional Korean wuxia game art, elegant crisp dark ink outlines and warm mineral pigment shading, charming heroic stylization readable at tiny scale, like an illustrated historical adventure game. The SAME adult disciple with black topknot, short beard and dark brown cross-collar robe, tan sash. He is doing a slow flowing tai chi exercise facing RIGHT, unarmed. First feet apart hands cupped at waist, second spreading arms in a broad slow circle, third knees bent in a wide stance palms pressed forward to the right, fourth relaxed, returning to first pose, hands by chest. Keep all the feet visible. No weapons. All four are the same character in the same costume, identical head size and matching proportions, all facing screen RIGHT, strict side view. Keep the complete figure including full hair, shoes and any props within its own cell. Four equal cells with NO borders, identical baseline. Leave at least 40px of vertical clear space between neighboring figures including clothes. True alpha transparency. No visible ground, cast shadow, effects, text, labels, scenery or grid.
+```
+
+### yard-read-sheet
+
+[참고 그림](../../public/assets/pupil-4.webp) · [원본](../../art/raw/yard-read-sheet.png) · [동작 1](../../public/assets/yard-read-1.webp) · [동작 2](../../public/assets/yard-read-2.webp) · [동작 3](../../public/assets/yard-read-3.webp) · [동작 4](../../public/assets/yard-read-4.webp)
+
+```text
+Use case: game-asset. Image 1 is a character reference. Create ONE very wide 3:1 landscape transparent game sprite sheet with exactly FOUR isolated full-body animation frames in a SINGLE horizontal row. Hand painted traditional Korean wuxia game art, elegant crisp dark ink outlines and warm mineral pigment shading, charming heroic stylization readable at tiny scale, like an illustrated historical adventure game. The SAME wise adult elder with high silver topknot, long white beard, ivory and muted lavender blue robes, quietly seated cross legged facing right, reading a dark indigo stitched book. Four connected moments. First holding closed book gazing ahead, second looks down and opens the book, third studying open pages in his hands, fourth gently turns a page with one hand. Same seated pose all four, same size and silhouette. All four are the same character in the same costume, identical head size and matching proportions, all facing screen RIGHT, strict side view. Keep the complete figure including full hair, shoes and any props within its own cell. Four equal cells with NO borders, identical baseline. Leave at least 40px of vertical clear space between neighboring figures including clothes. True alpha transparency. No visible ground, cast shadow, effects, text, labels, scenery or grid.
+```
+
+### yard-spring
+
+[원본](../../art/raw/yard-spring.png) · [게임용 그림](../../public/assets/yard-spring.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 full-bleed side-view panoramic background environment for a premium Korean martial arts fantasy game's interactive courtyard. Exquisite traditional Korean landscape painting, hand-painted mineral colors and fine dark ink outlines on subtle warm hanji texture. Layered atmosphere, gleaming morning mist between steep granite pinnacles, a beautiful distant little monastery on a cliff at upper LEFT, graceful ribbon waterfall to the far RIGHT and a tiny stone bridge between distant peaks. Early spring at dawn. Pale pink apricot and cherry blossom branches framing the corners, celadon and silver mist, pink petals on the pale warm stone courtyard. Gentle, fresh sunrise. IMPORTANT EMPTY STAGE LAYOUT: bottom 38% of image is a completely OPEN level ancient courtyard of smooth light flagstones with quiet subtle perspective and gentle warm light, absolutely flat and uninterrupted to both edges. A thin LOW stone balustrade runs HORIZONTALLY across the entire image at the back of the court, y=62 percent, overlooking the expansive scenery. Keep the entire midground and foreground CLEAR for later placement of buildings and figures. Especially calm and pale in the center. Landscape extends past the frame, foliage confined to EXTERIOR corners. Frame the majestic scenery at the top. No foreground architecture, no buildings on the terrace, no steps, no pools, no people or creatures, no text, symbols, seals, or graphic overlays.
+```
+
+### yard-summer
+
+[원본](../../art/raw/yard-summer.png) · [게임용 그림](../../public/assets/yard-summer.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 full-bleed side-view panoramic background environment for a premium Korean martial arts fantasy game's interactive courtyard. Exquisite traditional Korean landscape painting, hand-painted mineral colors and fine dark ink outlines on subtle warm hanji texture. Layered atmosphere, gleaming morning mist between steep granite pinnacles, a beautiful distant little monastery on a cliff at upper LEFT, graceful ribbon waterfall to the far RIGHT and a tiny stone bridge between distant peaks. Summer morning. Rich emerald and deep jade bamboo arching in from the edges, green willow and trees against sky blue distant waterfalls, sunlit pale honey-grey stone yard. Radiant and fresh. IMPORTANT EMPTY STAGE LAYOUT: bottom 38% of image is a completely OPEN level ancient courtyard of smooth light flagstones with quiet subtle perspective and gentle warm light, absolutely flat and uninterrupted to both edges. A thin LOW stone balustrade runs HORIZONTALLY across the entire image at the back of the court, y=62 percent, overlooking the expansive scenery. Keep the entire midground and foreground CLEAR for later placement of buildings and figures. Especially calm and pale in the center. Landscape extends past the frame, foliage confined to EXTERIOR corners. Frame the majestic scenery at the top. No foreground architecture, no buildings on the terrace, no steps, no pools, no people or creatures, no text, symbols, seals, or graphic overlays.
+```
+
+### yard-autumn
+
+[원본](../../art/raw/yard-autumn.png) · [게임용 그림](../../public/assets/yard-autumn.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 full-bleed side-view panoramic background environment for a premium Korean martial arts fantasy game's interactive courtyard. Exquisite traditional Korean landscape painting, hand-painted mineral colors and fine dark ink outlines on subtle warm hanji texture. Layered atmosphere, gleaming morning mist between steep granite pinnacles, a beautiful distant little monastery on a cliff at upper LEFT, graceful ribbon waterfall to the far RIGHT and a tiny stone bridge between distant peaks. Late autumn at golden hour. Glowing vermilion maple branches framing the corners, amber light on crimson and golden hills, fallen leaves on the pale ochre stone courtyard. Warm sunset. IMPORTANT EMPTY STAGE LAYOUT: bottom 38% of image is a completely OPEN level ancient courtyard of smooth light flagstones with quiet subtle perspective and gentle warm light, absolutely flat and uninterrupted to both edges. A thin LOW stone balustrade runs HORIZONTALLY across the entire image at the back of the court, y=62 percent, overlooking the expansive scenery. Keep the entire midground and foreground CLEAR for later placement of buildings and figures. Especially calm and pale in the center. Landscape extends past the frame, foliage confined to EXTERIOR corners. Frame the majestic scenery at the top. No foreground architecture, no buildings on the terrace, no steps, no pools, no people or creatures, no text, symbols, seals, or graphic overlays.
+```
+
+### yard-winter
+
+[원본](../../art/raw/yard-winter.png) · [게임용 그림](../../public/assets/yard-winter.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 full-bleed side-view panoramic background environment for a premium Korean martial arts fantasy game's interactive courtyard. Exquisite traditional Korean landscape painting, hand-painted mineral colors and fine dark ink outlines on subtle warm hanji texture. Layered atmosphere, gleaming morning mist between steep granite pinnacles, a beautiful distant little monastery on a cliff at upper LEFT, graceful ribbon waterfall to the far RIGHT and a tiny stone bridge between distant peaks. Snowy winter on the mountain. A delicate warm pink sunrise, dramatic snow-capped pine branches framing the corners, blue-grey mountain shadows, thin snow on the sides of pale stone paving, as if the middle was already swept clean. IMPORTANT EMPTY STAGE LAYOUT: bottom 38% of image is a completely OPEN level ancient courtyard of smooth light flagstones with quiet subtle perspective and gentle warm light, absolutely flat and uninterrupted to both edges. A thin LOW stone balustrade runs HORIZONTALLY across the entire image at the back of the court, y=62 percent, overlooking the expansive scenery. Keep the entire midground and foreground CLEAR for later placement of buildings and figures. Especially calm and pale in the center. Landscape extends past the frame, foliage confined to EXTERIOR corners. Frame the majestic scenery at the top. No foreground architecture, no buildings on the terrace, no steps, no pools, no people or creatures, no text, symbols, seals, or graphic overlays.
+```
+
+## 쉰다섯째 묶음 열 문파의 전장과 깃발과 행렬
+
+2026-12-13 · [문파 대전과 열 문파의 본거지](../war-campaign.md)
+
+내장 ImageGen을 사용했다. 불투명 배경 모드로 한 장에 위아래 두 곳씩 그린 원화 다섯 장을 만들었다. 참고 그림의 문양과 인물 비율을 살린 깃발 두 장과 행렬 두 장은 투명 배경 모드로 생성했다. 아래에 생성할 때 전달한 최종 프롬프트와 참고 그림을 함께 기록한다.
+
+`tools/art/landscapes.ts --campaign-only`는 전장 두 곳의 경계에서 각각 3픽셀을 덜어 내고 너비 1,440픽셀로 내보낸다. `tools/art/process.ts --campaign-only`는 투명한 틈을 기준으로 깃발과 걸음 동작을 나눠 `src/stage/sprites.json`에 크기와 발 위치를 기록한다. 둘 다 `npm run art`에 포함된다.
+
+### campaign-lands-1
+
+[원본](../../art/raw/campaign-lands-1.png) · [흑풍채](../../public/assets/campaign-land-1.webp) · [청사방](../../public/assets/campaign-land-2.webp)
+
+```text
+Use case: game-asset. Create a precise two-row landscape BACKGROUND SHEET for an original Korean wuxia strategy game. One landscape 3:2 canvas divided into EXACTLY TWO EQUAL HEIGHT 3:1 panoramic paintings stacked vertically, full bleed touching edge-to-edge with a clean straight cut at 50% height. No gutters, no white space, no frames, no text, no symbols, no characters or people. Masterful atmospheric East Asian landscape painting, crisp dark brush outlines on subtly textured traditional paper, meticulously detailed mineral pigments, breathtaking cinematic light, deep color, layered mountain silhouettes in drifting ink wash mists. Visually refined and sumptuous, carefully composed for a small fantasy game. In BOTH pictures: eye level looking across a wide valley toward a distinctive traditional fortified mountain school. Position the beautiful, clearly visible, medium-large gatehouse and clustered roofs on the RIGHT around x=72%, y=40% of that scene, nestled into the mountainside. Reserve the LEFT third for beautiful quieter atmosphere, mountains and mist. Each scene's bottom QUARTER must be a continuous flat open, softly lit stretch of bare earthen road parallel to screen across the full width, where tiny game characters will stand later. Keep the foreground unobstructed. No trees, rocks or fences on this foreground road. TOP HALF: A charcoal black mountain stockade silhouetted on a crag, brown climbing wooden watchtowers, windswept pines, turbulent fog in blue-black mountains, a shaft of honey sunlight. BOTTOM HALF: A jade-green monastery by a winding turquoise river in a bamboo canyon. Delicate covered bridge, weeping willows and thin waterfalls, sparkling spring morning. Two distinct horizons, each with its own open foreground, equal heights. No labels, borders or watermark.
+```
+
+### campaign-lands-2
+
+[원본](../../art/raw/campaign-lands-2.png) · [철기보](../../public/assets/campaign-land-3.webp) · [혈랑곡](../../public/assets/campaign-land-4.webp)
+
+```text
+Use case: game-asset. Create a precise two-row landscape BACKGROUND SHEET for an original Korean wuxia strategy game. One landscape 3:2 canvas divided into EXACTLY TWO EQUAL HEIGHT 3:1 panoramic paintings stacked vertically, full bleed touching edge-to-edge with a clean straight cut at 50% height. No gutters, no white space, no frames, no text, no symbols, no characters or people. Masterful atmospheric East Asian landscape painting, crisp dark brush outlines on subtly textured traditional paper, meticulously detailed mineral pigments, breathtaking cinematic light, deep color, layered mountain silhouettes in drifting ink wash mists. Visually refined and sumptuous, carefully composed for a small fantasy game. In BOTH pictures: eye level looking across a wide valley toward a distinctive traditional fortified mountain school. Position the beautiful, clearly visible, medium-large gatehouse and clustered roofs on the RIGHT around x=72%, y=40% of that scene, nestled into the mountainside. Reserve the LEFT third for beautiful quieter atmosphere, mountains and mist. Each scene's bottom QUARTER must be a continuous flat open, softly lit stretch of bare earthen road parallel to screen across the full width, where tiny game characters will stand later. Keep the foreground unobstructed. No trees, rocks or fences on this foreground road. TOP HALF: Imposing iron-grey fortress of black brick and foreboding bronze towers on the yellow grass steppe, horses painted on the distant walls, windblown dust, vast cobalt afternoon sky. BOTTOM HALF: A red-roofed cliff fortress set in a red maple valley at fiery sunset, a distant wolf-shaped stone peak, crimson leaves in the wind. Two distinct horizons, each with its own open foreground, equal heights. No labels, borders or watermark.
+```
+
+### campaign-lands-3
+
+[원본](../../art/raw/campaign-lands-3.png) · [만독문](../../public/assets/campaign-land-5.webp) · [귀검장](../../public/assets/campaign-land-6.webp)
+
+```text
+Use case: game-asset. Create a precise two-row landscape BACKGROUND SHEET for an original Korean wuxia strategy game. One landscape 3:2 canvas divided into EXACTLY TWO EQUAL HEIGHT 3:1 panoramic paintings stacked vertically, full bleed touching edge-to-edge with a clean straight cut at 50% height. No gutters, no white space, no frames, no text, no symbols, no characters or people. Masterful atmospheric East Asian landscape painting, crisp dark brush outlines on subtly textured traditional paper, meticulously detailed mineral pigments, breathtaking cinematic light, deep color, layered mountain silhouettes in drifting ink wash mists. Visually refined and sumptuous, carefully composed for a small fantasy game. In BOTH pictures: eye level looking across a wide valley toward a distinctive traditional fortified mountain school. Position the beautiful, clearly visible, medium-large gatehouse and clustered roofs on the RIGHT around x=72%, y=40% of that scene, nestled into the mountainside. Reserve the LEFT third for beautiful quieter atmosphere, mountains and mist. Each scene's bottom QUARTER must be a continuous flat open, softly lit stretch of bare earthen road parallel to screen across the full width, where tiny game characters will stand later. Keep the foreground unobstructed. No trees, rocks or fences on this foreground road. TOP HALF: An eerie herb temple on a mossy cliff above a luminous green marsh. Wisteria, diffuse jade mist, soft yellow-green lights under the eaves in the deep forest. BOTTOM HALF: An austere indigo high mountain villa with silver tiled roofs between needle-like karst summits, waterfalls, an enormous silver crescent moon in a violet sky with wispy clouds. Two distinct horizons, each with its own open foreground, equal heights. No labels, borders or watermark.
+```
+
+### campaign-lands-4
+
+[원본](../../art/raw/campaign-lands-4.png) · [흑살문](../../public/assets/campaign-land-7.webp) · [사혼궁](../../public/assets/campaign-land-8.webp)
+
+```text
+Use case: game-asset. Create a precise two-row landscape BACKGROUND SHEET for an original Korean wuxia strategy game. One landscape 3:2 canvas divided into EXACTLY TWO EQUAL HEIGHT 3:1 panoramic paintings stacked vertically, full bleed touching edge-to-edge with a clean straight cut at 50% height. No gutters, no white space, no frames, no text, no symbols, no characters or people. Masterful atmospheric East Asian landscape painting, crisp dark brush outlines on subtly textured traditional paper, meticulously detailed mineral pigments, breathtaking cinematic light, deep color, layered mountain silhouettes in drifting ink wash mists. Visually refined and sumptuous, carefully composed for a small fantasy game. In BOTH pictures: eye level looking across a wide valley toward a distinctive traditional fortified mountain school. Position the beautiful, clearly visible, medium-large gatehouse and clustered roofs on the RIGHT around x=72%, y=40% of that scene, nestled into the mountainside. Reserve the LEFT third for beautiful quieter atmosphere, mountains and mist. Each scene's bottom QUARTER must be a continuous flat open, softly lit stretch of bare earthen road parallel to screen across the full width, where tiny game characters will stand later. Keep the foreground unobstructed. No trees, rocks or fences on this foreground road. TOP HALF: A black-walled gatehouse with tall vermilion watchtowers emerging from shadowy ravines. A thousand amber lanterns under the eaves, jagged dark cliffs, windblown embers at blue hour. BOTTOM HALF: A dreamlike lavender palace above clouds, a cold violet night, pale ethereal lights and waterfalls, purple wisteria trees. Ghostly luminous full moon behind the far mountains. Two distinct horizons, each with its own open foreground, equal heights. No labels, borders or watermark.
+```
+
+### campaign-lands-5
+
+[원본](../../art/raw/campaign-lands-5.png) · [혈교](../../public/assets/campaign-land-9.webp) · [천마교](../../public/assets/campaign-land-10.webp)
+
+```text
+Use case: game-asset. Create a precise two-row landscape BACKGROUND SHEET for an original Korean wuxia strategy game. One landscape 3:2 canvas divided into EXACTLY TWO EQUAL HEIGHT 3:1 panoramic paintings stacked vertically, full bleed touching edge-to-edge with a clean straight cut at 50% height. No gutters, no white space, no frames, no text, no symbols, no characters or people. Masterful atmospheric East Asian landscape painting, crisp dark brush outlines on subtly textured traditional paper, meticulously detailed mineral pigments, breathtaking cinematic light, deep color, layered mountain silhouettes in drifting ink wash mists. Visually refined and sumptuous, carefully composed for a small fantasy game. In BOTH pictures: eye level looking across a wide valley toward a distinctive traditional fortified mountain school. Position the beautiful, clearly visible, medium-large gatehouse and clustered roofs on the RIGHT around x=72%, y=40% of that scene, nestled into the mountainside. Reserve the LEFT third for beautiful quieter atmosphere, mountains and mist. Each scene's bottom QUARTER must be a continuous flat open, softly lit stretch of bare earthen road parallel to screen across the full width, where tiny game characters will stand later. Keep the foreground unobstructed. No trees, rocks or fences on this foreground road. TOP HALF: A sprawling crimson and gold palace complex cut into vermilion cliff faces, red lotus ponds and red clouds glowing in a blazing sunset, gleaming gold distant prayer towers and floating paper lanterns. BOTTOM HALF: The last and grandest mountain citadel, a colossal black and gold imperial pagoda on a jagged peak in a sea of dark cloud. Vast glowing golden annular solar eclipse against an ominous red and charcoal sky. Stunning and sublime. Two distinct horizons, each with its own open foreground, equal heights. No labels, borders or watermark.
+```
+
+### campaign-colors-1
+
+[참고 그림 1](../../public/assets/banner-1.webp) · [참고 그림 2](../../public/assets/banner-2.webp) · [참고 그림 3](../../public/assets/banner-3.webp) · [참고 그림 4](../../public/assets/banner-4.webp) · [참고 그림 5](../../public/assets/banner-5.webp) · [원본](../../art/raw/campaign-colors-1.png) · [흑풍채](../../public/assets/campaign-flag-1.webp) · [청사방](../../public/assets/campaign-flag-2.webp) · [철기보](../../public/assets/campaign-flag-3.webp) · [혈랑곡](../../public/assets/campaign-flag-4.webp) · [만독문](../../public/assets/campaign-flag-5.webp)
+
+```text
+Use case: game-asset. Five input images are references for five DIFFERENT original martial arts school banners in order from left to right. Make ONE very wide 3:1 atlas, with EXACTLY FIVE complete isolated game flag sprites, ONE SINGLE HORIZONTAL ROW on true TRANSPARENT background. Repaint the five references as exquisite premium East Asian silk heraldic standards. Small gold finial on top, straight vertical gilded pole on LEFT extending to ground, broad vertical cloth flows slightly to the RIGHT, ends in a pointed hem with fine golden brocade edges and elegant embroidery. Each big iconic emblem must be clearly readable on the bright vibrant silk. Antique gold trim, confident dark ink outlines, rich mineral pigments, painterly highlights and silky folds, dynamic heroic character, legible at very small sizes. Match each original flag's specific emblem, this EXACT order left to right: 1 swirling wind in silver on jet black, 2 coiled white snake on rich turquoise, 3 bronze horse head on slate blue, 4 silver howling wolf head on scarlet, 5 gold scorpion on emerald green. Exactly FIVE flags, all the same height and scale, on equal baselines, center each in its own cell. Leave a generous totally transparent vertical gutter between each pair of flags from top to bottom, ample transparent padding around entire row. No overlaps, no cropped edges, no ground, no shadows, no people, no backdrop, no frame, no extra decorations outside silhouettes, no text or lettering.
+```
+
+### campaign-colors-2
+
+[참고 그림 1](../../public/assets/banner-6.webp) · [참고 그림 2](../../public/assets/banner-7.webp) · [참고 그림 3](../../public/assets/banner-8.webp) · [참고 그림 4](../../public/assets/banner-9.webp) · [참고 그림 5](../../public/assets/banner-10.webp) · [원본](../../art/raw/campaign-colors-2.png) · [귀검장](../../public/assets/campaign-flag-6.webp) · [흑살문](../../public/assets/campaign-flag-7.webp) · [사혼궁](../../public/assets/campaign-flag-8.webp) · [혈교](../../public/assets/campaign-flag-9.webp) · [천마교](../../public/assets/campaign-flag-10.webp)
+
+```text
+Use case: game-asset. Five input images are references for five DIFFERENT original martial arts school banners in order from left to right. Make ONE very wide 3:1 atlas, with EXACTLY FIVE complete isolated game flag sprites, ONE SINGLE HORIZONTAL ROW on true TRANSPARENT background. Repaint the five references as exquisite premium East Asian silk heraldic standards. Small gold finial on top, straight vertical gilded pole on LEFT extending to ground, broad vertical cloth flows slightly to the RIGHT, ends in a pointed hem with fine golden brocade edges and elegant embroidery. Each big iconic emblem must be clearly readable on the bright vibrant silk. Antique gold trim, confident dark ink outlines, rich mineral pigments, painterly highlights and silky folds, dynamic heroic character, legible at very small sizes. Match each original flag's specific emblem, this EXACT order left to right: 1 ornate silver vertical sword emblem on midnight indigo, 2 crossed silver sword emblem on ebony with a crimson border, 3 ghostly pale skull with blue flames on amethyst purple, 4 red lotus with gold edging on dark crimson, 5 red horned demon mask on black silk with an opulent golden border. Exactly FIVE flags, all the same height and scale, on equal baselines, center each in its own cell. Leave a generous totally transparent vertical gutter between each pair of flags from top to bottom, ample transparent padding around entire row. No overlaps, no cropped edges, no ground, no shadows, no people, no backdrop, no frame, no extra decorations outside silhouettes, no text or lettering.
+```
+
+### campaign-leader-sheet
+
+[참고 그림 1](../../public/assets/yard-walk-1.webp) · [원본](../../art/raw/campaign-leader-sheet.png) · [동작 1](../../public/assets/campaign-leader-1.webp) · [동작 2](../../public/assets/campaign-leader-2.webp) · [동작 3](../../public/assets/campaign-leader-3.webp) · [동작 4](../../public/assets/campaign-leader-4.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 sprite sheet with EXACTLY FOUR complete isolated animation keyframes of ONE same adult martial arts character marching to the RIGHT. One horizontal row, full body profile view, same height and same face throughout, feet along a single baseline. Real transparent alpha background. Reference image for rendering style and proportions. Exquisitely painted Korean fantasy wuxia game artwork with precise dark ink outlines, rich hand-painted vibrant folds, strong silhouette. Authentic, balanced walking cycle with very different legs: frame 1 right leg far forward left leg far back, frame 2 left foot passing lifted under hips, frame 3 left leg forward right leg behind, frame 4 right foot passing lifted under hips. Distinct poses, upright torso, hair and cloth trailing to the left. Each pose entirely inside own cell, generous clear TRANSPARENT gutters from top to bottom. No cropping, no overlaps, no dividers, no shadows, no scenery, no labels, no letters. A commanding woman with flowing black ponytail in splendid ultramarine blue and ivory layered robes with gold trim, wearing a golden headpiece. She carries with both hands a single tall vertical standard with a broad royal BLUE silk flag bearing a striking WHITE CRANE emblem with trailing ribbons extending to the LEFT behind and ABOVE her head. Four identical standards, one per character. The top of each banner is fully visible. The flag moves slightly in the wind across the four frames.
+```
+
+### campaign-rival-sheet
+
+[참고 그림 1](../../public/assets/yard-practice-2.webp) · [원본](../../art/raw/campaign-rival-sheet.png) · [동작 1](../../public/assets/campaign-rival-1.webp) · [동작 2](../../public/assets/campaign-rival-2.webp) · [동작 3](../../public/assets/campaign-rival-3.webp) · [동작 4](../../public/assets/campaign-rival-4.webp)
+
+```text
+Use case: game-asset. One ultra-wide 3:1 sprite sheet with EXACTLY FOUR complete isolated animation keyframes of ONE same adult martial arts character marching to the RIGHT. One horizontal row, full body profile view, same height and same face throughout, feet along a single baseline. Real transparent alpha background. Reference image for rendering style and proportions. Exquisitely painted Korean fantasy wuxia game artwork with precise dark ink outlines, rich hand-painted vibrant folds, strong silhouette. Authentic, balanced walking cycle with very different legs: frame 1 right leg far forward left leg far back, frame 2 left foot passing lifted under hips, frame 3 left leg forward right leg behind, frame 4 right foot passing lifted under hips. Distinct poses, upright torso, hair and cloth trailing to the left. Each pose entirely inside own cell, generous clear TRANSPARENT gutters from top to bottom. No cropping, no overlaps, no dividers, no shadows, no scenery, no labels, no letters. A powerful adult male rival disciple with tied high dark hair, crimson headband with trailing ties, a dramatic deep scarlet sleeveless outer coat trimmed in gold over black martial arts robes. Empty hands, arms swinging as he walks, no items, no weapons.
+```
+
+## 쉰여섯째 묶음 비동의 아홉 층과 비고와 탐험대
+
+2026-12-13 · [비동 탐험](../grotto-expedition.md) · 내장 ImageGen으로 그렸다. 앞의 다섯 장은 불투명 배경 모드로 두 장면씩 묶었다. 나머지는 투명 배경 모드로 만들었다. 길잡이의 첫 원화에는 흰 바탕이 남아서 마지막에 한 번 더 편집했다. 게임에는 바탕이 투명한 편집본을 쓴다.
+
+### grotto-lands-1
+
+[원본](../../art/raw/grotto-lands-1.png) · [풍경 1](../../public/assets/grotto-land-1.webp) · [풍경 2](../../public/assets/grotto-land-2.webp)
+
+```text
+Use case: game-asset. Original Korean wuxia game environment art. Produce a landscape 3:2 canvas containing EXACTLY TWO equal-size wide panoramic side-scrolling game backgrounds stacked TOP and BOTTOM with a crisp cut at EXACTLY half height. Each half a complete 3:1 panoramic painting. Full bleed, no padding, no gutters, no frames, no labels. Visually stunning premium hand-painted East Asian fantasy realism, fine dark ink outlines and rich luminous mineral pigments on silk, antique carved surfaces, exquisite brush textures, cinematic volumetric light through deeply layered cave scenery. Rich contrast with legible shapes at thumbnail scale. BOTH scenes share this layout: seen at ground level looking ACROSS a vast cavern. Architecture and scenic wonders in the middle distance; upper LEFT quarter quiet in deep shadow, focal light at center-right. At the BOTTOM of EACH banner a clearly visible continuous very level EMPTY flat flagstone ledge, warm earth and gray stone lightly reflecting the colors of the environment, from 78% to 100% height of EACH panorama edge to edge where game characters will walk later. Nothing should block the ledge. The path is horizontal, never receding. No ground obstacles, stairs, railings, large foreground objects, chest, figures, creatures, texts, letters or interface. TOP panorama: Cavern of the luminous pearl, a legendary cool jade grotto filled with translucent crystalline stalagmites, a clear lagoon with hundreds of dreaming teal reflections. A beautiful monumental round carved jade moon gate beyond a bridge at x=69%, moonbeams through a hole in the roof, specks of warm gold. BOTTOM panorama: Lotus sanctuary, a hidden meditation cloister in a vast pink and lilac geode cavern. At x=68% an immense stone lotus sculpture with overlapping glowing blush petals rises from the water in front of a warm lantern-lit pavilion, hanging flowing silk ribbons. Exactly two paintings, exactly equal heights, no decorative divider.
+```
+
+### grotto-lands-2
+
+[원본](../../art/raw/grotto-lands-2.png) · [풍경 3](../../public/assets/grotto-land-3.webp) · [풍경 4](../../public/assets/grotto-land-4.webp)
+
+```text
+Use case: game-asset. Original Korean wuxia game environment art. Produce a landscape 3:2 canvas containing EXACTLY TWO equal-size wide panoramic side-scrolling game backgrounds stacked TOP and BOTTOM with a crisp cut at EXACTLY half height. Each half a complete 3:1 panoramic painting. Full bleed, no padding, no gutters, no frames, no labels. Visually stunning premium hand-painted East Asian fantasy realism, fine dark ink outlines and rich luminous mineral pigments on silk, antique carved surfaces, exquisite brush textures, cinematic volumetric light through deeply layered cave scenery. Rich contrast with legible shapes at thumbnail scale. BOTH scenes share this layout: seen at ground level looking ACROSS a vast cavern. Architecture and scenic wonders in the middle distance; upper LEFT quarter quiet in deep shadow, focal light at center-right. At the BOTTOM of EACH banner a clearly visible continuous very level EMPTY flat flagstone ledge, warm earth and gray stone lightly reflecting the colors of the environment, from 78% to 100% height of EACH panorama edge to edge where game characters will walk later. Nothing should block the ledge. The path is horizontal, never receding. No ground obstacles, stairs, railings, large foreground objects, chest, figures, creatures, texts, letters or interface. TOP panorama: The bronze incense sanctuary with an enormous ancient ornate round tripod incense censer on a distant temple platform at x=67%, pale blue trails of incense curling all the way up to the roof, golden hanging censers on old chains, glowing cinnabar red and dark green bronze. BOTTOM panorama: Sunken iron forge. A dramatic basalt cavern of hexagonal black stone pillars with bright amber veins, distant thin molten streams descending into an abyss. Ancient iron gates, huge iron wheels and a subterranean traditional foundry on stone piers. Deep charcoal, vermilion and amber. Exactly two paintings, exactly equal heights, no decorative divider.
+```
+
+### grotto-lands-3
+
+[원본](../../art/raw/grotto-lands-3.png) · [풍경 5](../../public/assets/grotto-land-5.webp) · [풍경 6](../../public/assets/grotto-land-6.webp)
+
+```text
+Use case: game-asset. Original Korean wuxia game environment art. Produce a landscape 3:2 canvas containing EXACTLY TWO equal-size wide panoramic side-scrolling game backgrounds stacked TOP and BOTTOM with a crisp cut at EXACTLY half height. Each half a complete 3:1 panoramic painting. Full bleed, no padding, no gutters, no frames, no labels. Visually stunning premium hand-painted East Asian fantasy realism, fine dark ink outlines and rich luminous mineral pigments on silk, antique carved surfaces, exquisite brush textures, cinematic volumetric light through deeply layered cave scenery. Rich contrast with legible shapes at thumbnail scale. BOTH scenes share this layout: seen at ground level looking ACROSS a vast cavern. Architecture and scenic wonders in the middle distance; upper LEFT quarter quiet in deep shadow, focal light at center-right. At the BOTTOM of EACH banner a clearly visible continuous very level EMPTY flat flagstone ledge, warm earth and gray stone lightly reflecting the colors of the environment, from 78% to 100% height of EACH panorama edge to edge where game characters will walk later. Nothing should block the ledge. The path is horizontal, never receding. No ground obstacles, stairs, railings, large foreground objects, chest, figures, creatures, texts, letters or interface. TOP panorama: Dragon fossil gorge. The colossal beautifully weathered ivory fossil of a mythical long-horned East Asian dragon with curling whiskers embedded in cave wall, head at x=69%, arcing ribs stretching into the distance across mineral springs. Pale blue-white light, deep midnight blue and touches of gold. Mysterious and stately. BOTTOM panorama: Golden silk weaving hall. Intricate antique gilded loom on a carved mezzanine and dozens of long flowing ribbons of luminous golden silk draped between ceiling and pillars, cocoons suspended high above, thousands of scattered amber points in the dark. Ochre, honey, rich mahogany. Exactly two paintings, exactly equal heights, no decorative divider.
+```
+
+### grotto-lands-4
+
+[원본](../../art/raw/grotto-lands-4.png) · [풍경 7](../../public/assets/grotto-land-7.webp) · [풍경 8](../../public/assets/grotto-land-8.webp)
+
+```text
+Use case: game-asset. Original Korean wuxia game environment art. Produce a landscape 3:2 canvas containing EXACTLY TWO equal-size wide panoramic side-scrolling game backgrounds stacked TOP and BOTTOM with a crisp cut at EXACTLY half height. Each half a complete 3:1 panoramic painting. Full bleed, no padding, no gutters, no frames, no labels. Visually stunning premium hand-painted East Asian fantasy realism, fine dark ink outlines and rich luminous mineral pigments on silk, antique carved surfaces, exquisite brush textures, cinematic volumetric light through deeply layered cave scenery. Rich contrast with legible shapes at thumbnail scale. BOTH scenes share this layout: seen at ground level looking ACROSS a vast cavern. Architecture and scenic wonders in the middle distance; upper LEFT quarter quiet in deep shadow, focal light at center-right. At the BOTTOM of EACH banner a clearly visible continuous very level EMPTY flat flagstone ledge, warm earth and gray stone lightly reflecting the colors of the environment, from 78% to 100% height of EACH panorama edge to edge where game characters will walk later. Nothing should block the ledge. The path is horizontal, never receding. No ground obstacles, stairs, railings, large foreground objects, chest, figures, creatures, texts, letters or interface. TOP panorama: Cavern of wind bells. A huge ancient ornamental bronze wind bell with green patina and a jade clapper suspended from a beam at x=69%, many smaller hanging bells and fluttering turquoise streamers, cave opening revealing dramatic misty high mountains, clouds rolling through, bright airy celadon, teal and pale gold. BOTTOM panorama: Grove of the thousand year mushroom. Gigantic twisted roots of a primeval tree arch across the ceiling like dragon claws, a cluster of large magical red lingzhi bracket mushrooms with golden glowing rims on a mossy root at x=72%, thousands of fireflies in emerald shadows. Exactly two paintings, exactly equal heights, no decorative divider.
+```
+
+### grotto-lands-5
+
+[원본](../../art/raw/grotto-lands-5.png) · [풍경 9](../../public/assets/grotto-land-9.webp) · [풍경 10](../../public/assets/grotto-land-10.webp)
+
+```text
+Use case: game-asset. Original Korean wuxia game environment art. Produce a landscape 3:2 canvas containing EXACTLY TWO equal-size wide panoramic side-scrolling game backgrounds stacked TOP and BOTTOM with a crisp cut at EXACTLY half height. Each half a complete 3:1 panoramic painting. Full bleed, no padding, no gutters, no frames, no labels. Visually stunning premium hand-painted East Asian fantasy realism, fine dark ink outlines and rich luminous mineral pigments on silk, antique carved surfaces, exquisite brush textures, cinematic volumetric light through deeply layered cave scenery. Rich contrast with legible shapes at thumbnail scale. BOTH scenes share this layout: seen at ground level looking ACROSS a vast cavern. Architecture and scenic wonders in the middle distance; upper LEFT quarter quiet in deep shadow, focal light at center-right. At the BOTTOM of EACH banner a clearly visible continuous very level EMPTY flat flagstone ledge, warm earth and gray stone lightly reflecting the colors of the environment, from 78% to 100% height of EACH panorama edge to edge where game characters will walk later. Nothing should block the ledge. The path is horizontal, never receding. No ground obstacles, stairs, railings, large foreground objects, chest, figures, creatures, texts, letters or interface. TOP panorama: The deepest eternal spring. Spectacular bright multi-tiered small waterfalls pouring from a carved dragon spout on a luminous blue-white cliff at x=67% into a crystal clear turquoise pool with sacred white lotus flowers, otherworldly cerulean and silver caustic light on the vaulted ceiling. BOTTOM panorama: HIDDEN TREASURY. Inside a grand traditional East Asian treasure library. Rows of dark lacquered shelves with scrolls, jade vessels and bronze curios on both sides, piles of gold coins towards the edges, countless amber candles, hanging teal curtains. A single bright warm shaft of LIGHT in the clear EMPTY central area against the darkened wall, beautifully symmetrical. No chest or altar in center. Exactly two paintings, exactly equal heights, no decorative divider.
+```
+
+### grotto-scout-sheet
+
+[참고 그림 1](../../public/assets/yard-walk-1.webp) · [원본](../../art/raw/grotto-scout-sheet.png) · [바탕을 지운 원화](../../art/raw/grotto-scout-clear.png)
+
+```text
+Use case: game-asset. Original Korean martial arts fantasy game. ONE 3:1 wide horizontal row of EXACTLY FOUR separate full-body walk cycle sprites of THE SAME adult expedition explorer in full side profile looking towards the RIGHT. Given image is reference for character identity, hair, art style and proportions. Premium detailed hand-painted East Asian historical fantasy with dark ink contours, rich mineral watercolor and gold accents, painterly highlights. Natural dynamic posture. A clear walk cycle: frame 1 takes a long stride with right leg forward, frame 2 left knee passing under hips, frame 3 opposite long stride with left leg forward and frame 4 right knee passing under hips. Alternate front and hidden legs. Feet on a common baseline. Same garments, props, face, scale and height throughout. Solo person repeated exactly four times, full body head to toes in every frame, center in four equal width cells with generous clean transparent vertical gutters between silhouettes. True transparent background, no cropping or overlap, no ground, no shadows, no scenery, captions, letters, grid or dividers. Adult woman, dark flowing tied ponytail, luminous jade green and ivory martial artist clothes, dark leather sash and boots, short teal cape flying behind her. Her right arm is extended forward carrying a small ornate bronze hand lantern with a bright orange glowing core that casts warm light on her face, dangling in front of her at belt level. The lantern handle connects to her hand. Warm highlights confined to silhouette. No external glow or magic.
+```
+
+### grotto-porter-sheet
+
+[참고 그림 1](../../public/assets/pupil-3.webp) · [원본](../../art/raw/grotto-porter-sheet.png) · [동작 1](../../public/assets/grotto-porter-1.webp) · [동작 2](../../public/assets/grotto-porter-2.webp) · [동작 3](../../public/assets/grotto-porter-3.webp) · [동작 4](../../public/assets/grotto-porter-4.webp)
+
+```text
+Use case: game-asset. Original Korean martial arts fantasy game. ONE 3:1 wide horizontal row of EXACTLY FOUR separate full-body walk cycle sprites of THE SAME adult expedition explorer in full side profile looking towards the RIGHT. Given image is reference for character identity, hair, art style and proportions. Premium detailed hand-painted East Asian historical fantasy with dark ink contours, rich mineral watercolor and gold accents, painterly highlights. Natural dynamic posture. A clear walk cycle: frame 1 takes a long stride with right leg forward, frame 2 left knee passing under hips, frame 3 opposite long stride with left leg forward and frame 4 right knee passing under hips. Alternate front and hidden legs. Feet on a common baseline. Same garments, props, face, scale and height throughout. Solo person repeated exactly four times, full body head to toes in every frame, center in four equal width cells with generous clean transparent vertical gutters between silhouettes. True transparent background, no cropping or overlap, no ground, no shadows, no scenery, captions, letters, grid or dividers. An adult male with a topknot as in the reference. He is dressed in rust-red and charcoal traveller's robes and dark leather boots. Carrying a very distinctive large, plump woven bamboo climbing backpack containing a rolled blanket, gourds and scrolls, with one hand gripping its strap, leaning forward as he walks. No lantern, no weapons.
+```
+
+### grotto-coffer-sheet
+
+[원본](../../art/raw/grotto-coffer-sheet.png) · [동작 1](../../public/assets/grotto-coffer-1.webp) · [동작 2](../../public/assets/grotto-coffer-2.webp) · [동작 3](../../public/assets/grotto-coffer-3.webp)
+
+```text
+Use case: game-asset. WIDE 3:1 transparent sprite sheet containing EXACTLY THREE drawings of one identical exquisite ancient Korean lacquer treasure chest at THREE different stages of opening. A premium original Korean fantasy game asset, richly illustrated, painterly luminous mineral colors with fine dark brush contours, bold silhouette. Dark red cinnabar lacquer chest with carved gold filigree fittings and a turquoise jade round lock medallion in the center. A magical warm gold light from within. ALL THREE straight front view slightly from above. 1) LEFT THIRD chest firmly closed with round lock, 2) CENTER same chest lid halfway lifted revealing a thin golden seam of glowing light, 3) RIGHT THIRD lid fully open, inside is a glowing golden empty space. NO treasure or jewelry coming out of the box. No external light effects, sparkles, or beams. The same chest base exact same size, design and perspective, all bottoms aligned to the same baseline. Single row, three equal cells with generous empty transparent vertical gutters separating items. Whole objects visible, no crops, no overlap. Real transparent alpha background, no ground shadow, scenery, captions, text, borders or dividers.
+```
+
+### grotto-relics-1
+
+[참고 그림 1](../../public/assets/reward-item-relic-0.webp) · [참고 그림 2](../../public/assets/reward-item-relic-1.webp) · [참고 그림 3](../../public/assets/reward-item-relic-2.webp) · [원본](../../art/raw/grotto-relics-1.png) · [보물 1](../../public/assets/grotto-treasure-1.webp) · [보물 2](../../public/assets/grotto-treasure-2.webp) · [보물 3](../../public/assets/grotto-treasure-3.webp)
+
+```text
+Use case: game-asset. ONE wide 3:1 row of EXACTLY THREE different relic collectibles for an original Korean wuxia fantasy game. Input images 1, 2, 3 show the exact item types, silhouettes and order. Upgrade into exquisite full-color premium antique treasure illustrations with finely inked dark contours, luminous highlights, rich saturated mineral pigments, convincing dimensional precious materials, warm gilding and jade accents. Readable at game icon size. Follow THIS EXACT ORDER left to right: 1) a beautiful radiant pearlescent moon-white and ice-blue round luminous pearl sitting on a tiny antique gilded stand. 2) a circular carved pale mint jade meditation cushion with ornate lotus relief, low and wide. 3) a fine perforated antique bronze tripod incense burner, rich green patina with gold accents. One single isolated item centered in each equal square cell, large and visually balanced. Leave generous TRANSPARENT gutters between each pair of silhouettes across full height. Preserve outer edges completely with margin. No other elements, no ground, no scenery, no shadow outside objects, no sparkles, no frames, no text, glyphs, or labels, no floating detached decorations. Genuine transparent background.
+```
+
+### grotto-relics-2
+
+[참고 그림 1](../../public/assets/reward-item-relic-3.webp) · [참고 그림 2](../../public/assets/reward-item-relic-4.webp) · [참고 그림 3](../../public/assets/reward-item-relic-5.webp) · [원본](../../art/raw/grotto-relics-2.png) · [보물 4](../../public/assets/grotto-treasure-4.webp) · [보물 5](../../public/assets/grotto-treasure-5.webp) · [보물 6](../../public/assets/grotto-treasure-6.webp)
+
+```text
+Use case: game-asset. ONE wide 3:1 row of EXACTLY THREE different relic collectibles for an original Korean wuxia fantasy game. Input images 1, 2, 3 show the exact item types, silhouettes and order. Upgrade into exquisite full-color premium antique treasure illustrations with finely inked dark contours, luminous highlights, rich saturated mineral pigments, convincing dimensional precious materials, warm gilding and jade accents. Readable at game icon size. Follow THIS EXACT ORDER left to right: 1) a rectangular dark iron-gray whetstone with subtle silver veins resting in a fine rosewood base with small gold corners. 2) a single warm ivory dragon bone fragment curved like the reference fossil with some fine metallic-gold crack lines. 3) a magnificent gold brocade sleeveless vest for a martial artist, sumptuous gold embroidered clouds and gold silk knots, floating garment only, no body. One single isolated item centered in each equal square cell, large and visually balanced. Leave generous TRANSPARENT gutters between each pair of silhouettes across full height. Preserve outer edges completely with margin. No other elements, no ground, no scenery, no shadow outside objects, no sparkles, no frames, no text, glyphs, or labels, no floating detached decorations. Genuine transparent background.
+```
+
+### grotto-relics-3
+
+[참고 그림 1](../../public/assets/reward-item-relic-6.webp) · [참고 그림 2](../../public/assets/reward-item-relic-7.webp) · [참고 그림 3](../../public/assets/reward-item-spring.webp) · [원본](../../art/raw/grotto-relics-3.png) · [보물 7](../../public/assets/grotto-treasure-7.webp) · [보물 8](../../public/assets/grotto-treasure-8.webp) · [보물 9](../../public/assets/grotto-treasure-9.webp)
+
+```text
+Use case: game-asset. ONE wide 3:1 row of EXACTLY THREE different relic collectibles for an original Korean wuxia fantasy game. Input images 1, 2, 3 show the exact item types, silhouettes and order. Upgrade into exquisite full-color premium antique treasure illustrations with finely inked dark contours, luminous highlights, rich saturated mineral pigments, convincing dimensional precious materials, warm gilding and jade accents. Readable at game icon size. Follow THIS EXACT ORDER left to right: 1) an antique bronze East Asian wind bell with ring handle on top, a tiny fish-shaped metal pendant hanging below like reference. Embossed gold wave details. 2) a rare millennium lingzhi mushroom in red and amber with gilded rims on twisting stalk and a little green moss on the base. 3) a small lustrous white porcelain vase with a delicate blue painting of a bamboo branch and pale celadon leaves, cool crystalline shades of aqua. Open neck. One single isolated item centered in each equal square cell, large and visually balanced. Leave generous TRANSPARENT gutters between each pair of silhouettes across full height. Preserve outer edges completely with margin. No other elements, no ground, no scenery, no shadow outside objects, no sparkles, no frames, no text, glyphs, or labels, no floating detached decorations. Genuine transparent background.
+```
+
+### grotto-scout-clear
+
+[참고 그림 1](../../art/raw/grotto-scout-sheet.png) · [원본](../../art/raw/grotto-scout-clear.png) · [동작 1](../../public/assets/grotto-scout-1.webp) · [동작 2](../../public/assets/grotto-scout-2.webp) · [동작 3](../../public/assets/grotto-scout-3.webp) · [동작 4](../../public/assets/grotto-scout-4.webp)
+
+```text
+Use case: transparent-background. Image 1 is my existing four-frame game sprite sheet. Remove ALL of the white background, replace every part outside the four characters with true fully transparent pixels (alpha=0). Keep the four identical full-length, lantern-bearing characters and their distinct walking poses exactly as drawn, including the lanterns, hair, garments and the transparent holes between legs, arms and handles. Keep four identical-sized separate complete sprites with clear vertical gaps, four sprites aligned in one single row. Full transparent PNG with no backdrop, no white fill, no checkerboard or ground. Preserve 3:1 landscape proportions, don't crop any extremities.
+```
+
+## 쉰일곱째 묶음 선부와 연단로와 법보
+
+2026-12-13 · [선부의 제작과 연마](../immortal-atelier.md) · 내장 ImageGen으로 제작했다. 앞의 두 원화에는 선부 풍경을 두 곳씩 담았다. 뒤의 네 원화는 기존 물건의 실루엣을 참고해 투명 배경으로 만들었다. 영천수 병은 [기존 비동 그림](../../public/assets/grotto-treasure-9.webp)을 공유한다.
+
+### atelier-lands-1
+
+[원본](../../art/raw/atelier-lands-1.png) · [풍경 1](../../public/assets/atelier-land-1.webp) · [풍경 2](../../public/assets/atelier-land-2.webp)
+
+```text
+Use case: game-asset. One original high-end Korean wuxia immortal fantasy painting sheet, landscape 3:2 canvas, EXACTLY TWO ultra-wide 3:1 independent panoramic side-view game backgrounds stacked TOP and BOTTOM. Hard cut precisely at 50% height. Both views edge to edge, no frames, gutters or text, no letters, no characters or people, no UI. Stunning hand-painted Asian fantasy, lyrical mountain forms, luminous volumetric atmosphere and exquisite gold tracery, ink wash brush texture mixed with vibrant gouache, intricate and readable even small, strong painterly tonal depth, deep navy shadows and rich mineral hues. In both views, framing architecture and silhouetted pine boughs on left and right looking out to distant Korean dancheong temples on floating mountains far above an ocean of clouds. Keep the LEFT THIRD dark and quiet for captions that we add later. Along the very bottom 16 percent in EACH panorama show a flat horizontal wide, EMPTY dark stone terrace with a few elegant decorative gold inlaid lines, uninterrupted across the entire picture width. Leave a large area of luminous mist in air above terrace at 65% across, an object will be composited there later. NO plinth, pots, furnace, equipment, furniture, pedestals, floating items or centerpiece whatsoever. TOP panorama: The Celestial treasury of stars, view out through a deep midnight teal pavilion with delicate trailing golden star-chains framing upper corners, brilliant turquoise and azure rivers of suspended light in a starry sky, ornate gold temple peaks hugging the distant right cliff, luminous cyan cloud sea framed by near dark green pines. BOTTOM panorama: The Alchemist's sunrise terrace, a warmly glowing peach sun shining through clouds on the RIGHT, a magnificent red pagoda and mountains rising above layers of molten honey mist, vivid scarlet maples arch from the left, hanging vermilion lanterns, long purple shadows over the stone floor with subtle warm reflections.
+```
+
+### atelier-lands-2
+
+[원본](../../art/raw/atelier-lands-2.png) · [풍경 3](../../public/assets/atelier-land-3.webp) · [풍경 4](../../public/assets/atelier-land-4.webp)
+
+```text
+Use case: game-asset. One original high-end Korean wuxia immortal fantasy painting sheet, landscape 3:2 canvas, EXACTLY TWO ultra-wide 3:1 independent panoramic side-view game backgrounds stacked TOP and BOTTOM. Hard cut precisely at 50% height. Both views edge to edge, no frames, gutters or text, no letters, no characters or people, no UI. Stunning hand-painted Asian fantasy, lyrical mountain forms, luminous volumetric atmosphere and exquisite gold tracery, ink wash brush texture mixed with vibrant gouache, intricate and readable even small, strong painterly tonal depth, deep navy shadows and rich mineral hues. In both views, framing architecture and silhouetted pine boughs on left and right looking out to distant Korean dancheong temples on floating mountains far above an ocean of clouds. Keep the LEFT THIRD dark and quiet for captions that we add later. Along the very bottom 16 percent in EACH panorama show a flat horizontal wide, EMPTY dark stone terrace with a few elegant decorative gold inlaid lines, uninterrupted across the entire picture width. Leave a large area of luminous mist in air above terrace at 65% across, an object will be composited there later. NO plinth, pots, furnace, equipment, furniture, pedestals, floating items or centerpiece whatsoever. TOP panorama: The jade realm of luminous refinement. Silver waterfalls pour endlessly from emerald islets in the sky above a tranquil sea of mist, green and aquamarine silk aurora sweeps the evening sky, rare white wisteria cascades at edges of a celestial arbor. Tiny distant cranes. BOTTOM panorama: The celestial trial peak, grand dark indigo and violet storm clouds graced with delicate branching gold lightning in distant sky, completely magical, dramatic, a magnificent Korean palace with very ornate gilded lavender roofs rises from clouds far to right, wisps of incense purple mist curling along the moonstone floor, golden autumn ginkgo boughs from left edge.
+```
+
+### atelier-jewels-1
+
+[참고 그림 1](../../public/assets/reward-item-artifact-0.webp) · [참고 그림 2](../../public/assets/reward-item-artifact-1.webp) · [참고 그림 3](../../public/assets/reward-item-artifact-2.webp) · [원본](../../art/raw/atelier-jewels-1.png) · [법보 1](../../public/assets/atelier-jewel-1.webp) · [법보 2](../../public/assets/atelier-jewel-2.webp) · [법보 3](../../public/assets/atelier-jewel-3.webp)
+
+```text
+Use case: game-asset. Create a transparent sprite sheet for an original Korean fantasy immortal cultivation RPG. Landscape ultra wide 3:1. One horizontal row of EXACTLY THREE completely isolated painted icons of approximately equal visual size with very clear generous TRANSPARENT gutters vertically separating them. Each item must fit entirely in its own square cell with extra air around it. Full alpha zero background, no cast shadow, no ground, no frame, no letters, no text, no aura or floating motes. Exquisite high-end richly colored Korean fantasy game painting with dramatic highlights and shadow, thin dark ink edging, brilliant mineral jade, real gold filigree, painterly micro detail and bold readable silhouettes at small game size. Three reference images indicate the identities and silhouettes of the corresponding artifacts, in order left to right. Elevate each design with regal elaborate craftsmanship, deep luminous colors and gold details. Keep order! LEFT: mythical slender silver and crimson sword with red inlay and gold cloud motif, diagonally tip towards upper right. MIDDLE: glossy translucent deep azure crystal spirit orb, swirling white cloud nebula within it, in an ornate gilt cloud cradle. RIGHT: white-green jade guardian lion seal on a square jade base carved in gold, vermilion tassel to the right.
+```
+
+### atelier-jewels-2
+
+[참고 그림 1](../../public/assets/reward-item-artifact-3.webp) · [참고 그림 2](../../public/assets/reward-item-artifact-4.webp) · [참고 그림 3](../../public/assets/reward-item-artifact-5.webp) · [원본](../../art/raw/atelier-jewels-2.png) · [법보 4](../../public/assets/atelier-jewel-4.webp) · [법보 5](../../public/assets/atelier-jewel-5.webp) · [법보 6](../../public/assets/atelier-jewel-6.webp)
+
+```text
+Use case: game-asset. Create a transparent sprite sheet for an original Korean fantasy immortal cultivation RPG. Landscape ultra wide 3:1. One horizontal row of EXACTLY THREE completely isolated painted icons of approximately equal visual size with very clear generous TRANSPARENT gutters vertically separating them. Each item must fit entirely in its own square cell with extra air around it. Full alpha zero background, no cast shadow, no ground, no frame, no letters, no text, no aura or floating motes. Exquisite high-end richly colored Korean fantasy game painting with dramatic highlights and shadow, thin dark ink edging, brilliant mineral jade, real gold filigree, painterly micro detail and bold readable silhouettes at small game size. Three reference images indicate the identities and silhouettes of the corresponding artifacts, in order left to right. Elevate each design with regal elaborate craftsmanship, deep luminous colors and gold details. Keep order! LEFT: triangular midnight blue mystical silk pennant on a short ornate gold staff with tassels, embroidery of a celestial gold crane in the blue silk. MIDDLE: a wide thick solid golden bangle with gold raised winding clouds and inset teal gems, seen angled, generous open oval hole. RIGHT: round face-on ceremonial bronze mirror pendant, ornate gold dragon border with a small loop on its top and highly reflective polished light teal glass.
+```
+
+### atelier-fires
+
+[참고 그림 1](../../public/assets/item-furnace.webp) · [원본](../../art/raw/atelier-fires.png) · [연단로 1](../../public/assets/atelier-fire-1.webp) · [연단로 2](../../public/assets/atelier-fire-2.webp) · [연단로 3](../../public/assets/atelier-fire-3.webp)
+
+```text
+Use case: game-asset. Create a transparent sprite sheet for an original Korean fantasy immortal cultivation RPG. Landscape ultra wide 3:1. One horizontal row of EXACTLY THREE completely isolated painted icons of approximately equal visual size with very clear generous TRANSPARENT gutters vertically separating them. Each item must fit entirely in its own square cell with extra air around it. Full alpha zero background, no cast shadow, no ground, no frame, no letters, no text, no aura or floating motes. Exquisite high-end richly colored Korean fantasy game painting with dramatic highlights and shadow, thin dark ink edging, brilliant mineral jade, real gold filigree, painterly micro detail and bold readable silhouettes at small game size. Reference is the general shape of the alchemist's furnace. Show EXACTLY the SAME mythical round three-legged bronze alchemy furnace 3 times in three states, front view slightly from above. Consistent identical positions, width and proportions and design. Turquoise patinated dark bronze, two ornate gilded curling side handles, three golden feet, round belly with LOTUS-shaped cutouts, elaborate gold filigree around the rim, traditional round domed pierced lid topped by a jade finial. LEFT unlit closed furnace with dark holes; CENTER the exact same closed furnace, strong fiery warm brilliant yellow-orange internal light shining through the holes on belly and lid, hot reflections on metal. RIGHT the exact same furnace OPEN at the top, lid entirely gone revealing the vivid orange golden glow inside the large open mouth, no lid anywhere in third cell. Keep glow inside the vessel, no smoke, no exterior flames.
+```
+
+### atelier-elixirs
+
+[참고 그림 1](../../public/assets/item-pill.webp) · [원본](../../art/raw/atelier-elixirs.png) · [단약 1](../../public/assets/atelier-elixir-1.webp) · [단약 2](../../public/assets/atelier-elixir-2.webp) · [단약 3](../../public/assets/atelier-elixir-3.webp)
+
+```text
+Use case: game-asset. Create a transparent sprite sheet for an original Korean fantasy immortal cultivation RPG. Landscape ultra wide 3:1. One horizontal row of EXACTLY THREE completely isolated painted icons of approximately equal visual size with very clear generous TRANSPARENT gutters vertically separating them. Each item must fit entirely in its own square cell with extra air around it. Full alpha zero background, no cast shadow, no ground, no frame, no letters, no text, no aura or floating motes. Exquisite high-end richly colored Korean fantasy game painting with dramatic highlights and shadow, thin dark ink edging, brilliant mineral jade, real gold filigree, painterly micro detail and bold readable silhouettes at small game size. Reference indicates a celadon container and a pill. Render these items of a magical elixir sequence. LEFT: one exquisite closed round small celadon porcelain lidded box with golden lotus filigree and a tiny gold knob, warm ivory jade body in the shape of rounded petals. MIDDLE: a SINGLE gorgeous perfectly round spherical gleaming amber-gold magical pearl with thin inner cloud swirls of liquid gold, no stand or box, isolated by itself. RIGHT: the same small celadon porcelain lotus box open, lid tilted behind it as in reference, with the single amber pearl seated inside. All three at same large icon scale.
+```
+
+## 쉰여덟째 묶음 천겁과 선계의 문
+
+2026-12-13 · 1.80.0 · [게임 화면과 재생 조건](../zenith.md)
+
+내장 ImageGen으로 소용돌이와 새벽 하늘, 문 너머의 궁전을 불투명 배경으로 그렸다. 문과 주인공, 제단과 구름은 투명 배경 모드로 따로 그렸다. 문의 두 기둥 사이에서 문짝을 나눠 원근을 계산하고 그 뒤에 궁전을 그린다. 번개와 보호막, 문틈의 금빛은 캔버스에서 그린다. [호심경](#쉰일곱째-묶음-선부와-연단로와-법보)은 기존 선부 그림을 쓴다.
+
+원본 일곱 장에서 게임용 WebP를 다시 만들 때는 `npx tsx tools/art/landscapes.ts --zenith-only`를 쓴다. 아래는 각 장의 최종 생성 프롬프트다.
+
+### zenith-storm
+
+[원본](../../art/raw/zenith-storm.png) · [게임용](../../public/assets/zenith-storm.webp)
+
+```text
+Use case: game-asset. A single beautiful full-bleed 16:9 wide cinematic panoramic environment plate for an original Korean cultivation fantasy RPG. Exquisite hand-painted East Asian fantasy in jewel-toned mineral pigments, epic high-end key art, luminous atmospheric depth, intricate layered painterly strokes and strong spatial composition. No people, no figure, no human, no letters or UI, no foreground platform, no foreground objects, no borders. Scene: the ninefold heavenly trial above the highest clouds. Deep midnight cobalt, deep violet, pale blue and amethyst. In the upper third, the heavens churn in a huge spectacular oval ring of dark billowing storm clouds centered horizontally at x=50%, y=18%, illuminated by silver violet energy from the eye of the storm. Dense ink-dark clouds at upper corners. Dynamic atmospheric wisps curling towards a clearing in the absolute center of the frame. Distant jagged floating mountains and a few tiny gold-tipped Korean temples and spires on cliffs rise out of churning indigo clouds at both extreme left and right edges, middle distance. Center is luminous violet empty mist, bottom third fades into dark storm cloud abyss. Some fine short flickers in clouds at far sides only. NO central descending lightning bolt, designer will add bolts. No platforms, floor, land, steps, or rocks in the foreground.
+```
+
+### zenith-sky
+
+[원본](../../art/raw/zenith-sky.png) · [게임용](../../public/assets/zenith-sky.webp)
+
+```text
+Use case: game-asset. A single beautiful full-bleed 16:9 wide cinematic panoramic environment plate for an original Korean cultivation fantasy RPG. Exquisite hand-painted East Asian fantasy in jewel-toned mineral pigments, epic high-end key art, luminous atmospheric depth, intricate layered painterly strokes and strong spatial composition. No people, no figure, no human, no letters or UI, no foreground platform, no foreground objects, no borders. Scene: the sea of clouds at the threshold of paradise, an impossible high altitude view of the many floating mountain palaces of the Korean immortals lit by a golden dawn breaking through soft billowing warm white and peach clouds. Endless vistas. Gilded distant roofs, soaring waterfalls suspended in the sky, tiny cranes, cherry blossom trees. Dramatic deeply saturated teal sapphire sky and twinkling gold starfields, with a very delicate arc of aurora like a thin silken ribbon over the horizon. Highest gilded palace on a floating island among pink trees far on the RIGHT side. Dreamy golden mist and luminous sky on the left third where a gate will be composited later. Lower third entirely fluffy banks of luminous clouds, receding into light. NO gate, no doors, no stairs, no giant sun, no foreground.
+```
+
+### zenith-beyond
+
+[원본](../../art/raw/zenith-beyond.png) · [게임용](../../public/assets/zenith-beyond.webp)
+
+```text
+Use case: game-asset. A single vertical 2:3 cinematic environment plate, full bleed, for a magical passage into an original Korean fantasy game heaven. A brilliant but readable pearl and gold celestial palace complex in warm glowing sunlight floating over ethereal cream clouds, with a narrow central golden stairway rising up through luminous peach-tinged cloud layers converging towards the shining main pagoda tower of the palace at exact center of frame. Elegant green-and-gold tiled Korean roofs with curling tips. Tiny white cranes fly around the palace. A soft clear turquoise sky above strewn with shining specks. Awe inspiring uplifting finale. Very bright and airy, exquisite hand-painted fantasy storytelling illustration in gouache and mineral pigments. No gate, no framing elements, no portals, no borders, no people or characters, absolutely no typography or text.
+```
+
+### zenith-gate
+
+[참고 그림](../../public/assets/gate-2.webp) · [원본](../../art/raw/zenith-gate.png) · [게임용](../../public/assets/zenith-gate.webp)
+
+```text
+Use case: game-asset, transparent-background. SINGLE isolated object game illustration with a REAL TRANSPARENT alpha channel background. High-end hand painted Korean wuxia immortal fantasy art, rich mineral pigments, clean readable contours, beautiful play of light and shadow, exquisite gold tracery. NO text, NO characters written, NO calligraphy, NO interface, NO shadow outside silhouette, NO background, NO glow outside the subject. Keep the entire object uncut with transparent space all around. Portrait aspect ratio 2:3. Reference image is a very simple style guide for the Korean celestial gate. Create a new extremely elaborate, imposing version of the freestanding gate ALONE, ENTIRELY CLOSED with a complete pair of rectangular deep midnight-teal lacquer doors with beautiful gold cloud and phoenix reliefs and center circular gilt sun medallion split in half by the central seam. Very important: absolutely straight front view with bilateral symmetry and perfectly VERTICAL door leaves, straight rectangle, no arch! The large tall double closed doors are the primary focus, take up half of total width, uninterrupted, a clear vertical central seam, from flat lintel to threshold. Massive flanking ivory jade pillars with ornate gold wrapping dragons, ornamented two tier pale tiled traditional Korean roof with dramatically upturned golden tips, tiny hanging gold bells and turquoise silk streamers either side. Wide white stone stairway with golden accents descending towards camera for the bottom 20% of image. NO clouds or mist or people. Tall and magnificent architecture.
+```
+
+### zenith-hero
+
+[참고 그림](../../public/assets/hero-17-stance.webp) · [원본](../../art/raw/zenith-hero.png) · [게임용](../../public/assets/zenith-hero.webp)
+
+```text
+Use case: game-asset, transparent-background. SINGLE isolated object game illustration with a REAL TRANSPARENT alpha channel background. High-end hand painted Korean wuxia immortal fantasy art, rich mineral pigments, clean readable contours, beautiful play of light and shadow, exquisite gold tracery. NO text, NO characters written, NO calligraphy, NO interface, NO shadow outside silhouette, NO background, NO glow outside the subject. Keep the entire object uncut with transparent space all around. Portrait 2:3. Reference is the identity, hair, and clothing of my game's immortal protagonist. Draw a full length REAR VIEW of this SAME adult male protagonist looking straight away from viewer, his back precisely to camera, looking up towards heaven, head raised, NO part of the face visible. A heroic poised calm standing feet slightly apart, arms very slightly extended away from sides with relaxed empty hands, no weapon or objects. Most striking silhouette! Long pure silver white hair in a high golden crown, long hair swept strongly to the LEFT in a strong wind, fluttering layered indigo-purple silk robes and long pale gold-edged streamers blowing LEFT, detailed ornate flowing embroidered golden cloud motifs and detailed golden phoenix down the back. Both black boots visible at bottom, stable planted stance. Warm gold rim light from directly ahead of him outlines his silhouette. No floor, no effects.
+```
+
+### zenith-dais
+
+[원본](../../art/raw/zenith-dais.png) · [게임용](../../public/assets/zenith-dais.webp)
+
+```text
+Use case: game-asset, transparent-background. SINGLE isolated object game illustration with a REAL TRANSPARENT alpha channel background. High-end hand painted Korean wuxia immortal fantasy art, rich mineral pigments, clean readable contours, beautiful play of light and shadow, exquisite gold tracery. NO text, NO characters written, NO calligraphy, NO interface, NO shadow outside silhouette, NO background, NO glow outside the subject. Keep the entire object uncut with transparent space all around. Ultra-wide landscape 3:1 canvas. A large thin horizontally elongated low stone circular meditation platform for an immortal hovering above a void. Elegant round ancient dark blue-gray jade dais, horizontal ellipse slightly viewed from above, width at least FOUR TIMES its total height. The flat elliptical slab top has subtle concentric fine gold inlay rings, inlaid delicate golden lotus petals etched near rim, EMPTY center to stand a hero on it. Short vertical sidewalls carved out of layered blue ancient stone with raised golden cloud filigree, a small round gold-inlaid jade ornament on the front. Ruined pointed chunks of dark stone hanging below the slab. No steps, no props, no people, no crystals, no sky, no land, no ground or floor.
+```
+
+### zenith-cloud
+
+[원본](../../art/raw/zenith-cloud.png) · [게임용](../../public/assets/zenith-cloud.webp)
+
+```text
+Use case: game-asset, transparent-background. SINGLE isolated object game illustration with a REAL TRANSPARENT alpha channel background. High-end hand painted Korean wuxia immortal fantasy art, rich mineral pigments, clean readable contours, beautiful play of light and shadow, exquisite gold tracery. NO text, NO characters written, NO calligraphy, NO interface, NO shadow outside silhouette, NO background, NO glow outside the subject. Keep the entire object uncut with transparent space all around. Ultra-wide landscape 3:1 sprite of ONE low long atmospheric bank of storm clouds rolling horizontally, isolated. Majestic rolling billowing dark indigo purple thunderheads catching lavender and silver light along their top edges, inky midnight blue undersides. Ethereal fine cloud wisps gently fading into alpha at all edges, long irregular soft swirling tendrils draping to the right, one continuous connected low long cloud shape. No lightning. No sky. No horizon. No platform.
+```
+
+## 쉰아홉째 묶음 백호 동행과 분신 관리
+
+2026-12-13 · 1.81.0 · [게임 화면과 재생 조건](../companions.md)
+
+내장 ImageGen으로 그렸다. 백호는 기존 앉은 모습과 뛰는 모습을, 분신은 화신의 의상을, 제자는 문파 뜰을 걷는 모습을 참고했다. 인물과 영수는 투명 배경으로, 선계의 산마루와 문파의 누각은 불투명한 배경으로 받았다.
+
+`npx tsx tools/art/landscapes.ts --bond-only`로 원본 일곱 장에서 게임용 WebP 스물여섯 장을 만든다. 백호는 앉기와 도약, 걷기 네 동작이 한 장에 있다. 분신은 휴식, 장부 확인, 두루마리 건네기, 증축 지시 순서다. 제자는 두 손을 모으고 기다리다가 두루마리를 받는다.
+
+### bond-form-1
+
+[참고 그림 1](../../public/assets/beast-sit.webp) · [참고 그림 2](../../public/assets/beast-pounce.webp) · [원본](../../art/raw/bond-form-1.png) · [앉기](../../public/assets/bond-form-1-0.webp) · [도약](../../public/assets/bond-form-1-1.webp) · [걸음 1](../../public/assets/bond-form-1-2.webp) · [걸음 2](../../public/assets/bond-form-1-3.webp) · [걸음 3](../../public/assets/bond-form-1-4.webp) · [걸음 4](../../public/assets/bond-form-1-5.webp)
+
+```text
+Use case: game-asset. Make one transparent 3:2 landscape sprite sheet for an original Korean martial arts fantasy RPG. Use the two reference images only for this white tiger's stripe pattern, oriental jade scarf, silhouette and direction. Upgrade it into richly colored hand-painted premium Korean fantasy game art, crisp charcoal ink contour, icy white fur, deep slate stripes, very clear cyan eyes and warm peach highlights from high left. The subject is a charming baby white tiger cub with plump round paws, large bright eyes, a short muzzle, little black ears, fluffy cheeks, and a simple small teal knotted scarf. Natural proportions of a young tiger. STRICT GRID of exactly SIX separate full-body sprites. Three equal columns, two equal rows, square cells. Each tiger fits fully within its own cell with generous transparent padding and NO parts touching another cell. Same tiger, same accessories and proportions, profile FACING RIGHT in all six poses. Top left: calmly seated with tail curled, looking slightly upward, proud chest, fills cell vertically. Top middle: dynamic fully airborne stretched out pounce to the right, forepaws extended, tail streams left. Top right: walking to right with near forepaw far forward, rear paw back, tail up. Bottom row THREE variations of walking to the RIGHT at exactly the same size as top right. Lower left: front paws passing each other, one paw raised, hind paws close. Lower middle: stride with far forepaw far forward, near forepaw back. Lower right: hind leg stepping under body and near forepaw folded up and moving through. Anatomically sound feline joints and single elegant striped tail. True transparent backgrounds and gutters, no checkerboard, no border, no text, no shadow, no ground, no background effects, no floating specks.
+```
+
+### bond-form-2
+
+[참고 그림 1](../../public/assets/beast-sit.webp) · [참고 그림 2](../../public/assets/beast-pounce.webp) · [원본](../../art/raw/bond-form-2.png) · [앉기](../../public/assets/bond-form-2-0.webp) · [도약](../../public/assets/bond-form-2-1.webp) · [걸음 1](../../public/assets/bond-form-2-2.webp) · [걸음 2](../../public/assets/bond-form-2-3.webp) · [걸음 3](../../public/assets/bond-form-2-4.webp) · [걸음 4](../../public/assets/bond-form-2-5.webp)
+
+```text
+Use case: game-asset. Make one transparent 3:2 landscape sprite sheet for an original Korean martial arts fantasy RPG. Use the two reference images only for this white tiger's stripe pattern, oriental jade scarf, silhouette and direction. Upgrade it into richly colored hand-painted premium Korean fantasy game art, crisp charcoal ink contour, icy white fur, deep slate stripes, very clear cyan eyes and warm peach highlights from high left. The subject is a sleek adolescent white tiger with strong long legs, expressive alert eyes, elegant lean body, jade silk scarf and ONE gleaming golden round clasp, light teal edging to the cheek fur. STRICT GRID of exactly SIX separate full-body sprites. Three equal columns, two equal rows, square cells. Each tiger fits fully within its own cell with generous transparent padding and NO parts touching another cell. Same tiger, same accessories and proportions, profile FACING RIGHT in all six poses. Top left: calmly seated with tail curled, looking slightly upward, proud chest, fills cell vertically. Top middle: dynamic fully airborne stretched out pounce to the right, forepaws extended, tail streams left. Top right: walking to right with near forepaw far forward, rear paw back, tail up. Bottom row THREE variations of walking to the RIGHT at exactly the same size as top right. Lower left: front paws passing each other, one paw raised, hind paws close. Lower middle: stride with far forepaw far forward, near forepaw back. Lower right: hind leg stepping under body and near forepaw folded up and moving through. Anatomically sound feline joints and single elegant striped tail. True transparent backgrounds and gutters, no checkerboard, no border, no text, no shadow, no ground, no background effects, no floating specks.
+```
+
+### bond-form-3
+
+[참고 그림 1](../../public/assets/beast-sit.webp) · [참고 그림 2](../../public/assets/beast-pounce.webp) · [원본](../../art/raw/bond-form-3.png) · [앉기](../../public/assets/bond-form-3-0.webp) · [도약](../../public/assets/bond-form-3-1.webp) · [걸음 1](../../public/assets/bond-form-3-2.webp) · [걸음 2](../../public/assets/bond-form-3-3.webp) · [걸음 3](../../public/assets/bond-form-3-4.webp) · [걸음 4](../../public/assets/bond-form-3-5.webp)
+
+```text
+Use case: game-asset. Make one transparent 3:2 landscape sprite sheet for an original Korean martial arts fantasy RPG. Use the two reference images only for this white tiger's stripe pattern, oriental jade scarf, silhouette and direction. Upgrade it into richly colored hand-painted premium Korean fantasy game art, crisp charcoal ink contour, icy white fur, deep slate stripes, very clear cyan eyes and warm peach highlights from high left. The subject is a majestic fully adult celestial white tiger guardian with tall sculpted shoulder muscles, thick windswept white mane around the cheeks and breast, distinct gold crescent on forehead, ornate swirling gold and turquoise jade collar, two jade silk ribbons swept back, tufts of icy blue flame at the tail tip. Still fully feline. STRICT GRID of exactly SIX separate full-body sprites. Three equal columns, two equal rows, square cells. Each tiger fits fully within its own cell with generous transparent padding and NO parts touching another cell. Same tiger, same accessories and proportions, profile FACING RIGHT in all six poses. Top left: calmly seated with tail curled, looking slightly upward, proud chest, fills cell vertically. Top middle: dynamic fully airborne stretched out pounce to the right, forepaws extended, tail streams left. Top right: walking to right with near forepaw far forward, rear paw back, tail up. Bottom row THREE variations of walking to the RIGHT at exactly the same size as top right. Lower left: front paws passing each other, one paw raised, hind paws close. Lower middle: stride with far forepaw far forward, near forepaw back. Lower right: hind leg stepping under body and near forepaw folded up and moving through. Anatomically sound feline joints and single elegant striped tail. True transparent backgrounds and gutters, no checkerboard, no border, no text, no shadow, no ground, no background effects, no floating specks.
+```
+
+### bond-garden
+
+[원본](../../art/raw/bond-garden.png) · [게임용](../../public/assets/bond-garden.webp)
+
+```text
+Use case: game-asset. Full bleed ultra wide 2.5:1 landscape background painting for an original Korean wuxia fantasy RPG. Scene for a celestial white tiger on a cliff at golden dawn above a vast turquoise sea of clouds. Painterly, rich mineral jade, warm peach sun mist, vivid coral maple leaves and glowing rim light on polished rocks, delicate dark ink edges, premium detailed Korean illustrated fantasy game. A broad EMPTY flat jade stone terrace spans entire bottom third from edge to edge, with only a few pale fallen leaves along the front. Its rear edge is at 62 percent image height. Center stage is unobstructed negative space of softly lit distant teal karst cliffs. Left edge giant curving dark pine branch frames sky, an ancient Korean pavilion with gilded blue roofs on a misty mountain high on the left. To the right a cascading waterfall, framed by a red maple branch above it. Low eye-level side view. Atmospheric diagonal rays of sunlight. No characters, no animals, no text, no graphic design elements, no interface, no borders.
+```
+
+### bond-hall
+
+[원본](../../art/raw/bond-hall.png) · [게임용](../../public/assets/bond-hall.webp)
+
+```text
+Use case: game-asset. Full bleed ultra wide 2.5:1 landscape environment painting for a Korean martial arts sect management RPG. At sunset looking from a covered wooden pavilion down to a sunlit courtyard of an ancient mountain academy. Warm dusk and mist. Foreground is a completely EMPTY wide wooden terrace with perspective timber floorboards filling the lower 38 percent, level across the entire image, low red-painted balustrade across its back. At far left and far right, dark vermilion timber columns, teal and gold dancheong, an amber lantern hangs from each top corner, deep teal shadows. Through the large opening in the middle, layered tiled blue Korean rooftops, a stairway, a few flowering apricot trees in an empty stone courtyard, distant blue mountains against a golden sunset. Delicate ink brushwork with rich traditional mineral colors and polished detailed illustration for premium Korean fantasy game. Calm, elegant and inviting. Center foreground completely empty for character sprites. No people, no furniture, no desks, no animals, no lettering, no text, no signage, no interface, no borders.
+```
+
+### bond-steward
+
+[참고 그림 1](../../public/assets/hero-14-meditate.webp) · [원본](../../art/raw/bond-steward.png) · [휴식](../../public/assets/bond-steward-0.webp) · [장부](../../public/assets/bond-steward-1.webp) · [영입](../../public/assets/bond-steward-2.webp) · [지시](../../public/assets/bond-steward-3.webp)
+
+```text
+Use case: game-asset. Create one true transparent SQUARE sprite atlas of an original young adult Korean martial arts immortal running a sect. The reference gives the exact face, black hairstyle, high golden ornament, elegant honey gold robes and embroidery of the man. Same character throughout. Premium painted Korean fantasy RPG art with ink linework, painterly folds, readable silhouette, confident calm handsome face. Layout: strict 2 columns by 2 rows, FOUR completely separate full body sprites, each centered inside its own square quadrant with wide transparent margins around it. Each is standing facing to the right in a 3/4 side view from head to feet. Match pose sizes across all four. Top left: relaxed, hands folded behind back, facing right. Top right: looking down, reading a partially opened cream scroll held in both hands. Lower left: extending right hand to the RIGHT to give a red tied furled scroll to someone off screen. Lower right: right arm extended and index finger pointing to the upper right to give directions with conviction, left hand behind back, hair and long sleeves drifting left. No other people or objects besides worn garments and mentioned scrolls. No swords, no glow, no floor, no shadow, no boxes or grid lines, no letters, no symbols, no text, no watermark. Clear transparent gutters and alpha backgrounds. All feet, hair and sleeves fully inside their own cells.
+```
+
+### bond-disciple
+
+[참고 그림 1](../../public/assets/yard-walk-2.webp) · [원본](../../art/raw/bond-disciple.png) · [대기](../../public/assets/bond-disciple-0.webp) · [인사](../../public/assets/bond-disciple-1.webp)
+
+```text
+Use case: game-asset. Use the supplied walking disciple sprite as the character identity and art style reference. Draw this same young adult male Korean apprentice receiving instructions. Square sprite sheet with two full body figures side by side. Two equal columns, one row only. Both in profile facing LEFT, his back and black ponytail to the RIGHT of him. Feet planted together, both boots on the same line. Preserve charcoal blue and cream robes, brown shoulder bag, slim physique and hair. Left column pose: standing still very straight with hands respectfully clasped together at sternum, alert face looking left. Right column pose: feet remain planted, head lowered in a respectful shallow 15 degree bow, both hands extended forward and upward to the LEFT, OPEN EMPTY palms together facing upward at eyebrow level to catch a gift from a taller master. Keep the two hands empty. Premium Korean RPG painted game sprite, clear subtle ink outlines, warm sunset light from upper left. Two separate sprites within their own halves, exactly equal height scale, generous empty transparent space between them. Both figures entirely visible from hair to feet, no cropping, no floor, no cast shadows, no props in hands, no lettering, no borders, true transparent background.
+```
+
+## 예순째 묶음 강호 화첩과 칭호
+
+2026-12-13 · 1.82.0 · [강호 화첩과 칭호](../collection.md)
+
+내장 ImageGen으로 인장 두 장은 투명 배경 모드로, 기념화 다섯 장과 강호 기록의 책상 한 장은 불투명 배경으로 생성했다. 인장의 글자는 게임이 기존 업적의 낙관 한 글자를 얹는다. 기념화의 제목과 짧은 글도 화면에서 그린다.
+
+`npx tsx tools/art/landscapes.ts --folio-only`로 WebP 17장을 만든다. 인장은 행마다 같은 폭으로 세 칸을 나눈다. 기념화는 목록용 폭 360px와 감상용 폭 1800px로 나누고, 책상은 폭 1200px로 출력한다.
+
+### folio-seals-mortal
+
+[원본](../../art/raw/folio-seals-mortal.png) · [folio-wood](../../public/assets/folio-wood.webp) · [folio-silver](../../public/assets/folio-silver.webp) · [folio-crimson](../../public/assets/folio-crimson.webp)
+
+```text
+Use case: game-asset. A precisely aligned TRANSPARENT sprite sheet for a high-end original Korean martial arts cultivation RPG. Ultra wide landscape 3:1 canvas with exactly THREE different isolated circular achievement medal frames arranged in one horizontal row, one per square cell. Each perfectly front-facing ornament fills 88 percent of its cell. Equal sizes and generous transparent gaps between the three ornaments. None may touch. Each is a flat round opaque dark jewel with an EMPTY UNMARKED plain dark center disk taking half the diameter, onto which the game will later print its own single letter. Only decorate the elaborate outer rim. Intricate fine metalwork, very readable silhouette, warm glint from upper left and soft blue on bottom edges, polished hand-painted Korean game icons with delicate ink-like linework, clear bright edges visible when small. LEFT is humble lacquered warm chestnut wood inset with delicate brass bamboo at edges, center deep dark brown. MIDDLE is fine cool luminous silver with sculpted white crane feathers around the rim, center very dark slate. RIGHT is a dazzling ruby crimson and gold emperor's award with two filigree gold phoenix wings and vivid scarlet cabochons around the rim and a blank deep burgundy center. Perfect circles, no tails protruding far. Completely isolated cutouts with true transparent background, no shadows underneath. NO symbols or drawings in the centers, no text, no writing anywhere, no watermark, no horizontal bar or dividing line.
+```
+
+### folio-seals-heaven
+
+[원본](../../art/raw/folio-seals-heaven.png) · [folio-jade](../../public/assets/folio-jade.webp) · [folio-imperial](../../public/assets/folio-imperial.webp) · [folio-lock](../../public/assets/folio-lock.webp)
+
+```text
+Use case: game-asset. A precisely aligned TRANSPARENT sprite sheet for a high-end original Korean martial arts cultivation RPG. Ultra wide landscape 3:1 canvas with exactly THREE different isolated circular achievement medal frames arranged in one horizontal row, one per square cell. Each perfectly front-facing ornament fills 88 percent of its cell. Equal sizes and generous transparent gaps between the three ornaments. None may touch. Each is a flat round opaque dark jewel with an EMPTY UNMARKED plain dark center disk taking half the diameter, onto which the game will later print its own single letter. Only decorate the elaborate outer rim. Intricate fine metalwork, very readable silhouette, warm glint from upper left and soft blue on bottom edges, polished hand-painted Korean game icons with delicate ink-like linework, clear bright edges visible when small. LEFT is an exquisite translucent celadon jade green ring mounted in gold lotus petals with glowing green stones and a very dark peacock green center. MIDDLE is the supreme legendary emperor's rich purple and gold medal with two ornate delicate golden dragon silhouettes encircling a blank deep amethyst center, small violet crystals around the rim and golden sun rays. RIGHT is a closed, modest weathered dark iron disk with a raised, antique triangular brass padlock in the middle and plain grey rim, slightly tarnished, for a locked collectible. Only the last one has a centered padlock. Perfect circles, no tails protruding far. Completely isolated cutouts with true transparent background, no shadows underneath. NO symbols or drawings in the first two centers, no text, no writing anywhere, no watermark, no horizontal bar or dividing line.
+```
+
+### folio-painting-1
+
+[원본](../../art/raw/folio-painting-1.png) · [folio-painting-1](../../public/assets/folio-painting-1.webp) · [folio-mini-1](../../public/assets/folio-mini-1.webp)
+
+```text
+Use case: illustration-story. A gorgeous ultra wide 2.4:1 panoramic collectible illustration for an original Korean martial arts RPG, edge to edge image. A painterly mineral pigment and ink landscape with fine dark ink contours on intricate details, real brush texture with glimmers of gold leaf, atmospheric depth and breathtaking scale. Cinematic lighting and strong foreground focal silhouette, elegant rich colors, Korean fantasy ancient architecture and flowing Korean period robes. First journey, a spring morning. A youthful adult Korean male wanderer in simple ivory robes with flowing long black hair tied high in a half knot and a small blue cloth travel bundle seen from behind in the lower left third is taking his first step across a dramatic wooden suspension bridge. Gorge, pale pink cherry blossoms sweeping in from the top left, bright teal cascading streams far below. On the right a sunlit Korean mountain monastery perched above a cloud sea in golden dawn, distant peaks pale blue. One coherent scene as a fine painted folding screen panorama with NO panel divisions. No UI, no captions, no frames, no lettering, no seals, no signature, no writing or watermarks.
+```
+
+### folio-painting-2
+
+[원본](../../art/raw/folio-painting-2.png) · [folio-painting-2](../../public/assets/folio-painting-2.webp) · [folio-mini-2](../../public/assets/folio-mini-2.webp)
+
+```text
+Use case: illustration-story. A gorgeous ultra wide 2.4:1 panoramic collectible illustration for an original Korean martial arts RPG, edge to edge image. A painterly mineral pigment and ink landscape with fine dark ink contours on intricate details, real brush texture with glimmers of gold leaf, atmospheric depth and breathtaking scale. Cinematic lighting and strong foreground focal silhouette, elegant rich colors, Korean fantasy ancient architecture and flowing Korean period robes. The secret of the lanterns. A vibrant river city at blue hour on a summer night. In the lower right foreground a close three-quarter view of a dark wood roofed boat lit by two red silk lanterns, carrying an elegant adult Korean man in midnight blue robes releasing a luminous golden flying lantern. A storybook medieval Korean city of tiled roofs and illuminated windows, arched bridges receding on the left. Dozens of warm golden sky lanterns over indigo and turquoise rippling water with luminous reflections, distant mountains under stars. One coherent scene as a fine painted folding screen panorama with NO panel divisions. No UI, no captions, no frames, no lettering, no seals, no signature, no writing or watermarks.
+```
+
+### folio-painting-3
+
+[원본](../../art/raw/folio-painting-3.png) · [folio-painting-3](../../public/assets/folio-painting-3.webp) · [folio-mini-3](../../public/assets/folio-mini-3.webp)
+
+```text
+Use case: illustration-story. A gorgeous ultra wide 2.4:1 panoramic collectible illustration for an original Korean martial arts RPG, edge to edge image. A painterly mineral pigment and ink landscape with fine dark ink contours on intricate details, real brush texture with glimmers of gold leaf, atmospheric depth and breathtaking scale. Cinematic lighting and strong foreground focal silhouette, elegant rich colors, Korean fantasy ancient architecture and flowing Korean period robes. Autumn, the gathering of a sect. Looking down into a huge mountain monastery courtyard in a deep valley, dozens of small disciples in pale blue robes assembled in orderly rows greeting an adult master in white on the stairs. A majestic Korean royal hall with red pillars and ornate blue roofs on the right, wind lifting vivid red and gold maple leaves across the foreground, hazy sunlight shining through mountain passes on the left. A red banner with a golden embroidered phoenix, no text. One coherent scene as a fine painted folding screen panorama with NO panel divisions. No UI, no captions, no frames, no lettering, no seals, no signature, no writing or watermarks.
+```
+
+### folio-painting-4
+
+[원본](../../art/raw/folio-painting-4.png) · [folio-painting-4](../../public/assets/folio-painting-4.webp) · [folio-mini-4](../../public/assets/folio-mini-4.webp)
+
+```text
+Use case: illustration-story. A gorgeous ultra wide 2.4:1 panoramic collectible illustration for an original Korean martial arts RPG, edge to edge image. A painterly mineral pigment and ink landscape with fine dark ink contours on intricate details, real brush texture with glimmers of gold leaf, atmospheric depth and breathtaking scale. Cinematic lighting and strong foreground focal silhouette, elegant rich colors, Korean fantasy ancient architecture and flowing Korean period robes. An immortal's winter journey, pale white sun. An adult Korean immortal with long white windblown hair and flowing emerald robes on the back of a colossal graceful red-crowned white crane, wings spread, soaring from the right to the left over a winter sea of clouds. Close-up focal point in the center with meticulously painted feathers, blue mountain ridges, snow-laden pine forests, two smaller white cranes behind, pure white and turquoise with touches of luminous pale gold. One coherent scene as a fine painted folding screen panorama with NO panel divisions. No UI, no captions, no frames, no lettering, no seals, no signature, no writing or watermarks.
+```
+
+### folio-painting-5
+
+[원본](../../art/raw/folio-painting-5.png) · [folio-painting-5](../../public/assets/folio-painting-5.webp) · [folio-mini-5](../../public/assets/folio-mini-5.webp)
+
+```text
+Use case: illustration-story. A gorgeous ultra wide 2.4:1 panoramic collectible illustration for an original Korean martial arts RPG, edge to edge image. A painterly mineral pigment and ink landscape with fine dark ink contours on intricate details, real brush texture with glimmers of gold leaf, atmospheric depth and breathtaking scale. Cinematic lighting and strong foreground focal silhouette, elegant rich colors, Korean fantasy ancient architecture and flowing Korean period robes. The celestial palace over the stars. A breathtaking dream atmosphere. An enormous long sinuous regal Eastern celestial dragon made of glittering gold and ivory scales, flowing white mane and long curling whiskers, with a single graceful head at the upper right looking benevolently down to the left. Its winding serpentine scaled body traces an arch across an indigo night sky studded with gold and nebulae, over an elaborate palace on a floating cliff with golden roofs and plum trees. Crescent moon, glowing purple clouds, waterfalls vanish into the stars below. Majestic finale. One coherent scene as a fine painted folding screen panorama with NO panel divisions. No UI, no captions, no frames, no lettering, no seals, no signature, no writing or watermarks.
+```
+
+### folio-desk
+
+[원본](../../art/raw/folio-desk.png) · [folio-desk](../../public/assets/folio-desk.webp)
+
+```text
+Use case: game-asset. Extra-wide cinematic illustrated Korean fantasy RPG banner background for a collector's journal. A close still life of a sumptuous carved nephrite jade Imperial seal with a crouching miniature golden qilin sculpture on its square top, a coiled red silk cord and a few tightly rolled illustrated scrolls with golden brocade ends and tassels on the right half of a dark wooden scholar's desk in an open pavilion at dusk. One gold calligraphy brush rests on a celadon brush stand. The seal is the hero on the RIGHT third near 70 percent width. Warm backlit candlelight and a pale moon shining through a window, distant pine trees and misty mountains. Left third is quiet dark teal negative space. Richly detailed hand-painted traditional Korean ink and mineral pigments with luxurious golden highlights, flowing fantasy game concept illustration. Wide 3:1. No person, no visible writing, no characters or letters, no watermark, no border, no UI.
+```
+
+## 예순한째 묶음 산문에서의 재회
+
+2026-12-13 · 1.86.0 · [결말과 산문에서의 재회](../homecoming.md)
+
+내장 ImageGen으로 [소하](../../public/assets/tier-1.webp), [봄 산문](../../public/assets/sect-spring.webp), [선계의 장문인](../../public/assets/zenith-hero.webp)을 참조해 새로 그렸다. [원본 PNG](../../art/raw/ending-homecoming.png)는 1536×1024다. `npx tsx tools/art/landscapes.ts --ending-only`로 [게임용 WebP](../../public/assets/ending-homecoming.webp)를 같은 크기, 품질 88, 711,026바이트로 만들었다. 가로 화면에서는 왼쪽, 세로 화면에서는 위쪽을 채우며 펼치면 그림 전체가 보인다.
+
+```text
+Use case: illustration-story
+Asset type: Original Korean murim cultivation RPG final painting, "The Footsteps at the Gate". A single lavish edge-to-edge horizontal 3:2 painting for the moment the player has completed every challenge.
+Input images: 1 is Soha's character design, 2 is the spring mountain sect courtyard, style and architecture reference, 3 is the returning master's design seen from behind. Draw a fresh scene unifying them. No pasted cutouts.
+A homecoming seen from just inside the open wooden mountain gate at sunrise. In the center-left foreground the tall, silver-haired master seen from behind in a rich dark purple phoenix-embroidered robe with small gold crown has just stepped home. In the center-right middle ground, his first disciple Soha, a smiling young adult with a high dark ponytail and gray-blue training robes, bows slightly, greeting him hands together in a traditional clasped-hand salutation. They face each other. Medium wide cinematic view, welcoming faces and body language easy to read. A few tiny distant robed students greet them in the stone courtyard. Tiled roofs in soft haze, winding mountains, pine boughs, a flourishing pink plum tree to the right, drifting petals caught in warm backlight. Frame with dark indigo gate posts and eaves, muted vermilion tassels and gilded corners on the extreme edges. Soft radiant circular sun in mist between the two people. One curved ribbon of pale gold cloud follows a pair of tiny cranes above. Rich dramatic value contrast and fine artisan detail on robes. Intimate, joyful, serene, triumphant.
+Composition: center both lead figures entirely within the central 55 percent of the picture width, the master's head at x38% y39% and Soha's head at x61% y46%, so faces and greeting survive a square crop and a short landscape crop. Full scene, no margins.
+Style: masterfully hand-painted Korean ink-and-color fantasy illustration, delicate expressive ink linework, translucent mineral pigments on textured warm hanji, layered atmospheric washes, burnished gold, sunlight on edges. Deep indigo, peacock blue, plum, apricot gold. Avoid photorealism, 3D, graphic design, any writing, text, calligraphy, signs, seals, watermarks, logos, UI and borders.
+```
+
+## 책갈피와 선계 공법서
+
+2026-12-13 · 1.87.0 · [입문부터 진선까지 실제 화면](../visual-pass.md)
+
+내장 ImageGen으로 원화 두 장을 생성했다. 저장소에 있는 그림의 질감과 구도를 참고했다. 글자와 숫자, 진행 상태는 화면에서 별도로 그린다. `npx tsx tools/art/landscapes.ts --tabs-only`로 아래 다섯 파일을 다시 만들 수 있다.
+
+### 책갈피 문장
+
+[행동 단추](../../public/assets/actions-crest.webp)를 참고해 [투명 PNG](../../art/raw/tabs-jewels.png) 한 장에 아홉 문장을 그렸다. 1254×1254 원화를 [288×288 WebP](../../public/assets/tabs-jewels.webp)로 줄였다. 왼쪽 위부터 주인공·비무·문파, 전각·비동·대전, 선부·기록·잠금 순이다. `hud.css`에서 3행 3열의 한 칸을 골라 쓴다.
+
+```text
+Use case: stylized-concept
+An original fantasy Korean murim game navigation icon atlas. A square image with transparent background in a precise 3 by 3 uniform grid of NINE separate perfectly circular enamel medallion game icons. Reference 1 is for matching the style of enamel, thin burnished gold rim, dark lapis blue interior, glowing colored motifs and readable silhouettes ONLY. Create a NEW 3x3 sheet.
+Each round medallion is the same size. Place centers on x=16.667%, 50%, 83.333% and y=16.667%, 50%, 83.333%. Diameter 28% of the entire sheet. Thin rim, generous icon silhouette. Make ALL motifs large, single, chunky and easy to identify when reduced to tiny badges. Traditional gold-lined oriental cloisonné fantasy illustration with rich, luminous ink colors, distinct silhouettes and negative space.
+Read LEFT TO RIGHT, row by row. First row: 1 ivory male martial artist bust in side profile with black high ponytail and white robe, 2 two vivid red crossed silk tournament pennants, 3 a graceful jade green mountain pine. Second row: 4 orange traditional palace pavilion with high curved roof, 5 an angular faceted glowing violet crystal cluster, 6 a scarlet and gold round ceremonial festival drum. Third row: 7 floating turquoise lotus blossom in golden light, 8 an open ivory paper scroll with a diagonal ink brush, 9 a closed chunky brass padlock on a muted charcoal enamel disk.
+Exactly 9 full circles, 3 per row. No decorative elements outside metal rims. NO letters, numbers, writings, calligraphy, gridding lines, frames, names, symbols of text, or labels. No shadows outside disks. Clean transparent gutters around each circle.
+```
+
+### 선계 공법서
+
+[심법](../../public/assets/manual-breath.webp)과 [호체공](../../public/assets/manual-aegis.webp)을 차례로 참고했다. [1086×1448 원화](../../art/raw/immortal-manuals.png)를 위에서부터 네 칸으로 나눈 뒤 각 칸 위아래의 경계 1px씩을 걷었다. 게임에서는 720×239로 줄인 [태청결](../../public/assets/manual-heaven-breath.webp)·[어검술](../../public/assets/manual-heaven-sword.webp)·[둔술](../../public/assets/manual-heaven-step.webp)·[금신결](../../public/assets/manual-heaven-aegis.webp)을 쓴다.
+
+```text
+Use case: illustration-story
+Production art sheet of FOUR separate ultrawide Korean fantasy cultivation RPG paintings for the four immortal manuals. Vertical 3:4 canvas. Exactly FOUR horizontal strips stacked edge to edge from top to bottom, same height (each strip is 25% of entire height, each painting is 3:1 panorama). Reference 1 and reference 2 are ONLY style and individual banner layout guides for brush energy, medium and subject placement. Draw new unique illustrations. Each strip depicts one legendary adult male immortal with flowing silver-white hair in a topknot with a small gold crown. His ornate silk robes match his elemental power, with deep indigo linework, gold piping, luminous highlights. NO letters, no written characters, no text or seals, no frames. All four strips have an airy pale celadon jade paper background with distant misty mountains. The LEFT 48% of EACH strip must be empty pale mist reserved for the game's type. The focal figure should be LARGE and strongly silhouetted on the RIGHT near x=74%, his head, hair, and magic contained entirely WITHIN each individual strip with safe breathing room. Background to edges. Use ink and mineral pigment painting, rich saturated color and highly readable martial silhouettes, dynamic sweeping brushwork. Each scene is self contained with no overlaps.
+TOP strip: celestial meditation. Immortal in violet robe seated in lotus on clouds, eyes closed, radiant amethyst pearl suspended in front of him, two concentric violet and gold orbital brush arcs, faint stars.
+SECOND strip: divine sword flight. Immortal in dramatic garnet red and white robes gazes to the left with an arm stretched out, a small arc of three ethereal crimson flying swords streaking left in the air trailing scarlet brush lines.
+THIRD strip: cloud step. Immortal in vivid peacock turquoise and white robes, side profile, leaping to the left on a rushing wave of teal clouds, twisting energy coils and sleeve ribbons.
+BOTTOM strip: indestructible golden aura. Immortal in a saffron gold and navy robe facing forward with hands clasped in a prayer pose framed by a radiant amber-gold many petaled lotus halo, behind him the huge golden translucent outline of a serene guardian spirit. Strong flowing strokes and flecks of gold.
+Each separate landscape stands alone, with four clean horizontal transitions at 25%, 50%, 75%. No borders or dividing lines, no graphic design.
+```
+
+## 도전자와 경지 고수
+
+2026-12-13 · 1.88.0 · [게임 화면](../challengers.md) · [참고 그림, 원화, 프롬프트와 WebP 34장](challenger-art.md)
+
+내장 ImageGen으로 도전자 18명과 경지 고수 16명을 그렸다. 전신화에서 대결 띠와 서열표의 얼굴 위치를 각각 맞췄다. 파일을 다시 만드는 명령은 다음과 같다.
+
+```sh
+npx tsx tools/art/challengers.ts
+```
+
+## 비무의 네 가지 붓 자국
+
+2026-12-13 · 1.89.0 · [비무 화면과 영상](../duel-arts.md)
+
+내장 ImageGen으로 [투명 원화 한 장](../../art/raw/duel-brush.png)을 그렸다. 참고 그림 없이 아래 프롬프트를 사용했다. 왼쪽 위부터 [검기](../../public/assets/duel-ink-sword.webp), [장풍](../../public/assets/duel-ink-palm.webp), [기공](../../public/assets/duel-ink-qi.webp), [타격 먹물](../../public/assets/duel-ink-burst.webp) 순이다. 검은 먹의 농도는 알파 채널에 있다. 밝은 배경 위에서 가장자리의 흩어진 방울과 기공 중심의 빈틈이 보이는지 살핀다.
+
+```text
+Use case: stylized-concept
+Asset type: ONE square 2×2 texture atlas of 4 original calligraphic black ink marks, transparent PNG, for an elegant Korean martial arts fantasy ink painting game.
+A professionally controlled East Asian dry-brush master. Deep dense jet black sumi ink, tapering sharp bristles, bold gestural shapes, sparse flecks. Pure black strokes ONLY with transparent negative space. Each mark will be tinted by a game engine. Clear at only 64 pixels.
+Composition: four same-size square quadrants in an invisible grid. Each of the four marks is isolated and FULLY contained WITHIN its own quadrant, centered there, with clear empty margins on all four sides. Entire middle horizontal and vertical gutters completely empty, no touching. No lines, boxes, dividers or labels.
+UPPER LEFT: One elegant long narrow horizontal, very sharp, slightly curved upward brush flick moving to the RIGHT. Three feathered dry bristle tails at left converge into a dark swoosh ending at a single needle point on the RIGHT. Wide aspect 3:1. Motion mark only.
+UPPER RIGHT: The rush of a wind wave driving RIGHT, like three nested tall crescents ))) with bulging outer curves all facing RIGHT. Ends stream away horizontally to the LEFT as if trailing in the wind. A short thick central one inside two larger ones, clearly separated. Broad and powerful.
+LOWER LEFT: A round tightly wound whirling orb of energy, like three bold spiraling comma-shaped brush flames all chasing each other clockwise around a small EMPTY circular center. Elegant pinwheel with curved slivers of transparent space between, clear round silhouette.
+LOWER RIGHT: A violent circular impact corona, a hollow clean OPEN center encircled by an irregular broken ring of explosive ink splashes bursting radially OUTWARD into jagged spikes, tiny droplets near edges. Roughly circular like a sunburst.
+Genuine transparency. No paper, no gradients, no lights, no shadows, no backdrop, no white, no grey haze, no checkerboard. No characters, people, literal objects, scenery, writing, text, logos, watermarks, symbols or typography. Full margins, no cropped edges.
+```
+
+[가공 스크립트](../../tools/art/duel-brush.ts)를 `npx tsx tools/art/duel-brush.ts`로 실행한다. 원화 1254×1254를 627×627 네 칸으로 자른 뒤 여백을 유지한 채 각 칸을 320×320 WebP로 줄인다. 좌우와 위아래 경계에 다른 획이 들어오면 다시 만들 때 `Keep every speck inside the central 90 percent of its own quadrant.`를 더한다.
+
+게임에서는 [무공의 궤적](../../src/stage/technique.ts)과 [타격 순간](../../src/stage/combat-art.ts)을 따로 그린다. 금빛과 옥빛은 Canvas에서 입힌다. 강타와 결정타의 빛줄기는 기존 [사선 붓 자국](../../public/assets/stroke-slash.webp)의 양 끝을 접점에 맞춰 놓은 것이다.
+
+## 주인공의 비무 동작
+
+2026-12-13 · 1.90.0 · [공격·회피·반격](../hero-motion.md) · [여섯 원화와 가공 방법, 생성 프롬프트](hero-motion-art.md)
+
+기존 대기 자세로 복장과 얼굴을 맞췄다. 한 줄에는 같은 옷의 공격, 회피, 반격을 차례로 놓았다. 손에서 뻗는 무공은 무대에서 별도로 그린다.
+
+## 상대 무인의 비무 동작
+
+2026-12-13 · 1.91.0 · [상대의 공격·피격·패배](../opponent-motion.md) · [원화와 게임 파일, 생성 프롬프트](opponent-motion-art.md)
+
+첫 열세 장은 네 명씩 세 자세를 받았다. 마지막 한 장에는 기존 맞수의 피격 자세 여섯 개를 담았다. 강호와 선방의 상대는 대기 그림 57종에 따라 고르고 결전지의 태고 야차는 전용 자세를 쓴다.
+
+## 비무의 소리를 고르는 그림
+
+2026-12-13 · 1.92.0 · [원화와 게임 파일, 생성 프롬프트](../duel-sounds.md#미리-듣기-원화)
+
+무공 세 가지와 동작 세 가지를 작은 그림에서도 알아보도록 은색, 호박색, 청록색, 옥색, 보라색, 주홍색으로 구분했다. 왼쪽은 재생 단추와 이름을 위해 어둡게 둔다.
+
+## 비무의 흙먼지
+
+2026-12-13 · 1.93.0 · [잔상과 충격파, 원화와 생성 프롬프트](../aftershock.md)
+
+투명 원화 한 장을 지면 양쪽에 찍는다. 먹의 농도 차이를 살리도록 원래의 명암과 투명도를 유지한다. 충격파는 기존 고리 붓을 쓰고 장풍과 기공은 각 무공의 붓을 다시 쓴다.
+
+## 절초를 쓰는 눈빛
+
+2026-12-13 · 1.94.0 · [실제 발동 영상과 내장 ImageGen 원화, 생성 프롬프트](../ultimate.md)
+
+세로 가운데 띠 안에 영물과 주인공의 눈을 함께 둔다. 강호는 황금빛 홍채와 붉은 불티, 선계는 옥빛 눈과 은빛 머리칼로 구분한다. 원화에는 글씨를 넣지 않는다. 무대에서 실제 초식과 피해량, 붉은 낙관을 더한다.
+
+## 여섯 맞수와의 대치
+
+2026-12-13 · 1.95.0 · [결전의 영상과 내장 ImageGen 원화, 생성 프롬프트](../showdown.md)
+
+기존 맞수 초상 여섯 장을 참조해 세 명씩 한 장에 그린다. 맞수는 왼쪽을 바라보고 맞은편 주인공은 오른쪽을 본다. 눈높이는 각 원화에서 따로 잡는다. 승리 족자 오른쪽에도 같은 맞수를 남겨 다음 서열을 예고하는 비무첩과 구분한다.
+
+## 초식 각성과 두 세계의 표지
+
+2026-12-13 · 1.96.0 · [강화 영상과 내장 ImageGen 원화, 생성 프롬프트](../awakening.md)
+
+입문 표지와 같은 인물을 오른쪽에 크게 그린다. 심법의 물결과 검법의 단풍, 신법의 대숲과 호체공의 금빛 호랑이가 서로 다른 책을 가리킨다. 선계에서는 은발과 별빛으로 같은 자리에 놓인 공법을 구분한다. 왼쪽에는 초식 이름이 들어갈 어두운 여백을 둔다.
+
+## 경지 돌파의 초상
+
+2026-12-13 · 1.97.0 · [경지와 복장 대조표, 돌파 영상과 내장 ImageGen 생성 프롬프트](../realm-rise.md)
+
+경지마다 현재 복장의 초상을 참조한다. 오른쪽에는 얼굴과 깃을 크게 두고 왼쪽에는 이전 경지와 새 이름을 쓸 자리를 남긴다. 대성에서 준비하는 그림과 돌파 뒤 기록에 남기는 그림이 같다. 제목과 옷 이름은 게임에서 적는다.
+
+## 문파의 번영
+
+2026-12-13 · 1.98.0 · [산문 세 폭과 내장 ImageGen 생성 프롬프트](../prosperity.md)
+
+왼쪽의 노송과 산문, 가운데 쌍봉, 오른쪽의 폭포로 같은 장소임을 알린다. 한 명이 찾아온 봄 새벽에서 여름의 연무장, 가을 해 질 무렵의 대전각으로 시야를 넓힌다. 앞쪽 돌바닥은 실제 제자 동작과 깃발을 그릴 수 있도록 비워 둔다.
+
+## 경지별 좌선
+
+2026-12-13 · 1.99.0 · [복장과 좌선 17종, 원본 다섯 장과 내장 ImageGen 생성 프롬프트](../meditation.md)
+
+복장에 맞게 머리 장식과 옷깃을 유지하고 화면 오른쪽을 향해 눈을 감는다. 무릎과 옷자락이 한 칸 안에 들어오고 손가락과 빈 손바닥이 잘 보이게 한다. 빛과 기운은 무대에서 얹는다. 손과 옷이 붙으면 `Leave a clear gap between the lifted hand and the sleeve behind it.`을 덧붙인다. 투명 여백과 칸 경계를 확인하고 게임용 파일에서 손의 위치를 다시 잰다.
+
+## 비무 상대의 등장
+
+2026-12-13 · 1.100.0 · [고수의 눈빛과 일반 상대의 기운, 원본 여섯 장과 내장 ImageGen 생성 프롬프트](../entrance.md)
+
+고수는 전신화의 순서대로 한 장에 네 명씩 배치했다. 눈과 눈썹이 가로로 좁게 잘린 무대에서도 읽히는지 확인한다. 시선이 흐리면 `Keep both eyes in the middle third of the panel and sharply lit.`을 덧붙인다. 일반 상대의 기운은 왼쪽이 트여 있고 안쪽이 투명한 붓 자국 세 개씩을 받는다. 발치의 먼지와 물결은 무대에서 그린다.
+
+## 무림 인물첩
+
+2026-12-13 · 1.101.0 · [표지 원본과 내장 ImageGen 생성 프롬프트](../people.md#표지-원화)
+
+금실로 수놓은 학이 청록색 비단 책의 중앙에 보이도록 한다. 작은 칸에서는 서열과 대면 여부가 위아래에 겹치므로 그림에 글씨를 넣지 않는다. 인물은 비무첩의 초상 22장을 그대로 쓰고 큰 그림은 원래 비율을 지킨다.
+
+## 후일담 삽화
+
+2026-12-14 · 1.102.0 · [원화와 미리보기](../afterword.md) · [내장 ImageGen에 넣은 초상과 프롬프트](../afterword-prompts.md)
+
+원래 초상의 머리 장식과 복식, 얼굴을 유지한다. 인물의 손짓과 소품으로 후일담을 전한다. 청립의 삿갓 두 개, 검신의 방석 세 개처럼 이야기에 나온 수량을 확인한다. 2대1 가로 장면 두 장을 위아래로 붙여 만든 원본에서 가운데 경계를 덜고 각각 내보낸다. 그림에는 문구를 넣지 않는다.
+
+## 문파의 하루
+
+2026-12-14 · 1.104.0 · [장면과 내장 ImageGen 프롬프트](../sect-life.md)
+
+첫 제자 소하의 상아색 머리끈과 해진 어깨를 여섯 장에 남긴다. 위에는 첫날, 아래에는 동문이 생긴 뒤의 같은 장소를 그린다. 소하의 손동작, 뒤편 산문, 처마 밑 고양이가 두 날을 잇는다. 빗줄기가 인물 앞으로 지나가지 않도록 기둥과 어깨의 윤곽을 각각 확인한다.
+
+## 축제와 연회
+
+2026-12-14 · 1.105.0 · [원본 세 장과 내장 ImageGen 프롬프트](../festival.md)
+
+여름 등불제에는 쪽빛 깃발을, 가을 대연회에는 붉은 단풍을 남긴다. 산문과 전각의 규모는 문파의 번영 전경에 맞춘다. 마지막 그림은 오른쪽에 불꽃을 그리고 왼쪽 밤하늘에 새 불꽃이 퍼질 자리를 둔다. 연출을 줄여도 불꽃이 보인다.
+
+## 산문의 낮과 밤
+
+2026-12-14 · 1.106.0 · [사계절 원화와 내장 ImageGen 프롬프트](../yard-sky.md)
+
+같은 계절의 산봉우리와 난간, 돌바닥이 겹치도록 기존 산문 그림을 기준으로 삼는다. 계절마다 기존 한 장에 새 그림 네 장을 보탠다. 바닥과 난간 사이에는 전각의 그림자가 드리울 자리를 남긴다. 전각과 제자는 따로 그리고, 처마의 등롱과 창호에 맞춰 빛을 더한다.

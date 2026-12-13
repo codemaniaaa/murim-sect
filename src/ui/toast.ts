@@ -1,5 +1,5 @@
 /**
- * 무대 오른쪽 위에 잠깐 펼쳐졌다 말리는 미니 두루마리 알림.
+ * 무대 왼쪽 아래에 잠깐 펼쳐졌다 말리는 미니 두루마리 알림.
  * 큰 돌파·유물 알림(가운데 banner)과 겹치지 않는 중간 이정표(초식 각성, 기연 출현, 경맥 타통 등)를 조용히 알린다.
  */
 
@@ -8,6 +8,8 @@ export type ToastTone = 'ink' | 'gold' | 'accent';
 export interface ToastSpec {
   /** 왼쪽 작은 낙관 한자(예: 式, 緣, 脈) */
   badge: string;
+  medal?: string;
+  cover?: string;
   title: string;
   detail?: string;
   tone?: ToastTone;
@@ -19,6 +21,8 @@ export interface ToastSpec {
 export interface ToastEntry {
   id: number;
   badge: string;
+  medal?: string;
+  cover?: string;
   title: string;
   detail: string;
   tone: ToastTone;
@@ -52,6 +56,8 @@ export function pushToast(
   const entry: ToastEntry = {
     id: nextId,
     badge: spec.badge,
+    medal: spec.medal,
+    cover: spec.cover,
     title: spec.title,
     detail: spec.detail ?? '',
     tone: spec.tone ?? 'ink',
@@ -71,6 +77,7 @@ export function dismissToast(list: readonly ToastEntry[], key: string): ToastEnt
 
 export interface Toaster {
   push(spec: ToastSpec): void;
+  setPaused(paused: boolean): void;
   dismiss(key: string): void;
   clear(): void;
 }
@@ -78,6 +85,7 @@ export interface Toaster {
 /** DOM 그릇에 미니 두루마리 알림을 띄우고 스스로 정리한다 */
 export function createToaster(host: HTMLElement): Toaster {
   let entries: ToastEntry[] = [];
+  let pausedAt: number | null = null;
   let seq = 1;
   const nodes = new Map<number, HTMLElement>();
   const timers = new Map<number, number>();
@@ -96,6 +104,7 @@ export function createToaster(host: HTMLElement): Toaster {
   };
 
   const render = () => {
+    if (pausedAt !== null) return;
     const keep = new Set(entries.map((e) => e.id));
     for (const id of [...nodes.keys()]) {
       if (!keep.has(id)) dropNode(id);
@@ -105,10 +114,18 @@ export function createToaster(host: HTMLElement): Toaster {
       const el = document.createElement('div');
       el.className = 'stage-toast';
       el.dataset.tone = entry.tone;
+      if (entry.cover) {
+        el.classList.add('awakening');
+        el.style.setProperty('--cover', `url("${new URL(entry.cover, document.baseURI).href}")`);
+      }
       const badge = document.createElement('span');
       badge.className = 'toast-badge';
       badge.setAttribute('aria-hidden', 'true');
       badge.textContent = entry.badge;
+      if (entry.medal) {
+        badge.classList.add('folio-seal');
+        badge.style.backgroundImage = `url("${entry.medal}")`;
+      }
       const body = document.createElement('div');
       body.className = 'toast-body';
       const title = document.createElement('div');
@@ -137,9 +154,28 @@ export function createToaster(host: HTMLElement): Toaster {
 
   return {
     push(spec) {
-      const now = performance.now();
+      const now = pausedAt ?? performance.now();
       entries = pushToast(entries, spec, now, seq++);
       render();
+    },
+    // 맞수의 대사와 같은 자리다. 대사가 끝나면 앞서 떠 있던 알림은 남은 시간만큼,
+    // 그동안 도착한 알림은 처음부터 보여 준다. 대기 중에도 중복 제거와 개수 제한을 지킨다.
+    setPaused(paused) {
+      if (paused === (pausedAt !== null)) return;
+      const now = performance.now();
+      if (pausedAt === null) {
+        pausedAt = now;
+        entries = pruneToasts(entries, now);
+        for (const timer of timers.values()) window.clearTimeout(timer);
+        timers.clear();
+        nodes.clear();
+        host.replaceChildren();
+      } else {
+        const elapsed = now - pausedAt;
+        pausedAt = null;
+        entries = entries.map((e) => ({ ...e, born: e.born + elapsed, until: e.until + elapsed }));
+        render();
+      }
     },
     dismiss(key) {
       const next = dismissToast(entries, key);

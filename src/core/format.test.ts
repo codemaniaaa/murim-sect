@@ -48,6 +48,12 @@ describe('큰 수의 표기', () => {
     expect(formatNumber(12345)).toBe('1.23만');
   });
 
+  it('무량대수의 다음 단위부터는 지수와 한글 단위를 겹쳐 쓰지 않는다', () => {
+    expect(formatNumber(9.999e71)).toBe('9,999무량대수');
+    expect(formatNumber(1e72)).toBe('1.00e72');
+    expect(formatNumber(1e100)).toBe('1.00e100');
+  });
+
   it(
     '조까지만 단위로 적으면 경부터는 지수다',
     each(() => {

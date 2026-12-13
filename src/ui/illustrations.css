@@ -1,0 +1,338 @@
+/* 책등과 강화 단추 사이는 세로로 읽는다. 원화의 오른쪽에 인물이 있다. */
+.book .card-head,
+.forms-head,
+.chapter {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.0625rem;
+  line-height: 1.35;
+  border-bottom: 1px solid rgba(144, 102, 43, 0.42);
+}
+
+.book .card-head {
+  min-height: clamp(3rem, 29cqi, 4.25rem);
+  margin: -0.25rem -0.25rem 0;
+  padding-left: 0.3125rem;
+}
+
+.manual-art,
+.chapter img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+  mask-image: linear-gradient(90deg, transparent 25%, #000 59%);
+  pointer-events: none;
+}
+
+.book .card-role {
+  flex: none;
+  max-width: 100%;
+  color: var(--ink);
+}
+
+.book .card-level {
+  margin: 0;
+}
+
+.book :is(.card-role, .card-level),
+.forms-head :is(b, span) {
+  text-shadow: 0 0 0.25rem var(--paper), 1px 1px 0 var(--paper);
+}
+
+.forms-pop {
+  container: forms / inline-size;
+}
+
+.forms-head {
+  margin: -0.5rem -0.625rem 0;
+  min-height: max(4.5rem, 34cqi);
+  padding-left: 0.625rem;
+}
+
+.forms-head b {
+  font: 700 1rem var(--font-print);
+}
+
+.forms-head .manual-art {
+  mask-image: linear-gradient(90deg, transparent 33%, #000 62%);
+}
+
+@container forms (max-width: 13rem) {
+  .forms-head .manual-art {
+    mask-image: linear-gradient(90deg, transparent 50%, #000 82%);
+  }
+
+  .forms-list li,
+  .forms-sum {
+    flex-wrap: wrap;
+    gap: 0.1875rem 0.3125rem;
+    white-space: normal;
+  }
+
+  .forms-list em:empty {
+    display: none;
+  }
+}
+
+@container forms (max-width: 10.75rem) {
+  .forms-list li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+  .forms-list b { grid-column: 2 / -1; }
+  .forms-list span { grid-column: 2; }
+  .forms-head span { max-width: 5rem; word-break: keep-all; }
+}
+
+/* 문파는 아침의 연무장, 전각은 등불 켜진 호숫가. 그림 없이도 같은 명암을 유지한다. */
+.chapter {
+  --wash: 249, 235, 207;
+  min-height: clamp(5rem, 23cqi, 7.75rem);
+  padding: 0.5625rem 1rem;
+  color: #342215;
+  background: rgb(var(--wash));
+  box-shadow: inset 0 0 0 1px rgba(77, 54, 22, 0.38);
+  outline: 1px solid rgba(174, 130, 71, 0.52);
+  outline-offset: -0.25rem;
+  text-shadow: 0 1px 0.25rem rgb(var(--wash));
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter img {
+  object-fit: cover;
+  object-position: right 58%;
+  mask-image: linear-gradient(to right, transparent, rgba(0,0,0,0.22) 28%, black 60%);
+}
+
+.chapter-halls {
+  --wash: 25, 42, 60;
+  color: #fff2d7;
+}
+
+.chapter b {
+  font: 400 1.75rem/1.2 var(--font-display);
+}
+
+.chapter-halls b {
+  color: #ffdc97;
+}
+
+.chapter-halls + .entry {
+  border-top: 0;
+}
+
+.tab-panel:is([data-panel='sect'], [data-panel='halls']) {
+  container: estate / inline-size;
+}
+
+.chapter-sect {
+  min-height: max(6.25rem, 32cqi);
+  overflow: hidden;
+}
+
+.chapter-sect small {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  color: #853e22;
+}
+
+.chapter-sect small::before {
+  content: '';
+  display: inline-block;
+  width: 0.44em;
+  height: 0.44em;
+  margin-right: 0.5em;
+  background: var(--seal);
+  transform: translateY(-0.12em) rotate(45deg);
+}
+
+.tier.unavailable .tier-figure img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* 초상 대신 전신을 받을 때에도 얼굴이 액자 안에 있다. */
+.tier-figure img.art-fallback { object-position: center top; }
+
+/* 증축할 수 있는 세 곳은 같은 곳에 등불을 켠다. 전후 수치가 나타나도 누른 단추는 움직이지 않는다. */
+.hall-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  grid-column: 1 / -1;
+  height: clamp(4.75rem, 21cqi, 6rem);
+  margin-bottom: 0.3125rem;
+  padding-inline: 0.875rem;
+  background: #15263b;
+  color: #fff5dd;
+  text-shadow: 0 1px 3px #0d1525;
+  outline: 1px solid #fac77975;
+  outline-offset: -0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.hall-scene img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 22rem);
+  height: 100%;
+  object-fit: cover;
+  object-position: 67% 52%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #0003 27%, black 59%);
+}
+
+.unlit .hall-scene img {
+  filter: saturate(0.22) brightness(0.78);
+}
+
+.hall-scene b {
+  font: 400 1.55rem/1.12 var(--font-display);
+  margin-right: 0.25rem;
+}
+
+.hall-scene span { color: #ffdb94; }
+
+.hall-scene i {
+  position: absolute;
+  right: 0.625rem;
+  top: 0.625rem;
+  background: var(--seal);
+  border: 1px solid #ffe6ae;
+  transform: rotate(5deg);
+  box-shadow: 0 2px 4px #221b18a6;
+  font: 700 1rem/1.45 var(--font-print);
+  width: 1.55em;
+  text-align: center;
+}
+
+.hall-result {
+  align-self: flex-start;
+  padding-right: 0.625rem;
+  background: linear-gradient(90deg, #142437e8 80%, transparent);
+}
+
+.workshop:not(.built) :is(.hall-scene i, .hall-result) { display: none; }
+.workshop.built .hall-scene { outline-color: #ffdc8d; }
+.entry.workshop .buy { grid-row: 2 / span 2; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .tier.welcomed .tier-figure img { animation: welcome-pupil 690ms ease-out; }
+  html:not(.calm) .chapter-sect .new-season { animation: open-season 920ms ease-out; }
+  html:not(.calm) .built .hall-scene i { animation: press-build 370ms ease-out; }
+  html:not(.calm) .built .hall-scene::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(109deg, transparent 31%, #ffbd514d 48%, #ffe9a6b0 51%, transparent 66%);
+    animation: light-hall 820ms ease-out both;
+  }
+}
+
+@keyframes open-season {
+  from { opacity: 0.12; }
+}
+@keyframes welcome-pupil {
+  30% { filter: brightness(1.22); }
+}
+@keyframes press-build {
+  from { opacity: 0; transform: rotate(-12deg) scale(1.55); }
+  65% { transform: rotate(5deg) scale(0.92); }
+}
+@keyframes light-hall {
+  from { transform: translateX(-80%); }
+  to { transform: translateX(80%); }
+}
+
+@container estate (max-width: 19rem) {
+  [data-panel='halls'] .entry { grid-template-columns: minmax(0, 1fr); }
+  [data-panel='halls'] .entry .buy {
+    grid-column: 1;
+    grid-row: auto;
+    white-space: normal;
+    min-width: 0;
+    margin-top: 0.3125rem;
+  }
+  [data-panel='halls'] .entry .card-head { flex-wrap: wrap; }
+  .hall-scene { padding-inline: 0.625rem; font-size: 0.8125rem; }
+  .hall-scene b { font-size: 1.25rem; }
+  .hall-scene img { opacity: 0.76; }
+  [data-panel='halls'] :is(.card-effect, .card-milestone, .card-milestone span, .hall-result) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@container estate (max-width: 12rem) {
+  .hall-scene { height: 5.5rem; }
+  .hall-scene i { display: none; }
+  .hall-scene b { margin-right: 0; font-size: 1.1rem; }
+  .hall-result { padding-right: 0; line-height: 1.25; }
+  .hall-scene img { opacity: 0.52; }
+  .tier .card-head { flex-wrap: wrap; }
+}
+
+@container app (max-width: 18rem) {
+  .chapter {
+    padding-inline: 0.625rem;
+    word-break: keep-all;
+  }
+
+  .chapter b { font-size: 1.375rem; }
+  .chapter img { opacity: 0.28; }
+  .book .manual-art { mask-image: linear-gradient(90deg, transparent 40%, #000 72%); }
+}
+
+@container book (max-width: 8rem) {
+  .book .buy-glyph { display: none; }
+  .book .buy-label,
+  .book .buy-cost { padding-inline: 0.25rem; }
+}
+
+@container book (max-width: 6.25rem) {
+  .book .buy { flex-direction: column; }
+  .book .buy-label,
+  .book .buy-cost { padding-block: 0.1875rem; }
+}
+
+/* 작은 돌파에는 무대를 그대로 보여 준다. 큰 돌파의 그림은 realm-rise.css에서 다룬다. */
+.break-scroll,
+.break-outfit,
+.break-label,
+.banner[data-moment] .banner-sub:empty { display: none; }
+
+.break-label::before,
+.break-label::after {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  background: #af803f;
+}
+
+.break-effect {
+  padding: 0.1875rem 0.8125rem;
+  border-block: 1px solid #ac8047;
+  font: 700 0.9375rem/1.5 var(--font-print);
+}
+
+@container column (max-width: 31rem) {
+  .banner[data-moment='minor'] .banner-title { font-size: min(2.625rem, 13cqi); }
+  .break-effect { font-size: 0.8125rem; padding-inline: 0.375rem; }
+}

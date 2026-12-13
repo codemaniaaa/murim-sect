@@ -176,7 +176,7 @@ describe('천하오절', () => {
     top.rank = B.LADDER_FOE_COUNT;
     expect(G.foeLimit(top)).toBe(B.FOE_COUNT);
     expect(G.allFoesBeaten(top)).toBe(false);
-    expect(G.challenge(top)).toEqual([{ type: 'duelStart', foe: B.LADDER_FOE_COUNT, repeat: false }]);
+    expect(G.challenge(top)).toEqual([{ type: 'duelStart', foe: B.LADDER_FOE_COUNT, repeat: false, firstMeeting: true }]);
   });
 
   it('기준 성장만으로는 못 넘고, 비급과 유물을 다 갖추면 다섯을 모두 이긴다', () => {

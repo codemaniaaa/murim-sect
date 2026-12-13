@@ -1,0 +1,232 @@
+/* 문파와 전각에서 같은 산문으로 들어간다. */
+.chapter:has(.yard-open) { padding-right: 9rem; }
+.chapter .yard-open {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.48rem 0.75rem;
+  min-height: max(44px, 2.5rem);
+  font-size: 0.875rem;
+  color: #ffe6aa;
+  background: linear-gradient(#29414b, #132732);
+  border-color: #dfbc74;
+  box-shadow: 0 2px 6px #28190242, inset 0 0 0 2px #16222d;
+}
+.chapter .yard-open:hover { background: #395462; color: white; }
+.workshop .card-milestone { flex-wrap: wrap; gap: 0.125rem 0.625rem; }
+.hall-shape { color: var(--accent); }
+.hall-shape:empty { display: none; }
+@container estate (max-width: 22rem) {
+  .chapter:has(.yard-open) { padding-right: 0.75rem; }
+  .chapter .yard-open { position: static; align-self: flex-end; margin-top: 0.25rem; }
+}
+
+.modal.yard {
+  container: none;
+  align-items: safe center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: min(2dvh, 12px) min(2vw, 16px);
+  background: rgba(9, 18, 25, 0.76);
+  overscroll-behavior: contain;
+}
+
+.yard-sheet {
+  width: min(100%, 990px);
+  min-width: 0;
+  border: 1px solid #ecca81;
+  background: #152730;
+  padding: 5px;
+  box-shadow: 0 16px 64px #0009, inset 0 0 0 2px #091821, inset 0 0 0 3px #936c3d;
+  color: #f9e9bf;
+  container: courtyard / inline-size;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.yard-head, .yard-head div {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.yard-head {
+  padding: 0.75rem 1.25rem;
+  background: linear-gradient(105deg, #203843, #111e28);
+  border-bottom: 1px solid #dfbb70;
+}
+.yard-head div { margin-right: auto; }
+.yard-head div span {
+  font: 700 1.125rem/1 var(--font-hanja);
+  padding: 0.18rem;
+  background: #962e1f;
+  outline: 1px solid #ffcc9a;
+  outline-offset: -3px;
+  transform: rotate(-5deg);
+}
+.yard-head b { font: 400 2.15rem/1 var(--font-brush); }
+.yard-head button {
+  color: #ffe3ac;
+  border-color: #ae905b;
+  margin-left: 0.5rem;
+  min-height: max(44px, 2.5rem);
+}
+.yard-hours {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  background: #0e1d27;
+  border-bottom: 1px solid #bca469;
+}
+.yard-hours button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .4rem .125rem;
+  color: #dfd7c0;
+  border: 0;
+  border-right: 1px solid #ffe6b122;
+  background: transparent;
+  box-shadow: none;
+  font: 700 .94rem/1.2 var(--font-print);
+}
+.yard-hours svg {
+  flex: none;
+  width: 1.22rem;
+  height: 1.22rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.yard-hours button:hover { background: #244451; color: #fff5df; }
+.yard-hours button[aria-pressed="true"]:first-child {
+  background: #285052;
+  color: #fff1c3;
+  box-shadow: inset 0 0 0 1px #cfb57888;
+}
+.yard-hours button[aria-current="true"] {
+  color: #ffedba;
+  background: linear-gradient(#64321e,#8e3921);
+  box-shadow: inset 0 0 0 1px #eac57899;
+}
+.yard-hours button[aria-current="true"]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #ffda84;
+  transform-origin: left;
+  transform: scaleX(var(--elapsed, 1));
+}
+.yard-scene { position: relative; }
+.yard-scene canvas {
+  display: block;
+  width: 100%;
+  height: clamp(172px, 35cqi, 360px);
+  background: linear-gradient(#e9c79e, #fdefcb 38%, #8e9080 61%, #c7ad89 62%, #f3d5ae);
+}
+.yard-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid #c4a064;
+}
+.yard-choices button {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem 0.625rem;
+  padding: 0.6rem 0.125rem;
+  color: #ddcfad;
+  border: 0;
+  border-radius: 0;
+  line-height: 1.25;
+  background: linear-gradient(#213843, #111f28);
+}
+.yard-choices button + button { border-left: 1px solid #b7945f88; }
+.yard-choices b { font: 400 1.25rem/1.25 var(--font-display); }
+/* 그림과 그 아래 이름표가 같은 단추다. */
+.yard-choices button::before {
+  content: '';
+  position: absolute;
+  width: calc(100% / 3);
+  top: 0;
+  height: clamp(172px, 35cqi, 360px);
+}
+.yard-choices button:nth-child(1)::before { left: 0; }
+.yard-choices button:nth-child(2)::before { left: calc(100% / 3); }
+.yard-choices button:nth-child(3)::before { right: 0; }
+.yard-choices button:active:not(:disabled) { transform: none; }
+.yard-choices button:hover:not(:disabled) { color: white; background: #38515c; }
+.yard-choices button[aria-pressed="true"], .yard-choices button[aria-pressed="true"]:hover {
+  color: #fff2ce;
+  background: linear-gradient(#9c4129, #692317);
+  box-shadow: inset 0 3px #f1c779;
+}
+.yard-sheet button:focus-visible {
+  outline: 2px solid #ffdc83;
+  outline-offset: -4px;
+}
+
+.yard-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 32%);
+  align-items: center;
+  gap: 0.75rem;
+  color: #352718;
+  background: var(--grain), linear-gradient(100deg, #f7eacc, #edd5aa);
+  outline: 1px solid #96713b80;
+  outline-offset: -5px;
+  padding: 0.875rem 1.5rem;
+  line-height: 1.55;
+}
+.yard-info b { font: 400 1.5rem/1.35 var(--font-display); color: #722618; }
+.yard-info p { margin: 0.15rem 0; font-weight: 700; font-size: 1rem; }
+.yard-info span { color: #675032; }
+.yard-action { display: grid; gap: 0.2rem; text-align: center; }
+.yard-action button {
+  color: #ffecbd;
+  background: linear-gradient(#a14129, #712216);
+  border: 1px solid #65200f;
+  box-shadow: inset 0 0 0 2px #812a18, inset 0 0 0 3px #e5b76b99;
+  font-size: 1rem;
+  font-weight: 700;
+  min-height: max(44px, 2.875rem);
+}
+.yard-action button:hover:not(:disabled) { background: #b44727; }
+.yard-action button:disabled {
+  color: #574833;
+  border-color: #998361;
+  background: #dfcca9;
+  box-shadow: none;
+}
+.yard-action span:last-child { min-height: 1.55em; color: #7c2b19; font-weight: 700; }
+
+@container courtyard (max-width: 37rem) {
+  .yard-hours button { flex-direction: column; gap: .16rem; font-size: .8125rem; }
+  .yard-hours svg { width: 1.05rem; height: 1.05rem; }
+  .yard-head { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem; padding: 0.6rem 0.75rem; }
+  .yard-head b { font-size: 1.75rem; }
+  .yard-head button { grid-column: 2; grid-row: 1; margin: 0; }
+  .yard-head > span { grid-column: 1 / -1; }
+  .yard-info { grid-template-columns: minmax(0, 1fr); text-align: center; gap: 0.45rem; padding: 0.75rem; }
+  .yard-choices button { flex-direction: column; }
+  .yard-choices b { font-size: 1.125rem; }
+}
+@container courtyard (max-width: 18rem) {
+  .yard-hours { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .yard-hours button { gap: .2rem; }
+  .yard-head div span { display: none; }
+  .yard-head b { font-size: 1.25rem; }
+  .yard-head button { padding-inline: 0.4rem; }
+  .yard-choices b { font-size: 0.94rem; }
+  .yard-choices span { font-size: 0.8rem; }
+  .yard-action button { padding-inline: 0.35rem; }
+}
+@container courtyard (12rem < width <= 18rem) {
+  .yard-hours button { flex-direction: row; }
+}

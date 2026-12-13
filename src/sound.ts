@@ -3,11 +3,15 @@
  * 합성음은 징, 북, 풍경, 현악기의 뜯는 소리처럼 들리게 사인파와 잡음을 몇 겹 겹친 것이다.
  * 코어의 사건을 받아 어떤 소리를 낼지 고르고, 같은 소리가 지나치게 겹치지 않게 사이를 둔다.
  */
-import { Ambience, type AmbienceName } from './ambience';
+import { Ambience, type AmbienceName, type AmbienceTrack } from './ambience';
 import type { GameEvent, GameState } from './core/game';
 import { HIDE_SECONDS, Music, type World } from './music';
 import manifest from './sfx.json';
 import { PATCHES, type Patch } from './sfx-names';
+import { cueFor, playOvertones, score, FIRST_VICTORY_BEAT_MS, isDuelCue, type Cue, type Audition, type DuelCue } from './resonance';
+import { playDuelSound } from './duel-sound';
+import { noise, tone } from './synth';
+import { prefersCalm } from './timing';
 
 export { PATCHES, type Patch };
 
@@ -237,63 +241,6 @@ function loadMuted(): boolean {
   }
 }
 
-/** 한 번 울리고 사라지는 음 하나. 시작 높이에서 끝 높이로 미끄러지고 세기는 잦아든다 */
-function tone(
-  ctx: BaseAudioContext,
-  out: AudioNode,
-  at: number,
-  o: { type?: OscillatorType; from: number; to?: number; gain: number; attack?: number; decay: number },
-): void {
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
-  osc.type = o.type ?? 'sine';
-  osc.frequency.setValueAtTime(o.from, at);
-  if (o.to !== undefined) osc.frequency.exponentialRampToValueAtTime(o.to, at + o.decay);
-  const attack = o.attack ?? 0.004;
-  amp.gain.setValueAtTime(0.0001, at);
-  amp.gain.exponentialRampToValueAtTime(o.gain, at + attack);
-  amp.gain.exponentialRampToValueAtTime(0.0001, at + attack + o.decay);
-  osc.connect(amp).connect(out);
-  osc.start(at);
-  osc.stop(at + attack + o.decay + 0.02);
-}
-
-const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();
-function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
-  let buffer = noiseCache.get(ctx);
-  if (!buffer) {
-    buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.6), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    noiseCache.set(ctx, buffer);
-  }
-  return buffer;
-}
-
-/** 걸러 낸 잡음 한 줌. 부딪치는 순간의 거친 소리를 만든다 */
-function noise(
-  ctx: BaseAudioContext,
-  out: AudioNode,
-  at: number,
-  o: { kind: BiquadFilterType; from: number; to?: number; q?: number; gain: number; attack?: number; decay: number },
-): void {
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(ctx);
-  const filter = ctx.createBiquadFilter();
-  filter.type = o.kind;
-  filter.Q.value = o.q ?? 0.8;
-  filter.frequency.setValueAtTime(o.from, at);
-  if (o.to !== undefined) filter.frequency.exponentialRampToValueAtTime(o.to, at + o.decay);
-  const amp = ctx.createGain();
-  const attack = o.attack ?? 0.002;
-  amp.gain.setValueAtTime(0.0001, at);
-  amp.gain.exponentialRampToValueAtTime(o.gain, at + attack);
-  amp.gain.exponentialRampToValueAtTime(0.0001, at + attack + o.decay);
-  src.connect(filter).connect(amp).connect(out);
-  src.start(at);
-  src.stop(at + attack + o.decay + 0.02);
-}
-
 /** 징. 배음이 어긋나 있어서 쇠붙이 소리가 난다. 낮은 음일수록 오래 운다 */
 function gong(ctx: BaseAudioContext, out: AudioNode, at: number, base: number, level: number, length: number): void {
   const partials: [number, number, number][] = [
@@ -452,7 +399,7 @@ export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch
         out.push({ patch: 'chime', need: 1 });
         if (e.rare) out.push({ patch: 'bell', need: 1 });
       } else if (e.phase === 'taken') {
-        out.push({ patch: e.rare ? 'ascend' : 'bell', need: 1 });
+        out.push({ patch: e.rare ? 'chime' : 'bell', need: 1 });
       }
       break;
     case 'achievement':
@@ -512,13 +459,17 @@ export function soundsFor(e: GameEvent, state: Pick<GameState, 'peak'>): { patch
 export class Sound {
   private ctx: AudioContext | null = null;
   /** 가까운 소리와 먼 소리가 들어가는 곳. 울림으로 보내는 양만 다르다 */
-  private near: AudioNode | null = null;
-  private far: AudioNode | null = null;
+  private near: GainNode | null = null;
+  private far: GainNode | null = null;
+  private nearOut: AudioNode | null = null;
+  private farOut: AudioNode | null = null;
+  private auditionBus: GainNode | null = null;
   private effects = loadEffects();
   private muted = loadMuted();
   private volume = loadVolume();
   private master: GainNode | null = null;
-  private readonly last = new Map<Patch, number>();
+  private readonly last = new Map<Patch | 'evade', number>();
+  private readonly lastReward = new Map<Cue, number>();
   /** 받아서 풀어 둔 효과음. 다 받기 전이나 받지 못한 소리는 합성음으로 난다 */
   private readonly buffers = new Map<Patch, { buffer: AudioBuffer; gain: number }[]>();
   private loading = false;
@@ -528,10 +479,13 @@ export class Sound {
   private musicVolume = loadBackdropVolume(MUSIC_VOLUME_KEY);
   private ambienceOut: GainNode | null = null;
   private musicOut: GainNode | null = null;
+  /** 큰 승리의 여백. 사용자가 정한 두 배경 음량은 건드리지 않는다. */
+  private backdropMix: GainNode | null = null;
   private ambience: Ambience | null = null;
   private music: Music | null = null;
   /** 지금 무대에 어울리는 환경음과 음악의 세계. 게임이 알려 준다 */
   private scene: AmbienceName | null = null;
+  private print: number | null = null;
   private world: World | null = null;
   /** AudioContext가 running이 되면 떼어 낼 초기 깨우기 리스너 */
   private readonly onWake = () => this.wake();
@@ -564,7 +518,7 @@ export class Sound {
   }
 
   private onVisibilityChange(): void {
-    if (document.visibilityState === 'hidden') this.pending = null;
+    if (document.visibilityState === 'hidden') this.quietEffects();
     this.syncBackdrop();
   }
 
@@ -632,7 +586,7 @@ export class Sound {
     // 울리고 있던 효과음도 같이 끊는다
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : gainFor(this.volume), this.ctx.currentTime, MUTE_GLIDE);
     if (muted) {
-      this.pending = null;
+      this.quietEffects();
     } else {
       this.wake();
       this.play('bell');
@@ -657,6 +611,7 @@ export class Sound {
     this.ambienceVolume = Math.max(0, Math.min(100, Math.round(volume)));
     this.keep(AMBIENCE_VOLUME_KEY, this.ambienceVolume);
     if (this.ambienceOut && this.ctx) this.ambienceOut.gain.setTargetAtTime(gainFor(this.ambienceVolume), this.ctx.currentTime, BACKDROP_GLIDE);
+    if (this.print !== null) this.syncBackdrop();
   }
 
   getMusicVolume(): number {
@@ -688,8 +643,15 @@ export class Sound {
     this.syncBackdrop();
   }
 
+  /** 감상 중에도 화면 뒤의 무대는 바뀔 수 있으므로 따로 기억한다. */
+  setAfterword(print: number | null): void {
+    if (print === this.print) return;
+    this.print = print;
+    this.syncBackdrop();
+  }
+
   /** 지금 깔려 있는 환경음. 화면 없이 확인할 때 쓴다 */
-  playing(): AmbienceName | null {
+  playing(): AmbienceTrack | null {
     return this.ambience?.current() ?? null;
   }
 
@@ -717,7 +679,10 @@ export class Sound {
     const live = this.ctx.state === 'running';
     const hidden = document.visibilityState === 'hidden';
     const on = this.liveBackdrop;
-    this.ambience.set(on.ambience && live && !hidden ? this.scene : null, hidden ? HIDE_SECONDS : fade);
+    const track: AmbienceTrack | null = this.print !== null && this.scene
+      ? this.ambienceVolume > 0 ? `afterword-${this.print}` : null
+      : this.scene;
+    this.ambience.set(on.ambience && live && !hidden ? track : null, hidden ? HIDE_SECONDS : fade);
     this.music.hold(hidden);
     this.music.set(on.music && live ? this.world : null, fade);
   }
@@ -733,6 +698,7 @@ export class Sound {
     this.keepText(STORE_KEY, String(effectsLevel(next.on, next.moments)));
     this.keepText(MOMENTS_KEY, next.moments ? '1' : '0');
     if (!next.on || (this.pending && this.level < this.pending.need)) this.pending = null;
+    if (!next.on) this.quietEffects();
     // 켰을 때만 무엇이 나는지 한 번 들려준다
     if (next.on && !wasOn) {
       this.wake();
@@ -749,6 +715,7 @@ export class Sound {
    */
   setVolume(volume: number, preview = false): void {
     this.volume = Math.max(0, Math.min(100, Math.round(volume)));
+    if (!this.volume) this.quietEffects();
     try {
       window.localStorage.setItem(VOLUME_KEY, String(this.volume));
     } catch {
@@ -789,18 +756,21 @@ export class Sound {
           input.connect(wet).connect(reverb);
           return input;
         };
-        this.near = bus(SEND_NEAR);
-        this.far = bus(SEND_FAR);
+        this.nearOut = bus(SEND_NEAR);
+        this.farOut = bus(SEND_FAR);
+        this.newInputs();
         // 배경 소리는 효과음의 크기, 누름, 울림을 거치지 않는다
         // 환경음과 음악은 음량을 따로 고르므로 나가는 길도 따로다
+        this.backdropMix = this.ctx.createGain();
+        this.backdropMix.connect(this.ctx.destination);
         const ambienceOut = this.ctx.createGain();
         ambienceOut.gain.value = gainFor(this.ambienceVolume);
-        ambienceOut.connect(this.ctx.destination);
+        ambienceOut.connect(this.backdropMix);
         this.ambienceOut = ambienceOut;
         this.ambience = new Ambience(this.ctx, ambienceOut);
         const musicOut = this.ctx.createGain();
         musicOut.gain.value = gainFor(this.musicVolume);
-        musicOut.connect(this.ctx.destination);
+        musicOut.connect(this.backdropMix);
         this.musicOut = musicOut;
         this.music = new Music(this.ctx, musicOut);
         this.ctx.addEventListener('statechange', () => this.onStateChange());
@@ -838,6 +808,7 @@ export class Sound {
       this.master = null;
       this.ambienceOut = null;
       this.musicOut = null;
+      this.backdropMix = null;
       this.ambience = null;
       this.music = null;
       this.resuming = null;
@@ -872,22 +843,50 @@ export class Sound {
     return PATCHES.filter((patch) => (this.buffers.get(patch)?.length ?? 0) > 0);
   }
 
-  /** 소리 하나를 낸다. need는 이 소리가 나는 가장 낮은 설정이다 */
-  play(patch: Patch, need: SoundLevel = 1): void {
+  private newInputs(): void {
+    if (!this.ctx || !this.nearOut || !this.farOut) return;
+    this.near = this.ctx.createGain();
+    this.far = this.ctx.createGain();
+    this.near.connect(this.nearOut);
+    this.far.connect(this.farOut);
+  }
+
+  /** 끈 사이에 예약한 음이 다시 켜자마자 울리지 않도록 이전 입력은 닫아 둔다. */
+  private quietEffects(): void {
+    this.pending = null;
+    this.stopPreview();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const input of [this.near, this.far]) input?.gain.setTargetAtTime(0, now, .008);
+    this.newInputs();
+    this.last.clear();
+    this.lastReward.clear();
+    const mix = this.backdropMix?.gain;
+    mix?.cancelScheduledValues(now);
+    mix?.setTargetAtTime(1, now, .04);
+  }
+
+  /** 소리 하나를 낸다. 같은 소리를 건너뛰면 그에 붙는 강조음도 함께 쉰다. */
+  play(patch: Patch, need: SoundLevel = 1, delay = 0, pitch = 1): boolean {
     const out = NEAR.includes(patch) ? this.near : this.far;
-    if (this.level < need || !this.ctx || !out) return;
-    if (document.visibilityState === 'hidden') return;
+    if (this.level < need || !this.volume || !this.ctx || !out) return false;
+    if (document.visibilityState === 'hidden') return false;
     if (this.ctx.state !== 'running') {
       // resume() 완료 전에 들어온 첫 조작음은 최신 1건만 기억해 두었다가 running이 되면 1회 낸다.
       // 큰 순간·해제 피드백(need <= 1)이 대기 중일 때는 잦은 타격음(need 2)이 덮지 않게 한다
       if (this.resuming !== null && (!this.pending || need <= this.pending.need)) {
         this.pending = { patch, need };
       }
-      return;
+      return false;
     }
     const now = this.ctx.currentTime;
-    if (now - (this.last.get(patch) ?? -100) < GAP[patch]) return;
+    if (now - (this.last.get(patch) ?? -100) < GAP[patch]) return false;
     this.last.set(patch, now);
+    return this.voice(patch, out, now + 0.005 + delay, pitch);
+  }
+
+  private voice(patch: Patch, out: AudioNode, at: number, pitch = 1): boolean {
+    if (!this.ctx) return false;
     try {
       const takes = this.buffers.get(patch);
       if (takes && takes.length > 0) {
@@ -895,23 +894,53 @@ export class Sound {
         const take = takes[Math.floor(Math.random() * takes.length)];
         const source = this.ctx.createBufferSource();
         source.buffer = take.buffer;
-        source.playbackRate.value = 1 + (Math.random() * 2 - 1) * JITTER[patch];
+        source.playbackRate.value = pitch * (1 + (Math.random() * 2 - 1) * JITTER[patch]);
         const amp = this.ctx.createGain();
         amp.gain.value = FILE_GAIN[patch] * take.gain;
         source.connect(amp).connect(out);
         source.onended = () => amp.disconnect();
-        source.start(now + 0.005);
-        return;
+        source.start(at);
+      } else {
+        renderPatch(this.ctx, out, patch, at);
       }
-      renderPatch(this.ctx, out, patch, now + 0.005);
+      return true;
     } catch {
       // 소리 하나가 실패해도 게임은 그대로 돈다
+      return false;
     }
   }
 
-  /** 검이 닿았다. 무대가 타격의 박자에 맞춰 부른다 */
-  hit(): void {
-    this.play('hit', 2);
+  /** 반복전은 기존 타격음만 낸다. 회피는 다음 반격의 간격을 차지하지 않는다. */
+  hit(cue: Exclude<DuelCue, 'finisher'> | 'repeat', heavy = false): void {
+    const bus = this.combatBus();
+    if (!bus || !this.ctx) return;
+    if (cue === 'repeat') {
+      this.play('hit', 2);
+      return;
+    }
+    const key = cue === 'evade' ? 'evade' : 'hit';
+    const now = this.ctx.currentTime;
+    if (now - (this.last.get(key) ?? -100) < GAP.hit) return;
+    this.last.set(key, now);
+    if (this.duelVoice(cue, bus, heavy) && heavy) this.accent('heavy');
+  }
+
+  private combatBus(): GainNode | null {
+    // 복귀할 때 지난 공방을 한꺼번에 재생하지 않는다.
+    return this.level === 2 && this.volume > 0 && this.ctx?.state === 'running'
+      && document.visibilityState !== 'hidden' ? this.near : null;
+  }
+
+  private duelVoice(cue: DuelCue, out: AudioNode, heavy = false): boolean {
+    if (!this.ctx) return false;
+    const at = this.ctx.currentTime + .005;
+    const steel = cue === 'sword' && this.voice('hit', out, at, heavy ? .86 : 1);
+    try {
+      playDuelSound(this.ctx, out, cue, at);
+      return true;
+    } catch {
+      return steel;
+    }
   }
 
   /** 무공을 직접 강화했다 */
@@ -927,9 +956,91 @@ export class Sound {
     this.play('page', 1);
   }
 
+  private accent(cue: Cue | 'first' | 'heavy', beat = 0, out = this.near): void {
+    if (!this.ctx || !out) return;
+    try {
+      playOvertones(this.ctx, out, cue, this.ctx.currentTime + .005, beat);
+    } catch {
+      // 합성을 지원하지 않아도 녹음된 효과음은 계속 난다.
+    }
+  }
+
+  private duck(floor: number, release: number, hold: number): void {
+    const gain = this.backdropMix?.gain;
+    if (!this.ctx || !gain) return;
+    const now = this.ctx.currentTime;
+    const current = gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(current, now);
+    gain.linearRampToValueAtTime(floor, now + .045);
+    gain.setValueAtTime(floor, now + hold);
+    gain.linearRampToValueAtTime(1, now + release);
+  }
+
+  stopPreview(): void {
+    if (!this.ctx || !this.auditionBus) return;
+    this.auditionBus.gain.setTargetAtTime(0, this.ctx.currentTime, .008);
+    this.auditionBus = null;
+  }
+
+  /** 미리 듣기는 실제 사건의 간격이나 배경 소리, 저장 설정을 바꾸지 않는다. */
+  preview(cue: Audition): boolean {
+    if (!this.level || !this.volume || document.visibilityState === 'hidden') return false;
+    if (!this.ctx || this.ctx.state !== 'running') this.wake();
+    if (!this.ctx || this.ctx.state !== 'running' || !this.far || !this.near) return false;
+    this.stopPreview();
+    const bus = this.ctx.createGain();
+    this.auditionBus = bus;
+    if (isDuelCue(cue)) {
+      bus.connect(this.near);
+      return this.duelVoice(cue, bus);
+    }
+    const { base, delay, beat } = score(cue, prefersCalm());
+    bus.connect(this.far);
+    if (!this.voice(base, bus, this.ctx.currentTime + .005 + delay)) return false;
+    this.accent(cue, beat, bus);
+    return true;
+  }
+
   /** 코어의 사건에 맞는 소리를 낸다. state는 사건이 일어난 뒤의 상태다 */
   onEvents(events: GameEvent[], state: GameState): void {
-    if (this.level === 0) return;
-    for (const e of events) for (const sound of soundsFor(e, state)) this.play(sound.patch, sound.need);
+    if (!events.length || this.level === 0 || !this.volume || document.visibilityState === 'hidden') return;
+    const finisher = events.some(e => e.type === 'ultimate') ? null : this.combatBus();
+    if (events.some((e) => e.type === 'duelEnd' && e.firstVictory)) {
+      // 마지막 일격 뒤 잠시 배경을 낮춘다. 같은 틱의 업적·정상 알림도 하나의 마침음에 담는다.
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      this.duck(.14, 1, .36);
+      if (this.play('drum') && finisher) this.duelVoice('finisher', finisher);
+      const beat = FIRST_VICTORY_BEAT_MS / 1000;
+      this.accent('first', beat);
+      const gate = events.some((e) => e.type === 'trueSummit');
+      const summit = events.some((e) => e.type === 'summit');
+      this.play(gate ? 'ascend' : summit ? 'bigGong' : 'chime', 1, beat);
+      return;
+    }
+    // 한 프레임에 여러 일이 겹치면 화면에 남는 마지막 큰 사건의 선율만 연주한다.
+    let selected: Cue | null = null;
+    const winLevel = events.some(e => e.type === 'achievement' && e.id === 'duel-first') ? 1 : 2;
+    for (const event of events) {
+      const cue = cueFor(event, state.peak);
+      if (cue && (cue !== 'victory' || this.level >= winLevel)) selected = cue;
+    }
+    if (selected) {
+      const { base, delay, beat, floor, release } = score(selected, prefersCalm());
+      const played = this.play(base, selected === 'victory' ? winLevel : 1, delay);
+      if (played && selected === 'victory' && finisher) this.duelVoice('finisher', finisher);
+      // 기연이 나타난 지 0.5초 안에 잡으면 풍경은 울리는 중이다. 획득 선율은 한 번 더할 수 있다.
+      const reward = selected === 'rare' || selected === 'treasure';
+      const now = this.ctx?.currentTime ?? 0;
+      if (played || (reward && this.ctx?.state === 'running' && now - (this.lastReward.get(selected) ?? -1) >= GAP[base])) {
+        if (reward) this.lastReward.set(selected, now);
+        this.accent(selected, beat);
+        this.duck(floor, release, beat + .11);
+      }
+    }
+    for (const e of events) {
+      if (selected && (cueFor(e, state.peak) || e.type === 'achievement' || e.type === 'unlock' || e.type === 'tierUnlock')) continue;
+      for (const sound of soundsFor(e, state)) this.play(sound.patch, sound.need);
+    }
   }
 }

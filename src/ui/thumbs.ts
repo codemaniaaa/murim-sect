@@ -7,7 +7,7 @@
 /** 줄일 그림의 이름과 줄인 키(픽셀). 큰 순간의 그림은 연대기의 띠에서 넓게 놓여서 조금 더 크게 둔다 */
 export const THUMB_RULES: readonly { match: RegExp; height: number }[] = [
   { match: /^scene-[a-z]+\.jpg$/, height: 256 },
-  { match: /^bg-\d+\.jpg$/, height: 192 },
+  { match: /^bg-\d+(?:-dawn)?\.jpg$/, height: 192 },
   { match: /^portrait-\d+\.webp$/, height: 192 },
   { match: /^foe-final-\d+\.webp$/, height: 192 },
   { match: /^hall-[a-z]+\.webp$/, height: 192 },

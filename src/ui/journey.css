@@ -1,0 +1,390 @@
+/* 창을 줄일 때 옛 위치에서 움직이는 동안 쪽지가 뷰포트를 넓히지 않게 한다. */
+.guide[data-side='right'] {
+  transition: none;
+}
+
+/* 수련서 위에 겹치지 않도록, 남는 자리가 있으면 책 오른편에 붙인다. */
+.guide[data-side='right'] .guide-arrow {
+  top: var(--arrow);
+  left: -0.0625rem;
+  margin-top: -0.375rem;
+  border-right: 0;
+  border-top: 0;
+}
+
+.actions .hint {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.actions .hint.result {
+  color: #ffdf9e;
+  font-weight: 700;
+}
+
+.battle {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: normal;
+  min-height: 2.75rem;
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.625rem;
+  color: var(--paper);
+  border-color: rgba(var(--paper-rgb), 0.55);
+  background: rgba(18, 22, 29, 0.88);
+  box-shadow: inset 0 0 0 0.125rem rgba(var(--paper-rgb), 0.12);
+}
+
+.battle b {
+  flex: none;
+  color: #ffdf9e;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(var(--paper-rgb), 0.4);
+}
+
+.battle span {
+  flex: 1;
+  padding-bottom: 0.375rem;
+  background:
+    linear-gradient(90deg, #a7d5ed var(--hero-hp), #54575b var(--hero-hp)) left bottom / 48% 0.1875rem no-repeat,
+    linear-gradient(270deg, #e8a686 var(--foe-hp), #54575b var(--foe-hp)) right bottom / 48% 0.1875rem no-repeat;
+}
+
+.training-funds {
+  display: none;
+}
+
+/* 긴 수확만 안에서 굴린다. 닫기와 다음 행동은 읽는 위치에 따라 밀리지 않는다. */
+/* 전투 장면은 화면 폭에 맞추지만, 족자를 읽을 때는 글자 배율에 맞는 높이를 확보한다. */
+.stage-wrap:has(> .return:not([hidden])) canvas {
+  min-height: min(20rem, 100svh);
+  object-fit: cover;
+}
+
+.return-scroll {
+  align-self: flex-start;
+  width: min(22rem, 100%);
+  max-height: min(100%, 100svh - 0.5rem);
+}
+
+.return-title {
+  white-space: normal;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.return-body {
+  flex: 1 1 auto;
+  min-height: 2rem;
+  margin-inline: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-trim) transparent;
+  /* 스크롤 막대가 숨는 휴대폰에서도 더 읽을 수 있는 쪽에만 옅은 그늘을 남긴다. */
+  background:
+    linear-gradient(var(--paper), transparent) top / 100% 2rem no-repeat local,
+    linear-gradient(transparent, var(--paper)) bottom / 100% 2rem no-repeat local,
+    linear-gradient(rgba(var(--ink-rgb), 0.13), transparent) top / 100% 0.5rem no-repeat scroll,
+    linear-gradient(transparent, rgba(var(--ink-rgb), 0.13)) bottom / 100% 0.5rem no-repeat scroll;
+}
+
+.return-body:focus-visible,
+.reset:focus {
+  outline: 0.125rem solid var(--gold-trim);
+  outline-offset: -0.125rem;
+}
+
+.return-lines {
+  margin-inline: 0;
+  overflow: visible;
+}
+
+.return-advice {
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-top: 1px solid var(--gold-trim);
+  background: rgba(var(--accent-rgb), 0.055);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.return-advice span {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.return-advice button {
+  flex: none;
+  max-width: 100%;
+  white-space: normal;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  padding-inline: 0.625rem;
+  border-color: var(--slate-edge);
+  color: var(--chip);
+  background: var(--slate);
+}
+
+.return-advice button:hover {
+  background: var(--accent);
+}
+
+/* 주인공 책갈피와 같은 원화로 어느 비교를 열지 알린다. */
+.return-advice img {
+  display: none;
+}
+
+.return-advice[data-comparison] {
+  background: #202634;
+  color: #fff9ea;
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: 1rem;
+  text-shadow: 0 1px 3px #090f17;
+}
+
+.return-advice[data-comparison] img,
+.return-advice[data-comparison]::before {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+
+.return-advice[data-comparison='summit'] img {
+  object-position: 50% 30%;
+}
+
+.return-advice[data-comparison]::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(100deg, #091321ed, #111d31b8 44%, #111d3133 72%, #09132188);
+}
+
+.return-advice[data-comparison] span::first-line {
+  font-size: 0.8125rem;
+  color: #ffdc9b;
+}
+
+.return-advice[data-comparison] button {
+  color: #322211;
+  border: 1px solid #ffe0a5;
+  background: linear-gradient(#fff1d2, #e6c186);
+  box-shadow: inset 0 0 0 2px #926329, 0 1px 4px #17120688;
+  font-weight: 700;
+}
+
+.return-advice[data-comparison] button:hover {
+  background: #fff3d6;
+}
+
+.return-advice[data-comparison] button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@container column (max-width: 40rem) {
+  .actions .act,
+  .left .sheet .primary,
+  .left .book .buy,
+  .left button.realm-next,
+  .return-head button,
+  .return-advice button,
+  .guide-foot button,
+  .skills-head .segmented button {
+    min-height: 2.75rem;
+  }
+
+  .training-funds {
+    display: block;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: #f4efe2;
+    text-shadow: 0 1px 0.125rem #000;
+  }
+
+  .battle, .actions .hint {
+    flex: 1 0 100%;
+    min-height: 2.75rem;
+  }
+
+  .actions .hint:not(:empty) {
+    display: flex;
+    align-items: center;
+  }
+
+  .return {
+    padding: 0.25rem;
+  }
+
+  .return-head {
+    padding-block: 0.125rem;
+  }
+
+  .return-advice {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    padding: 0.4375rem 0.625rem;
+  }
+
+  .return-advice span {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+}
+
+/* 좁은 화면에서 돌파만 다음 줄로 밀리거나 내공·명성 막대가 손가락보다 짧아지지 않게 한다. */
+@container column (min-width: 17.01rem) and (max-width: 36rem) {
+  .left [data-id='realm-row'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.5rem;
+  }
+  .realm-goal .row-title, .left button.realm-next {
+    max-width: 100%;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  .left [data-id='realm-row'] .primary {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin: 0;
+    padding-inline: 1rem;
+  }
+  .realm-meters, [data-id='auto-break-box'] { grid-column: 1 / -1; }
+  [data-id='auto-break-box'] { justify-self: end; }
+}
+
+/* 360px에서 200%로 키우면 본문은 10.25rem이다. 항목은 줄을 바꾸고 값과 동작은 그대로 둔다. */
+@container column (max-width: 17rem) {
+  .skills-head .segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .skills-head .segmented button,
+  .guide-foot button,
+  .return-head button {
+    padding-inline: 0.3125rem;
+  }
+
+  .left .sheet {
+    padding-inline: 0.75rem;
+    gap: 0.625rem;
+  }
+
+  .realm-goal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .realm-goal .row-title, button.realm-next {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .realm-meters:not(.maxed) {
+    grid-template-columns: 2.125rem minmax(0, 1fr);
+  }
+
+  .realm-meters:not(.maxed) .realm-val {
+    grid-column: 1 / -1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .guide-foot, .battle {
+    flex-wrap: wrap;
+  }
+
+  .battle span {
+    flex-basis: 100%;
+  }
+
+  .battle b {
+    margin-left: auto;
+  }
+
+  .return-head, .return-lines {
+    padding-inline: 0.3125rem;
+  }
+
+  .return-scroll {
+    padding-inline: 0;
+  }
+
+  .return-advice {
+    padding: 0.3125rem;
+    line-height: 1.3;
+  }
+
+  .return-advice button {
+    padding-inline: 0.375rem;
+  }
+
+  .return-advice span {
+    max-height: max(2.75rem, 100svh - 12.5rem);
+    overflow-y: auto;
+  }
+
+  .return-advice[data-comparison] {
+    font-size: 0.8125rem;
+  }
+
+  .return-advice[data-comparison]::before {
+    background: linear-gradient(110deg, #091321eb, #091321a6);
+  }
+
+  .return-lines li {
+    flex-wrap: wrap;
+    gap: 0.125rem;
+  }
+
+  .return-title {
+    font-size: 1.125rem;
+  }
+}
+
+/* 가로로 돌렸을 때는 수확 한 줄과 두 단추를 남기고 긴 설명만 따로 읽는다. */
+@media (max-height: 30rem) {
+  .return-scroll {
+    padding-block: 0.5rem;
+  }
+
+  .return-scroll::before, .return-scroll::after {
+    height: 0.5rem;
+  }
+
+  .return-advice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.25rem;
+    line-height: 1.3;
+  }
+
+  .return-advice span {
+    max-height: max(2.75rem, 100svh - 7.5rem);
+    overflow-y: auto;
+  }
+}

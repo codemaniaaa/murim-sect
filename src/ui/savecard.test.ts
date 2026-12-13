@@ -51,6 +51,15 @@ describe('고른 파일 읽기', () => {
     expect(input.value).toBe('');
   });
 
+  it('이전 파일을 늦게 읽어도 그사이의 선택을 지우지 않는다', async () => {
+    const input = picked(async () => '첫 번째');
+    const reading = readPicked(input);
+    expect(input.value).toBe('');
+    input.value = '두 번째';
+    await reading;
+    expect(input.value).toBe('두 번째');
+  });
+
   it('고른 것이 없으면 아무것도 하지 않는다', async () => {
     expect(await readPicked({ files: null, value: '' })).toBeNull();
     expect(await readPicked({ files: [], value: '' })).toBeNull();

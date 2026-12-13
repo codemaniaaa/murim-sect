@@ -39,14 +39,14 @@ describe('강호 화첩과 업적·칭호 화면 마크업', () => {
   it('화첩의 칸에는 줄인 그림을 놓고 병기처럼 원본이 작은 것은 원본을 놓는다', () => {
     const html = codexViewHtml(G.createState(), (f) => `/assets/${f}`);
     expect(html).toContain('/assets/thumb-portrait-1.webp');
-    expect(html).toContain('/assets/thumb-bg-1.webp');
+    expect(html).toContain('/assets/thumb-bg-1-dawn.webp');
     expect(html).toContain('/assets/item-weapon-0.webp');
-    expect(html).not.toContain('/assets/bg-1.jpg');
+    expect(html).not.toContain('/assets/bg-1-dawn.jpg');
   });
 
   it('미리 받을 그림은 수집한 것만이고 등선 전에는 선계의 것을 넣지 않는다', () => {
     const s = G.createState();
-    expect(codexArt(s)).toEqual(['thumb-portrait-1.webp', 'thumb-bg-1.webp', 'item-weapon-0.webp']);
+    expect(codexArt(s)).toEqual(['thumb-portrait-1.webp', 'thumb-bg-1-dawn.webp', 'item-weapon-0.webp']);
     s.ascended = true;
     s.peak = B.IMMORTAL_STAGE;
     expect(codexArt(s)).toContain('thumb-bg-5.webp');

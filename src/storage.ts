@@ -17,6 +17,8 @@ const BACKUP = 'backup';
 /** 처음부터 시작하거나 저장을 가져오기 직전의 진행. 실수했을 때 되돌린다 */
 const BEFORE = 'before';
 const LOCAL_BEFORE = 'murim-sect-before';
+const DAMAGED = 'damaged';
+const LOCAL_DAMAGED = 'murim-sect-damaged';
 /** 예비본을 새로 뜨는 간격(밀리초). 방금 저장한 것이 깨졌을 때 돌아갈 자리다 */
 const BACKUP_EVERY = 10 * 60 * 1000;
 
@@ -62,6 +64,8 @@ let branch: string | null = null;
 let localText: string | null = null;
 /** 적기를 멈춘 까닭. 읽지 못한 진행이나 더 높은 판의 진행을 첫 게임이 덮지 않게 한다 */
 let held: LoadProblem['problem'] | null = null;
+/** 세 칸을 모두 읽었으나 유효한 진행이 하나도 없을 때만 남긴다. */
+let damaged: { local: string | null; main: string | null; backup: string | null } | null = null;
 /** 본 적 없는 진행을 직전 진행의 자리에 떠 두었고, 아직 화면에 알리지 않았다 */
 let aside = false;
 
@@ -245,6 +249,7 @@ function note(): CopyNote {
  */
 export async function load(): Promise<Loaded | LoadProblem | null> {
   held = null;
+  damaged = null;
   aside = false;
   seq = 0;
   unseen.local = null;
@@ -257,26 +262,22 @@ export async function load(): Promise<Loaded | LoadProblem | null> {
   };
   const local = readLocal(LOCAL_KEY);
   const main = await readDb(MAIN);
-  let dbRead = main.ok;
   const primary: Candidate[] = [];
   if (local.ok) primary.push({ text: local.text, from: 'local' });
   if (main.ok) primary.push({ text: main.text, from: 'db' });
   if (primary.some(({ text }) => newerSave(text))) return stop('version');
-  let found = latest(primary);
-  let spare: string | null = null;
-  if (!found) {
-    const backup = await readDb(BACKUP);
-    if (!backup.ok) dbRead = false;
-    else {
-      spare = backup.text;
-      if (newerSave(spare)) return stop('version');
-      found = latest([{ text: spare, from: 'backup' }]);
-    }
-  }
+  // 주 사본으로 들어가더라도 10분 뒤 예비본을 덮는다. 예비본의 판부터 확인한다.
+  const backup = await readDb(BACKUP);
+  const dbRead = main.ok && backup.ok;
+  const spare = backup.ok ? backup.text : null;
+  if (newerSave(spare)) return stop('version');
+  const found = latest(primary) ?? latest([{ text: spare, from: 'backup' }]);
   if (!found) {
     // 읽지 못한 저장소에 진행이 있을 수 있다. 빈 저장소로 보고 첫 게임을 시작하면 10초 뒤에 그 진행을 덮는다
     if (!local.ok || !dbRead) return stop('read');
-    return primary.some(({ text }) => text !== null) || spare !== null ? stop('invalid') : null;
+    if (!primary.some(({ text }) => text !== null) && spare === null) return null;
+    damaged = { local: local.text, main: main.text, backup: spare };
+    return stop('invalid');
   }
   seq = Math.max(...primary.map(({ text }) => seqOf(text)), seqOf(spare));
   const chosen = found;
@@ -349,12 +350,14 @@ async function verifyDb(owns: () => boolean): Promise<Verified> {
   if (!base) return 'clear';
   const main = await readDb(MAIN);
   if (!main.ok) return 'failed';
-  let verdict = judge(main.text, base);
-  if (verdict === 'empty') {
-    const backup = await readDb(BACKUP);
-    if (!backup.ok) return 'failed';
-    verdict = judge(backup.text, base);
+  const backup = await readDb(BACKUP);
+  if (!backup.ok) return 'failed';
+  if (newerSave(backup.text)) {
+    held = 'version';
+    return 'held';
   }
+  let verdict = judge(main.text, base);
+  if (verdict === 'empty') verdict = judge(backup.text, base);
   if (verdict === 'held') return 'held';
   if (typeof verdict === 'object') {
     const put = await dbPut(BEFORE, verdict.keep, owns);
@@ -382,6 +385,7 @@ async function writeDb(text: string, now: number, owns: () => boolean, before?: 
     if (verified !== 'clear') return verified;
     return await withDb<SaveResult>('failed', (handle) => new Promise<SaveResult>((resolve) => {
       if (!owns()) return resolve('yielded');
+      if (held) return resolve('held');
       const tx = handle.transaction(DB_STORE, 'readwrite');
       const store = tx.objectStore(DB_STORE);
       const backup = store.get(BACKUP);
@@ -389,6 +393,11 @@ async function writeDb(text: string, now: number, owns: () => boolean, before?: 
       backup.onsuccess = () => {
         if (!owns()) {
           result = 'yielded';
+          return tx.abort();
+        }
+        if (held || newerSave(backup.result as string | null)) {
+          held = 'version';
+          result = 'held';
           return tx.abort();
         }
         if (before !== undefined) store.put(before, BEFORE);
@@ -450,7 +459,7 @@ export async function replace(previous: GameState, next: GameState, now: number,
   const before = serialize(previous, now, ++seq);
   const text = serialize(next, now, ++seq, note());
   const written = dbReady && (await writeDb(text, now, owns, before)) === 'saved';
-  if (!owns()) return false;
+  if (held || !owns()) return false;
   if (written) {
     if (localReady) {
       localPut(LOCAL_BEFORE, before);
@@ -483,6 +492,49 @@ export async function loadBefore(): Promise<Loaded | null> {
     { text: local.ok ? local.text : null, from: 'local' },
   ]);
   return found && { state: found.state, savedAt: found.savedAt, from: found.from };
+}
+
+/**
+ * 손상 안내에서 고른 사본을 명시적으로 확인한 경우에만 쓴다. 다른 창이 고쳤거나
+ * 저장소가 막혔으면 원본을 건드리지 않는다. 성공해도 다시 읽기 전에는 자동 저장이 멈춰 있다.
+ */
+export async function recoverDamaged(next: GameState, now: number, owns: () => boolean): Promise<boolean> {
+  const original = damaged;
+  if (held !== 'invalid' || !original || !owns()) return false;
+  const archive = JSON.stringify(original);
+  const text = serialize(next, now, 1);
+  if (!deserialize(text)) return false;
+  const unchanged = () => {
+    const local = readLocal(LOCAL_KEY);
+    return damaged === original && local.ok && local.text === original.local && owns();
+  };
+  try {
+    const written = await withDb<boolean | null>(null, (handle) => new Promise<boolean>((resolve) => {
+      const tx = handle.transaction(DB_STORE, 'readwrite');
+      const store = tx.objectStore(DB_STORE);
+      const main = store.get(MAIN);
+      const backup = store.get(BACKUP);
+      const prior = store.get(DAMAGED);
+      // 한 트랜잭션의 요청은 넣은 순서대로 끝난다. 보관함은 한 칸이고 다른 원본을 덮지 않는다.
+      prior.onsuccess = () => {
+        if (!unchanged() || (main.result ?? null) !== original.main || (backup.result ?? null) !== original.backup
+          || (prior.result !== undefined && prior.result !== archive)) return tx.abort();
+        store.put(archive, DAMAGED);
+        store.put(text, MAIN);
+        store.put(text, BACKUP);
+      };
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = () => resolve(false);
+    }));
+    if (written !== null) return written;
+    // IndexedDB 자체가 없을 때만 동기 저장소를 쓴다. 원본 보관에 실패하면 진행도 쓰지 않는다.
+    if (original.main !== null || original.backup !== null || !unchanged()) return false;
+    const prior = localGet(LOCAL_DAMAGED);
+    if (prior !== null && prior !== archive) return false;
+    return localPut(LOCAL_DAMAGED, archive) && localPut(LOCAL_KEY, text);
+  } catch {
+    return false;
+  }
 }
 
 /**

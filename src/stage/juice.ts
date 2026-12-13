@@ -12,7 +12,16 @@ export const HITSTOP_WIN_MS = 48;
 export const ZOOM_ULT_MS = 340;
 export const ZOOM_WIN_MS = 280;
 /** 절초 먹물 컷인 띠가 지나가는 시간(밀리초) */
-export const CUTIN_MS = 760;
+export const CUTIN_MS = 1100;
+/** 실제 효과음의 첫 강박. 절초의 판정과 재사용 대기시간은 코어에서 이미 처리했다. */
+export const ULT_CONTACT_MS = 170;
+
+/** 무대의 공방만 잠시 늦춘 뒤 원래 빠르기로 돌아간다. 정지와 컷인은 실제 시간으로 잰다. */
+export function formSpeed(age: number): number {
+  if (age < 0 || age >= 475) return 1;
+  const t = Math.max(0, (age - ULT_CONTACT_MS - HITSTOP_ULT_MS) / (475 - ULT_CONTACT_MS - HITSTOP_ULT_MS));
+  return .24 + .76 * t * t * (3 - 2 * t);
+}
 
 /**
  * 타격 순간 카메라가 빠르게 당겨졌다가 부드럽게 돌아오는 배율.
@@ -36,12 +45,13 @@ export interface CutinFrame {
 }
 
 /** 절초 컷인 띠의 진행 상태. 끝났거나 시작 전이면 null */
-export function cutinFrame(ageMs: number, durationMs = CUTIN_MS): CutinFrame | null {
+export function cutinFrame(ageMs: number, durationMs = CUTIN_MS, calm = false): CutinFrame | null {
   if (ageMs < 0 || ageMs >= durationMs) return null;
+  if (calm) return { reveal: 1, alpha: 1, drift: 0 };
   const p = ageMs / durationMs;
-  const reveal = p < 0.22 ? 1 - (1 - p / 0.22) ** 3 : 1;
-  const alpha = p < 0.14 ? p / 0.14 : p < 0.72 ? 1 : 1 - ((p - 0.72) / 0.28) ** 1.6;
-  const drift = -16 * (1 - reveal) + 8 * p;
+  const reveal = 1 - Math.max(0, 1 - p / .14) ** 3;
+  const alpha = p < .08 ? p / .08 : p < .72 ? 1 : 1 - ((p - .72) / .28) ** 1.6;
+  const drift = -12 * (1 - reveal) + 4 * p;
   return { reveal, alpha, drift };
 }
 
@@ -85,26 +95,48 @@ export interface HitContext {
   damage: number;
   /** 맞기 직전(또는 현재) 상대의 남은 체력 */
   foeHp: number;
-  /** 상대의 최대 체력 */
-  foeMaxHp: number;
   /** 초식이 터진 타격(절초나 강타 박자)인가 */
   formBurst?: boolean;
-  /** 비무를 끝내는 막타인가 */
-  finishing?: boolean;
 }
 
 /** 상대의 남은 체력을 이 비율 이상 깎으면 강타로 본다 */
 const HEAVY_REMAINING_RATIO = 0.28;
 
 /**
- * 타격을 평타·강타·막타 셋으로 가른다.
- * 막타가 최우선이고, 상대의 남은 체력을 크게 깎았거나 초식이 터졌으면 강타다.
+ * 피해 숫자는 초당 공격을 그림의 박자에 맞춰 나눈 값이다. 남은 체력보다 커도 승패를 단정할 수 없다.
+ * 막타는 코어에서 승리가 확정된 뒤에만 그린다.
  */
-export function hitWeight(ctx: HitContext): HitWeight {
-  if (ctx.finishing || (ctx.foeMaxHp > 0 && ctx.foeHp <= ctx.damage)) return 'finisher';
+export function hitWeight(ctx: HitContext): Exclude<HitWeight, 'finisher'> {
   if (ctx.formBurst) return 'heavy';
   if (ctx.foeHp > 0 && ctx.damage / ctx.foeHp >= HEAVY_REMAINING_RATIO) return 'heavy';
   return 'light';
+}
+
+/** 실제 판정 뒤에만 남기는 동작. 다음 비무·대회가 시작되면 호출자가 즉시 걷는다. */
+export function finishFrame(age: number, result: G.DuelOutcome, first: boolean, calm: boolean, rival = false) {
+  if (calm || age < 0) return null;
+  const won = result === 'win';
+  const hold = won ? (first ? 96 : HITSTOP_WIN_MS) : 0;
+  const duration = rival ? (won ? 1020 : result === 'defeated' ? 710 : 460) : won ? (first ? 510 : 370) : 260;
+  const p = Math.max(0, age - hold) / duration;
+  if (p >= 1) return null;
+  // 결정타에 물러선 뒤 무릎을 꿇는 순간까지는 윤곽이 선명하게 남는다.
+  const settle = rival ? Math.min(1, p * 2.1) : p;
+  const fade = rival || won ? Math.max(0, (p - 0.62) / 0.38) : p;
+  const ease = 1 - (1 - settle) ** 3;
+  const pose: 'stance' | 'attack' | 'hit' = settle >= 0.62 || result === 'timeout' ? 'stance' : won ? 'attack' : 'hit';
+  const action = won ? (p < (rival ? 0.16 : 0.25) ? 'hit' : 'bow')
+    : result === 'defeated' && p < (rival ? 0.29 : 0.45) ? 'attack' : null;
+  const stagger = Math.sin(Math.PI * Math.sqrt(settle));
+  return {
+    pose,
+    action,
+    heroShift: won ? 16 * (1 - ease) : result === 'defeated' ? -8 * (1 - ease) - 16 * stagger : 0,
+    recoil: won ? (first ? 32 : 22) * ease : rival && action === 'attack' ? -42 * (1 - ease) : 0,
+    alpha: 1 - fade * fade * (3 - 2 * fade),
+    swing: won && settle < 0.5 ? 0.5 + settle : -1,
+    victory: won ? Math.sin(p * Math.PI) : 0,
+  } as const;
 }
 
 /** 흔들림의 최대 세기(픽셀). 지금의 5픽셀을 넘기지 않는다 */

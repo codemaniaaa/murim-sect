@@ -1,0 +1,657 @@
+/* 주인공 책갈피. 글과 서열은 그림과 따로 두어 확대와 선방 진입을 따른다. */
+button.rank-road {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  padding: 0;
+  margin: 0.625rem 0 0.125rem;
+  overflow: hidden;
+  container: route / inline-size;
+  border-color: var(--slate-edge);
+  border-radius: 0.25rem;
+  color: #fff9e8;
+  background: var(--slate);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+  word-break: keep-all;
+  box-shadow: 0 0.125rem 0.25rem rgba(var(--ink-rgb), 0.16);
+}
+button.rank-road:hover:not(:disabled) {
+  border-color: var(--gold-trim);
+  color: #fff9e8;
+  background: var(--slate);
+}
+.road-landscape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center top / 100% auto no-repeat;
+}
+.road-landscape::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: linear-gradient(to top, var(--ink) 2.2rem, transparent 5.75rem),
+    linear-gradient(105deg, #171512ed, #17151291 37%, transparent 66%);
+  box-shadow: inset 0 0 0 2px #281e104a, inset 0 0 0 3px #ebce8a85;
+}
+.road-head {
+  display: grid;
+  align-content: start;
+  padding: 0.625rem 0.875rem 0;
+  min-height: 4.75rem;
+  text-shadow: 0 1px 3px #120e09;
+}
+.road-head strong {
+  font: 1.3125rem / 1.25 var(--font-display);
+}
+.road-head > span {
+  margin-top: 0.125rem;
+  color: #ffe3a8;
+  font-weight: bold;
+}
+.road-path {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 2rem;
+  margin: 0 2rem;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #120e09;
+}
+.road-path::before,
+.road-path::after {
+  content: '';
+  position: absolute;
+  top: 0.3125rem;
+  height: 2px;
+  width: 100%;
+  background: #fff8df88;
+}
+.road-path::after {
+  width: var(--road);
+  background: #ffda84;
+}
+.road-path > span {
+  width: 0;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  white-space: nowrap;
+  z-index: 1;
+}
+.road-path > span::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.125rem;
+  background: #383430;
+  border: 1px solid #f4e2b7;
+  transform: rotate(45deg);
+}
+.road-path .passed { color: #ffdf94; }
+.road-path .passed::before { background: #ffcf6b; }
+.road-path .ahead::before {
+  background: var(--seal);
+  outline: 1px solid #ffe7a5;
+  outline-offset: 2px;
+}
+.road-path.entry-road {
+  margin: 0 0.875rem;
+  height: 0.875rem;
+}
+.entry-road::before, .entry-road::after { height: 0.25rem; }
+.road-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0.875rem 0.55rem;
+}
+.road-foot b {
+  margin-left: auto;
+  color: #ffdc92;
+  white-space: nowrap;
+}
+.road-foot b::after { content: '  ›'; }
+.rank-road:is(:hover,:focus-visible) .road-foot b { text-decoration: underline; }
+
+/* 비무첩. 이름과 승리 보상은 초상에, 다음 행동은 예상 결과 곁에 둔다. */
+.tab-panel[data-panel='duel'] { container: opponents / inline-size; }
+.duel-book {
+  container: bout / inline-size;
+  font-size: 0.875rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.bout-portrait {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  min-height: 8.25rem;
+  padding: 0.875rem;
+  border-radius: 0.25rem 0.25rem 0 0;
+  border: 1px solid var(--line-deep);
+  background: var(--paper-deep) center / cover no-repeat;
+  background-image: var(--bout-scene, none);
+}
+.bout-portrait:not(.master)::before {
+  content: '';
+  position: absolute;
+  inset: 0 46% -22% -3%;
+  background: var(--bout-wind, none) center top / contain no-repeat;
+  transform: scaleX(-1);
+}
+.bout-portrait img {
+  position: absolute;
+  top: 5%;
+  left: 21%;
+  height: 148%;
+  width: auto;
+  transform: translateX(var(--face-x, -50%));
+  filter: drop-shadow(0 2px 3px #31261555);
+}
+.bout-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(98deg, transparent 32%, rgba(var(--paper-rgb), 0.94) 63%);
+}
+.bout-title {
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  margin-left: 38%;
+  text-shadow: 0 1px 2px var(--paper), 0 0 0.3em var(--paper);
+}
+.bout-title small { font-size: 0.8125rem; font-weight: 700; }
+.bout-title strong {
+  margin: 0.1875rem 0 0.375rem;
+  font: 1.75rem / 1.2 var(--font-display);
+}
+.bout-title span {
+  color: var(--seal-deep);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+/* 고수의 큰 초상이 없을 때에는 금테 위에 고유한 전신화를 놓는다. */
+.bout-portrait.master {
+  background-color: #132331;
+  background-image: linear-gradient(105deg, transparent, #14202f 70%), var(--bout-scene);
+  border-color: #b89254;
+  outline: 1px solid #f3d28450;
+  outline-offset: -0.25rem;
+}
+.bout-portrait.master::before {
+  content: '';
+  position: absolute;
+  width: 41%;
+  aspect-ratio: 1;
+  left: 2%;
+  top: 6%;
+  border-radius: 50%;
+  border: 2px solid #edcc85;
+  box-shadow: inset 0 0 0 4px var(--master-tint), inset 0 0 0 5px #ffe4aa;
+  background: var(--master-tint);
+  opacity: 0.9;
+}
+.bout-portrait.master::after {
+  background: linear-gradient(100deg, transparent 31%, #14202fee 55%, #101821);
+}
+.bout-portrait.master:has(.master-portrait)::before { content: none; }
+.bout-portrait.master img.master-portrait {
+  inset: 0;
+  width: 57%;
+  height: 100%;
+  transform: none;
+  filter: none;
+  object-fit: cover;
+  object-position: 56% 34%;
+}
+.bout-portrait.master:has(.master-portrait)::after {
+  background: linear-gradient(96deg, transparent 35%, #111e30 56%, #101821);
+}
+.master .bout-title { color: #fff9ea; text-shadow: 0 1px 3px #121417; }
+.master .bout-title span { color: #ffdc97; }
+.master .bout-title strong { font-family: var(--font-brush); font-size: 2rem; }
+.master-name {
+  border-block: 1px solid #d8b569a8;
+  color: #ffd589;
+  padding-inline: 0.5rem;
+  margin-bottom: 0.25rem;
+  letter-spacing: 0.05em;
+}
+/* 맞수의 얼굴은 전체 그림에 이미 크게 담겨 있다. 오른쪽 수치 아래는 먹색으로 걷는다. */
+.bout-portrait img.rival-portrait {
+  inset: 0;
+  width: 62%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 38%;
+  transform: none;
+  filter: none;
+}
+.bout-portrait:has(.rival-portrait) {
+  background-image: none;
+  background-color: #191e28;
+  border-color: #ac8549;
+  outline: 1px solid #e7bc7259;
+  outline-offset: -0.25rem;
+}
+.bout-portrait:has(.rival-portrait)::after {
+  background: linear-gradient(99deg, transparent 25%, #171b25 61%, #24212a);
+}
+.rival-portrait + .bout-title {
+  color: #fff8ec;
+  text-shadow: 0 1px 4px #0c1219;
+}
+.rival-portrait + .bout-title :is(small, span) { color: #ffdda0; }
+.rival-portrait + .bout-title strong {
+  font: 400 2.45rem/1 var(--font-brush);
+}
+.bout-arena:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.625rem;
+  min-height: 3rem;
+  padding: 0.375rem 0.875rem;
+  border-inline: 1px solid #ac8549;
+  background: linear-gradient(98deg, #141923 0%, #141923e6 34%, transparent 72%),
+    var(--arena, none) right 25% / 72% auto no-repeat, #171b25;
+  color: #fffaeb;
+  text-shadow: 0 1px 3px #060913;
+}
+.bout-arena small { color: #ffda91; letter-spacing: 0.12em; }
+.bout-arena strong { font-size: 1rem; }
+.bout-arena.last-stand {
+  background-image: linear-gradient(98deg, #360b0b, #51190ff2 38%, transparent 89%), var(--arena);
+  box-shadow: inset 0 0 0 1px #ecb760;
+}
+.bout-arena.last-stand small { font-weight: 700; letter-spacing: .02em; }
+@container bout (max-width: 20rem) {
+  .bout-arena:not([hidden]) { display: grid; background-size: 140% 100%, cover; }
+}
+.bout-forecast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: solid var(--line-deep);
+  border-width: 0 1px 1px;
+  border-radius: 0 0 0.25rem 0.25rem;
+  background: rgba(var(--paper-rgb), 0.65);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.bout-forecast b { color: var(--accent); font-size: 0.9375rem; }
+.bout-forecast[data-state='loss'] { box-shadow: inset 3px 0 var(--warn); }
+.bout-forecast[data-state='loss'] b { color: var(--warn); }
+.bout-forecast span {
+  display: block;
+  font-size: 0.8125rem;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.bout-forecast button {
+  flex: none;
+  min-height: max(44px, 2.75rem);
+  padding-inline: 0.5rem;
+  background: linear-gradient(150deg, #263d58, #122336);
+  color: #fff0bf;
+  border: 1px solid #906a35;
+  box-shadow: inset 0 0 0 1px #ffe4a34d, 0 2px 4px #251e1426;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+.bout-forecast button:hover:not(:disabled) { background: #294d62; color: white; }
+.bout-forecast[data-state="win"] button { background: linear-gradient(135deg, #1b5e55, #10353b); }
+.bout-forecast:has([data-skill]:not([hidden])) > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.25rem;
+}
+.bout-forecast:has([data-skill]:not([hidden])) b { font-size: 0.8125rem; font-weight: 500; }
+.bout-forecast:has([data-skill]:not([hidden])) span { font-size: 0.9375rem; font-weight: 700; color: var(--ink); }
+
+/* 6명을 한 줄로 묶고 사용자가 펼치면 개별 예상과 성향을 읽는다. */
+.ladder .ladder-toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  align-items: center;
+  min-height: max(44px, 3.5rem);
+  padding: 0.5rem 0.625rem;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+  border: 1px solid var(--line-deep);
+  background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.12), var(--chip));
+  box-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.ladder .ladder-toggle:hover { color: var(--accent); background: var(--chip); }
+.ladder-toggle > i {
+  flex: none;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin: 0 0.25rem 0.25rem;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.ladder-toggle[aria-expanded="true"] > i { transform: rotate(225deg); margin-bottom: -0.25rem; }
+.ladder-faces { display: flex; margin-right: auto; }
+.ladder-faces i {
+  position: relative;
+  flex: none;
+  width: 2.125rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid var(--gold-trim);
+  background: radial-gradient(circle at 60% 30%, #f5e6bd, #a18c6e);
+  box-shadow: 1px 1px 2px #1114;
+}
+.ladder-faces i + i { margin-left: -0.5rem; }
+.ladder-faces img {
+  position: absolute;
+  height: calc(57% / var(--face-size));
+  top: 44%;
+  left: 50%;
+  transform: translate(var(--face-x), var(--face-y));
+}
+.ladder-faces i.master { border: 2px solid #b68229; background: #273748; }
+:root[data-world='immortal'] .ladder-faces i:not(.master) {
+  background: radial-gradient(circle at 60% 30%, #b4e0d8, #436174);
+}
+.ladder-name small { display: block; color: var(--seal-deep); font-weight: 700; }
+.ladder .ladder-figure img,
+.peak .peak-card-figure img,
+.peak .peak-figure img {
+  height: calc(50% / var(--face-size));
+  top: 35%;
+  transform: translate(calc(-100% - var(--face-x)), var(--face-y)) scaleX(-1);
+}
+.ladder-faces .sealed img { filter: brightness(0) opacity(0.45); }
+@container opponents (max-width: 20rem) {
+  .ladder-faces i { width: 1.75rem; }
+  .ladder .ladder-toggle { font-size: 0.8125rem; }
+}
+@container opponents (max-width: 17rem) {
+  .ladder .ladder-toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .ladder-faces { grid-column: 1 / -1; margin-inline: auto; }
+  .ladder-faces i { width: min(1.75rem, 19cqw); }
+}
+@container opponents (max-width: 10rem) {
+  .ladder-faces i:nth-child(n+4) { display: none; }
+}
+.bout-stats {
+  table-layout: fixed;
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  text-align: center;
+}
+.bout-stats th {
+  font-size: 0.8125rem;
+  font-weight: normal;
+  color: var(--ink-soft);
+}
+.bout-stats th:nth-child(2) { width: 3.5rem; }
+.bout-stats thead th:first-child, .bout-stats td:first-child { text-align: right; }
+.bout-stats thead th:last-child, .bout-stats td:last-child { text-align: left; }
+.bout-stats td {
+  padding: 0.125rem 0 0.375rem;
+  background: linear-gradient(var(--accent),var(--accent)) right bottom / var(--stat) 3px no-repeat,
+    linear-gradient(var(--line),var(--line)) bottom / 100% 1px no-repeat;
+}
+.bout-stats td:last-child {
+  background: linear-gradient(var(--warn),var(--warn)) left bottom / var(--stat) 3px no-repeat,
+    linear-gradient(var(--line),var(--line)) bottom / 100% 1px no-repeat;
+}
+.bout-last {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+  margin-top: 0.625rem;
+  padding: 0.5rem;
+  border-block: 1px solid var(--line);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.bout-last[data-outcome='win'] {
+  color: #fff5d9;
+  background: linear-gradient(105deg, #142239, #233a4a);
+  border-color: #ba995c;
+}
+.bout-last[data-outcome='win'] [data-id='last-prize'] { color: #ffdd85; }
+@container bout (max-width: 17.5rem) {
+  .bout-forecast { flex-wrap: wrap; }
+  .bout-forecast button { width: 100%; }
+  .bout-title strong { font-size: 1.375rem; }
+  .bout-portrait { padding: 0.5rem; }
+  .bout-portrait img { left: 15%; height: 120%; }
+  .bout-portrait::after { background: linear-gradient(98deg, transparent 24%, var(--paper) 55%); }
+}
+@container bout (max-width: 14rem) {
+  .bout-portrait:not(.master)::before { inset: 0 10% auto; height: 6rem; }
+  .bout-portrait.master img.master-portrait { width: 100%; height: 6.25rem; }
+  .bout-portrait.master:has(.master-portrait)::after {
+    background: linear-gradient(transparent 3.35rem, #111e30 6.2rem);
+  }
+  .master-portrait + .bout-title { margin-top: 5.85rem; }
+  .bout-portrait.master::before { width: 6rem; left: calc(50% - 3rem); top: 0.25rem; }
+  .bout-portrait.master::after { background: linear-gradient(transparent 2.75rem, #14202f 4.75rem); }
+  .master .bout-title { margin-top: 4.75rem; }
+  .master .bout-title strong { font-size: 1.6rem; }
+  .bout-portrait.master img { left: 50%; }
+  .bout-portrait img.rival-portrait { width: 100%; height: 6.8rem; }
+  .bout-portrait:has(.rival-portrait)::after {
+    background: linear-gradient(transparent 3.5rem, #171b25 6.75rem);
+  }
+  .rival-portrait + .bout-title { margin-top: 5.75rem; }
+  .rival-portrait + .bout-title strong { font-size: 1.8rem; }
+  .bout-portrait { align-items: end; padding: 0.375rem; }
+  .bout-portrait img { top: 0.25rem; height: 8.5rem; left: 40%; }
+  .bout-portrait::after {
+    background: linear-gradient(transparent 2.5rem, var(--paper) 4.625rem);
+  }
+  .bout-title { margin: 4rem 0 0; text-align: center; justify-items: center; }
+  .bout-title strong { margin-block: 0.125rem; }
+  .bout-forecast { padding: 0.5rem; }
+  .bout-stats th:nth-child(2) { width: 2rem; }
+}
+@container opponents (max-width: 19rem) {
+  .tab-panel .ladder-head, .entry.tour .card-head, .tour-line { flex-wrap: wrap; gap: 0.25rem; }
+  .tab-panel .ladder-sub { text-align: left; }
+  .ladder .ladder-row { grid-template-columns: 2.5rem minmax(0, 1fr); }
+  .ladder-row .ladder-figure { grid-row: 1 / 3; }
+  .ladder-row .ladder-name b, .ladder-row .ladder-name span, .ladder-row .ladder-out,
+  .entry.tour .card-level, .tour-line b {
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .ladder-row .ladder-name span { display: block; margin-left: 0; }
+  .tab-panel .peak-main, .entry.tour .tour-state { grid-template-columns: minmax(0, 1fr); }
+  .tab-panel .peak-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab-panel .entry.tour .buy { grid-column: 1; grid-row: auto; min-width: 0; }
+}
+@container route (max-width: 16rem) {
+  .road-path:not(.entry-road) { margin-inline: 1.375rem; }
+  .road-landscape { background-size: auto 68%; background-position: 70% top; }
+  .road-head { min-height: 4.25rem; }
+}
+@container route (max-width: 12rem) {
+  .road-path > span:nth-child(even) { font-size: 0; }
+  .road-head { padding-inline: 0.5rem; }
+  .road-head strong { font-size: 1rem; }
+  .road-foot { padding-inline: 0.5rem; }
+  .road-landscape::after { background: linear-gradient(to top, var(--ink) 50%, #14120f88 78%); }
+}
+
+/* 승패 낙관. 판정한 뒤에만 찍고 하단의 맞수 대화 자리를 비운다. */
+.duel-stamp {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  top: 2.5%;
+  inset-inline: 0;
+  margin: auto;
+  width: max-content;
+  max-width: 94%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  padding: 0.875em 3em 1.375em;
+  color: #fff5d9;
+  font-size: min(1.125rem, 4.6cqw);
+  line-height: 1.25;
+  text-shadow: 0 1px 3px #14110e;
+  text-align: center;
+  word-break: keep-all;
+}
+.duel-stamp::before, .duel-stamp b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #241f1bf5;
+  mask: var(--brush-bar) center / 100% 100% no-repeat;
+}
+.duel-stamp b {
+  position: relative;
+  width: 1.125em;
+  flex: none;
+  font: 2.45em / 1 var(--font-brush);
+  transform: rotate(-6deg);
+}
+.duel-stamp::before {
+  transform: rotate(3deg);
+  background: #201d19;
+}
+.duel-stamp b::before {
+  background: var(--accent);
+  mask-image: var(--seal-stamp);
+}
+.duel-stamp[data-outcome='win'] b::before { background: var(--seal); }
+.duel-stamp span {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9375em;
+  color: #ffe19d;
+}
+.duel-stamp small:empty { display: none; }
+.duel-stamp[data-outcome='win'] {
+  width: 21em;
+  max-width: 92%;
+  padding: 0.625em 3.25em;
+  min-height: 5.5em;
+  gap: 0.5em;
+  border: 1px solid #9a6f37;
+  border-radius: 0.1875em;
+  background: var(--victory-crane, none) center / 100% 100% no-repeat, #0a1626;
+  box-shadow: inset 0 0 0 2px #111823, inset 0 0 0 3px #ffdc8866, 0 3px 8px #2116086b;
+  font-size: min(1.125rem, 4.35cqi);
+  isolation: isolate;
+}
+.duel-stamp[data-outcome='win']::before { display: none; }
+.duel-stamp[data-outcome='win'] strong { font-family: var(--font-print); }
+.duel-stamp[data-outcome='win'] span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.1875em;
+  margin-block: 0.125em;
+  color: #ffda79;
+  font-size: 1.0625em;
+}
+.has-resources-mortal :is(.duel-stamp, .bout-last)[data-outcome='win']
+  :is([data-id='verdict-detail'], [data-id='last-prize'])::before {
+  content: '';
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  vertical-align: middle;
+  background: var(--resources-mortal) 100% 0 / 200% 200% no-repeat;
+}
+.duel-stamp small {
+  display: block;
+  color: #f3e6cd;
+  font-size: 0.875em;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .duel-stamp[data-outcome='win'] span {
+    animation: victory-reward 380ms var(--victory-beat) ease-out backwards;
+  }
+}
+@keyframes victory-reward {
+  from { opacity: 0; transform: translateY(0.2em); }
+  70% { transform: scale(1.08); }
+}
+@container column (max-width: 21rem) {
+  .duel-stamp[data-outcome='win'] { font-size: max(13px, 4.35cqi); padding-inline: 2.5em; }
+  .duel-stamp b { font-size: 2em; }
+}
+@container column (max-width: 15rem) {
+  .duel-stamp[data-outcome='win'] { font-size: min(6cqi, 1rem); padding-inline: 0.5em; }
+  .duel-stamp[data-outcome='win'] b { font-size: 1.5em; }
+}
+/* 결정타의 이름과 피해량이 걷히면 같은 자리에 승패와 보상이 뜬다. */
+.stage-wrap canvas.show-form ~ .duel-stamp { display: none; }
+.stage-wrap canvas:is(.show-form, .showdown, [data-arrival]) ~ .stage-seal { visibility: hidden; }
+@container column (max-width: 31rem) {
+  .stage-wrap:has(> .duel-stamp[data-outcome='win']:not([hidden])) .stage-seal {
+    visibility: hidden;
+  }
+}
+
+/* 승리 직후 비무첩은 다음 상대를 가리킨다. 승리 족자는 방금 꺾은 맞수의 그림을 쓴다. */
+.duel-stamp.rival-win[data-outcome='win'] {
+  width: 29em;
+  padding: .52em min(11.5em, 36cqi) .52em .8em;
+  gap: .7em;
+  background: linear-gradient(108deg, #0c1520 24%, color-mix(in srgb, var(--rival-color) 38%, #080d16));
+  border-color: #e7ba70;
+  overflow: hidden;
+}
+.duel-stamp.rival-win[data-outcome='win']::before {
+  display: block;
+  transform: none;
+  inset: 3px 3px 3px 52%;
+  background: var(--rival-paint) 50% 40% / cover no-repeat,
+    var(--victory-crane, none) right center / auto 100% no-repeat;
+  mask: linear-gradient(100deg, transparent 2%, black 44%);
+}
+.duel-stamp.rival-win em {
+  display: block;
+  color: #f7ce8a;
+  font: 700 .79em/1.25 var(--font-print);
+  letter-spacing: .18em;
+  margin-bottom: .16em;
+}
+.duel-stamp.rival-win strong { font-size: 1.14em; }
+.duel-stamp.rival-win span { margin-bottom: 0; }
+@container column (max-width: 23rem) {
+  .duel-stamp.rival-win[data-outcome='win'] {
+    padding: .38em 31cqi .38em .5em;
+    font-size: clamp(12px, 4.1cqi, 1rem);
+    gap: .28em;
+  }
+  .duel-stamp.rival-win[data-outcome='win']::before { left: 60%; }
+  .duel-stamp.rival-win b { font-size: 1.85em; }
+}

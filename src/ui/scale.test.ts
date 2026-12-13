@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SCALE_CHOICES, applyScale, autoScale, currentScale, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
+import { SCALE_CHOICES, applyScale, autoScale, currentScale, measureFrame, scaleButtonLabel, shouldResettle, stageZoom } from './scale';
 
 describe('화면 크기', () => {
   it('FHD 창에서는 거의 키우지 않는다', () => {
@@ -147,6 +147,23 @@ describe('직접 고른 배율', () => {
 
   it('고를 수 있는 값은 자동과 100%에서 200%까지 다섯이다', () => {
     expect(SCALE_CHOICES).toEqual([0, 1, 1.25, 1.5, 1.75, 2]);
+  });
+
+  it('환골탈태 복귀 띠가 있는 1920×1086 창에서 무대가 149%와 150% 사이를 오가지 않는다', () => {
+    applyIn(1920, 1086, 1.05);
+    vi.stubGlobal('getComputedStyle', () => ({ rowGap: '12.6px', paddingTop: '14.7px', paddingBottom: '14.7px' }));
+    const box = (height: number) => ({
+      getBoundingClientRect: () => ({ height }), offsetHeight: Math.round(height), clientWidth: 1260,
+    });
+    const zooms = [500.625, 504].map(height => {
+      const frame = {
+        querySelector: (selector: string) => selector === '.top' ? box(57.53125)
+          : selector === '.left' ? box(height + 482.5625) : box(height),
+      } as unknown as HTMLElement;
+      const { rest, width } = measureFrame(frame)!;
+      return stageZoom(1086 / 1.05, rest, width);
+    });
+    expect(zooms[0]).toBe(zooms[1]);
   });
 
   it('360픽셀 창에서 150%, 175%, 200%를 고르면 줄이지 않고 그대로 쓴다', () => {

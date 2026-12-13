@@ -72,6 +72,8 @@ export function formatNumber(value: number): string {
   const n = Math.max(0, value);
   if (notation === 'exp' && n >= 1e6) return formatExp(n);
   if (notation === 'mixed' && n >= 1e16) return formatExp(n);
+  // 무량대수의 다음 단위부터는 큰 글자에서도 재화와 강화 비용을 한 줄에 담는다.
+  if (n >= 1e72) return formatExp(n);
   // 지수로 적기로 했으면 백만 아래는 단위 없이 쉼표만 찍는다
   const units = notation === 'exp' ? [] : UNITS;
   for (const [size, unit] of units) {

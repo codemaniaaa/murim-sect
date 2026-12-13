@@ -204,6 +204,7 @@
 
 /* 제목 밑에 붓으로 한 줄을 긋고 그 아래에 글을 적는다 */
 .moment-line {
+  white-space: pre-line;
   position: relative;
   max-width: 34rem;
   margin: 0.375rem 0 0;

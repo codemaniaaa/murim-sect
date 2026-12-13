@@ -1,5 +1,13 @@
 import * as G from '../core/game';
 import { formatDuration, formatNumber } from '../core/format';
+import type { SavePreview } from '../core/save';
+
+export const importProblem: Record<Extract<SavePreview, { problem: string }>['problem'], string> = {
+  version: '더 새로운 판에서 저장했다. 최신 판으로 다시 연다.',
+  legacy: '이전할 수 없는 옛 형식이다. 다른 저장 파일을 고른다.',
+  foreign: '다른 게임의 파일이다. 무림문파에서 받은 파일을 고른다.',
+  invalid: '저장 내용을 읽을 수 없다. 파일이나 붙여 넣은 내용을 확인한다.',
+};
 
 /**
  * 저장 책갈피와 불러오기 확인 카드에 적는 진행의 요약. 경지 이름을 크게 적고 그 아래에 플레이 시간을 적는다.
@@ -38,12 +46,25 @@ export interface PickInput {
 export async function readPicked(input: PickInput): Promise<{ name: string; text: string | null } | null> {
   const file = input.files?.[0];
   if (!file) return null;
+  // 다음 선택까지 지우지 않도록 읽기를 기다리기 전에 비운다.
+  input.value = '';
   let text: string | null;
   try {
     text = await file.text();
   } catch {
     text = null;
   }
-  input.value = '';
   return { name: file.name, text };
+}
+
+export function downloadSave(text: string, label = '무림문파'): string {
+  const stamp = new Date();
+  const two = (n: number) => String(n).padStart(2, '0');
+  const name = `${label}-${stamp.getFullYear()}${two(stamp.getMonth() + 1)}${two(stamp.getDate())}-${two(stamp.getHours())}${two(stamp.getMinutes())}.txt`;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return name;
 }

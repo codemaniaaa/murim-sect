@@ -1,0 +1,59 @@
+{
+  "version": 2,
+  "savedAt": 1795000000000,
+  "state": {
+    "time": 34200,
+    "qi": 4.4e+21,
+    "fame": 31000000000000,
+    "stage": 17,
+    "peak": 17,
+    "skills": {
+      "mentalArt": 321,
+      "swordArt": 289,
+      "footwork": 289,
+      "bodyGuard": 289
+    },
+    "rank": 71,
+    "duel": null,
+    "rest": 0,
+    "autoDuel": true,
+    "breath": 0,
+    "silver": 5200000000,
+    "disciples": [
+      106,
+      89,
+      71,
+      53
+    ],
+    "weapon": 3,
+    "halls": {
+      "trainingGround": 12,
+      "escortAgency": 13,
+      "seclusionRoom": 2
+    },
+    "elixir": 0,
+    "meridians": 8,
+    "autoUpgrade": true,
+    "autoUpgradeTimer": 0.4,
+    "fortuneActive": false,
+    "fortuneTimer": 133,
+    "fortuneSpot": 0.31,
+    "bone": 19666219,
+    "rebirths": 13,
+    "lifeQi": 9e+22,
+    "pastQi": 7.7e+22,
+    "lifeTime": 5100,
+    "manuals": 7,
+    "studying": true,
+    "studyLeft": 4000,
+    "relics": 5,
+    "exploring": false,
+    "exploreLeft": 0,
+    "ultCooldown": 12,
+    "autoUlt": true,
+    "tourWins": 74,
+    "tourBest": 75,
+    "tourCooldown": 200,
+    "seed": 123456789
+  }
+}

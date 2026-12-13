@@ -1,0 +1,111 @@
+.zenith-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.zenith .ending-sky, .zenith .moment-art, .zenith .ending-glow { visibility: hidden; animation: none; }
+.zenith-count, .zenith-replay {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  z-index: 1;
+  min-height: 44px;
+  border: 1px solid #e1bf788c;
+  background: linear-gradient(100deg, #0a152bd9, #201635da);
+  box-shadow: inset 0 0 0 2px #211630, inset 0 0 0 3px #b2acf03b;
+  color: #ffebbf;
+}
+.zenith-replay {
+  right: max(1rem, env(safe-area-inset-right));
+  padding: 0.45rem 0.95rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.zenith-replay:hover, .zenith-replay:focus-visible { background: #354565; border-color: #ffe9ab; }
+.zenith-replay:focus-visible { outline: 2px solid #fff3c0; outline-offset: 2px; }
+.zenith-count {
+  display: flex;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: min(1.4vw, 1.1rem);
+  padding-inline: min(3vw, 1.6rem);
+  pointer-events: none;
+}
+.moment:not(.zenith) .zenith-count { display: none; }
+.zenith-count i {
+  width: clamp(7px, 1.5vw, 12px);
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border: 1px solid #cbb986;
+  background: #0a0b20;
+}
+.zenith-count i.lit { background: #ffefad; border-color: #fff7dc; box-shadow: 0 0 8px #ffc466bf; }
+.zenith .moment-shade {
+  background: linear-gradient(transparent 49%, #17112655 65%, #0c0d20ee 90%),
+    radial-gradient(ellipse 85% 72%, transparent 40%, #09082066);
+}
+.zenith .ending-shade {
+  background: linear-gradient(90deg, transparent 26%, #071b2b1c 39%, #0b1e34ba 55%, #061128e0),
+    linear-gradient(transparent 68%, #1716326b);
+}
+.ending.zenith .ending-name { color: #ffedbd; text-shadow: 0 2px 7px #0b112a, 0 0 26px #d7a85b66; }
+@media (max-width: 52rem), (max-aspect-ratio: 1/1) {
+  .ending.zenith {
+    --scene-height: clamp(16vh, 100vh - 26rem, 41vh);
+    grid-template-rows: var(--scene-height) minmax(0, 1fr);
+    background: #0b1c2d;
+  }
+  /* 마지막 장에서는 보상과 첫 도전도 함께 읽을 공간을 남긴다. */
+  .ending.zenith:has(.at-end) {
+    --scene-height: clamp(min(23vh, 9rem), 100vh - 35rem, 31vh);
+  }
+  @media (max-height: 30rem) {
+    .ending.zenith:has(.at-end) { --scene-height: 17vh; }
+  }
+  .ending .zenith-art {
+    --stacked: 1;
+    height: calc(var(--scene-height, 41vh) * 1.2);
+  }
+  .zenith .ending-shade {
+    background: linear-gradient(transparent calc(var(--scene-height) * 0.8), #0b1c2d calc(var(--scene-height) * 1.2));
+  }
+  .ending.zenith .ending-side { background: linear-gradient(#08172b00,#0b1c2d 18%); }
+  .zenith-count { left: 3vw; transform: none; }
+  .zenith-replay { right: 3vw; }
+}
+@media (max-aspect-ratio: 4/5) {
+  .moment .zenith-art { height: 67vh; }
+  .moment.zenith .moment-shade {
+    background: linear-gradient(transparent 38vh, #11102652 47vh, #100e23 64vh);
+  }
+  .moment.zenith { background: #100e23; }
+}
+@media (max-width: 26rem) {
+  .zenith-replay { font-size: 0.8rem; padding-inline: 0.45rem; max-width: 49vw; }
+  .zenith-count { gap: 1.55vw; padding-inline: 2.4vw; }
+}
+@media (max-height: 30rem) {
+  .zenith-count, .zenith-replay { top: 4px; }
+}
+/* 가로로 돌린 휴대폰에서는 주인공의 발밑에 제목까지 놓을 높이가 없다. */
+@media (max-height: 36rem) and (min-aspect-ratio: 6/5) {
+  .moment .zenith-art { width: 62%; }
+  .moment.zenith { background: #100e23; }
+  .moment.zenith .moment-shade {
+    background: linear-gradient(90deg, transparent 36%, #100e23 62%);
+  }
+  .moment.zenith .moment-caption {
+    left: 56%;
+    top: max(68px, 4rem);
+    max-height: none;
+    padding: 0 3vw max(8px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    align-content: safe center;
+  }
+  .moment.zenith .moment-head { flex-direction: row; gap: 0.45rem; }
+  .moment.zenith .moment-go { position: static; margin-top: 0.5rem; min-height: 44px; }
+  .zenith-count { left: 31%; transform: translateX(-50%); }
+  .zenith-replay { max-width: 40vw; }
+}

@@ -1,4 +1,5 @@
-import { formatDuration } from '../core/format';
+import type { Forecast } from './next-action';
+import { formatDuration, formatNumber } from '../core/format';
 import * as B from '../core/balance';
 import * as G from '../core/game';
 
@@ -30,20 +31,20 @@ const always = () => true;
 
 export const GUIDE_STEPS: Step[] = [
   {
-    target: 'buy-mentalArt',
-    side: 'below',
-    title: '심법을 올린다',
-    text: '내공이 모이면 눌러서 심법을 올린다. 심법이 높을수록 내공이 빨리 쌓인다',
-    ready: always,
-    done: (s) => s.skills.mentalArt >= 3,
-  },
-  {
     target: 'breath',
     side: 'above',
-    title: '호흡을 가다듬는다',
-    text: `누르면 ${B.BREATH_DURATION}초 동안 내공 생산이 ${B.BREATH_MULT}배가 된다. 끝나면 다시 누를 수 있다`,
+    title: '먼저 호흡을 가다듬는다',
+    text: `호흡 가속을 누르면 ${B.BREATH_DURATION}초 동안 내공이 ${B.BREATH_MULT}배로 쌓인다. 끝나면 다시 누를 수 있다`,
     ready: always,
-    done: (s) => G.breathActive(s),
+    done: (s) => G.breathActive(s) || s.skills.mentalArt >= 3,
+  },
+  {
+    target: 'buy-mentalArt',
+    side: 'below',
+    title: '심법을 3레벨까지 올린다',
+    text: '모인 내공으로 심법을 강화한다. 심법이 높을수록 내공이 빨리 쌓인다',
+    ready: always,
+    done: (s) => s.skills.mentalArt >= 3,
   },
   {
     target: 'realm-next',
@@ -59,8 +60,8 @@ export const GUIDE_STEPS: Step[] = [
     side: 'above',
     title: '비무에 나선다',
     text: '강호 서열의 상대와 겨룬다. 이기면 명성을 얻는다. 검법을 올리면 더 세게 친다',
-    ready: (s) => G.duelUnlocked(s),
-    done: (s) => s.duel !== null || s.rank > 0,
+    ready: (s) => G.duelUnlocked(s) && !s.duel,
+    done: (s) => s.rank > 0 || s.peak > 0,
   },
   {
     target: 'break',
@@ -81,6 +82,37 @@ export const GUIDE_STEPS: Step[] = [
     done: () => false,
   },
 ];
+
+/** 첫 비무는 패배 뒤에도 같은 쪽지로 돌아온다. 안내가 바뀌어도 저장한 쪽지 번호는 그대로다. */
+export function guideContent(step: number, s: G.GameState, forecast: Forecast): Pick<Step, 'target' | 'title' | 'text' | 'side'> {
+  const base = GUIDE_STEPS[step];
+  if (step === 1) {
+    const cost = G.skillCost('mentalArt', s.skills.mentalArt);
+    const after = G.qiRate({ ...s, skills: { ...s.skills, mentalArt: s.skills.mentalArt + 1 } });
+    return { ...base, text: `내공 ${formatNumber(cost)}으로 한 번 강화하면 초당 생산이 ${formatNumber(G.qiRate(s))}에서 ${formatNumber(after)}로 오른다` };
+  }
+  if (step === 2) {
+    return {
+      ...base,
+      target: 'buy-mentalArt',
+      title: `심법 ${B.SWORD_UNLOCK_LEVEL}레벨에 비무가 열린다`,
+      text: '호흡을 다시 가다듬고 심법을 계속 강화한다. 다음에 열릴 것은 경지 아래에서 볼 수 있다',
+    };
+  }
+  if (step !== 3 || !forecast.outcome) return base;
+  const foe = G.foeShortName(s.rank);
+  if (forecast.outcome === 'win') {
+    return { ...base, title: `${foe}에게 도전한다`, text: `지금은 승리할 수 있다. 이기면 첫 돌파에 필요한 명성 ${formatNumber(G.fameReward(s.rank))}을 얻는다` };
+  }
+  const training = forecast.training;
+  if (!training) return { ...base, target: 'buy-swordArt', title: '검법을 더 익힌다', text: `아직 ${foe}이 더 강하다. 무공을 더 쌓고 도전한다` };
+  return {
+    target: `buy-${training.id}`,
+    side: 'below',
+    title: `${training.name} ${training.target}레벨을 목표로 한다`,
+    text: `아직 ${foe}이 더 강하다. ${training.name}을 ${training.levels}레벨 더 올리면 이길 수 있다. 필요한 내공 ${formatNumber(training.cost)}`,
+  };
+}
 
 function read(): string | null {
   try {
@@ -127,7 +159,7 @@ export interface NotePlace {
   left: number;
   top: number;
   /** 쪽지가 짚을 것의 어느 쪽에 놓였는가. none이면 곁에 놓지 않고 띠로 붙였다 */
-  side: 'above' | 'below' | 'none';
+  side: 'above' | 'below' | 'right' | 'none';
   /** 화살표가 쪽지의 왼쪽 끝에서 얼마나 떨어져 있는가(픽셀). 짚을 것의 가운데를 가리킨다 */
   arrow: number;
 }
@@ -147,6 +179,7 @@ export function placeNote(o: {
   note: { width: number; height: number };
   viewHeight: number;
   prefer: 'above' | 'below';
+  beside?: boolean;
 }): NotePlace {
   const gap = 12;
   const { width, height } = o.note;
@@ -156,7 +189,12 @@ export function placeNote(o: {
   let y: number;
   let side: NotePlace['side'];
   let arrow = 0;
-  if (rect && o.frame.width >= NARROW_PX) {
+  if (rect && o.beside && rect.left + rect.width + gap + width + 8 <= o.frame.left + o.frame.width) {
+    side = 'right';
+    x = rect.left + rect.width + gap;
+    y = Math.max(8, Math.min(o.viewHeight - height - 8, rect.top + rect.height / 2 - height / 2));
+    arrow = Math.max(14, Math.min(height - 14, rect.top + rect.height / 2 - y));
+  } else if (rect && o.frame.width >= NARROW_PX) {
     const mid = rect.left + rect.width / 2;
     x = o.frame.left + Math.max(8, Math.min(o.frame.width - width - 8, mid - o.frame.left - width / 2));
     // 정해 둔 쪽에 자리가 없으면 반대쪽에 놓는다
@@ -178,7 +216,7 @@ export function placeNote(o: {
 
 export interface GuideHandle {
   /** 화면을 다시 적을 때마다 부른다. 쪽지의 자리를 맞추고, 짚은 일을 했으면 넘긴다 */
-  update(s: G.GameState): void;
+  update(s: G.GameState, forecast: Forecast): void;
   /** 처음부터 다시 본다. replay면 짚은 일을 이미 했어도 넘기지 않고 '다음'을 눌러야 넘어간다 */
   start(replay: boolean): void;
 }
@@ -199,7 +237,6 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
       <b class="guide-title"></b>
       <p class="guide-text"></p>
     </div>
-    <p class="guide-funds" hidden></p>
     <div class="guide-foot">
       <button class="ghost" data-guide="off">길잡이 끄기</button>
       <button data-guide="next"></button>
@@ -211,7 +248,6 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
   host.appendChild(origin);
   host.appendChild(note);
   const part = <T extends HTMLElement>(selector: string) => note.querySelector<T>(selector)!;
-  const funds = part('.guide-funds');
   const skills = find('skills')!;
 
   const unmark = () => {
@@ -222,7 +258,6 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
     note.hidden = true;
     if (note.parentElement !== host) host.appendChild(note);
     note.classList.remove('inline');
-    funds.hidden = true;
     placed = '';
     unmark();
   };
@@ -254,71 +289,85 @@ export function createGuide(host: HTMLElement, find: (id: string) => HTMLElement
       note: { width: note.offsetWidth, height: note.offsetHeight },
       viewHeight: window.innerHeight,
       prefer,
+      beside: !!target?.classList.contains('buy'),
     });
     const key = `${left},${top},${side},${arrow}`;
     if (key === placed) return;
     placed = key;
-    note.style.transform = `translate(${left}px, ${top}px)`;
+    // 회전·창 크기 변경 직후, 다음 틱이 오기 전에도 쪽지가 모바일 뷰포트를 넓히지 않게 한다.
+    note.style.transform = `translate(min(${left}px, 100cqw - 100%), ${top}px)`;
     note.dataset.side = side;
     note.style.setProperty('--arrow', `${arrow}px`);
   };
 
   return {
-    update(s) {
-      if (step < 0 || host.inert || find('annals-panel')?.hidden === false || find('return')?.hidden === false || document.querySelector('.title, .moment, .ending')) return;
+    update(s, forecast) {
+      if (step < 0) return;
+      if (find('return')?.hidden === false) {
+        if (!note.hidden) hide();
+        return;
+      }
+      if (host.inert || find('annals-panel')?.hidden === false || document.querySelector('.title, .moment, .ending')) return;
       // 짚은 일을 이미 했으면 쪽지를 띄우지 않고 넘긴다. 한 번에 한 칸만 넘겨서 쪽지가 겹쳐 지나가지 않게 한다
       if (!replay && GUIDE_STEPS[step].done(s)) {
         goto(step + 1);
         return;
       }
-      const now = GUIDE_STEPS[step];
-      if (!replay && !now.ready(s)) {
+      if (!replay && !GUIDE_STEPS[step].ready(s)) {
         if (!note.hidden) hide();
         return;
       }
+      const now = replay ? GUIDE_STEPS[step] : guideContent(step, s, forecast);
+      const inline = host.clientWidth < NARROW_PX;
       const target = find(now.target);
+      if (part('.guide-title').textContent !== now.title) part('.guide-title').textContent = now.title;
+      if (part('.guide-text').textContent !== now.text) part('.guide-text').textContent = now.text;
       const shown = target && !target.hidden ? target : null;
       if (note.hidden) {
         part('.guide-count').textContent = `${step + 1}/${GUIDE_STEPS.length}`;
-        part('.guide-title').textContent = now.title;
-        part('.guide-text').textContent = now.text;
         part('[data-guide="next"]').textContent = step === GUIDE_STEPS.length - 1 ? '마친다' : '다음';
         // 마지막 쪽지에서는 끄는 단추가 '마친다'와 같은 일을 한다
         part('[data-guide="off"]').hidden = step === GUIDE_STEPS.length - 1;
         note.hidden = false;
       }
-      if (marked !== shown) {
+      const changed = marked !== shown;
+      if (changed) {
         unmark();
         marked = shown;
         marked?.classList.add('guide-target');
       }
-      if (step === 0 && shown && host.clientWidth < NARROW_PX) {
+      if (inline && shown) {
         const entering = note.parentElement === host;
+        // 복귀 족자에서 고른 단추로 이동하는 중이라면 마지막 쪽지가 그 자리를 가리거나 빼앗지 않는다.
+        const following = !replay && step === 5 && document.activeElement?.closest('.book, .actions');
         if (entering) {
-          skills.before(note);
+          if (step === 0) shown.parentElement!.after(note);
+          else if (following) skills.after(note);
+          else if (step === 5) find('stage-wrap')!.before(note);
+          else skills.before(note);
           note.classList.add('inline');
           note.style.removeProperty('transform');
           note.dataset.side = 'none';
           placed = '';
         }
-        const amount = `보유 ${find('qi-label')!.textContent} ${find('qi')!.textContent}`;
-        if (funds.textContent !== amount) funds.textContent = amount;
-        funds.hidden = false;
-        // 좁은 배치에 들어올 때 쪽지와 강화 단추를 한 묶음으로 가운데에 둔다.
-        // 글꼴이 뒤늦게 바뀌어 줄이 늘어도 누를 자리가 화면 끝으로 밀리지 않게 한다.
-        if (entering) {
-          const top = note.getBoundingClientRect().top;
-          const bottom = shown.getBoundingClientRect().bottom;
-          if (bottom > window.innerHeight - 8 || top < 8) {
-            const margin = Math.max(8, (window.innerHeight - (bottom - top)) / 2);
-            window.scrollBy({ top: bottom + margin - window.innerHeight, behavior: 'instant' });
+        // 처음 들어오거나 목표가 바뀌었을 때만 옮긴다. 수련 중 사용자가 굴린 화면은 그대로 둔다.
+        if (!following && (entering || changed)) {
+          const a = note.getBoundingClientRect();
+          const b = shown.getBoundingClientRect();
+          const top = Math.min(a.top, b.top);
+          const bottom = Math.max(a.bottom, b.bottom);
+          if (bottom - top > window.innerHeight - 16) {
+            shown.scrollIntoView({ block: 'center', behavior: 'instant' });
+          } else if (bottom > window.innerHeight - 8 || top < 8) {
+            // 첫 화면은 주인공도 함께 보이도록 모자란 만큼만 굴린다.
+            const offset = step === 0 ? Math.max(0, bottom + 12 - window.innerHeight) : (top + bottom - window.innerHeight) / 2;
+            window.scrollBy({ top: offset, behavior: 'instant' });
           }
         }
       } else {
         if (note.parentElement !== host) {
           host.appendChild(note);
           note.classList.remove('inline');
-          funds.hidden = true;
         }
         place(shown, now.side);
       }

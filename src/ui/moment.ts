@@ -1,4 +1,5 @@
 import './moment.css';
+import { playZenith, trialOverlay } from './zenith';
 import { MOMENT_TIMING } from '../timing';
 import { cycleTab, lockSiblings } from './modal-focus';
 
@@ -45,6 +46,7 @@ export interface MomentInfo {
   art: string;
   /** 그 일을 이룬 때를 적은 글. 모르면 빈 글 */
   when: string;
+  trial?: { sawTrial: boolean; guard: boolean; thunder: () => void };
 }
 
 export interface MomentHandle {
@@ -108,6 +110,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
   screen.setAttribute('aria-label', info.def.title);
   screen.innerHTML = `
     <div class="moment-art" aria-hidden="true"></div>
+    ${info.trial ? trialOverlay : ''}
     <div class="moment-shade" aria-hidden="true"></div>
     <div class="moment-caption">
       <div class="moment-head">
@@ -134,6 +137,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
   // 가로로 밀어 둔 자리가 왼쪽 끝으로 돌아간다. 걷은 뒤에 보던 자리로 되돌리려고 적어 둔다
   const left = window.scrollX;
   document.body.appendChild(screen);
+  const stopTrial = info.trial && playZenith(screen, { kind: 'trial', ...info.trial });
   const unlock = lockSiblings(screen);
 
   // 붓글씨의 글꼴이 준비되면 제목을 긋는다
@@ -147,6 +151,7 @@ export function showMoment(info: MomentInfo): MomentHandle {
     const leave = () => {
       if (performance.now() - born < GUARD_MS || screen.classList.contains('closing')) return;
       screen.classList.add('closing');
+      stopTrial?.();
       window.setTimeout(() => {
         document.removeEventListener('keydown', onKey, true);
         screen.remove();
@@ -162,6 +167,10 @@ export function showMoment(info: MomentInfo): MomentHandle {
     const onKey = (e: KeyboardEvent) => {
       if (screen.inert) return;
       cycleTab(e, screen);
+      if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof HTMLElement && e.target.matches('.zenith-replay')) {
+        e.stopPropagation();
+        return;
+      }
       // 글이 자리보다 길어 굴려야 할 때(세로 화면에서 배율을 크게 올렸을 때) 글쇠로도 끝까지 읽을 수 있게 한다.
       // 포커스는 화면 자체에 있어서 브라우저는 이 글이 아니라 밑에 깔린 화면을 굴린다
       const step = scrollStepOf(e.key, caption.clientHeight);
