@@ -66,16 +66,6 @@
   outline: 1px solid #d4b37475;
 }
 
-:root[data-world='immortal'] .top .menu-btn {
-  color: #ffedc2;
-  border-radius: 0.25rem;
-  background: radial-gradient(closest-side, #fffbec, #deebdd 78%, transparent 100%);
-}
-
-:root[data-world='immortal'] .top .menu-btn:focus-visible {
-  outline-color: #ffdc88;
-}
-
 :root[data-world='immortal'] .tabs button.on,
 :root[data-world='immortal'] .tabs button.on:hover:not(:disabled):not(.locked-sealed) {
   color: #fff5ce;

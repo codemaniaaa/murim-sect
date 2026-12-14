@@ -24,14 +24,53 @@
   text-shadow: 0 1px 3px #101925;
 }
 #app .top .res b::after { background: #ffd888; }
-.top .menu-btn {
-  background: radial-gradient(closest-side, #fff7d9, #efdaaf 72%, transparent);
-  border-radius: 0.25rem;
-  color: #fff0c8;
+/* 머리 줄의 금선을 따라 메뉴 셋을 한 틀에 담는다. 모서리는 비스듬히 깎고 안쪽에는 산수화의 바탕색을 쓴다. */
+.top-menu::before,
+.top-menu::after {
+  --cut: 0.3125rem;
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, #bda370, #74573b 34%, #796044 65%, #bba26c);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
 }
-.top .menu-btn:focus-visible { outline-color: #ffdc8a; }
+.top-menu::after {
+  --cut: calc(0.3125rem - 1px);
+  inset: 1px;
+  background: linear-gradient(var(--sky), #030c17b8), var(--sky);
+  box-shadow: inset 0 1px 2px #060d1988;
+}
+.menu-btn + .menu-btn::before {
+  content: '';
+  position: absolute;
+  inset: 15% auto 15% 0;
+  width: 1px;
+  background: linear-gradient(transparent, #e4c58699 36% 64%, transparent);
+}
 .top .menu-btn:hover:not(:disabled) {
-  background: radial-gradient(closest-side, #fffbea, #ffe4b2 79%, transparent);
+  background: linear-gradient(transparent, #f8c46328, transparent);
+}
+.top .menu-btn:active:not(:disabled) {
+  transform: none;
+  background: linear-gradient(transparent, #0006, transparent);
+}
+.top .menu-btn:focus-visible {
+  outline-color: #ffdc8a;
+  outline-offset: -2px;
+}
+.menu-btn .keycap {
+  position: absolute;
+  bottom: 0.0625rem;
+  left: 0.125rem;
+  margin: 0;
+  padding: 0 0.125rem;
+  color: #ffefc5;
+  background: #192432;
+  border-color: #b08c59;
+  line-height: 1.1;
 }
 
 /* 휴대폰에서는 메뉴를 제목 옆에 두고 수치는 늘 같은 두 열에 맞춘다. */
@@ -41,7 +80,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 0.5rem;
   }
-  .top .top-menu { grid-area: 1 / 2; gap: 0.375rem; }
+  .top .top-menu { grid-area: 1 / 2; --menu-width: 2.375rem; }
   .top .res {
     grid-template-columns: auto auto minmax(0, 1fr);
     column-gap: 0.25rem;

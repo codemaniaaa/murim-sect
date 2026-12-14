@@ -426,19 +426,14 @@ button.active:hover {
   align-self: center;
 }
 
-/*
- * 메뉴의 물건 그림. 도장 틀 없이 받은 그림을 그대로 놓는다(tools/art/textures.ts의 menuIcons).
- * 전에는 먹 도장 바탕에 한자(錄, 設)와 스피커를 얹었는데 한자만 보고는 무엇인지 알 수 없었다(사용자가 짚었다).
- * 재화는 색 도장에 한자, 메뉴는 물건 그림이라 보는 것과 누르는 것이 모양으로 갈린다. 무협과 선계가 같은 그림을 쓴다
- */
+/* 머리 줄 메뉴. 그림만 줄이고 손가락이 닿을 자리는 칸 전체에 둔다. */
 .top .menu-btn .glyph {
   position: relative;
-  width: 2.125rem;
-  height: 2.125rem;
+  width: 1.625rem;
+  height: 1.625rem;
   border: 0;
   border-radius: 0;
   background: center / contain no-repeat;
-  transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
 }
 
 .top .menu-btn .glyph.menu-annals {
@@ -465,9 +460,17 @@ button.active:hover {
   top: 0;
   width: 125%;
   height: 100%;
-  background: var(--menu-sound-waves) left center / 100% 100% no-repeat;
-  transition: opacity 140ms ease;
+  background: #ffdf99;
+  -webkit-mask: var(--menu-sound-waves) left center / 100% 100% no-repeat;
+  mask: var(--menu-sound-waves) left center / 100% 100% no-repeat;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .menu-btn .glyph,
+  html:not(.calm) .menu-btn .menu-sound::after {
+    transition: filter 140ms ease, opacity 140ms ease;
+  }
 }
 
 .top .menu-btn.off .glyph.menu-sound::after {
@@ -5259,40 +5262,32 @@ button.info[aria-expanded='true'] {
   white-space: nowrap;
 }
 
-/*
- * 머리 줄의 끝에 놓는 메뉴. 강호 기록과 설정을 열고 소리를 껐다 켠다. 전에는 화면 맨 아래에 따로 한 줄을 두었는데,
- * 플레이 시간과 저장한 때까지 늘어서 거슬리고 무대의 키를 먹었다. 플레이 시간은 주인공 책갈피에, 저장한 때는 설정창에 있다.
- * 물건 그림(책과 붓, 징, 청동 톱니)만 놓고 이름은 마우스를 올리면 보인다. 재화의 색 도장과 달리 그림이라 누르는 것으로 갈린다.
- * 전에는 도장 칸 옆에 이름을 적었고, 그다음에는 먹 도장에 한자만 얹었다(F안)
- */
+/* 메뉴 셋의 총너비와 높이를 유지하며 예전 단추 사이의 여백까지 누를 수 있게 한다. */
 .top-menu {
+  --menu-width: 2.625rem;
+  position: relative;
+  isolation: isolate;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
   margin-left: auto;
   align-self: center;
 }
 
 .menu-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--menu-width);
+  height: 2.125rem;
   padding: 0;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  color: var(--ink);
-  background: transparent;
   border: 0;
 }
 
-.menu-btn:hover:not(:disabled) {
-  color: var(--ink);
-  background: transparent;
+.menu-btn .glyph {
+  filter: saturate(1.15) drop-shadow(0 1px 1px #040e19);
 }
 
 .menu-btn:hover:not(:disabled) .glyph {
-  transform: scale(1.08);
-  filter: drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.3));
+  filter: brightness(1.18) saturate(1.2) drop-shadow(0 1px 1px #040e19);
 }
 
 /*
@@ -5300,8 +5295,8 @@ button.info[aria-expanded='true'] {
  * 처음에는 징을 반쯤 지우고 굵은 획을 그었는데, 무슨 그림인지 알아보기 힘들었다(사용자가 짚었다). 끈 것은 획과 울림 줄이 알리고 징은 징으로 남긴다
  */
 .menu-btn.off .glyph {
-  opacity: 0.82;
-  filter: grayscale(0.45);
+  opacity: 0.86;
+  filter: saturate(0.72) brightness(1.07);
 }
 
 .menu-btn.off::after {
@@ -5309,20 +5304,13 @@ button.info[aria-expanded='true'] {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 2.375rem;
-  height: 0.21875rem;
-  background: var(--seal);
+  width: 2rem;
+  height: 0.1875rem;
+  background: #f45537;
   -webkit-mask: var(--brush-line) center / 100% 100% no-repeat;
   mask: var(--brush-line) center / 100% 100% no-repeat;
   transform: translate(-50%, -50%) rotate(-40deg);
   pointer-events: none;
-}
-
-/* 꺼진 징은 마우스를 올리면 제 빛에 가까워진다 */
-.menu-btn.off:hover:not(:disabled) .glyph {
-  opacity: 0.95;
-  filter: grayscale(0.2) drop-shadow(0 1px 2px rgba(var(--ink-rgb), 0.3));
-  transform: scale(1.04);
 }
 
 /* ---------------------------------------------------------------- 기연 */
@@ -8169,14 +8157,10 @@ button.act.charged.ink-pop::after {
 
 /* ---------------------------------------------------------------- 5단계: 강호 기록 3탭 · 화첩 · 업적 · 칭호 · 희귀 기연 */
 
-.top-menu .menu-btn {
-  position: relative;
-}
-
 .menu-dot {
   position: absolute;
-  top: -0.0625rem;
-  right: -0.25rem;
+  top: 0;
+  right: 0.125rem;
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 50%;
