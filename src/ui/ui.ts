@@ -1824,7 +1824,14 @@ export function createUi(
     G.setAutoDuel(getState(), (e.target as HTMLInputElement).checked);
   });
   $('break').addEventListener('click', () => act(G.breakthrough(getState())));
-  const updateReturnClimb = createReturnClimb($, getState, setText, act);
+  const renderReturnClimb = createReturnClimb($, getState, setText, act);
+  function updateReturnClimb(s: G.GameState): void {
+    const strip = $('climb');
+    const wasHidden = strip.hidden;
+    renderReturnClimb(s);
+    // 복귀 띠가 사라져도 #app은 최소 높이(100vh)를 유지할 수 있다. 무대를 그리기 전에 같은 프레임에서 빈자리를 채운다.
+    if (wasHidden !== strip.hidden) showScale(false);
+  }
   // 4-4: '다음 해금' 줄을 누르면 열릴 책갈피의 잠긴 패널(사다리)이 펼쳐지고, 마우스/포커스가 가면 그 책갈피 테가 놋쇠색으로 한 번 돈다
   $('realm-next').addEventListener('click', () => {
     const tab = $('realm-next').dataset.target as TabId | undefined;
