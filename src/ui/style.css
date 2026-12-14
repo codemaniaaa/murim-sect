@@ -676,6 +676,8 @@ button.active:hover {
   grid-template-columns: minmax(0, 1fr) 26rem;
   gap: 0.875rem;
   align-items: start;
+  /* 무대가 너비 제한에 닿아도 오른쪽 서랍만 창 아래까지 늘어나지 않게 한다. */
+  align-content: start;
 }
 
 @container app (max-width: 58rem) {

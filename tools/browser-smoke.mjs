@@ -923,14 +923,15 @@ await withBrowser({ outDir: 'node_modules/.murim-qa' }, async (connection) => {
   await delay(400);
   await viewport(1920, 1086, 1.25);
   await delay(650);
-  assert.equal(await evaluate(`(async () => {
+  const stageIsStable = () => evaluate(`(async () => {
     const heights = new Set();
     for (let i = 0; i < 24; i++) {
       await new Promise(requestAnimationFrame);
       heights.add(byId('stage').getBoundingClientRect().height);
     }
-    return !byId('climb').hidden && heights.size === 1;
-  })()`), true, '환골탈태 뒤 복귀 안내와 무대 배율이 안정된다');
+    return heights.size === 1;
+  })()`);
+  assert.ok(await stageIsStable() && await evaluate("!byId('climb').hidden"), '환골탈태 뒤 복귀 안내와 무대 배율이 안정된다');
   await viewport(360, 640, 1, true);
   await openUnlockedTab('sect');
   await season('sect-winter', 3);
@@ -1431,8 +1432,23 @@ await withBrowser({ outDir: 'node_modules/.murim-qa' }, async (connection) => {
   await tap('climb-go');
   await until(() => evaluate("murim.state.stage === 13 && murim.state.runs.at(-1).returnSeconds > 600 && byId('climb-goal').textContent.includes('복귀 완료') && !byId('break').disabled"), '내공이 남아도 지난 경지에서 정지하고 복귀 시간 기록');
   await until(() => evaluate("!byId('banner').hidden && byId('banner-title').textContent === '초절정 숙련' && byId('break-art').currentSrc.endsWith('/break-realm-4.webp') && byId('break-effect').textContent.includes('×512')"), '숙련에서 멈춘 연속 돌파에도 마지막 경지와 합산 효과를 적는다');
-  console.log('환골탈태 결정 취소·연속 돌파·폐관 후 남은 단계와 복귀 기록 검사 통과');
+  // 이 크기에서는 복귀 띠가 사라져도 #app 높이는 같다. 창을 다시 조절하지 않아도 무대가 빈자리를 채워야 한다.
+  await viewport(2048, 983, 1.25);
+  const climbLayoutFits = () => evaluate(`(() => {
+    const app = document.getElementById('app');
+    const bottom = app.getBoundingClientRect().bottom - parseFloat(getComputedStyle(app).paddingBottom);
+    const left = document.querySelector('.left').getBoundingClientRect().bottom;
+    const right = document.querySelector('.right').getBoundingClientRect().bottom;
+    return Math.abs(left - right) < 1 && Math.abs(bottom - left) < 5;
+  })()`);
+  await until(climbLayoutFits, '복귀 완료 안내가 보일 때 양쪽 단의 하단 정렬');
+  assert.equal(await evaluate("byId('climb').hidden"), false);
   await until(() => evaluate("byId('banner').hidden"), '연속 돌파가 걷힘');
+  await until(() => evaluate("byId('climb').hidden"), '복귀 완료 안내가 사라짐');
+  assert.ok(await climbLayoutFits(), '복귀 완료 안내가 사라진 뒤 무공 아래에 빈칸이 남지 않는다');
+  assert.ok(await stageIsStable(), '복귀 안내가 사라진 뒤에도 무대 높이가 안정된다');
+  await viewport(360, 640, 1, true);
+  console.log('환골탈태 결정 취소·연속 돌파·폐관 후 남은 단계와 복귀 기록·복귀 완료 후 배치 검사 통과');
   await loadFixture('peak');
   await evaluate(`Object.assign(murim.state,{stage:20,peak:20,meridians:8,qi:1e54,fame:1e20,
     autoMeridian:true,autoBreak:false,autoDuel:false,autoUpgrade:false,duel:null});true`);
