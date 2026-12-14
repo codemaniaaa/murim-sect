@@ -170,13 +170,28 @@ await withBrowser(pages, async tab => {
   console.log('표지의 진행 교체, 화면 회전, 선계 재접속과 강호 복귀 통과');
 });
 
+// 실제 경과 시간과 두 저장 사이의 수련 시간을 비교한다. 표지에서 기다린 시간은 제외한다.
+async function checkSpeed({ evaluate }, speed) {
+  const sample = () => evaluate(`(() => {
+    const now = Date.now();
+    window.dispatchEvent(new Event('pagehide'));
+    return [now, ${readSave}.state.time];
+  })()`);
+  const [start, before] = await sample();
+  await delay(1800);
+  const [end, after] = await sample();
+  const expected = (end - start) / 1000 * speed;
+  assert.ok(Math.abs(after - before - expected) < 0.3, `${speed}배속 수련 ${after - before}초, 기대 ${expected}초`);
+}
+
 let exported;
 await withBrowser(pages, async tab => {
   const { url, evaluate, pageErrors } = tab;
-  await start(tab, url + '?speed=200&notitle&ending&moment=rebirth');
+  await start(tab, url + '?speed=10&notitle&ending&moment=rebirth');
   assert.equal(await evaluate(readSave), null);
   assert.equal(await evaluate("document.querySelector('.title-enter b').textContent"), '입문하기');
-  assert.match(await evaluate("document.querySelector('.title-away').textContent"), /이 브라우저/);
+  assert.match(await evaluate("document.querySelector('.title-away').textContent"), /10배속.*이 브라우저/);
+  assert.match(await evaluate('document.title'), /^10배속/);
   await picture(tab, 'title');
   await openSaves(tab);
   await pick(tab, '옛 진행.txt', old);
@@ -227,12 +242,17 @@ await withBrowser(pages, async tab => {
   await checkSizes(tab);
   await tap(tab, '.title-enter');
   await waitFor(tab, ingame, '공개판 입장');
-  await delay(1800);
+  await checkSpeed(tab, 10);
+  assert.match(await evaluate('document.title'), /^10배속/);
   assert.equal(await evaluate("'murim' in window || !!document.querySelector('.ending,.moment')"), false);
-  const elapsed = await evaluate(`window.dispatchEvent(new Event('pagehide')); ${readSave}.state.time - 34200`);
-  assert.ok(elapsed > 0 && elapsed < 20, `배속 옵션 무시 ${elapsed}초`);
+  await start(tab, url);
+  assert.equal(await evaluate("document.querySelector('.title-enter b').textContent"), '이어 하기');
+  assert.doesNotMatch(await evaluate("document.title + document.querySelector('.title-away').textContent"), /배속/);
+  await tap(tab, '.title-enter');
+  await waitFor(tab, ingame, '기본 주소로 이어 하기');
+  await checkSpeed(tab, 1);
   assert.deepEqual(pageErrors, []);
-  console.log('공개판의 검사 옵션 차단, 2→3판 이전·취소, 손상·다른 게임·미래 파일 거절, 실제 파일 저장 통과');
+  console.log('공개판 10배속과 기본 속도 복귀, 장면·개발자 옵션 차단, 2→3판 이전·취소, 손상·다른 게임·미래 파일 거절, 실제 파일 저장 통과');
 });
 
 // 다운로드 폴더도 저장소도 다른 브라우저에서 파일만으로 복구한다.

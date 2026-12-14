@@ -16,7 +16,7 @@ import { formatDuration } from './core/format';
 import { playOnce } from './ambience';
 import { keptAway } from './kept';
 import { SaveKeeper, type SaveNotice } from './keeper';
-import { Pace } from './pace';
+import { Pace, parseSpeed } from './pace';
 import { browserStore, newOwnerId, owns, takeOwnership, watchOwner } from './owner';
 import { showElsewhere } from './ui/elsewhere';
 import { showEnding } from './ui/ending';
@@ -56,19 +56,20 @@ function takeResume(): boolean {
   }
 }
 
-// 배포판은 공유된 주소로 진행 속도나 시작 장면이 바뀌지 않는다.
+// 공개판도 주소에 적은 배속을 쓴다. 장면 미리보기와 개발자 도구는 검사용으로만 둔다.
+const params = new URLSearchParams(window.location.search);
+const speed = parseSpeed(params.get('speed'));
+const speedPrefix = speed === 1 ? '' : `${speed}배속 · `;
 const inspect = import.meta.env.DEV || import.meta.env.MODE === 'qa';
-const params = inspect ? new URLSearchParams(window.location.search) : null;
-/** 밸런스를 볼 때 쓰는 배속. 주소 뒤에 ?speed=10처럼 붙인다 */
-const speed = inspect ? Math.max(0.1, Math.min(200, Number(params?.get('speed')) || 1)) : 1;
+const previewParams = inspect ? params : null;
 /** 타이틀 화면을 건너뛴다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?notitle을 붙인다 */
 // 표시는 ?notitle이 붙어 있어도 지운다. 남겨 두면 다음에 열 때 타이틀 화면이 까닭 없이 건너뛰어진다
 const resuming = takeResume();
-const skipTitle = params?.has('notitle') || resuming;
+const skipTitle = previewParams?.has('notitle') || resuming;
 /** 끝맺음 장면을 문을 열지 않고도 본다. 화면을 만들면서 볼 때 쓴다. 주소 뒤에 ?ending을 붙인다 */
-const previewEnding = params?.has('ending');
+const previewEnding = previewParams?.has('ending');
 /** 큰 순간의 그림을 그 일을 이루지 않고도 본다. 주소 뒤에 ?moment=rebirth처럼 붙인다(rebirth, summit, ascend, kalpa) */
-const previewMoment = momentOf(params?.get('moment') ?? '')?.id ?? null;
+const previewMoment = momentOf(previewParams?.get('moment') ?? '')?.id ?? null;
 
 async function boot(): Promise<void> {
   if (!skipTitle) void loadTitleFont();
@@ -110,6 +111,7 @@ async function boot(): Promise<void> {
     const away = pace.away(Date.now());
     return {
       fresh,
+      speedPrefix,
       stage: G.stageName(state.stage),
       played: formatDuration(state.time),
       // 깊은 폐관만 폐관 수련이라 부른다. 그보다 짧으면 이어서 수련한 것과 같다
@@ -340,6 +342,7 @@ async function boot(): Promise<void> {
     },
     () => openEnding(false, true),
     (id) => openMoment(id),
+    speedPrefix,
   );
   // 화면 바깥 전용 수묵/선계 배경(CSS --backdrop이 하계·선계 테마에 맞춰 바뀐다)
   const backdrop = document.createElement('div');

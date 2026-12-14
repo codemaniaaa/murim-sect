@@ -5,6 +5,8 @@ import { cycleTab } from './modal-focus';
 export interface TitleInfo {
   /** 저장이 없는 첫 시작인가 */
   fresh: boolean;
+  /** 공유받은 주소로 시작하기 전에 배속을 확인할 수 있게 한다. */
+  speedPrefix: string;
   /** 지금 경지의 이름 */
   stage: string;
   /** 플레이한 시간을 적은 글 */
@@ -99,9 +101,10 @@ export function showTitle(game: HTMLElement, info: TitleInfo, on: { settings(): 
     art.src = now.art;
     find('.title-enter b').textContent = now.fresh ? '입문하기' : '이어 하기';
     find('.title-enter span').textContent = now.fresh ? '삼류 초입에서 시작한다' : `${now.stage}\u00a0· ${now.played}`;
-    find('.title-away').textContent = now.away
+    const saveNote = now.away
       ? `이 브라우저에 저장 · 폐관 수련 ${now.away}`
       : '이 브라우저에 자동 저장\u00a0· 설정에서 파일로 보관';
+    find('.title-away').textContent = now.speedPrefix + saveNote;
     find('.title-edition').textContent = `${now.version}판`;
   };
   write(info);
