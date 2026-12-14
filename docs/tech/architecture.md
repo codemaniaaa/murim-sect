@@ -132,7 +132,9 @@ docs/          이 문서들
 
 ### 공개 파일과 검사용 빌드
 
-개발 서버와 `vite build --mode qa`에만 `window.murim`과 배속·장면 옵션이 있다. `npm run test:browser`는 `node_modules/.murim-qa`를 만들고, `npm run build`는 `dist`를 만든다. `npm run test:release`는 이미 만들어진 `dist`를 `/murim-sect/`에 올려 임시 프로필에서 검사한다. 배포 전에는 두 검사가 모두 통과해야 한다. [장시간 실행, 저장 이전과 복귀 절차](../release-readiness.md)
+[수련 배속](development.md#수련-배속)은 모든 빌드에서 주소의 `speed` 값을 읽어 `Pace`에 넘긴다. 배속은 진행 중인 틱에만 적용하며 저장에 기록하지 않는다. `window.murim`, 표지 건너뛰기, 장면 미리보기는 개발 서버와 `vite build --mode qa`에서만 쓸 수 있다.
+
+`npm run test:browser`는 `node_modules/.murim-qa`를 만들고, `npm run build`는 `dist`를 만든다. `npm run test:release`는 이미 만들어진 `dist`를 `/murim-sect/`에 올려 임시 프로필에서 검사한다. 배포 전에는 두 검사가 모두 통과해야 한다. [장시간 실행, 저장 이전과 복귀 절차](../release-readiness.md)
 
 ## 프로토타입에서 다르게 한 것
 

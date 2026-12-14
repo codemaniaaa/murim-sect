@@ -2,9 +2,21 @@ import { describe, expect, it } from 'vitest';
 import * as B from './core/balance';
 import * as G from './core/game';
 import { deserialize, exportSave, importSave, serialize } from './core/save';
-import { Pace, SECLUSION_MIN } from './pace';
+import { Pace, parseSpeed, SECLUSION_MIN } from './pace';
 
 const SAVED = 1_800_000_000_000;
+
+describe('주소의 수련 배속', () => {
+  it.each([null, '', '0', '-1', 'NaN', 'Infinity', '10배'])('배속 %s을 쓸 수 없으면 1배속이다', (value) => {
+    expect(parseSpeed(value)).toBe(1);
+  });
+
+  it.each([['0.01', 0.1], ['0.5', 0.5], ['10', 10], ['200', 200], ['999', 200]] as const)(
+    '배속 %s을 0.1~200배 범위에 맞춘다', (value, expected) => {
+      expect(parseSpeed(value)).toBe(expected);
+    },
+  );
+});
 
 /** 문파가 서고 자동 비무가 도는 진행. 틱마다 내공과 은자, 비무가 함께 움직인다 */
 function played(): G.GameState {
@@ -153,11 +165,14 @@ describe('돌고 있는 동안', () => {
     expect(pace.step(clock.now)).toEqual({ ticks: 1 });
   });
 
-  it('배속은 돌고 있는 틱에만 곱한다', () => {
-    const clock = { now: SAVED };
-    const pace = new Pace(clock.now, null, 10);
-    clock.now += 100;
-    expect(pace.step(clock.now)).toEqual({ ticks: 10 });
+  it('10배속이어도 재접속과 절전 뒤의 폐관 시간은 실제로 흐른 만큼만 정산한다', () => {
+    const now = SAVED + 601_000;
+    const pace = new Pace(now, SAVED, 10);
+    const settled: number[] = [];
+    pace.enter(() => now, (away) => settled.push(away));
+    expect(settled).toEqual([601]);
+    expect(pace.step(now + 100)).toEqual({ ticks: 10 });
+    expect(pace.step(now + 601_100)).toEqual({ seclude: 601 });
   });
 
   it('1분 넘게 끊겼으면 틱 대신 폐관으로 넘긴다', () => {

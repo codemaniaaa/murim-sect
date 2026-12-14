@@ -1555,6 +1555,7 @@ export function createUi(
   onEnding: () => void,
   /** 큰 순간의 그림을 다시 본다 */
   onMoment: (id: MomentId) => void,
+  speedPrefix: string,
 ): UiHandle {
   // 숫자를 처음 그리기 전에 고른 표기를 알린다. 그래야 첫 화면부터 그 모양이다
   setNotation(loadNotation());
@@ -5234,7 +5235,7 @@ export function createUi(
 
   function updateRealm(s: G.GameState): void {
     // 브라우저 탭의 제목에 지금 경지를 적는다. 다른 탭을 보다가도 어디까지 왔는지 보인다
-    const tab = `${G.stageName(s.stage)} · 무림 문파`;
+    const tab = `${speedPrefix}${G.stageName(s.stage)} · 무림 문파`;
     if (document.title !== tab) document.title = tab;
     reveal($('auto-break-box'), !G.automationUnlocked(s));
     $<HTMLInputElement>('auto-break').checked = s.autoBreak;

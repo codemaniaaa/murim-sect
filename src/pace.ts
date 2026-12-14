@@ -9,6 +9,13 @@ import { TICK } from './core/balance';
  */
 export const SECLUSION_MIN = 60;
 
+/** 주소에 붙인 배속은 이 탭에서 진행 중인 수련에만 적용한다. */
+export function parseSpeed(value: string | null): number {
+  const speed = Number(value);
+  if (!Number.isFinite(speed) || speed <= 0) return 1;
+  return Math.max(0.1, Math.min(200, speed));
+}
+
 /**
  * 저장한 때부터 지금까지 자리를 비운 시간(초). 저장한 때를 모르면 0이다.
  * 저장한 때가 지금보다 나중이면 그사이에 기기의 시계를 되돌린 것이다. 얼마나 비웠는지 알 수 없으므로 0으로 본다.
@@ -30,7 +37,7 @@ export class Pace {
   /** 저장한 때. 그 뒤로 지난 시간이 폐관 수련이 된다. 정산했거나 진행을 통째로 바꿨으면 0이다 */
   private awaySince: number;
 
-  /** speed는 밸런스를 볼 때 쓰는 배속이다. 돌고 있는 틱에만 곱한다 */
+  /** 배속은 돌고 있는 틱에만 곱한다. */
   constructor(
     now: number,
     savedAt: number | null,
